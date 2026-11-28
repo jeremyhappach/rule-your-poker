@@ -6,7 +6,7 @@ const due=(r:Row)=>{const board=r.state?gameplayDue(r.state):null;return r.game_
 export async function synchronizeSealed(rpc:Rpc,input:Row,viewer:string):Promise<Row>{
  let row=input;
  for(let guard=0;guard<128;guard++){
-  if(row.terminal||row.held||row.actor!==viewer||due(row)>Number(row.server_at))return row;
+  if(row.terminal&&!row.bonusAvailable||row.held||row.actor!==viewer||due(row)>Number(row.server_at))return row;
   const next=await transition(row,{type:'tick'},rpc);
   const result=await rpc('delayed_sealed_commit',{p_child:row.id,p_actor:viewer,p_revision:row.revision,p_state:next.state,p_event:'tick',p_at:next.at,p_advanced:next.advanced});
   row=result.record;
@@ -24,7 +24,7 @@ export async function sealedOperation(rpc:Rpc,userId:string,body:Record<string,a
  if(body.op==='state')return project(row,userId,rpc);
  const intent=body.intent as Intent;
  for(let attempt=0;attempt<5;attempt++){
-  if(row.held||row.terminal||row.actor!==userId||row.segment!==body.segment||body.revision>row.revision||body.revision<(row.partRevision??row.revision))throw Error('delayed:stale_action');
+  if(row.held||row.terminal&&!row.bonusAvailable||row.actor!==userId||row.segment!==body.segment||body.revision>row.revision||body.revision<(row.partRevision??row.revision))throw Error('delayed:stale_action');
   const bonus=intent.type==='bonus_play'||intent.type==='bonus_skip';
   if(bonus&&(row.state?.optionalBonus?.actor!==userId||row.state.optionalBonus.choice!=='pending'))throw Error('delayed:bonus_unavailable');
   const next=bonus?{state:{...row.state!,optionalBonus:{actor:userId,choice:intent.type==='bonus_play'?'play':'skip'}},at:Number(row.server_at),advanced:false}:await transition(row,intent,rpc);
@@ -37,7 +37,7 @@ export async function sealedOperation(rpc:Rpc,userId:string,body:Record<string,a
 export async function recoverSealed(rpc:Rpc,row:Child){
  for(const viewer of [row.organizer,row.opponent]){
   const loaded=await rpc('delayed_sealed_load',{p_child:row.id,p_actor:viewer,p_recovery:true});
-  if(!loaded.terminal)await synchronizeSealed(rpc,loaded,viewer);
+  if(!loaded.terminal||loaded.bonusAvailable)await synchronizeSealed(rpc,loaded,viewer);
  }
  return row;
 }

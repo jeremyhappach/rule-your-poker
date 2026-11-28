@@ -3,6 +3,16 @@ import {randomUUID} from 'node:crypto';
 import {fiveAliveAsyncOperation} from './async.js';
 import {createSealedGame,submitSealedGuess} from './rules.js';
 
+it('sealed policy keeps paired opponent points private until exact round acknowledgement',async()=>{
+ const organizer=randomUUID(),opponent=randomUUID(),id=randomUUID();
+ let game=createSealedGame([organizer,opponent],[{word:'APPLE',difficulty:1},{word:'BREAD',difficulty:2},{word:'CLOUD',difficulty:3}]);
+ game=submitSealedGuess(submitSealedGuess(game,organizer,'APPLE',()=>true),opponent,'APPLE',()=>true);
+ const row={id,game_type:'five-alive',orderedReviews:true,wordReviews:[{id:'r1',round:1,seen:false}],reviewRevision:0,revision:3,segment:2,terminal:false,held:false,status:'active',organizer,opponent,config:{poolVersion:'esdb-five-alive/1'},outcome:null,state:{fiveAlive:game}};
+ const get=()=>fiveAliveAsyncOperation(async()=>row,organizer,{op:'state',childId:id});
+ expect((await get()).view.opponentScore).toBe(0);row.wordReviews[0].seen=true;row.reviewRevision++;
+ expect((await get()).view.opponentScore).toBe(800);
+});
+
 it('projects only the viewer and seals a submitted word until both finish',async()=>{
  const organizer=randomUUID(),opponent=randomUUID(),id=randomUUID();
  let row={id,game_type:'five-alive',wordReviews:[],reviewRevision:1,revision:1,segment:1,terminal:false,held:false,status:'active',organizer,opponent,

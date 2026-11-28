@@ -12871,5 +12871,25 @@ pass. Client `f3a54ba91` is READY on Vercel and verified at both public origins.
 Admission was enabled November 27 at 6:26 PM America/Chicago; all 82 existing
 match policies were preserved. Post-activation rollback proof confirmed both
 players can start Round 1 in all eight converted games, with no fixture residue.
-Owner gameplay smoke remains pending. [Publication receipt](evidence/async-sealed-publication-20261127.json). Checkpoint:
+Owner gameplay smoke failed November 28: confirmed opponent score disclosure,
+static count-up and missing active-round review obligations. The affected $5
+Hap–TheOG match has already settled correctly once; preserve its remaining
+unseen reviews and all financial records. See [P0 investigation and correction](ASYNC_SEALED_REGRESSION.md).
+[Publication receipt](evidence/async-sealed-publication-20261127.json). Checkpoint:
 `async-sealed-rounds-20261127`. See [qualification and smoke](ASYNC_SEALED_ROUNDS.md).
+
+### November 28 — sealed-round regression correction qualified
+
+Approved correction implements exact-ACK score disclosure, ordered result
+reviews independent of play availability, restored first-view animations/audio,
+active View Results and accurate submission copy. Certain competitive winners
+settle immediately; optional bonus Play/Skip/recovery cannot reopen settlement.
+Chess, Words and grandfathered alternating matches retain their existing flow.
+Hosted rollback financial proofs, separate-connection concurrency/recovery,
+4,489 source tests, 241 harness tests, release tooling, typecheck and production
+build passed. Nine-card browser checks pass at 320, 390 and 1024 pixels.
+Publication is staged client first, recovery worker then guarded SQL.
+
+The Hap–TheOG incident still has its original settlement and revision 190. Its
+round-two/final ACKs advanced during this pass; retain them and use explicit
+saved-result replay. Owner production smoke remains required.

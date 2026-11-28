@@ -7,8 +7,13 @@ REVOKE ALL ON private.delayed_sealed_release FROM PUBLIC,anon,authenticated,serv
 CREATE OR REPLACE FUNCTION private.delayed_sealed(c private.delayed_children) RETURNS boolean LANGUAGE sql IMMUTABLE SET search_path='' AS $$
  SELECT coalesce(c.state->>'version'='delayed/sealed/1',false)
 $$;
+CREATE OR REPLACE FUNCTION private.delayed_sealed_bonus_open(c private.delayed_children,who uuid) RETURNS boolean LANGUAGE sql STABLE SET search_path='' AS $$
+ SELECT coalesce(c.terminal AND c.state#>>'{competitiveResult,winner}'=who::text
+ AND c.state#>>'{optionalBonus,actor}'=who::text AND c.state#>>'{optionalBonus,choice}' IN('pending','play')
+ AND NOT coalesce((c.state->>'completed')::boolean,true),false)
+$$;
 CREATE OR REPLACE FUNCTION private.delayed_sealed_can_play(c private.delayed_children,who uuid) RETURNS boolean LANGUAGE sql STABLE SET search_path='' AS $$
- SELECT NOT c.terminal AND coalesce((c.state->'required')?who::text,false)
+ SELECT (NOT c.terminal OR private.delayed_sealed_bonus_open(c,who)) AND coalesce((c.state->'required')?who::text,false)
  AND NOT coalesce((c.state#>>ARRAY['parts',who::text,'submitted'])::boolean,true)
 $$;
 CREATE OR REPLACE FUNCTION private.delayed_sealed_policy() RETURNS trigger LANGUAGE plpgsql SET search_path='' AS $$
@@ -29,7 +34,8 @@ CREATE OR REPLACE FUNCTION private.delayed_sealed_record(c private.delayed_child
 DECLARE r jsonb:=private.delayed_child_record(c);s jsonb:=c.state;part jsonb:=s#>ARRAY['parts',who::text];idx int;available boolean;
 BEGIN
  idx:=CASE WHEN s->'players'->>0=who::text THEN 0 ELSE 1 END;available:=private.delayed_sealed_can_play(c,who);
- RETURN r||jsonb_build_object('sealed',true,'partRevision',part->'lastRevision','segment',part->'segment',
+ RETURN r||jsonb_build_object('sealed',true,'bonusAvailable',private.delayed_sealed_bonus_open(c,who),'partRevision',part->'lastRevision','segment',part->'segment',
+ 'reviewed',(SELECT coalesce(jsonb_agg(e.actor::text||':'||e.round),'[]') FROM private.delayed_current_review_events e JOIN private.delayed_review_seen seen ON seen.event_id=e.id AND seen.viewer=who WHERE e.child_id=c.id AND e.kind='attempt'),
  'actor',CASE WHEN available OR c.terminal THEN to_jsonb(who) ELSE s->'players'->(1-idx) END,
  'started_at',to_timestamp((part->>'segmentStartedAt')::bigint/1000.0),
  'state',(s-ARRAY['parts','required','optionalBonus'])||jsonb_build_object('version','delayed/1','turn',idx,'board',part->'board','deck',part->'deck','segmentStartedAt',part->'segmentStartedAt')||
@@ -78,8 +84,8 @@ BEGIN
    RETURN jsonb_build_object('outcome','duplicate','record',private.delayed_sealed_record(c,p_actor));
   END IF;
  END IF;
- IF c.terminal OR c.revision<>p_revision THEN RETURN jsonb_build_object('outcome','conflict','record',private.delayed_sealed_record(c,p_actor));END IF;
- IF m.status<>'active' OR private.delayed_held(m.id) THEN RAISE EXCEPTION 'delayed:held';END IF;
+ IF (c.terminal AND NOT private.delayed_sealed_bonus_open(c,p_actor)) OR c.revision<>p_revision THEN RETURN jsonb_build_object('outcome','conflict','record',private.delayed_sealed_record(c,p_actor));END IF;
+ IF (m.status<>'active' AND NOT(m.status='settled' AND private.delayed_sealed_bonus_open(c,p_actor))) OR private.delayed_held(m.id) THEN RAISE EXCEPTION 'delayed:held';END IF;
  s:=c.state;part:=s#>ARRAY['parts',p_actor::text];round_i:=(s->>'round')::int;
  IF NOT private.delayed_sealed_can_play(c,p_actor) THEN RAISE EXCEPTION 'delayed:round_submitted';END IF;
  board_due:=CASE WHEN c.game_type IN('crib-lab','chucky-showdown') THEN (part#>>'{board,nextDue}')::bigint ELSE (part#>>'{board,deadline}')::bigint END;
@@ -91,6 +97,12 @@ BEGIN
   IF now_i>=due_i THEN RETURN jsonb_build_object('outcome','deadline','record',private.delayed_sealed_record(c,p_actor));END IF;
  ELSIF p_event='tick' THEN
   IF p_request IS NOT NULL OR now_i<due_i OR abs(extract(epoch FROM due_i)*1000-p_at)>=1 THEN RAISE EXCEPTION 'delayed:invalid_tick';END IF;
+  IF c.terminal AND (board_due IS NULL OR due_i=c.expires_at AND c.game_type<>'quintzee') THEN
+   s:=jsonb_set(s,'{optionalBonus,choice}','"expired"')||jsonb_build_object('completed',true,'required','[]'::jsonb);
+   UPDATE private.delayed_children SET state=s,revision=revision+1,gameplay_due_at=NULL WHERE id=c.id RETURNING * INTO c;
+   UPDATE private.delayed_matches SET revision=revision+1 WHERE id=m.id;PERFORM private.delayed_notify(m.id);
+   RETURN jsonb_build_object('outcome','committed','record',private.delayed_sealed_record(c,p_actor));
+  END IF;
   IF due_i=c.expires_at AND (board_due IS NULL OR c.expires_at<=to_timestamp(board_due/1000.0)) AND c.game_type<>'quintzee' THEN
    SELECT a::uuid INTO winner FROM jsonb_array_elements_text(s->'required') a WHERE (s#>>ARRAY['parts',a,'submitted'])::boolean;
    PERFORM private.delayed_record_outcome(c.id,c.revision,CASE WHEN winner IS NULL THEN 'draw' ELSE 'timeout_forfeit' END,winner,jsonb_build_object('round',round_i,'expiredAt',c.expires_at));
@@ -110,6 +122,7 @@ BEGIN
  IF p_advanced THEN
   attempt:=p_state->'attempts'->-1;
   IF attempt->>'actor' IS DISTINCT FROM p_actor::text OR (attempt->>'round')::int<>round_i OR nullif(p_state->'board','null') IS NOT NULL THEN RAISE EXCEPTION 'delayed:invalid_attempt';END IF;
+  IF c.terminal THEN attempt:=attempt||jsonb_build_object('nonCompetitive',true);p_state:=jsonb_set(p_state,ARRAY['attempts',(new_count-1)::text],attempt);END IF;
   s:=jsonb_set(s,'{attempts}',p_state->'attempts');s:=jsonb_set(s,ARRAY['totals',p_actor::text],to_jsonb((s->'totals'->>p_actor::text)::bigint+(attempt->>'score')::bigint));
  END IF;
  IF p_fingerprint#>>'{intent,type}' IN('bonus_play','bonus_skip') THEN
@@ -132,23 +145,25 @@ BEGIN
   round_i:=round_i+1;
   SELECT coalesce(jsonb_agg(a),'[]') INTO required FROM jsonb_array_elements_text(s->'players') a WHERE private.delayed_sealed_eligible(c,s,a,round_i);
   done:=jsonb_array_length(required)=0;s:=(s-'optionalBonus')||jsonb_build_object('round',round_i,'required',required,'completed',done);
-  IF done THEN
+  IF done AND NOT c.terminal THEN
    IF (s->'totals'->>(s->'players'->>0))::bigint<>(s->'totals'->>(s->'players'->>1))::bigint THEN
     winner:=(s->'players'->>CASE WHEN ((s->'totals'->>(s->'players'->>0))::bigint>(s->'totals'->>(s->'players'->>1))::bigint)<>(c.game_type='mega-card-golf') THEN 0 ELSE 1 END)::uuid;
    END IF;
    s:=s||jsonb_build_object('winner',winner);
-  ELSE
+  ELSIF NOT done THEN
    FOR who IN SELECT jsonb_array_elements_text(s->'players') LOOP
     s:=jsonb_set(s,ARRAY['parts',who,'submitted'],to_jsonb(NOT(required?who)));
     s:=jsonb_set(s,ARRAY['parts',who,'segment'],to_jsonb((s#>>ARRAY['parts',who,'segment'])::bigint+1));
    END LOOP;
-   IF m.real_money THEN bonus:=private.optional_bonus_async_actor(c.game_type,c.config,s);IF bonus IS NOT NULL THEN s:=s||jsonb_build_object('optionalBonus',jsonb_build_object('actor',bonus,'choice','pending'));END IF;END IF;
+   bonus:=private.optional_bonus_async_actor(c.game_type,c.config,s);IF bonus IS NOT NULL THEN
+    s:=s||jsonb_build_object('optionalBonus',jsonb_build_object('actor',bonus,'choice','pending'),'competitiveResult',jsonb_build_object('winner',bonus,'totals',s->'totals','throughRound',round_i-1));
+   END IF;
    c.available_at:=at_i;c.segment:=c.segment+1;
   END IF;
  END IF;
  SELECT min(CASE WHEN c.game_type IN('crib-lab','chucky-showdown') THEN (value#>>'{board,nextDue}')::bigint ELSE (value#>>'{board,deadline}')::bigint END) INTO next_due FROM jsonb_each(s->'parts');
  UPDATE private.delayed_children SET state=s,revision=revision+1,available_at=c.available_at,segment=c.segment,started_at=NULL,gameplay_due_at=to_timestamp(next_due/1000.0) WHERE id=c.id RETURNING * INTO c;
- IF done THEN PERFORM private.delayed_record_outcome(c.id,c.revision,CASE WHEN winner IS NULL THEN 'draw' ELSE 'normal' END,winner,jsonb_build_object('rules',c.config,'finalState',s));
+ IF NOT c.terminal AND (done OR bonus IS NOT NULL) THEN PERFORM private.delayed_record_outcome(c.id,c.revision,CASE WHEN coalesce(winner,bonus::uuid) IS NULL THEN 'draw' ELSE 'normal' END,coalesce(winner,bonus::uuid),jsonb_build_object('rules',c.config,'finalState',s));
  ELSE UPDATE private.delayed_matches SET revision=revision+1 WHERE id=m.id;PERFORM private.delayed_notify(m.id);END IF;
  SELECT * INTO c FROM private.delayed_children WHERE id=p_child;
  IF p_request IS NOT NULL THEN INSERT INTO private.delayed_commands VALUES(p_actor,p_request,p_child,p_fingerprint,c.revision);END IF;
@@ -157,4 +172,4 @@ END $$;
 
 REVOKE ALL ON FUNCTION public.delayed_sealed_load(uuid,uuid,uuid,boolean),public.delayed_sealed_commit(uuid,uuid,bigint,jsonb,text,bigint,boolean,uuid,jsonb) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.delayed_sealed_load(uuid,uuid,uuid,boolean),public.delayed_sealed_commit(uuid,uuid,bigint,jsonb,text,bigint,boolean,uuid,jsonb) TO service_role;
-REVOKE ALL ON FUNCTION private.delayed_sealed(private.delayed_children),private.delayed_sealed_can_play(private.delayed_children,uuid),private.delayed_sealed_policy(),private.delayed_sealed_initial(private.delayed_children,private.delayed_matches),private.delayed_sealed_record(private.delayed_children,uuid),private.delayed_sealed_eligible(private.delayed_children,jsonb,text,integer) FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON FUNCTION private.delayed_sealed(private.delayed_children),private.delayed_sealed_bonus_open(private.delayed_children,uuid),private.delayed_sealed_can_play(private.delayed_children,uuid),private.delayed_sealed_policy(),private.delayed_sealed_initial(private.delayed_children,private.delayed_matches),private.delayed_sealed_record(private.delayed_children,uuid),private.delayed_sealed_eligible(private.delayed_children,jsonb,text,integer) FROM PUBLIC,anon,authenticated,service_role;

@@ -83,7 +83,7 @@ export function DelayedTurn({childId,matchId,userId,autoStart=false,players:part
   const at=old?Math.max(value.serverAt,clock.current.at+performance.now()-clock.current.received):value.serverAt;
   clock.current={at,received:performance.now()};setNow(at);
   setSnapshot(old=>old&&old.revision>value.revision?old:value);
-  if(initialSegment.current===null){initialSegment.current=value.segment;initialRound.current=value.round;if(value.terminal||value.actor!==userId)navigate('/delayed/'+matchId+(value.terminal?'?review='+childId:''),{replace:true});}
+  if(initialSegment.current===null){initialSegment.current=value.segment;initialRound.current=value.round;if(value.terminal&&!value.bonusAvailable||value.actor!==userId)navigate('/delayed/'+matchId+(value.terminal?'?review='+childId:''),{replace:true});}
  },[childId,matchId,userId,navigate]);
  const triInput=useAsyncTriInput({childId,userId,read:()=>latest.current,accept,
   available:!pending&&!request.current&&!error&&tab==='cards',now:()=>clock.current.at+performance.now()-clock.current.received,
@@ -112,7 +112,7 @@ export function DelayedTurn({childId,matchId,userId,autoStart=false,players:part
  useEffect(()=>{const timer=setInterval(()=>setNow(clock.current.at+performance.now()-clock.current.received),100);return()=>clearInterval(timer);},[]);
  const presentationSegment=continuedTurn?.segment??initialSegment.current;
  const presentationRound=continuedTurn?.round??initialRound.current;
- const ended=!!snapshot&&(snapshot.terminal||snapshot.actor!==userId||snapshot.segment!==presentationSegment);
+ const ended=!!snapshot&&(snapshot.terminal&&!snapshot.bonusAvailable||snapshot.actor!==userId||snapshot.segment!==presentationSegment);
  // Keep this route's attempt even if later turns arrive while its result plays.
  const result=snapshot?.ownResults.find(r=>r.round===presentationRound);
  const awaitingStart=!!snapshot&&snapshot.game==='quintzee'&&!snapshot.board&&!ended;
@@ -138,7 +138,7 @@ export function DelayedTurn({childId,matchId,userId,autoStart=false,players:part
  const animationEnd=runPresentation?.endsAt??originalsEnd??(snapshot?.game==='quintzee'?(quintEnd?.key===attemptKey?quintEnd.at:null):schedule?board.deadline-schedule.duration+schedule.presentationEnd:null);
  const resultUntil=snapshot?.game!=='mega-card-golf'&&ended&&result&&firstPresented.current&&(reduced||animationEnd!==null)?Math.max(reduced?0:animationEnd!,firstPresented.current.at)+ASYNC_SCORE_HOLD_MS:null;
  const boardDue=snapshot?.game==='crib-lab'?board?.phaseUntil??board?.deadline:snapshot?.game==='chucky-showdown'?board?.due:board?.deadline;
- const due=snapshot&&!snapshot.terminal&&!ended?Math.min(boardDue??Infinity,Date.parse(snapshot.expiresAt)):null;
+ const due=snapshot&&(!snapshot.terminal||snapshot.bonusAvailable)&&!ended?Math.min(boardDue??Infinity,Date.parse(snapshot.expiresAt)):null;
  useEffect(()=>{if(due===null||!Number.isFinite(due)||request.current)return;
   const timer=setTimeout(()=>void refresh(),Math.max(0,due-clock.current.at));return()=>clearTimeout(timer);
  },[due,snapshot?.revision,refresh]);
@@ -156,12 +156,12 @@ export function DelayedTurn({childId,matchId,userId,autoStart=false,players:part
  // finishes local presentation; authority already handed off the turn.
  useEffect(()=>{
   if(resultUntil===null||now<resultUntil||!snapshot)return;
-  if(!snapshot.terminal&&snapshot.actor===userId&&snapshot.optionalBonus?.actor===userId&&snapshot.optionalBonus.choice==='pending'){
+  if(!snapshot.flowVersion&&!snapshot.terminal&&snapshot.actor===userId&&snapshot.optionalBonus?.actor===userId&&snapshot.optionalBonus.choice==='pending'){
    // Only presentation advances here. The server already owns this decision
    // segment, including when the opponent submitted round two first.
    interruptAudio();setContinuedTurn({segment:snapshot.segment,round:snapshot.round});return;
   }
-  navigate('/delayed/'+matchId+(snapshot.terminal?'?review='+childId+'&finished=1':''),{replace:true});
+  navigate('/delayed/'+matchId+(snapshot.flowVersion?'?review='+childId:snapshot.terminal?'?review='+childId+'&finished=1':''),{replace:true});
  },[resultUntil,now,matchId,childId,snapshot,userId,navigate,interruptAudio]);
  useEffect(()=>{
   if(!autoStart||!snapshot||snapshot.optionalBonus?.choice==='pending'||snapshot.game==='quintzee'||snapshot.board||ended||pending||request.current||error||snapshot.held||snapshot.actor!==userId||now>=Date.parse(snapshot.expiresAt))return;
@@ -215,7 +215,7 @@ export function DelayedTurn({childId,matchId,userId,autoStart=false,players:part
    scores={<div ref={scoreRoot} className="async-score-pills">{scores.map(item=><TriScorePill key={item.id} root={scoreRoot} item={item} value={item.score}/>)}</div>}/></div>;
  }
  if(snapshot.game==='quintzee'){
-  const players=Object.keys(snapshot.totals),value:QuintzeeSnapshot={id:childId,revision:snapshot.revision,scope:childId+':'+presentationSegment,serverAt:snapshot.serverAt,theme:'modern',pausedAt:snapshot.held?snapshot.serverAt:null,status:snapshot.terminal?'completed':'active',outcome:'active',playerNames:Object.fromEntries(scores.map(p=>[p.id,p.name])),state:{rules:board.rules,players,scores:snapshot.totals,round:displayRound!,turnIndex:players.indexOf(ended?userId:snapshot.actor),qualified:[],results:[],finished:snapshot.terminal,board}};
+  const players=Object.keys(snapshot.totals),value:QuintzeeSnapshot={id:childId,revision:snapshot.revision,scope:childId+':'+presentationSegment,serverAt:snapshot.serverAt,theme:'modern',pausedAt:snapshot.held?snapshot.serverAt:null,status:snapshot.terminal&&!snapshot.bonusAvailable?'completed':'active',outcome:'active',playerNames:Object.fromEntries(scores.map(p=>[p.id,p.name])),state:{rules:board.rules,players,scores:snapshot.totals,round:displayRound!,turnIndex:players.indexOf(ended?userId:snapshot.actor),qualified:[],results:[],finished:snapshot.terminal&&!snapshot.bonusAvailable,board}};
   return <div className="arcade-run async-turn quintzee-async-turn" data-shell-presentation-mode="fullscreen"><div className="delayed-turn-nav">{home}<span>{realMoney?'Real money':'Play money'} · 72-hour turns</span></div><QuintzeeView onResultTimelineEnd={resultTimelineEnd} awaitingStart={awaitingStart} navigation={<nav><button onClick={()=>setTab('lobby')}><QuintzeeRulesIcon/></button><Link to={'/delayed/'+matchId}>History</Link></nav>} snapshot={value} actor={userId} userId={userId} now={now} pending={pending||(!ended&&!canAct)} error={error} onIntent={i=>void act({...i})} onReconnect={()=>void refresh()} activeTab={tab} setActiveTab={setTab}/></div>;
  }
  if(snapshot.game==='mega-card-golf')return <div className="arcade-run async-turn" data-shell-presentation-mode="fullscreen"><div className="delayed-turn-nav">{home}<span>{realMoney?'Real money':'Play money'} · Hole {displayRound}</span></div>
@@ -224,11 +224,11 @@ export function DelayedTurn({childId,matchId,userId,autoStart=false,players:part
    onPresentationDone={()=>{if(ended)navigate('/delayed/'+matchId+(snapshot.terminal?'?review='+childId+'&finished=1':''),{replace:true});}}
    scorecard={frame=><MegaCompetitionScorecard course={board.config.name} holes={board.config.holes} hole={displayRound!} players={participants} results={(snapshot.holeResults??[]).filter(r=>r.actor!==userId||r.hole<frame.view.hole||frame.scoring?.finished)} write={frame.scoring?.finished?{actor:userId,hole:frame.view.hole}:undefined}/>}/></div>;
  if(snapshot.game==='take-two'){
-  const value:TakeTwoSnapshot={id:childId,revision:snapshot.revision,scope:childId+':'+presentationSegment,serverAt:snapshot.serverAt,round:displayRound!,board,canAct:turnAvailable,paused:snapshot.held,pausedAt:snapshot.held?snapshot.serverAt:null,finished:snapshot.terminal,settled:false,solo:false,players:scores};
+  const value:TakeTwoSnapshot={id:childId,revision:snapshot.revision,scope:childId+':'+presentationSegment,serverAt:snapshot.serverAt,round:displayRound!,board,canAct:turnAvailable,paused:snapshot.held,pausedAt:snapshot.held?snapshot.serverAt:null,finished:snapshot.terminal&&!snapshot.bonusAvailable,settled:false,solo:false,players:scores};
   return <div className="arcade-run async-turn" data-shell-presentation-mode="fullscreen"><div className="delayed-turn-nav">{home}<span>{realMoney?'Real money':'Play money'} · 72-hour turns</span></div><TakeTwoView navigation={<nav><button onClick={()=>setTab('lobby')}>Rules</button><Link to={'/delayed/'+matchId}>History</Link></nav>} view={value} userId={userId} now={now} pending={pending||(!ended&&!canAct)} error={error} epoch={audio.epoch} liveEntry={audio.liveEntry} onIntent={i=>act(i)} onReconnect={()=>void refresh()} activeTab={tab} setActiveTab={setTab}/></div>;
  }
  if(snapshot.game==='boxdrop'){
-  const value:BoxdropSnapshot={id:childId,revision:snapshot.revision,scope:childId+':'+presentationSegment,serverAt:snapshot.serverAt,round:displayRound!,board,canAct,paused:snapshot.held,pausedAt:snapshot.held?snapshot.serverAt:null,finished:snapshot.terminal,settled:false,solo:false,players:Object.keys(snapshot.totals).map(id=>({id,name:participants.find(p=>p.id===id)?.name??(id===userId?'You':'Opponent'),score:snapshot.totals[id],active:id===(ended?userId:snapshot.actor)}))};
+  const value:BoxdropSnapshot={id:childId,revision:snapshot.revision,scope:childId+':'+presentationSegment,serverAt:snapshot.serverAt,round:displayRound!,board,canAct,paused:snapshot.held,pausedAt:snapshot.held?snapshot.serverAt:null,finished:snapshot.terminal&&!snapshot.bonusAvailable,settled:false,solo:false,players:Object.keys(snapshot.totals).map(id=>({id,name:participants.find(p=>p.id===id)?.name??(id===userId?'You':'Opponent'),score:snapshot.totals[id],active:id===(ended?userId:snapshot.actor)}))};
   return <div className="arcade-run async-turn" data-shell-presentation-mode="fullscreen"><div className="delayed-turn-nav">{home}<span>{realMoney?'Real money':'Play money'} · 72-hour turns</span></div><BoxdropView navigation={<nav><button onClick={()=>setTab('lobby')}>Rules</button><Link to={'/delayed/'+matchId}>History</Link></nav>} view={value} userId={userId} now={now} pending={pending||(!ended&&!canAct)} error={error} epoch={audio.epoch} liveEntry={audio.liveEntry} onIntent={async i=>{await act(i);}} onReconnect={()=>void refresh()} activeTab={tab} setActiveTab={setTab}/></div>;
  }
  return <div className="arcade-run async-turn" data-shell-presentation-mode="fullscreen"><FullscreenGameShell className={view?'run21-space-theme':'tri-scene'} title={gameName(snapshot.game)} description={'Round '+displayRound}

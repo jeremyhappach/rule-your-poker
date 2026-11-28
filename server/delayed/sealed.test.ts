@@ -15,10 +15,14 @@ describe('independent sealed-round adapters',()=>{
   expect(next.advanced).toBe(true);expect(next.state.round).toBe(1);expect(next.state.players[next.state.turn]).toBe(actor);expect(next.state.completed).toBe(false);
   expect(next.state.attempts[0].actor).toBe(actor);
  });
- it('seals an unpaired result even after terminal timeout, then reveals only joined rounds',async()=>{
+ it('seals paired and terminal results until exact viewer acknowledgement',async()=>{
   const r=row();r.actor=b;r.state=initial(r);r.state.turn=1;r.state.attempts=[{actor:a,round:1,score:100,at:now,board:{result:{score:100}}}];r.state.totals[a]=100;r.terminal=true;
   expect((await project(r,b,noSql)).totals[a]).toBe(0);
-  r.state.round=2;expect((await project(r,b,noSql)).totals[a]).toBe(100);
+  r.state.round=2;expect((await project(r,b,noSql)).totals[a]).toBe(0);
+  expect((await project(r,b,noSql)).pendingResults[a]).toBe(1);
+  r.reviewed=[a+':1'];expect((await project(r,b,noSql)).totals[a]).toBe(100);
+  r.state.attempts.push({actor:a,round:2,score:500,at:now,nonCompetitive:true} as any);r.state.round=3;
+  expect((await project(r,b,noSql)).totals[a]).toBe(100);expect((await project(r,b,noSql)).pendingResults[a]).toBe(0);
  });
  it('retains Mega private decks and finishes only this player’s hole',async()=>{
   const r=row();r.game_type='mega-card-golf';r.config=competitionConfig(INITIAL_COURSES[0],3);

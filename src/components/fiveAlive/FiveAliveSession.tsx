@@ -16,7 +16,7 @@ import '@/lib/canonicalShell/fullscreenGameShell.css';
 
 type Reveal=FiveAliveWordResult;
 type RevealedWord=FiveAliveRevealedWord;
-interface Snapshot {id:string;revision:number;reviewRevision?:number;wordReviews?:FiveAliveWordReview[];segment?:number;status:string;terminal?:boolean;held?:boolean;score?:number;outcome?:{reason?:string;winner?:string|null}|null;
+interface Snapshot {id:string;revision:number;orderedReviews?:boolean;reviewRevision?:number;wordReviews?:FiveAliveWordReview[];segment?:number;status:string;terminal?:boolean;held?:boolean;score?:number;outcome?:{reason?:string;winner?:string|null}|null;
  view:{round:number;roundId?:string;score?:number;ownScore?:number;opponentScore?:number;ownFinished?:number;opponentFinished?:number;completed:boolean;current:FiveAliveRoundView|null;ownResult?:Reveal;revealed:RevealedWord[]}}
 interface Props {mode:'arcade'|'async';id:string;userId:string;matchId?:string;opponentName?:string;reviewOnly?:boolean;onReviewsComplete?:()=>Promise<unknown>}
 interface Presentation {id:string;snapshot:Snapshot;row:number;phase:'reveal'|'award'|'failure';award:FiveAliveAwardEvent|null;failure?:string;helper?:{base:number;nextBase?:number}}
@@ -111,7 +111,7 @@ export function FiveAliveSession({mode,id,userId,matchId,opponentName='Opponent'
  },[mode,id,userId,request,accept,refresh,connectionBlocked,showPresentation]);
  const back=()=>navigate(mode==='arcade'?'/arcade/five-alive'+(snapshot?.status==='completed'?'?result='+id:''):'/delayed/'+matchId);
  const display=presentation?.snapshot??submission??snapshot;
- const review=mode==='async'?snapshot?.wordReviews?.at(-1)?.seen===false?snapshot.wordReviews.at(-1):undefined:undefined;
+ const review=mode==='async'?(snapshot?.orderedReviews?snapshot.wordReviews?.find(r=>!r.seen):snapshot?.wordReviews?.at(-1)?.seen===false?snapshot.wordReviews.at(-1):undefined):undefined;
  const reviewWord=review?snapshot?.view.revealed[review.round-1]:undefined;
  const reviewDone=useCallback(async()=>{await refresh();},[refresh]);
  const failureDone=useCallback(()=>{clearPresentation();navigate('/delayed',{replace:true});},[clearPresentation,navigate]);

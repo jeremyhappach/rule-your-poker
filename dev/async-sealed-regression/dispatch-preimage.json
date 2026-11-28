@@ -1,0 +1,137 @@
+{
+  "indexes": [
+    {
+      "table": "session_player_snapshots",
+      "definition": "CREATE UNIQUE INDEX session_player_snapshots_pkey ON public.session_player_snapshots USING btree (id)"
+    },
+    {
+      "table": "session_player_snapshots",
+      "definition": "CREATE INDEX idx_session_snapshots_game_user ON public.session_player_snapshots USING btree (game_id, user_id)"
+    },
+    {
+      "table": "session_player_snapshots",
+      "definition": "CREATE INDEX idx_session_snapshots_game_hand ON public.session_player_snapshots USING btree (game_id, hand_number)"
+    },
+    {
+      "table": "session_player_snapshots",
+      "definition": "CREATE INDEX idx_session_snapshots_game_dealer_hand ON public.session_player_snapshots USING btree (game_id, dealer_game_id, hand_number)"
+    },
+    {
+      "table": "session_player_snapshots",
+      "definition": "CREATE UNIQUE INDEX session_player_snapshots_dealer_hand_participant_key ON public.session_player_snapshots USING btree (game_id, dealer_game_id, hand_number, player_id)"
+    },
+    {
+      "table": "player_transactions",
+      "definition": "CREATE UNIQUE INDEX player_transactions_pkey ON public.player_transactions USING btree (id)"
+    },
+    {
+      "table": "player_transactions",
+      "definition": "CREATE INDEX idx_player_transactions_profile_id ON public.player_transactions USING btree (profile_id)"
+    },
+    {
+      "table": "player_transactions",
+      "definition": "CREATE INDEX idx_player_transactions_date ON public.player_transactions USING btree (date DESC)"
+    },
+    {
+      "table": "player_transactions",
+      "definition": "CREATE UNIQUE INDEX player_transactions_request_key ON public.player_transactions USING btree (request_id)"
+    },
+    {
+      "table": "player_transactions",
+      "definition": "CREATE UNIQUE INDEX player_transactions_reversal_key ON public.player_transactions USING btree (reversal_of)"
+    },
+    {
+      "table": "player_transactions",
+      "definition": "CREATE INDEX player_transactions_statement_key ON public.player_transactions USING btree (profile_id, date DESC, id DESC)"
+    },
+    {
+      "table": "player_transactions",
+      "definition": "CREATE UNIQUE INDEX player_transactions_session_result_game_profile_key ON public.player_transactions USING btree (source_game_id, profile_id, session_result_generation) WHERE ((transaction_type = 'SessionResult'::text) AND (source_game_id IS NOT NULL))"
+    },
+    {
+      "table": "game_results",
+      "definition": "CREATE UNIQUE INDEX game_results_pkey ON public.game_results USING btree (id)"
+    },
+    {
+      "table": "game_results",
+      "definition": "CREATE INDEX idx_game_results_game_id ON public.game_results USING btree (game_id)"
+    },
+    {
+      "table": "game_results",
+      "definition": "CREATE INDEX idx_game_results_dealer_game_id ON public.game_results USING btree (dealer_game_id)"
+    },
+    {
+      "table": "game_results",
+      "definition": "CREATE UNIQUE INDEX game_results_holm_terminal_uniq ON public.game_results USING btree (dealer_game_id, hand_number) WHERE ((game_type = ANY (ARRAY['holm'::text, 'holm-game'::text])) AND (event_kind = ANY (ARRAY['pussy_tax_carryforward'::holm_event_kind, 'chucky_loss_pot_match'::holm_event_kind, 'chucky_tiebreak_pot_match'::holm_event_kind, 'showdown_final_award'::holm_event_kind, 'partial_tie_final_award'::holm_event_kind, 'chucky_final_award'::holm_event_kind])))"
+    },
+    {
+      "table": "game_results",
+      "definition": "CREATE UNIQUE INDEX game_results_357_ante_uniq ON public.game_results USING btree (dealer_game_id, hand_number) WHERE ((game_type = ANY (ARRAY['3-5-7'::text, '3-5-7-game'::text, '357'::text])) AND (winning_hand_description = 'Ante'::text))"
+    },
+    {
+      "table": "game_results",
+      "definition": "CREATE UNIQUE INDEX game_results_357_sweep_uniq ON public.game_results USING btree (dealer_game_id, hand_number) WHERE ((game_type = ANY (ARRAY['3-5-7'::text, '3-5-7-game'::text, '357'::text])) AND (winning_hand_description = '3-5-7 Sweep'::text))"
+    },
+    {
+      "table": "game_results",
+      "definition": "CREATE UNIQUE INDEX game_results_terminal_settlement_key ON public.game_results USING btree (dealer_game_id, hand_number, settlement_key) WHERE (settlement_key IS NOT NULL)"
+    },
+    {
+      "table": "delayed_review_events",
+      "definition": "CREATE UNIQUE INDEX delayed_review_events_pkey ON private.delayed_review_events USING btree (id)"
+    },
+    {
+      "table": "delayed_review_events",
+      "definition": "CREATE UNIQUE INDEX delayed_review_events_event_key_key ON private.delayed_review_events USING btree (event_key)"
+    },
+    {
+      "table": "delayed_review_events",
+      "definition": "CREATE INDEX delayed_review_match ON private.delayed_review_events USING btree (match_id, child_id, round)"
+    },
+    {
+      "table": "delayed_review_events",
+      "definition": "CREATE INDEX delayed_review_child ON private.delayed_review_events USING btree (child_id, actor, round)"
+    },
+    {
+      "table": "delayed_review_seen",
+      "definition": "CREATE UNIQUE INDEX delayed_review_seen_pkey ON private.delayed_review_seen USING btree (event_id, viewer)"
+    },
+    {
+      "table": "gameplay_transfer_batches",
+      "definition": "CREATE UNIQUE INDEX gameplay_transfer_batches_pkey ON public.gameplay_transfer_batches USING btree (id)"
+    },
+    {
+      "table": "gameplay_transfer_batches",
+      "definition": "CREATE UNIQUE INDEX gameplay_transfer_batches_game_cursor_key ON public.gameplay_transfer_batches USING btree (game_id, cursor)"
+    },
+    {
+      "table": "gameplay_transfer_batches",
+      "definition": "CREATE INDEX gameplay_transfer_batches_game_cursor_idx ON public.gameplay_transfer_batches USING btree (game_id, cursor)"
+    },
+    {
+      "table": "delayed_commands",
+      "definition": "CREATE UNIQUE INDEX delayed_commands_pkey ON private.delayed_commands USING btree (actor, request_id)"
+    },
+    {
+      "table": "delayed_outcomes",
+      "definition": "CREATE UNIQUE INDEX delayed_outcomes_pkey ON private.delayed_outcomes USING btree (child_id)"
+    },
+    {
+      "table": "delayed_settlements",
+      "definition": "CREATE UNIQUE INDEX delayed_settlements_pkey ON private.delayed_settlements USING btree (match_id)"
+    },
+    {
+      "table": "delayed_settlements",
+      "definition": "CREATE UNIQUE INDEX delayed_settlements_game_id_key ON private.delayed_settlements USING btree (game_id)"
+    },
+    {
+      "table": "delayed_settlements",
+      "definition": "CREATE UNIQUE INDEX delayed_settlements_dealer_game_id_key ON private.delayed_settlements USING btree (dealer_game_id)"
+    },
+    {
+      "table": "delayed_settlements",
+      "definition": "CREATE UNIQUE INDEX delayed_settlements_result_id_key ON private.delayed_settlements USING btree (result_id)"
+    }
+  ],
+  "dispatch": "CREATE OR REPLACE FUNCTION private.delayed_words_recover()\n RETURNS integer\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE s private.delayed_recovery_state;last_tick_i timestamptz;t uuid:=gen_random_uuid();n integer;\nBEGIN\n PERFORM private.chess_recover();\n PERFORM private.delayed_words_check_health();\n SELECT last_tick INTO last_tick_i FROM private.delayed_words_health WHERE singleton;\n n:=private.delayed_words_recover_local();\n SELECT * INTO STRICT s FROM private.delayed_recovery_state WHERE singleton FOR UPDATE;\n IF NOT s.enabled THEN RETURN n;END IF;\n IF s.token IS NOT NULL AND s.expires_at>clock_timestamp() THEN\n  UPDATE private.delayed_words_health SET last_tick=last_tick_i WHERE singleton;RETURN n;\n END IF;\n IF NOT EXISTS(SELECT FROM private.delayed_children c JOIN private.delayed_matches m ON m.id=c.match_id\n  WHERE m.status='active' AND NOT private.delayed_held(m.id) AND NOT c.terminal AND c.game_type NOT IN('ptown-words','chess')\n   AND least(c.expires_at,c.gameplay_due_at)<=clock_timestamp()) AND NOT EXISTS(SELECT FROM private.originals_live_matches WHERE NOT finished AND paused_at IS NULL AND CASE WHEN settlement IS NULL THEN (state->>'deadline')::bigint ELSE (state#>>'{terminal,deadline}')::bigint END<=floor(extract(epoch FROM clock_timestamp())*1000)) AND NOT EXISTS(SELECT FROM private.mega_live_matches WHERE NOT finished AND paused_at IS NULL AND CASE WHEN settlement IS NULL THEN (state->>'deadline')::bigint ELSE (state#>>'{terminal,deadline}')::bigint END<=floor(extract(epoch FROM clock_timestamp())*1000)) THEN RETURN n;END IF;\n UPDATE private.delayed_words_health SET last_tick=last_tick_i WHERE singleton;\n UPDATE private.delayed_recovery_state SET token=t,claimed=false,expires_at=clock_timestamp()+interval '25 seconds',\n  failure=CASE WHEN s.token IS NOT NULL THEN 'delayed:lease_expired' ELSE failure END WHERE singleton;\n PERFORM net.http_post(url:='https://xvhmbuppghwmwpwrkzao.supabase.co/functions/v1/delayed-recovery',\n  headers:=jsonb_build_object('Content-Type','application/json','x-delayed-dispatch',t::text),body:='{}'::jsonb,timeout_milliseconds:=20000);\n RETURN n;\nEND $function$\n"
+}

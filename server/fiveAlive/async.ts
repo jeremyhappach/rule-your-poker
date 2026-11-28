@@ -8,15 +8,17 @@ interface Child {
  organizer:string;opponent:string;config:{poolVersion:string};state:{fiveAlive:SealedGame};outcome:unknown;
  receipt?:{child_id:string;fingerprint:unknown}|null;
  actor_revision?:number;
- reviewRevision?:number;wordReviews?:{id:string;round:number;seen:boolean}[];
+ orderedReviews?:boolean;reviewRevision?:number;wordReviews?:{id:string;round:number;seen:boolean}[];
 }
 const canonical=(value:unknown):unknown=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'
  ?Object.fromEntries(Object.entries(value).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([key,item])=>[key,canonical(item)])):value;
 function projection(child:Child,actor:string){
  if(child.game_type!=='five-alive'||!child.state?.fiveAlive)throw Error('delayed:invalid_state');
+ const view=sealedProjection(child.state.fiveAlive,actor);
+ if(child.orderedReviews)view.opponentScore=view.revealed.reduce((total,word,index)=>total+(child.wordReviews?.some(r=>r.round===index+1&&r.seen)?word.opponent.score??0:0),0);
  return {id:child.id,game:'five-alive',revision:child.revision,segment:child.segment,
   terminal:child.terminal,held:child.held,status:child.status,outcome:child.outcome??null,
-  reviewRevision:child.reviewRevision??0,wordReviews:child.wordReviews??[],view:sealedProjection(child.state.fiveAlive,actor)};
+  orderedReviews:child.orderedReviews,reviewRevision:child.reviewRevision??0,wordReviews:child.wordReviews??[],view};
 }
 
 /** The database adapter owns row locking, revision CAS, expiry and settlement. */

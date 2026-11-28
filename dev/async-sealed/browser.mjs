@@ -8,6 +8,8 @@ const out=resolve('qualification.local/async-sealed');mkdirSync(out,{recursive:t
 const games=['chucky-showdown','run21','tri-towers','quintzee','boxdrop','take-two','crib-lab','mega-card-golf','five-alive'];
 const now=Date.now(),home={id:'match',policyVersion:'delayed/sealed/1',status:'active',revision:1,organizer:'me',opponent:'other',players:[{id:'me',name:'Jeremy'},{id:'other',name:'Hap'}],realMoney:true,net:0,unsettled:27,completed:0,exposure:27,acceptedAt:new Date(now).toISOString(),serverAt:now,lineup:games.map((game,i)=>({id:game,game,ordinal:i+1,stake:3,actor:'me',terminal:false,playable:i%2===0,opponentPlayable:true,flowVersion:game==='five-alive'?undefined:'delayed/sealed/1',round:2,completedRounds:{me:i%2?2:1,other:1},scores:{me:2400,other:1700},progress:{me:'1',other:'1'},expiresAt:new Date(now+72*3600e3).toISOString(),lastCallAt:new Date(now+48*3600e3).toISOString()}))};
 const server=await createReviewServer({port:15435,preview:true,cacheDir:'node_modules/.vite-sealed'});
+home.lineup[1].reviewCount=1;
+Object.assign(home.lineup[3],{round:3,roundSubmitted:false,roundEligible:false,completedRounds:{me:2,other:2}});
 const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'});
 const errors=[],metrics=[];let resultMode=false,acknowledged=false;
 try{
@@ -30,6 +32,8 @@ try{
   await expect(page.locator('.delayed-game-card')).toHaveCount(9,{timeout:60000});
   await expect(page.getByRole('link',{name:'Play next round'})).toHaveCount(5);
   await expect(page.getByText('Waiting for opponent.',{exact:true})).toHaveCount(4);
+  await expect(page.getByRole('link',{name:'View Results',exact:true})).toHaveCount(1);
+  await expect(page.getByText('Round 3 submitted.',{exact:false})).toHaveCount(0);
   await page.evaluate(()=>Promise.all([...document.images].map(i=>i.decode().catch(()=>{}))));
   const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth);assert(!overflow);metrics.push({width,overflow,cards:9});
   await page.screenshot({path:resolve(out,'cards-'+width+'.png'),fullPage:true});

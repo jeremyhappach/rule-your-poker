@@ -13,6 +13,11 @@ describe('viewer-safe cumulative replay context',()=>{
  const home={players:[{id:'me',name:'Me'},{id:'opponent',name:'Opponent'}],lineup:[{id:'child',scores:{me:80000,opponent:999999}}]} as any;
  const current={...event('quintzee',{score:999999,result:{scoreBefore:979954,score:999999,stageScore:20045}}),round:2,score:20045};
  const prior={...current,id:'prior',round:1,score:19803,seen:true};
+ it.each(['chucky-showdown','run21','tri-towers','quintzee','boxdrop','take-two','crib-lab','mega-card-golf'])('%s sealed first disclosure ignores a leaked home total',game=>{
+  const h={...home,policyVersion:'delayed/sealed/1',lineup:home.lineup.map((c:any)=>({...c,flowVersion:'delayed/sealed/1'}))},e={...current,receipt:{...current.receipt,game}};
+  expect(reviewScoreContext(e,[prior,e],h,'child','me',true)).toMatchObject({before:19803,after:39848});
+  expect(reviewScoreContext(e,[{...prior,seen:false},e],h,'child','me',true).before).toBe(0);
+ });
  it.each([[195,237],[0,42],[237,237]])('Words uses disclosed cumulative range %s → %s', (before,after)=>{
   const words={...event('ptown-words',{scores:{opponent:after},movePresentation:{startedAt:1,announceAt:2,readyAt:3}}),beforeScore:before,afterScore:after};
   const context=reviewScoreContext(words,[],home,'child','me');expect(context).toMatchObject({before,after});

@@ -22,13 +22,13 @@ vi.mock('canvas-confetti',()=>({default:vi.fn()}));
 vi.mock('@/components/GameplaySoundButton',()=>({GameplaySoundButton:()=>null}));
 vi.mock('@/lib/audio/platformAudio',()=>({platformAudio:{request:vi.fn(()=>vi.fn()),follow:vi.fn(()=>vi.fn())}}));
 const event={id:'event',kind:'attempt',actor:'other',round:1,score:100,at:'2026-10-29T00:00:00Z',receipt:{game:'run21'},board:null,seen:false};
-const mount=(element:React.ReactNode)=>render(<TooltipProvider><ResponsiveGeometryProvider><MemoryRouter initialEntries={['/review']}><Routes><Route path='/' element={<h1>Live lobby destination</h1>}/><Route path='/delayed' element={<h1>Async lobby destination</h1>}/><Route path='/review' element={element}/><Route path='/delayed/match' element={<h1>Match home destination</h1>}/></Routes></MemoryRouter></ResponsiveGeometryProvider></TooltipProvider>);
+const mount=(element:React.ReactNode,entry='/review')=>render(<TooltipProvider><ResponsiveGeometryProvider><MemoryRouter initialEntries={[entry]}><Routes><Route path='/' element={<h1>Live lobby destination</h1>}/><Route path='/delayed' element={<h1>Async lobby destination</h1>}/><Route path='/review' element={element}/><Route path='/delayed/match' element={<h1>Match home destination</h1>}/></Routes></MemoryRouter></ResponsiveGeometryProvider></TooltipProvider>);
 beforeEach(()=>{vi.useFakeTimers();vi.setSystemTime(new Date('2026-10-29T15:00:00Z'));Object.defineProperty(document,'hidden',{configurable:true,value:false});Object.defineProperty(navigator,'onLine',{configurable:true,value:true});window.matchMedia=vi.fn().mockReturnValue({matches:false,addEventListener(){},removeEventListener(){}});global.ResizeObserver=class{observe(){}disconnect(){}unobserve(){}} as any;
  mock.state={events:[structuredClone(event)],terminal:false,actor:'me',segment:2,revision:2,started:false,expiresAt:new Date(Date.now()+3600000).toISOString(),held:false,serverAt:Date.now()};
  mock.home={id:'match',status:'settled',organizer:'me',opponent:'other',players:[{id:'me',name:'Hap'},{id:'other',name:'Other'}],net:-5,reviewsComplete:true,receipt:{match_id:'match'},lineup:[{id:'child',game:'run21',stake:5,ordinal:1,terminal:true,result:{winner:'other',delta:-5}}]};
  mock.rpc.mockReset();mock.rpc.mockImplementation(async(name:string,args:any)=>{if(name==='delayed_reviews')return structuredClone(mock.state);if(name==='delayed_review_begin')return {elapsed:0,seen:false};if(name==='delayed_review_ack'){mock.state.events.find((e:any)=>e.id===args.p_event).seen=true;return;}if(name==='delayed_home'||name==='delayed_history_detail')return mock.home;});
 });
-afterEach(()=>{expect(platformAudio.request).not.toHaveBeenCalled();expect(platformAudio.follow).not.toHaveBeenCalled();cleanup();vi.clearAllMocks();vi.useRealTimers();});
+afterEach(()=>{if(mock.home.policyVersion!=='delayed/sealed/1'){expect(platformAudio.request).not.toHaveBeenCalled();expect(platformAudio.follow).not.toHaveBeenCalled();}cleanup();vi.clearAllMocks();vi.useRealTimers();});
 const flush=async()=>act(async()=>{await Promise.resolve();await Promise.resolve();});
 const advance=async(ms:number)=>act(async()=>{await vi.advanceTimersByTimeAsync(ms);});
 const gate=()=> <ReviewGate home={mock.home} childId='child' matchId='match' userId='me'>{()=> <h1>Gameplay owner</h1>}</ReviewGate>;
@@ -47,6 +47,37 @@ const savedChucky=(score=2500,lives=1)=>{
    player:[{rank:'A',suit:'hearts'}],community:[{rank:'K',suit:'clubs'}],chucky:[{rank:'Q',suit:'diamonds'}]}}];
  mock.home.lineup[0].game='chucky-showdown';
 };
+it('sealed active results drain oldest first with audio, independently of play availability',async()=>{
+ savedChucky();mock.home.policyVersion='delayed/sealed/1';mock.home.status='active';Object.assign(mock.home.lineup[0],{terminal:false,flowVersion:'delayed/sealed/1',playable:false});mock.state.orderedReviews=true;
+ mock.state.events=[{...mock.state.events[0],id:'first',round:1}, {...mock.state.events[0],id:'second',round:2}];
+ mount(<ChildResults childId='child' matchId='match' userId='me'/>);await flush();
+ expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_begin').map(c=>c[1].p_event)).toEqual(['first']);
+ await advance(3100);await advance(300);expect(platformAudio.follow).toHaveBeenCalled();await advance(10600);await flush();
+ expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack').map(c=>c[1].p_event)).toEqual(['first']);
+ expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_begin').map(c=>c[1].p_event)).toEqual(['first','second']);
+ await advance(14000);await flush();
+ expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack').map(c=>c[1].p_event)).toEqual(['first','second']);
+ expect(screen.getByText('Match home destination')).toBeTruthy();
+});
+it('sealed terminal result preserves every round before settlement OK, including a background interruption',async()=>{
+ savedChucky();mock.home.policyVersion='delayed/sealed/1';mock.home.lineup[0].flowVersion='delayed/sealed/1';mock.state.orderedReviews=true;mock.state.terminal=true;
+ mock.state.events.push({id:'final',kind:'child',receipt:{winner:'other'},seen:false});
+ mount(<ChildResults childId='child' matchId='match' userId='me'/>);await flush();await advance(4000);
+ Object.defineProperty(document,'hidden',{configurable:true,value:true});await act(async()=>document.dispatchEvent(new Event('visibilitychange')));await advance(60000);
+ expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack')).toHaveLength(0);
+ Object.defineProperty(document,'hidden',{configurable:true,value:false});await act(async()=>document.dispatchEvent(new Event('visibilitychange')));await advance(14000);await flush();
+ expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack').map(c=>c[1].p_event)).toEqual(['event']);
+ expect(screen.getByRole('button',{name:'OK'})).toBeTruthy();await advance(60000);
+ expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack')).toHaveLength(1);
+});
+it('explicit round-two replay preserves existing acknowledgements and plays the final sequence',async()=>{
+ savedChucky();mock.home.policyVersion='delayed/sealed/1';mock.home.lineup[0].flowVersion='delayed/sealed/1';mock.state.orderedReviews=true;mock.state.terminal=true;
+ mock.state.events[0].seen=true;mock.state.events.unshift({...mock.state.events[0],id:'prior',round:1});mock.state.events.push({id:'final',kind:'child',receipt:{winner:'other'},seen:true});
+ mount(<ChildResults childId='child' matchId='match' userId='me'/>,'/review?replay=2&finished=1');await flush();
+ expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_begin').map(c=>c[1].p_event)).toEqual(['event']);
+ await advance(14000);await flush();expect(screen.getByRole('button',{name:'OK'})).toBeTruthy();
+ expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack')).toHaveLength(0);
+});
 it('Take Turn reveals only the latest opponent play and enters gameplay without a home detour',async()=>{
  savedChucky();mock.home.status='active';mock.home.lineup[0].terminal=false;
  mock.state.events.push({...structuredClone(mock.state.events[0]),id:'latest',round:3});

@@ -24,14 +24,14 @@ export function TriScorePill({item,root,fraction=0,value=item.score}:{item:TriSc
 }
 interface RoundPresentationProps {
  /** Explicit read-only history/review admission; live callers retain recovery suppression. */
- replay?:boolean;
+ replay?:boolean;reviewAudio?:boolean;
  scope:string;phase:string;connected:boolean;paused:boolean;now:number;deadline:number;userId:string;active:boolean;
  celebrationMs?:number;modern:boolean;liveEntry:boolean;recoveryEpoch:number;
  resultSequence?:{namespace:string;clearMs:number;clearCueAt:AudioTimeline['cueAt'];seekOnRecovery:boolean;
   timeline:(elapsed:number,cleared:boolean)=>ReturnType<typeof triResultTimeline>;countWindow:(cleared:boolean)=>{start:number;end:number}};
  result:{id:string;elapsed:number;scoreBefore:number;score:number;displayScore:number;reason:string;completedAt?:number}|null;
 }
-export function useTriRoundPresentation({scope,phase,connected,paused,result,now,deadline,userId,active,modern,liveEntry,recoveryEpoch,celebrationMs=0,resultSequence,replay=false}:RoundPresentationProps){
+export function useTriRoundPresentation({scope,phase,connected,paused,result,now,deadline,userId,active,modern,liveEntry,recoveryEpoch,celebrationMs=0,resultSequence,replay=false,reviewAudio=false}:RoundPresentationProps){
  const prior=useRef<{scope:string;phase:string;connected:boolean;active:boolean;epoch:number}|null>(null);
  const initial=useRef(liveEntry&&recoveryEpoch===0&&phase==='intro'?scope:null),seen=useRef(new Set<string>());
  const clock=useRef<{scope:string;deadline:number}|null>(null),[drainFrom,setDrainFrom]=useState(0);
@@ -78,9 +78,9 @@ export function useTriRoundPresentation({scope,phase,connected,paused,result,now
  const countWindow=resultSequence?.countWindow(cleared)??triCountWindow(cleared,cleared?celebrationMs:0);
  const end=modern?countWindow.end:2800,start=modern?countWindow.start:0;
  const count=result?{from:result.scoreBefore,to:result.score,startedAt:now-elapsed+start,endsAt:now-elapsed+end}:null;
- usePresentedScoreAudio(userId,!replay&&admitted&&!reduced&&result.score>result.scoreBefore&&elapsed>=start&&elapsed<end?namespace+'-count:'+scope+':'+result.id:null,count,now);
+ usePresentedScoreAudio(userId,(!replay||reviewAudio)&&admitted&&!reduced&&result.score>result.scoreBefore&&elapsed>=start&&elapsed<end?namespace+'-count:'+scope+':'+result.id:null,count,now);
  const clearMs=resultSequence?.clearMs??TRI_FANFARE_MS,clearCueAt=resultSequence?.clearCueAt??triAllClearCueAt;
- const clearKey=!replay&&modern&&admitted&&!reduced&&cleared&&elapsed<clearMs?result.id:null;
+ const clearKey=(!replay||reviewAudio)&&modern&&admitted&&!reduced&&cleared&&elapsed<clearMs?result.id:null;
  useEffect(()=>{
   if(!clearKey)return;
   const local=performance.now();
