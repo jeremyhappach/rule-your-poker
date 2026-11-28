@@ -1,0 +1,68 @@
+{
+  "completedAt": "2026-11-28T20:43:06Z",
+  "client": {
+    "sha": "c9243e57979827ed96d91f865edbd1543e6b447a",
+    "verifiedAt": "2026-11-28T20:41:20.125Z",
+    "manifests": [
+      {
+        "host": "https://holm357.com",
+        "buildId": "c9243e57979827ed96d91f865edbd1543e6b447a",
+        "publishedAt": "2026-11-28T20:33:20.798Z",
+        "bundleFilename": "assets/index-MWcJ8Ejt.js",
+        "deploymentId": ""
+      },
+      {
+        "host": "https://ptown-poker.vercel.app",
+        "buildId": "c9243e57979827ed96d91f865edbd1543e6b447a",
+        "publishedAt": "2026-11-28T20:33:20.798Z",
+        "bundleFilename": "assets/index-MWcJ8Ejt.js",
+        "deploymentId": ""
+      }
+    ],
+    "workerUnauthenticatedStatus": 403,
+    "pageErrors": [],
+    "scope": "Published bundles and anonymous startup; authenticated owner gameplay smoke remains pending"
+  },
+  "vercel": {
+    "id": "dpl_Gm7ybLP19ZPpsUE94bURfh5zXYyP",
+    "state": "READY",
+    "production": true
+  },
+  "recoveryWorker": {
+    "name": "delayed-recovery",
+    "version": 7,
+    "status": "ACTIVE",
+    "authenticationCheck": 403
+  },
+  "database": {
+    "migration": {
+      "name": "async_sealed_acknowledgements_and_bonus_completion",
+      "version": "20261128204146",
+      "statementHash": "c08b57372ca14565cd37460ecc6cfd93"
+    },
+    "installedAt": "2026-11-28T20:43:06.099411+00:00",
+    "sealedAdmissionEnabled": true,
+    "source": "supabase/delayed/sealed-review-recovery.sql",
+    "installedRollbackProof": "PASS",
+    "securityAdvisorCountsUnchanged": true
+  },
+  "preservation": {
+    "beforeAfterIdentical": true,
+    "incidentMatch": "f30b1e16-f654-49dc-bd20-56069606be46",
+    "incidentChild": "c32c00f9-ed5f-4095-8481-ef73979fd725",
+    "childRevision": 190,
+    "attemptCount": 4,
+    "stateHash": "b43813fcb65241c5834a79a6d43543e9",
+    "settlementCount": 1,
+    "accountPostingCount": 2,
+    "organizerDelta": 5,
+    "opponentDelta": -5,
+    "transferHash": "5da71a2e3be65784411e9bf2b5f4f95a",
+    "playersHash": "4d8067299e73e8942ff77b2b08ad6f06",
+    "snapshotsHash": "ffb13de506064a61389d60d0f14c717f",
+    "legacyPoliciesHash": "d6c6192fd31282a93cee0f06a58cdf10",
+    "chessWordsFunctionsHash": "5bcd0f08b39cfc6c471e1c7b1a18ddf5",
+    "historicalDataMutation": false
+  },
+  "scope": "Publication complete; authenticated production gameplay smoke remains with Jeremy."
+}

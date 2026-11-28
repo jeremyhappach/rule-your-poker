@@ -170,3 +170,20 @@ Publication order: client first, compatible recovery worker, then the guarded
 SQL correction and installed rollback proof. No bulk historical-row mutation.
 Schema source is `supabase/delayed/sealed-review-recovery.sql`; hosted migration
 history must be recorded after application. Supabase CLI is unavailable here.
+
+## Publication completed — November 28, 14:43 Chicago
+
+Client `c9243e57979827ed96d91f865edbd1543e6b447a` is READY and verified at
+holm357.com and ptown-poker.vercel.app. Compatible recovery worker version 7
+is ACTIVE. Supabase MCP applied hosted migration
+`20261128204146_async_sealed_acknowledgements_and_bonus_completion` from the
+guarded source above. Its installed shared-core, financial, ACK-order, bonus,
+recovery and legacy proof passed in one rollback transaction; the read-only
+incident proof passed too. Security-advisor category counts were unchanged.
+
+The publication pass compared complete before/after financial records and
+state fingerprints: incident revision 190, four attempts, original settlement
+and two account postings remain identical. Chess/Words gameplay definitions
+and grandfathered policies retain their original hashes. Publication introduced
+no historical row updates. Owner gameplay smoke is still acceptance truth.
+See [publication receipt](evidence/async-sealed-regression-publication-20261128.json).

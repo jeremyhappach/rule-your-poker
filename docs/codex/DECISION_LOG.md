@@ -3477,3 +3477,18 @@ history never consumes review receipts or invokes settlement. See
 
 ## November 24, 2026 — exact board undo
 Admin Chess/Words rollback uses private before-images and an immutable request/frame audit. It reverses canonical account and chip entries atomically, increments authority revisions, and uses new Live posting/per-child Async correction generations for re-settlement. Missing historical private state is never reconstructed. Terminal Words racks use a separate authenticated, membership-checked read, preserving ordinary snapshot privacy. See ADMIN_UNDO_WORDS_POLISH_CHECKPOINT.md.
+
+## November 28, 2026 — sealed result acknowledgment and certain-winner settlement
+
+For simultaneous async games, mutual submission establishes review eligibility;
+each viewer's exact acknowledgment establishes disclosed opponent totals. Ordered
+review obligations survive playable-round changes and competitive completion.
+Chess, Words and grandfathered alternating flows retain their existing contract.
+
+Jeremy approved immediate canonical settlement when the existing shared bonus
+policy proves an unbeatable winner. Freeze the competitive result and retain
+only the eligible player's optional Play/Skip continuation in the same child.
+Subsequent noncompetitive bonus play cannot change the outcome, require another
+opponent review, or create another financial transaction. A bonus that could
+change the winner remains competitive and defers settlement. No manufactured
+submission or historical match migration. See ASYNC_SEALED_REGRESSION.md.

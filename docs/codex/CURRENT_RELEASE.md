@@ -12894,12 +12894,17 @@ The Hap–TheOG incident still has its original settlement and revision 190. Its
 round-two/final ACKs advanced during this pass; retain them and use explicit
 saved-result replay. Owner production smoke remains required.
 
-Bounded pass stopped November 28 at 14:34 Chicago with client `c9243e579`
-pushed to main and Vercel deployment `dpl_Gm7ybLP19ZPpsUE94bURfh5zXYyP`
-still BUILDING. Compatible recovery worker version 7 is ACTIVE. The guarded
-SQL correction has **not** been applied; no historical financial or ACK rows
-were changed. Resume publication only: verify that deployment and both public
-build manifests, apply `supabase/delayed/sealed-review-recovery.sql`, run the
-prepared installed rollback proof and read-only incident proof, then record
-the hosted migration version. Do not repeat architecture discovery or local
-qualification. [Qualification receipt](evidence/async-sealed-regression-qualification-20261128.json).
+Publication completed November 28 at 14:43 Chicago. Client `c9243e579` is
+READY on Vercel deployment `dpl_Gm7ybLP19ZPpsUE94bURfh5zXYyP`; both public
+origins serve that exact build. Recovery worker version 7 is ACTIVE.
+Hosted migration `20261128204146_async_sealed_acknowledgements_and_bonus_completion`
+is installed from `supabase/delayed/sealed-review-recovery.sql`. The complete
+installed rollback proof and read-only incident proof passed. Security advisor
+counts did not change. Sealed admission remains enabled; no policy migration.
+
+Before/after fingerprints are identical for Hap–TheOG's settlement, two account
+postings, chip records, snapshots and child state. Chess/Words gameplay function
+definitions and all grandfathered match policies are unchanged. No historical
+ACK or financial row was edited. Owner production smoke remains pending.
+[Publication receipt](evidence/async-sealed-regression-publication-20261128.json).
+Checkpoint: `async-sealed-regression-20261128` (`c9243e579`).
