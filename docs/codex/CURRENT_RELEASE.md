@@ -12893,3 +12893,13 @@ Publication is staged client first, recovery worker then guarded SQL.
 The Hap–TheOG incident still has its original settlement and revision 190. Its
 round-two/final ACKs advanced during this pass; retain them and use explicit
 saved-result replay. Owner production smoke remains required.
+
+Bounded pass stopped November 28 at 14:34 Chicago with client `c9243e579`
+pushed to main and Vercel deployment `dpl_Gm7ybLP19ZPpsUE94bURfh5zXYyP`
+still BUILDING. Compatible recovery worker version 7 is ACTIVE. The guarded
+SQL correction has **not** been applied; no historical financial or ACK rows
+were changed. Resume publication only: verify that deployment and both public
+build manifests, apply `supabase/delayed/sealed-review-recovery.sql`, run the
+prepared installed rollback proof and read-only incident proof, then record
+the hosted migration version. Do not repeat architecture discovery or local
+qualification. [Qualification receipt](evidence/async-sealed-regression-qualification-20261128.json).

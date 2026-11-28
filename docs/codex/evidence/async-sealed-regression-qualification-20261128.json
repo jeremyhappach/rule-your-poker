@@ -1,0 +1,28 @@
+{
+  "clientCommit": "c9243e57979827ed96d91f865edbd1543e6b447a",
+  "deploymentId": "dpl_Gm7ybLP19ZPpsUE94bURfh5zXYyP",
+  "deploymentState": "BUILDING",
+  "observedAt": "2026-11-28T20:33:48Z",
+  "workerVersion": 7,
+  "schemaApplied": false,
+  "canonicalFinanceRollbackPassed": true,
+  "concurrencyAndBonusRecoveryPassed": true,
+  "sourceTestsPassed": 4489,
+  "harnessTestsPassed": 241,
+  "productionBuildPassed": true,
+  "incidentRevision": 190,
+  "incidentSettlementPreserved": true,
+  "incidentReplay": {
+    "from": 29068,
+    "to": 83428,
+    "own": 66312,
+    "finalScoreHoldMs": 2932,
+    "roundAcknowledgmentWrites": 0
+  },
+  "remaining": [
+    "Verify Vercel and both public build manifests for the client commit",
+    "Apply guarded supabase/delayed/sealed-review-recovery.sql using Supabase MCP",
+    "Run qualification.local/async-sealed-regression/installed-rollback.sql plus incident-proof.sql",
+    "Record hosted migration version and finish publication documentation"
+  ]
+}
