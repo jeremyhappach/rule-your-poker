@@ -1,3 +1,14 @@
+# Async lobby refresh — November 29, 2026 — production refresh verified
+
+Checkpoint `async-lobby-refresh-20261129`; hosted correction
+`20261129183533_async_lobby_five_alive_projection_qualification`.
+The sealed Five Alive score projection now qualifies its SQL column references,
+removing the `42702` failure that aborted `delayed_lobby`. Candidate rollback and
+installed read-only proofs pass; Hap's authenticated response and native Chrome
+refresh both show the expected four matches with no error. This verifies lobby
+refresh only. Gameplay smoke remains separate. Settlement, postings, child state
+and match-policy fingerprints are preserved. See CURRENT_RELEASE.md.
+
 # Five Alive phone keyboard / award hold — November 16, 2026 — production smoke passed
 
 Commit `f5f8b10ae36d51812e62ae209ab9e48581fc18df`, checkpoint

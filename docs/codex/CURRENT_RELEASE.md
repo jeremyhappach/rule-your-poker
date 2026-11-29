@@ -12908,3 +12908,28 @@ definitions and all grandfathered match policies are unchanged. No historical
 ACK or financial row was edited. Owner production smoke remains pending.
 [Publication receipt](evidence/async-sealed-regression-publication-20261128.json).
 Checkpoint: `async-sealed-regression-20261128` (`c9243e579`).
+
+### November 29 — async lobby refresh correction
+
+Production `POST /rest/v1/rpc/delayed_lobby` failed with HTTP 400 /
+PostgreSQL `42702`: `person` was both a PL/pgSQL variable and an unqualified
+Five Alive projection column in `public.delayed_home`. A new sealed Five Alive
+invitation therefore prevented the entire match list from loading.
+
+Hosted migration `20261129183533_async_lobby_five_alive_projection_qualification`
+qualifies only that query's column references. Source:
+`supabase/delayed/lobby-refresh.sql`; read-only installed proof:
+`supabase/delayed/lobby-refresh-proof.sql`. Candidate rollback and installed
+proofs pass for all participant lobbies, exact match membership and outsider
+isolation. Hap's authenticated-role response contains four matches. Native Chrome
+production refresh at `https://holm357.com/delayed` displayed Active (4), the
+Five Alive invitation and the three existing matches with no refresh error.
+
+Hap–TheOG's original settlement, postings and child state have identical
+before/after fingerprints; all match policies are unchanged. Only the sealed
+Five Alive read query changed. Chess, Words, grandfathered behavior, gameplay,
+acknowledgments and finances are untouched. No client runtime change or new
+frontend build is needed. Security advisor categories are unchanged. The
+post-fix logs API was unavailable; live browser rendering and the authenticated
+RPC response are the post-fix evidence. Broader gameplay smoke remains separate.
+Checkpoint: `async-lobby-refresh-20261129`.
