@@ -195,4 +195,3 @@ BEGIN
   'payload',jsonb_build_object('badge',private.async_badge_snapshot(e.user_id),'opponentName',CASE WHEN e.kind IN('turn','last_call','result') THEN private.async_opponent_name(e.match_id,e.user_id) END,'registrationUserId',e.registration_user_id,'username',CASE WHEN e.kind='registration' THEN (SELECT username FROM public.profiles WHERE id=e.registration_user_id) END,'eventId',e.id,'matchId',e.match_id,'tableId',e.table_id,'binding',s.binding,'kind',CASE WHEN e.kind='result' THEN 'turn' ELSE e.kind END,'activity',CASE WHEN e.kind='result' THEN 'result' END,'expiresAt',floor(extract(epoch FROM expiry)*1000)));
 END $function$
 ;
-

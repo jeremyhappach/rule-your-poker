@@ -75,6 +75,8 @@ tests, 46 release-tool tests, Vite and the 90 MB gate (89,860,829 bytes).
 Security-advisor findings are unchanged. The installed Hap read still returns
 two with identical gameplay/ACK hashes; no synthetic subscription remains.
 See [verification receipt](evidence/async-match-badge-count-20261129.json).
+Implementation commit: `0aa299cd3`. Checkpoint:
+`async-actionable-match-badges-20261129`.
 
 Push delivery remains subject to system permissions, opt-in, quiet hours and
 network delivery. A closed second device cannot receive a silent badge-only ACK
