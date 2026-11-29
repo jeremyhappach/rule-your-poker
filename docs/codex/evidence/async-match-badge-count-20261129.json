@@ -1,0 +1,44 @@
+{
+  "date": "2026-11-29",
+  "migration": "20261129194502_async_actionable_match_badges",
+  "hap": {
+    "userId": "d7dc1928-3727-4351-b0ff-0e80c81c2953",
+    "beforeCount": 4,
+    "afterCount": 2,
+    "actionableMatches": [
+      {
+        "id": "07a99491-ee68-455b-9ece-83f0647c9e65",
+        "flow": "simultaneous",
+        "availableGames": 3
+      },
+      {
+        "id": "63280bd2-8406-4bf4-b4ac-1cf1bd675fd9",
+        "flow": "legacy",
+        "availableGames": 1
+      }
+    ],
+    "gameplayHashBeforeAndAfter": "0a395b340a938e2694e599dcc608324a",
+    "acknowledgmentHashBeforeAndAfter": "b38d6ca259d09d53f1ae42b01e7fa3b4"
+  },
+  "candidateRollback": "PASS (candidate installed twice)",
+  "installedRollback": "PASS",
+  "remainingSyntheticSubscriptions": 0,
+  "pushTests": 56,
+  "build": {"typecheck":"PASS","applicationTests":4491,"harnessTests":241,"releaseToolTests":46,"staticBytes":89860829,"sizeLimit":90000000},
+  "nativeBrowser": {
+    "isolatedAuthenticatedHttpFixtures": true,
+    "realProviderAndWorker": true,
+    "nativeBadgingApi": true,
+    "counts": [
+      2,
+      1,
+      0
+    ],
+    "reopen": 2,
+    "failedReadPreserved": true,
+    "physicalIphone": false,
+    "apnsDelivery": false
+  },
+  "securityAdvisorDelta": 0,
+  "ownerSmoke": "pending"
+}

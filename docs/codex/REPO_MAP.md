@@ -1,10 +1,11 @@
 # Async activity and folded-card continuity
 
-App-icon badging: `supabase/web-push/app-badge.sql` owns the private absolute
-turn/result count shared by lobby reads and authorized push payloads.
+Async tab and app-icon badging: `supabase/web-push/match-attention.sql` owns the
+private per-match attention projection, absolute count and result-push metadata.
+Lobby reads and authorized push payloads use the same versioned snapshot.
 `src/lib/webPush/appBadge.ts` and the existing `public/ptown-push-sw.js` serialize
 platform writes with persisted account/version guards. Qualification and
-platform limits: [ASYNC_APP_BADGE.md](ASYNC_APP_BADGE.md).
+platform limits: [ASYNC_MATCH_BADGE_COUNT.md](ASYNC_MATCH_BADGE_COUNT.md).
 
 `public.delayed_lobby()` in `supabase/delayed/lobby-activity.sql` projects all
 participant-owned current work. `AsyncActivity.tsx` and `matchLobbyStatus` share

@@ -1,3 +1,22 @@
+# Authoritative Async match badges — November 29, 2026 — owner smoke pending
+
+The tab, foreground icon badge and background push payload now share one
+server-owned count of actionable matches. Invitations, playable turns/rounds,
+eligible opponent reviews and final results count each match once. Waiting-only
+matches contribute zero. Hap's unchanged live state validates as two matches,
+previously four child games. Crimson styling and zero clearing are preserved.
+
+Migration `20261129194502` is installed. Candidate/idempotence and installed
+rollback proofs, 56 push tests, 4,491 application tests, 241 harness tests,
+46 release-tool tests, TypeScript, Vite, the 90 MB gate and native Edge badge
+verification pass. Result-only activity uses deduplicated visible notifications
+under existing preferences; stale and obsolete badge formats are rejected.
+No gameplay, ACK history, ownership, progression or financial rows were repaired.
+See [qualification and iPhone smoke](ASYNC_MATCH_BADGE_COUNT.md).
+Checkpoint: `async-actionable-match-badges-20261129`.
+
+---
+
 # Five Alive tile-flip audio — November 27, 2026 — owner smoke pending
 
 Five Alive's feedback-opening callback already requested the approved card-flip

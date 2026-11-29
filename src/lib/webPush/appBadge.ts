@@ -1,7 +1,7 @@
-export type BadgeSnapshot={count:number;version:number};
+export type BadgeSnapshot={basis:'actionable-matches/1';count:number;version:number};
 export const validBadge=(value:unknown):value is BadgeSnapshot=>{
  const v=value as BadgeSnapshot|undefined;
- return !!v&&Number.isSafeInteger(v.count)&&v.count>=0&&Number.isSafeInteger(v.version)&&v.version>0;
+ return !!v&&v.basis==='actionable-matches/1'&&Number.isSafeInteger(v.count)&&v.count>=0&&Number.isSafeInteger(v.version)&&v.version>0;
 };
 type BadgeNavigator=Navigator&{setAppBadge?:(count:number)=>Promise<void>;clearAppBadge?:()=>Promise<void>};
 let tail=Promise.resolve(),account:string|null|undefined,latest:BadgeSnapshot|undefined;

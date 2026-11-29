@@ -1,5 +1,9 @@
 # Async app-icon badge — November 27, 2026
 
+The per-game counting contract and result-push limitations below are historical.
+The November 29 [shared match-count correction](ASYNC_MATCH_BADGE_COUNT.md)
+supersedes them; the worker's ordering/account protections remain in force.
+
 Jeremy approved implementation, the count migration and publication. Physical
 iPhone Home Screen acceptance remains owner smoke. Checkpoint:
 `async-app-badge-20261127`.

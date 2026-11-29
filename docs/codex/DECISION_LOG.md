@@ -1,3 +1,14 @@
+# November 29, 2026 — All Async counters count actionable matches
+
+One private read-only match-attention projection defines invitation, playable
+turn/round and eligible unread-result obligations. The tab and app icon consume
+the exact same versioned absolute server count, with each match counted once.
+Push authorization reads that projection at send time; result-only activity
+uses visible, deduplicated notifications under existing preferences. Old count
+formats and regressive snapshots cannot replace a confirmed match count.
+This supersedes the per-game icon count below. Gameplay, ACK history and
+financial ownership are unchanged. See [qualification](ASYNC_MATCH_BADGE_COUNT.md).
+
 # November 27, 2026 — Async app badges use absolute server snapshots
 
 The app icon counts pending turns and unread final game/match results using one

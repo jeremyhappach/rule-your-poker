@@ -2,19 +2,15 @@
 CREATE FUNCTION pg_temp.badge_check(ok boolean,label text) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN IF ok IS DISTINCT FROM true THEN RAISE EXCEPTION 'App badge: %',label; END IF; END $$;
 CREATE FUNCTION pg_temp.badge_parity() RETURNS void LANGUAGE plpgsql AS $$
-DECLARE lobby jsonb:=public.delayed_lobby();h jsonb;c jsonb;n int:=0;who text:=auth.uid()::text;
+DECLARE lobby jsonb:=public.delayed_lobby();h jsonb;n int:=0;who text:=auth.uid()::text;
 BEGIN
  FOR h IN SELECT value FROM jsonb_array_elements(lobby->'matches') LOOP
-  FOR c IN SELECT value FROM jsonb_array_elements(h->'lineup') LOOP
-   IF (c->>'terminal')::boolean AND c->>'viewed'='false' THEN n:=n+1;
-   ELSIF h->>'status'='active' AND h->>'held'='false' AND h->>'removedAt' IS NULL
-    AND c->>'terminal'='false' AND c->>'playable'='true'
-    AND (c->>'untimed'='true' OR coalesce(c->>'playableDeadline',c->>'expiresAt')::timestamptz>statement_timestamp())
-    THEN n:=n+1;
-   END IF;
-  END LOOP;
-  IF h->>'status'='settled' AND h->>'removedAt' IS NULL AND h->>'receipt' IS NOT NULL
-   AND h->>'reviewsComplete'='true' AND h->>'finaleViewed'='false' THEN n:=n+1; END IF;
+  IF (h->>'status'='invited' AND h->>'opponent'=who AND (h->>'invitationExpiresAt')::timestamptz>statement_timestamp() AND h->>'held'='false')
+   OR EXISTS(SELECT FROM jsonb_array_elements(h->'lineup') c WHERE
+    ((c->>'playable'='true' AND (c->>'untimed'='true' OR coalesce(c->>'playableDeadline',c->>'expiresAt')::timestamptz>statement_timestamp()))
+     OR (c->>'reviewCount')::int>0))
+   OR (h->>'status'='settled' AND h->>'receipt' IS NOT NULL AND h->>'reviewsComplete'='true' AND h->>'finaleViewed'='false')
+  THEN n:=n+1;END IF;
  END LOOP;
  PERFORM pg_temp.badge_check((lobby#>>'{badge,count}')::int=n,'parity with existing turn/result/finale projection');
  PERFORM pg_temp.badge_check(lobby->'badge'=private.async_badge_snapshot(auth.uid()),'shared lobby snapshot');
@@ -38,7 +34,7 @@ BEGIN
   m:=public.delayed_create(req,b,money,'[{"game":"quintzee","stake":5},{"game":"quintzee","stake":5}]');
   PERFORM pg_temp.badge_check(public.delayed_create(req,b,money,'[{"game":"quintzee","stake":5},{"game":"quintzee","stake":5}]')=m,'invitation replay');
   PERFORM set_config('request.jwt.claim.sub',b::text,true);PERFORM pg_temp.badge_parity();
-  PERFORM pg_temp.badge_check((private.async_badge_snapshot(b)->>'count')::int=0,'invitations excluded');
+  PERFORM pg_temp.badge_check((private.async_badge_snapshot(b)->>'count')::int=1,'pending invitation counts once');
   PERFORM public.delayed_respond(m,gen_random_uuid(),(SELECT offer_hash FROM private.delayed_matches WHERE id=m),'accept');
   PERFORM pg_temp.badge_parity();
   FOR c IN SELECT * FROM private.delayed_children WHERE match_id=m ORDER BY ordinal LOOP
@@ -94,4 +90,4 @@ BEGIN
  v:=(private.async_badge_snapshot(a)->>'version')::bigint;
  PERFORM pg_temp.badge_check(v>0 AND v<9007199254740991,'safe server ordering token');
 END $$;
-SELECT 'PASS: combined counts; actual turns/reviews/finales; both money modes and ties; replay/zero; Chess/Five Alive; privacy; visible push; lease and quiet guards; read-only counts' AS proof;
+SELECT 'PASS: distinct match counts; actual turns/reviews/finales; both money modes and ties; replay/zero; Chess/Five Alive; privacy; visible push; lease and quiet guards; read-only counts' AS proof;

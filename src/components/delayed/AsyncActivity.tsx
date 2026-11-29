@@ -20,11 +20,14 @@ export function AsyncActivityProvider({userId,authResolved=true,children}:{userI
   try{
    const value=await delayedRpc<{serverAt:number;matches:Home[];badge?:BadgeSnapshot}>('delayed_lobby');
    if(request!==epoch.current)return;
-   if(!Array.isArray(value.matches)||!Number.isFinite(value.serverAt))throw Error('Invalid activity response');
-   setState(old=>({userId,homes:value.matches.map(home=>{
+   if(!Array.isArray(value.matches)||!Number.isFinite(value.serverAt)||!validBadge(value.badge))throw Error('Invalid activity response');
+   const snapshot=value.badge;
+   setState(old=>{
+    if(old.userId===userId&&old.badge&&(snapshot.version<old.badge.version||snapshot.version===old.badge.version&&snapshot.count!==old.badge.count))return old;
+    return {userId,homes:value.matches.map(home=>{
     const prior=old.userId===userId?old.homes.find(h=>h.id===home.id):undefined;
     return prior&&prior.revision>home.revision?prior:home;
-   }),loaded:true,error:'',serverAt:value.serverAt,receivedAt:performance.now(),badge:validBadge(value.badge)?value.badge:undefined}));
+   }),loaded:true,error:'',serverAt:value.serverAt,receivedAt:performance.now(),badge:snapshot};});
   }catch{if(request===epoch.current)setState(old=>({...old,error:'Unable to refresh async matches.'}));}
  },[userId]);
  useEffect(()=>{
@@ -34,9 +37,9 @@ export function AsyncActivityProvider({userId,authResolved=true,children}:{userI
    .subscribe(status=>{if(status==='SUBSCRIBED')void refresh();});
   const focus=()=>{if(!document.hidden)void refresh();};
   const unsubscribe=onAsyncActivityInvalidated(()=>void refresh());
-  document.addEventListener('visibilitychange',focus);window.addEventListener('online',focus);void refresh();
+  document.addEventListener('visibilitychange',focus);window.addEventListener('online',focus);window.addEventListener('focus',focus);window.addEventListener('pageshow',focus);void refresh();
   navigator.serviceWorker?.addEventListener('controllerchange',focus);
-  return()=>{epoch.current++;unsubscribe();void supabase.removeChannel(channel);document.removeEventListener('visibilitychange',focus);window.removeEventListener('online',focus);navigator.serviceWorker?.removeEventListener('controllerchange',focus);};
+  return()=>{epoch.current++;unsubscribe();void supabase.removeChannel(channel);document.removeEventListener('visibilitychange',focus);window.removeEventListener('online',focus);window.removeEventListener('focus',focus);window.removeEventListener('pageshow',focus);navigator.serviceWorker?.removeEventListener('controllerchange',focus);};
  },[userId,refresh]);
  // Covers return from every game transport, including a missed realtime delivery.
  useEffect(()=>{if(location.pathname==='/'||location.pathname==='/delayed')void refresh();},[location.key,location.pathname,refresh]);
@@ -52,5 +55,5 @@ export function AsyncActivityProvider({userId,authResolved=true,children}:{userI
   const timer=setTimeout(()=>{tick(n=>n+1);void refresh();},Math.max(0,Math.ceil(nextDeadline-current.serverAt-performance.now()+current.receivedAt)));
   return()=>clearTimeout(timer);
  },[nextDeadline,current.serverAt,current.receivedAt,refresh]);
- return <Context.Provider value={{userId,matches,count:matches.filter(m=>m.actionable).length,loaded:current.loaded,error:current.error,refresh}}>{children}</Context.Provider>;
+ return <Context.Provider value={{userId,matches,count:current.badge?.count??0,loaded:current.loaded,error:current.error,refresh}}>{children}</Context.Provider>;
 }

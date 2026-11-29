@@ -17,7 +17,7 @@ async function trace(p,stage,details={}){try{
 let queue=Promise.resolve();
 const serial=fn=>{const task=queue.then(fn);queue=task.catch(()=>{});return task;};
 const badgeSupported=()=>typeof self.navigator?.setAppBadge==='function'&&typeof self.navigator?.clearAppBadge==='function';
-const validBadge=v=>v&&Number.isSafeInteger(v.count)&&v.count>=0&&Number.isSafeInteger(v.version)&&v.version>0;
+const validBadge=v=>v&&v.basis==='actionable-matches/1'&&Number.isSafeInteger(v.count)&&v.count>=0&&Number.isSafeInteger(v.version)&&v.version>0;
 async function appBadge(userId,snapshot,fromPush=false){
  if(!badgeSupported())return;
  let previous=await read('app-badge');
@@ -29,7 +29,7 @@ async function appBadge(userId,snapshot,fromPush=false){
  }
  if(!userId){await self.navigator.clearAppBadge();return;}
  if(!validBadge(snapshot))return;
- const old=previous.snapshot;
+ const old=validBadge(previous.snapshot)?previous.snapshot:undefined;
  if(old&&(snapshot.version<old.version||snapshot.version===old.version&&snapshot.count!==old.count))return;
  if(snapshot.count)await self.navigator.setAppBadge(snapshot.count);else await self.navigator.clearAppBadge();
  await write('app-badge',{userId,snapshot});
@@ -85,9 +85,10 @@ self.addEventListener('push',event=>event.waitUntil(serial(async()=>{
  await trace(p,'show_attempt',{duplicate,expired,silent:duplicate||expired,renotify:!table&&!registration&&!duplicate&&!expired});
  // Fresh async events re-alert when replacing an earlier card for this match.
  // Safari requires visible handling even for retries; keep retries/expiry silent.
- const title=registration?'New P-Town Poker User':expired?(table?'Table Update':'Match Update'):{invite:'New Match Invitation',turn:'Your turn',last_call:'Last Call!',table_open:'New Table Available'}[p.kind];
+ const result=p.kind==='turn'&&p.activity==='result';
+ const title=registration?'New P-Town Poker User':expired?(table?'Table Update':'Match Update'):result?'Async results ready':{invite:'New Match Invitation',turn:'Your turn',last_call:'Last Call!',table_open:'New Table Available'}[p.kind];
  const opponent=typeof p.opponentName==='string'?p.opponentName.trim():'';
- const turnBody=opponent?'Your turn in an async match with '+opponent+'.':'Your turn in an async match.';
+ const turnBody=result?(opponent?'Results are ready in your async match with '+opponent+'.':'Results are ready in your async match.'):(opponent?'Your turn in an async match with '+opponent+'.':'Your turn in an async match.');
  await self.registration.showNotification(title,{
   body:registration?(expired?'Open Admin → Players to check account access.':String(p.username??'New player').slice(0,80)+' — Approval Required'):expired?(table?'Open the app to check available tables.':'Open the app to check your async matches.'):table?'A new table is open for joining.':p.kind==='invite'?'You have a new async match invitation.':p.kind==='last_call'?(opponent?'An async turn with '+opponent+' is still waiting. Check its deadline.':'An async turn is still waiting. Check its deadline.'):turnBody,
   tag:registration?'ptown-registration-'+p.registrationUserId:table?'ptown-table-'+p.tableId:'ptown-match-'+p.matchId,renotify:!table&&!registration&&!duplicate&&!expired,silent:duplicate||expired,
