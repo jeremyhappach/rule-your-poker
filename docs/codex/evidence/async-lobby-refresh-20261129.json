@@ -1,0 +1,61 @@
+{
+  "date": "2026-11-29",
+  "commit": "3ab3e26d6d403ac3ceda661c634f8bcda5e5e07a",
+  "checkpoint": "async-lobby-refresh-20261129",
+  "request": "POST /rest/v1/rpc/delayed_lobby",
+  "before": {
+    "status": 400,
+    "sqlstate": "42702",
+    "message": "column reference \"person\" is ambiguous",
+    "owner": "public.delayed_home(uuid)",
+    "branch": "sealed Five Alive score projection",
+    "affectedMatch": "07a99491-ee68-455b-9ece-83f0647c9e65"
+  },
+  "correction": {
+    "migration": "20261129183533_async_lobby_five_alive_projection_qualification",
+    "source": "supabase/delayed/lobby-refresh.sql",
+    "scope": "Qualified column references only; no table data or client runtime changes"
+  },
+  "proof": {
+    "source": "supabase/delayed/lobby-refresh-proof.sql",
+    "candidateRollback": "PASS",
+    "installedReadOnly": "PASS",
+    "authenticatedHapMatchCount": 4,
+    "exactMembership": "PASS",
+    "outsiderIsolation": "PASS",
+    "securityAdvisorCategoriesUnchanged": true
+  },
+  "browser": {
+    "method": "Native Chrome, existing authenticated Hap session",
+    "url": "https://holm357.com/delayed",
+    "refresh": "PASS",
+    "activeCards": 4,
+    "errorVisible": false,
+    "observedCards": [
+      "mcru81 invitation (five games, including Five Alive)",
+      "mcru81 active (ten games)",
+      "TheOG active (four games)",
+      "Bobbalouie Chess"
+    ],
+    "scope": "Lobby refresh only; no game actions, invitation acceptance, or result acknowledgments"
+  },
+  "preservation": {
+    "incidentMatch": "f30b1e16-f654-49dc-bd20-56069606be46",
+    "settlementPostingsChildStateAndPoliciesUnchanged": true
+  },
+  "limitations": [
+    "Post-fix unified logs API returned an internal error; post-fix evidence comes from the real authenticated browser and database RPC response.",
+    "Original local test clone predates Five Alive admission; candidate qualification used the deployed database inside rollback containment."
+  ],
+  "vercel": {
+    "id": "dpl_CWZTdm7vtRYRRRSTUVzaTfMSf3Ws",
+    "state": "READY",
+    "sha": "3ab3e26d6d403ac3ceda661c634f8bcda5e5e07a",
+    "verifiedHosts": [
+      "holm357.com",
+      "ptown-poker.vercel.app"
+    ],
+    "publishedAt": "2026-11-29T18:49:28.086Z"
+  },
+  "clientCodeChanged": false
+}
