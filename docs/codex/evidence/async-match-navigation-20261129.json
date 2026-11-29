@@ -1,0 +1,82 @@
+{
+  "date": "2026-11-29",
+  "migration": "20261129213254_async_match_navigation_deadlines",
+  "candidateRollback": "PASS; installed twice",
+  "installedRollback": "PASS",
+  "existingHomeProjection": "Identical apart from additive opponentPlayableDeadline and serverAt",
+  "gameplayAndAcknowledgments": "Unchanged by reads; synthetic authority/financial proofs rolled back",
+  "securityAdvisorsUnchanged": true,
+  "focusedTests": 104,
+  "nativeBrowser": {
+    "widths": [
+      320,
+      390,
+      430,
+      1024
+    ],
+    "ctaHeight": 44,
+    "overflow": false,
+    "entered": [
+      "waiting",
+      "single",
+      "both",
+      "reviews",
+      "finale",
+      "invite",
+      "completed"
+    ],
+    "writes": 0,
+    "pageErrors": 0,
+    "physicalIphone": false
+  },
+  "hap": [
+    {
+      "match_id": "07a99491-ee68-455b-9ece-83f0647c9e65",
+      "status": "active",
+      "badge": "2",
+      "own_turns": 5,
+      "other_turns": 0,
+      "eligible_reviews": 2,
+      "authority_turns": 5
+    },
+    {
+      "match_id": "0c2059c0-0d44-4e22-a2c5-d4b1eadd9f15",
+      "status": "active",
+      "badge": "2",
+      "own_turns": 0,
+      "other_turns": 1,
+      "eligible_reviews": 0,
+      "authority_turns": 0
+    },
+    {
+      "match_id": "63280bd2-8406-4bf4-b4ac-1cf1bd675fd9",
+      "status": "active",
+      "badge": "2",
+      "own_turns": 1,
+      "other_turns": 0,
+      "eligible_reviews": 0,
+      "authority_turns": 1
+    },
+    {
+      "match_id": "678aebe0-29ff-4a0e-a4f1-0282ea622afc",
+      "status": "active",
+      "badge": "2",
+      "own_turns": 0,
+      "other_turns": 1,
+      "eligible_reviews": 0,
+      "authority_turns": 0
+    }
+  ],
+  "fullBuild": {
+    "passed": true,
+    "applicationTests": 4511,
+    "harnessTests": 241,
+    "releaseToolTests": 46,
+    "staticBytes": 89861130,
+    "limit": 90000000
+  },
+  "production": "pending",
+  "ownerSmoke": "pending",
+  "finalFocusedTests": 62,
+  "finalTypecheck": "PASS"
+}

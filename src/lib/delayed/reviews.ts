@@ -5,7 +5,8 @@ export const mayViewFinale=(home:Home)=>!!home.receipt&&home.reviewsComplete===t
 export const needsChildReview=(child:ChildSummary,_userId:string)=>child.flowVersion==='delayed/sealed/1'?(child.reviewCount??0)>0:child.terminal&&child.viewed===false;
 
 // Server eligibility includes same-deal embargoes. Turn ownership is independent.
-export const pendingReviewCount=(child:ChildSummary,userId:string)=>Number(needsChildReview(child,userId));
+export const pendingReviewCount=(child:ChildSummary,userId:string)=>child.flowVersion==='delayed/sealed/1'
+ ?Math.max(0,child.reviewCount??0):Number(needsChildReview(child,userId));
 export const hasPendingReview=(child:ChildSummary,userId:string)=>pendingReviewCount(child,userId)>0;
 
 export function latestTurnReview(value:Reviews){

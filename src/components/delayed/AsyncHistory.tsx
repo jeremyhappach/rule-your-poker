@@ -35,8 +35,8 @@ export function AsyncHistory({profileId,balance=false,viewerName,showGameMix=fal
   {showGameMix&&<HistoryGameMix id={r.id}/>}
   {!balance&&!showGameMix&&<small>Started {new Date(r.startedAt).toLocaleString()}</small>}
   <b>{r.net>0?'W':r.net<0?'L':'Draw'} {money(r.net)}</b>{r.realMoney&&<small>Balances have been settled</small>}
-  <Link className="async-see-results" to={matchRecordPath(r.id)}>See Results</Link>
-  <ChessHistoryButton mode="async" matchId={r.id} label="Chess boards"/>
-  {!balance&&<RunbackLink matchId={r.id} returnTo={location.pathname+location.search} label={'Run It Back against '+r.opponent+' · '+new Date(r.completedAt).toLocaleString()}/>}
+  <Link className={showGameMix?'delayed-primary delayed-view-match':'async-see-results'} to={showGameMix?'/delayed/'+r.id:matchRecordPath(r.id)}>{showGameMix?'View This Match':'See Results'}</Link>
+  {!showGameMix&&<ChessHistoryButton mode="async" matchId={r.id} label="Chess boards"/>}
+  {!balance&&!showGameMix&&<RunbackLink matchId={r.id} returnTo={location.pathname+location.search} label={'Run It Back against '+r.opponent+' · '+new Date(r.completedAt).toLocaleString()}/>}
  </article>)}{pending&&<p role="status">Loading async history…</p>}{more&&<button disabled={pending} onClick={()=>void load(true)}>Load older async matches</button>}</section>;
 }

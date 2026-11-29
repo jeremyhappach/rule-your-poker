@@ -91,6 +91,20 @@ it('keeps one lobby parent card, returns to Async and labels the explicit Live a
  expect(screen.getByRole('link',{name:'Live session archive'}).getAttribute('href')).toBe('/?sessions=completed');
  fireEvent.click(screen.getByRole('link',{name:'Live session archive'}));expect(screen.getByRole('heading',{name:'Multiplayer lobby'})).toBeTruthy();
 });
+it.each(['invited','waiting','single-turn','multiple-turns','round-reviews','finale','held'])('enters %s through one match CTA without starting or acknowledging anything',async state=>{
+ mock.home.status=state==='invited'?'invited':state==='finale'?'settled':'active';
+ mock.home.held=state==='held';mock.home.acceptedAt=state==='invited'?null:new Date().toISOString();
+ mock.home.lineup=mock.home.lineup.map((c:any,i:number)=>({...c,actor:state==='single-turn'&&i===0||state==='multiple-turns'?'me':'other',playable:state==='single-turn'&&i===0||state==='multiple-turns'}));
+ if(state==='round-reviews')Object.assign(mock.home.lineup[0],{flowVersion:'delayed/sealed/1',reviewCount:3,terminal:false});
+ if(state==='finale')Object.assign(mock.home,{receipt:{},reviewsComplete:true,finaleViewed:false,lineup:mock.home.lineup.map((c:any)=>({...c,terminal:true,viewed:true,result:{delta:0}}))});
+ mount('/delayed');const button=await screen.findByRole('link',{name:'View This Match'});
+ expect(button.getAttribute('href')).toBe('/delayed/match');
+ expect(document.querySelectorAll('.midnight-match .delayed-actions a')).toHaveLength(1);
+ if(state==='round-reviews')expect(screen.getByText('3 results to view')).toBeTruthy();
+ fireEvent.click(button);await screen.findByRole('region',{name:'Match Info'});
+ expect(screen.getByRole('list',{name:'Match games'})).toBeTruthy();
+ expect(mock.rpc.mock.calls.every(([name])=>name==='delayed_lobby'||name==='delayed_home')).toBe(true);
+});
 it('renders simultaneous turns, unseen results and local invitations in action order',async()=>{
  const createdAt=new Date(2026,10,11,8,59).toISOString();
  const row=(id:string,name:string,props:object)=>({...mock.home,id,createdAt,players:[{id:'me',name:'Viewer'},{id:'other',name}],...props});

@@ -3503,3 +3503,11 @@ Subsequent noncompetitive bonus play cannot change the outcome, require another
 opponent review, or create another financial transaction. A bonus that could
 change the winner remains competitive and defers settlement. No manufactured
 submission or historical match migration. See ASYNC_SEALED_REGRESSION.md.
+
+## 2026-11-29 — Async lobby enters Match Home
+
+Match cards navigate with one always-available View This Match CTA. Play and
+review actions remain on game cards; opening a match performs no gameplay/ACK
+mutation. Exact eligible review receipt counts remain distinct from the shared
+actionable-match badge. Each player uses their own server-projected deadline.
+See ASYNC_MATCH_NAVIGATION.md.

@@ -1,0 +1,10 @@
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+const read=p=>readFileSync(p,'utf8').replaceAll('\r\n','\n');
+execFileSync(process.execPath,['dev/web-push/match-attention-proof.mjs','--installed']);
+const installed=process.argv.includes('--installed');
+const candidate=installed?'':read('supabase/delayed/match-navigation.sql');
+const base=read('qualification.local/match-attention/installed.sql').trim().replace(/^BEGIN;/,'').replace(/ROLLBACK;$/,'');
+const sql='BEGIN;\n'+read('dev/async-combined/match-navigation-home-preimage.sql')+'\n'+candidate+'\n'+candidate+'\n'+base+'\n'+read('supabase/delayed/match-navigation-proof.sql')+'\nROLLBACK;\n';
+mkdirSync('qualification.local/match-navigation',{recursive:true});
+writeFileSync('qualification.local/match-navigation/'+(installed?'installed':'candidate')+'.sql',sql);

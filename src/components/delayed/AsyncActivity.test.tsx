@@ -51,23 +51,23 @@ it('shows the four waiting matches and both actual finale actions, then reconcil
  mock.homes=[...Array.from({length:4},(_,i)=>home('waiting-'+i)),...['Words mcru81','Chess TheOG'].map(id=>home(id,{status:'settled',receipt:{},reviewsComplete:true,finaleViewed:false,lineup:[child({terminal:true})]}))];
  render(<Fixture/>);const label=await screen.findByRole('link',{name:'Async (2)'});
  expect(label.getAttribute('data-activity')).toBe('true');
- expect(screen.getAllByRole('link',{name:'View Match Result'})).toHaveLength(2);
+ expect(screen.getAllByText('Match result to view')).toHaveLength(2);
  expect(document.querySelectorAll('.midnight-match[data-turn=own]')).toHaveLength(2);
  expect(screen.getByRole('link',{name:/vs. Words mcru81/}).getAttribute('href')).toBe('/delayed/Words mcru81');
  mock.fail=true;await act(async()=>{await expect(delayedRpc('delayed_finale_ack',{p_match:'Words mcru81'})).rejects.toThrow('Lost ACK');});
  expect(screen.getByRole('link',{name:'Async (2)'})).toBeTruthy();
  mock.fail=false;await act(async()=>{await delayedRpc('delayed_finale_ack',{p_match:'Words mcru81'});});
- await screen.findByRole('link',{name:'Async (1)'});expect(screen.getAllByRole('link',{name:'View Match Result'})).toHaveLength(1);
+ await screen.findByRole('link',{name:'Async (1)'});expect(screen.getAllByText('Match result to view')).toHaveLength(1);
  await act(async()=>{await delayedRpc('delayed_finale_ack',{p_match:'Chess TheOG'});});
  expect((await screen.findByRole('link',{name:'Async'})).hasAttribute('data-activity')).toBe(false);
- expect(screen.queryByRole('link',{name:'View Match Result'})).toBeNull();
+ expect(screen.queryByText('Match result to view')).toBeNull();
  expect(document.querySelectorAll('.midnight-match')).toHaveLength(4);
 });
 it('counts each match once for simultaneous turns and results, and reloads after submission',async()=>{
  mock.homes=[home('mixed',{lineup:[child({actor:'me',playable:true}),child({id:'two',actor:'me',playable:true}),child({id:'done',terminal:true,viewed:false})]})];
  render(<Fixture/>);await screen.findByRole('link',{name:'Async (1)'});
- expect(screen.getByRole('link',{name:'Take Turn'}).getAttribute('href')).toBe('/delayed/mixed');
- expect(screen.getByRole('link',{name:'View Game Result'})).toBeTruthy();
+ expect(screen.getByRole('link',{name:'View This Match'}).getAttribute('href')).toBe('/delayed/mixed');
+ expect(screen.getByText('1 result to view')).toBeTruthy();
  mock.homes=[home('mixed',{revision:2,lineup:[child({terminal:true,viewed:false})]})];
  await act(async()=>invalidateAsyncActivity());await waitFor(()=>expect(screen.queryByRole('link',{name:'Take Turn'})).toBeNull());
  expect(screen.getByRole('link',{name:'Async (1)'})).toBeTruthy();

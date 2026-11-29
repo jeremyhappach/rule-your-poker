@@ -52,23 +52,23 @@ beforeEach(()=>{
 });
 afterEach(()=>{cleanup();vi.useRealTimers();});
 it('returns home for remaining results, then goes directly from the final ACK to the match finale',async()=>{
- mount();await flush();expect(screen.getAllByRole('link',{name:'View Result'})).toHaveLength(2);
+ mount();await flush();expect(screen.getAllByRole('link',{name:'View Game Results'})).toHaveLength(2);
  expect(document.querySelectorAll('[data-completed]')).toHaveLength(1);
- fireEvent.click(screen.getAllByRole('link',{name:'View Result'})[1]);await flush();
+ fireEvent.click(screen.getAllByRole('link',{name:'View Game Results'})[1]);await flush();
  expect(screen.getByText("Showing Opponent's results")).toBeTruthy();expect(screen.queryByRole('img',{name:/wins the match/})).toBeNull();
  await advance(16000);await advance(6100);expect(acks()).toEqual(['tri-attempt','tri-child']);
- expect(screen.getByTestId('path').textContent).toBe('/delayed/match');expect(screen.getAllByRole('link',{name:'View Result'})).toHaveLength(1);
+ expect(screen.getByTestId('path').textContent).toBe('/delayed/match');expect(screen.getAllByRole('link',{name:'View Game Results'})).toHaveLength(1);
  expect(document.querySelectorAll('[data-completed]')).toHaveLength(2);
  expect(screen.getByRole('button',{name:/Tri Towers.*L.*\$5/}).getAttribute('aria-expanded')).toBe('false');
  expect(mock.rpc.mock.calls.some(c=>c[0]==='delayed_finale_ack')).toBe(false);
- fireEvent.click(screen.getByRole('link',{name:'View Result'}));await flush();await advance(16000);await advance(6100);
+ fireEvent.click(screen.getByRole('link',{name:'View Game Results'}));await flush();await advance(16000);await advance(6100);
  expect(acks()).toEqual(['tri-attempt','tri-child','run-attempt','run-child']);
  expect(screen.getByTestId('path').textContent).toBe('/delayed/match?finale=1');expect(mock.finaleSeen).toBe(false);expect(home().reviewsComplete).toBe(true);
  expect(screen.getByRole('img',{name:/wins the match/})).toBeTruthy();
 });
 it.each([false,true])('direct finale/reload blocks outstanding reviews despite old finale ACK=%s',async oldAck=>{
  mock.finaleSeen=oldAck;const ui=mount('/delayed/match?finale=1');await flush();
- expect(screen.getByTestId('path').textContent).toBe('/delayed/match');expect(screen.getAllByRole('link',{name:'View Result'})).toHaveLength(2);ui.unmount();
+ expect(screen.getByTestId('path').textContent).toBe('/delayed/match');expect(screen.getAllByRole('link',{name:'View Game Results'})).toHaveLength(2);ui.unmount();
  mount('/delayed/match?finale=1');await flush();await advance(15000);expect(screen.queryByRole('img',{name:/wins the match/})).toBeNull();expect(acks()).toEqual([]);
  expect(mock.rpc.mock.calls.some(c=>c[0]==='delayed_finale_ack')).toBe(false);
 });
@@ -76,7 +76,7 @@ it('archive See Results opens a passive record without acknowledging pending liv
  mount('/archive');await flush();fireEvent.click(screen.getByRole('link',{name:'See Results'}));await flush();
  expect(screen.getByTestId('path').textContent).toBe('/delayed/match?history=1');
  expect(screen.getByRole('list',{name:'Completed match games'})).toBeTruthy();
- expect(screen.queryByRole('link',{name:'View Result'})).toBeNull();
+ expect(screen.queryByRole('link',{name:'View Game Results'})).toBeNull();
  await advance(20000);expect(acks()).toEqual([]);expect(mock.finaleSeen).toBe(false);
 });
 it('finished entry does not turn historical attempts into obligations',async()=>{
@@ -84,7 +84,7 @@ it('finished entry does not turn historical attempts into obligations',async()=>
  expect(screen.getByText('Game Complete')).toBeTruthy();await advance(6100);expect(acks()).toEqual(['run-child']);expect(mock.events.run[0].seen).toBe(false);
 });
 it('an unread historical attempt does not restore a completed outcome obligation',async()=>{
- mock.events.run[1].seen=true;mount();await flush();expect(screen.getAllByRole('link',{name:'View Result'})).toHaveLength(1);
+ mock.events.run[1].seen=true;mount();await flush();expect(screen.getAllByRole('link',{name:'View Game Results'})).toHaveLength(1);
  expect(screen.queryByRole('link',{name:'Replay match finale'})).toBeNull();
 });
 it.each(['tri-attempt','tri-child'])('failed %s ACK cannot trigger finale; reload retries the remaining review',async event=>{

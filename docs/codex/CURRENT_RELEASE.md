@@ -1,3 +1,21 @@
+# Async match navigation — November 29, 2026 — owner smoke pending
+
+Every Async lobby card has one View This Match entry to Match Home, including
+waiting and completed matches. Game-level play/review remains on game cards;
+round results and completed-game results use distinct labels. Counts preserve
+each player's independent deadline and actual eligible unread receipts.
+
+Read-only migration `20261129213254` is installed. Candidate/idempotence and
+installed rollback proofs, focused navigation/review tests and native Edge
+navigation across four widths pass. No gameplay, ACK or financial state changed.
+Full build passes 4,511 application tests, 241 harness tests, 46 release-tool
+tests, TypeScript and the 90 MB gate. Final deadline regression/typecheck pass.
+Publication verification follows; owner smoke is pending.
+Checkpoint: async-match-navigation-20261129.
+See [qualification and scope](ASYNC_MATCH_NAVIGATION.md).
+
+---
+
 # Authoritative Async match badges — November 29, 2026 — owner smoke pending
 
 The tab, foreground icon badge and background push payload now share one

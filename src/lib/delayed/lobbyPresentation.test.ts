@@ -6,7 +6,7 @@ const now=1800000000000;
 const child=(game:ChildSummary['game'],patch:Partial<ChildSummary>={}):ChildSummary=>({
  id:game,ordinal:1,game,stake:5,config:{},starter:'a',actor:'b',segment:1,revision:1,terminal:false,
  availableAt:null,lastCallAt:null,expiresAt:new Date(now+3600000).toISOString(),startedAt:null,
- playable:false,playableDeadline:new Date(now+180000).toISOString(),result:null,...patch,
+ playable:false,playableDeadline:new Date(now+180000).toISOString(),opponentPlayableDeadline:new Date(now+180000).toISOString(),result:null,...patch,
 });
 const home=(lineup:ChildSummary[],patch:Partial<Home>={}):Home=>({
  id:'match',status:'active',revision:1,realMoney:false,offerHash:'',organizer:'a',opponent:'b',
@@ -30,7 +30,7 @@ describe('viewer-specific playability versus turn ownership',()=>{
   expect(matchLobbyStatus(home([child(game,{playable:true})]),'b',now)).toMatchObject({own:1,other:0,actionable:true});
  });
  it('excludes completed, expired, unassigned and unrelated actors and respects own admission',()=>{
-  const items=[child('chess'),child('run21',{terminal:true}),child('boxdrop',{playableDeadline:new Date(now).toISOString()}),
+  const items=[child('chess'),child('run21',{terminal:true}),child('boxdrop',{playableDeadline:new Date(now).toISOString(),opponentPlayableDeadline:new Date(now).toISOString()}),
    child('quintzee',{actor:null}),child('take-two',{actor:'outsider'}),child('tri-towers',{actor:'a',playable:false})];
   expect(matchLobbyStatus(home(items),'a',now)).toMatchObject({own:0,other:1});
   expect(matchLobbyStatus(home([child('run21',{playable:undefined,playableDeadline:undefined})]),'a',now).other).toBe(1);
@@ -56,8 +56,27 @@ describe('Five Alive simultaneous obligations with current lobby guards',()=>{
   expect(matchLobbyStatus(match,'a',now)).toMatchObject({own:0,other:0,nextDeadline:Infinity});
   expect(lobbyGameGroup(five,match,'a',now)).toBe(2);
  });
- it.each([{terminal:true},{playableDeadline:new Date(now).toISOString()}])('excludes completed or expired simultaneous obligations %j',patch=>{
+ it.each([{terminal:true},{playableDeadline:new Date(now).toISOString(),opponentPlayableDeadline:new Date(now).toISOString()}])('excludes completed or expired simultaneous obligations %j',patch=>{
   expect(matchLobbyStatus(home([child('five-alive',{playable:true,opponentPlayable:true,...patch}),child('chess')]),'a',now)).toMatchObject({own:0,other:1});
+ });
+});
+describe('sealed rounds use independent player deadlines and actual eligible receipts',()=>{
+ it.each(['run21','tri-towers','quintzee','boxdrop','take-two','crib-lab','chucky-showdown','mega-card-golf','five-alive'] as const)('counts %s once for each eligible player',game=>{
+  const c=child(game,{flowVersion:'delayed/sealed/1',actor:null,playable:true,opponentPlayable:true});
+  expect(matchLobbyStatus(home([c]),'a',now)).toMatchObject({own:1,other:1});
+  expect(matchLobbyStatus(home([{...c,playableDeadline:new Date(now).toISOString()}]),'a',now)).toMatchObject({own:0,other:1,nextDeadline:now+180000});
+  expect(matchLobbyStatus(home([{...c,opponentPlayableDeadline:new Date(now).toISOString()}]),'a',now)).toMatchObject({own:1,other:0,nextDeadline:now+180000});
+  expect(matchLobbyStatus(home([{...c,playable:false,opponentPlayable:false}]),'a',now)).toMatchObject({own:0,other:0,nextDeadline:Infinity});
+ });
+ it('uses exact eligible review counts without admitting hidden attempts or counting turns twice',()=>{
+  const c=child('run21',{flowVersion:'delayed/sealed/1',playable:true,opponentPlayable:true,reviewCount:3,pendingResults:{b:8}});
+  expect(matchLobbyStatus(home([c]),'a',now)).toMatchObject({own:1,other:1,results:3,actionable:true});
+  expect(matchLobbyStatus(home([{...c,reviewCount:0}]),'a',now).results).toBe(0);
+  expect(matchLobbyStatus(home([{...c,terminal:true,viewed:false,reviewCount:4}]),'a',now)).toMatchObject({own:0,other:0,results:4});
+ });
+ it('does not apply an old response viewer deadline to its opponent',()=>{
+  const c=child('run21',{flowVersion:'delayed/sealed/1',playable:false,opponentPlayable:true,playableDeadline:new Date(now-1).toISOString(),opponentPlayableDeadline:undefined});
+  expect(matchLobbyStatus(home([c]),'a',now)).toMatchObject({own:0,other:1,nextDeadline:now+3600000});
  });
 });
 it('summarizes the complete current lineup in ordinal order, including completed games',()=>{

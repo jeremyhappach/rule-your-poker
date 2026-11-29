@@ -18,11 +18,23 @@ const mount=()=>render(<MemoryRouter initialEntries={['/delayed/match']}><Routes
 const flush=async()=>act(async()=>{await Promise.resolve();await Promise.resolve();});
 it.each(['run21','tri-towers','quintzee','boxdrop','take-two','crib-lab','chucky-showdown','mega-card-golf'])('shows existing progress slots as completed rounds for new %s',async game=>{
  mock.home.policyVersion='delayed/sealed/1';mock.home.lineup=[{...mock.home.lineup[3],game,actor:'other',flowVersion:'delayed/sealed/1',playable:true,round:1,completedRounds:{me:0,other:1},pendingResults:{other:1}}];
- mount();await flush();expect(screen.getByText('0 rounds completed')).toBeTruthy();expect(screen.getByText('1 round completed')).toBeTruthy();expect(screen.getByRole('link',{name:'Play next round'})).toBeTruthy();expect(screen.getByText('Result sealed')).toBeTruthy();
+ mount();await flush();expect(screen.getByText('0 rounds completed')).toBeTruthy();expect(screen.getByText('1 round completed')).toBeTruthy();expect(screen.getByRole('link',{name:'Play Next Round'})).toBeTruthy();expect(screen.getByText('Result sealed')).toBeTruthy();
 });
 it('shows waiting after a submission without admitting another round',async()=>{
  mock.home.policyVersion='delayed/sealed/1';mock.home.lineup=[{...mock.home.lineup[3],flowVersion:'delayed/sealed/1',playable:false,round:1,completedRounds:{me:1,other:0}}];
- mount();await flush();expect(screen.getByText('Waiting for opponent.')).toBeTruthy();expect(screen.queryByRole('link',{name:'Play next round'})).toBeNull();
+ mount();await flush();expect(screen.getByText('Waiting for opponent.')).toBeTruthy();expect(screen.queryByRole('link',{name:'Play Next Round'})).toBeNull();
+});
+it('does not offer an expired independent round even while the match availability window remains open',async()=>{
+ mock.home.policyVersion='delayed/sealed/1';mock.home.lineup=[{...mock.home.lineup[3],flowVersion:'delayed/sealed/1',playable:true,playableDeadline:new Date(Date.now()-1000).toISOString()}];
+ mount();await flush();expect(screen.getByText('Deadline reached — awaiting server result')).toBeTruthy();
+ expect(screen.queryByRole('link',{name:'Play Next Round'})).toBeNull();
+});
+it.each([false,true])('distinguishes eligible round results from completed game results (terminal=%s)',async terminal=>{
+ mock.home.lineup=[{...mock.home.lineup[3],flowVersion:'delayed/sealed/1',terminal,viewed:false,reviewCount:terminal?3:2,pendingResults:{other:5},scores:{me:100,other:0}}];
+ mount();await flush();
+ expect(screen.getByRole('link',{name:terminal?'View Game Results':'View Round Results'}).getAttribute('href')).toBe('/delayed/match?review=own');
+ expect(screen.queryByRole('link',{name:'Play Next Round'})).toBeNull();
+ expect(mock.rpc.mock.calls.some(([name])=>name.includes('ack'))).toBe(false);
 });
 it.each([false,true])('omits Chess numeric scores in active/completed cards (completed=%s)',async terminal=>{
  mock.home.lineup=[{...mock.home.lineup[0],game:'chess',terminal,viewed:terminal,scores:{me:0,other:0}}];
@@ -79,7 +91,7 @@ it('shows compact metadata, dynamic dialog and no numbering; opening lobby does 
 });
 it('keeps review prominent, uses actual delta, expands one at a time and resets on reentry',async()=>{
  let ui=mount();await flush();
- expect(screen.getByRole('link',{name:'View Result'}).getAttribute('href')).toBe('/delayed/match?review=unreviewed');
+ expect(screen.getByRole('link',{name:'View Game Results'}).getAttribute('href')).toBe('/delayed/match?review=unreviewed');
  const win=screen.getByRole('button',{name:/Run 21.*W.*\$3/}),tie=screen.getByRole('button',{name:/Quintzee.*T.*\$0/});
  expect(win.getAttribute('aria-expanded')).toBe('false');expect(win.querySelector('.delayed-win')).toBeTruthy();
  fireEvent.click(win);expect(win.getAttribute('aria-expanded')).toBe('true');
@@ -93,9 +105,9 @@ it.each([true,false])('refresh uses persisted viewer projection and actual loss 
  mock.home={...mock.home,revision:2,lineup:mock.home.lineup.map((c:any)=>c.id==='unreviewed'?{...c,viewed:true,result:{winner:'other',delta:-2.5,reason:'normal',at:''}}:c)};
  await act(async()=>window.dispatchEvent(new Event('online')));await flush();
  const loss=screen.getByRole('button',{name:/Tri Towers.*L.*\$2.5/});expect(loss.querySelector('.delayed-loss')).toBeTruthy();
- expect(screen.queryByRole('link',{name:'View Result'})).toBeNull();ui.unmount();
+ expect(screen.queryByRole('link',{name:'View Game Results'})).toBeNull();ui.unmount();
  // A separate authenticated viewer receives their independent server projection.
  mock.user='other';mock.home={...mock.home,lineup:mock.home.lineup.map((c:any)=>({...c,viewed:false,result:null}))};
- mount();await flush();expect(screen.queryByRole('button',{name:'Tri Towers L $2.5'})).toBeNull();expect(screen.getAllByRole('link',{name:'View Result'})).toHaveLength(3);
+ mount();await flush();expect(screen.queryByRole('button',{name:'Tri Towers L $2.5'})).toBeNull();expect(screen.getAllByRole('link',{name:'View Game Results'})).toHaveLength(3);
  expect(mock.rpc.mock.calls.some(([name])=>name.includes('ack'))).toBe(false);
 });
