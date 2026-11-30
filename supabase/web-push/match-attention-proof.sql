@@ -54,15 +54,15 @@ BEGIN
  PERFORM pg_temp.sealed_empty(c2,b);
  PERFORM pg_temp.badge_check((SELECT terminal FROM private.delayed_children WHERE id=c2),'actual round completion ends fixture');
  PERFORM pg_temp.badge_check(private.async_badge_snapshot(a)->>'count'='1','completed match with round and final results counts once');
- SELECT id INTO event_i FROM private.push_events WHERE match_id=m2 AND user_id=a AND kind='result' ORDER BY epoch DESC LIMIT 1;
+ SELECT id INTO event_i FROM private.push_events WHERE match_id=m2 AND user_id=a AND kind='attention' ORDER BY epoch DESC LIMIT 1;
  PERFORM pg_temp.badge_check(event_i IS NOT NULL,'result-only completion creates a visible push event');
  SELECT count(*) INTO n FROM private.push_events WHERE match_id=m2 AND user_id=a;
  PERFORM private.push_sync(m2);PERFORM private.push_sync(m2);
- PERFORM pg_temp.badge_check((SELECT count(*)=n FROM private.push_events WHERE match_id=m2 AND user_id=a),'result events dedupe by current receipt keys');
+ PERFORM pg_temp.badge_check((SELECT count(*)=n FROM private.push_events WHERE match_id=m2 AND user_id=a),'attention events dedupe by continuous cycle');
  UPDATE private.push_deliveries SET state='sending',lease=lease_i,lease_until=clock_timestamp()+interval '90 seconds'
   WHERE event_id=event_i AND subscription_id=device;
  SET LOCAL ROLE service_role;job:=public.async_push_authorize(event_i,device,lease_i);RESET ROLE;
- PERFORM pg_temp.badge_check(job#>>'{payload,activity}'='result' AND job#>>'{payload,kind}'='turn','result payload supports older installed workers');
+ PERFORM pg_temp.badge_check(job#>>'{payload,activity}'='match' AND job#>>'{payload,kind}'='turn','result payload supports older installed workers');
  PERFORM pg_temp.badge_check(job#>'{payload,badge}'=private.async_badge_snapshot(a) AND job#>>'{payload,badge,count}'='1','background push uses exact authoritative match count');
  UPDATE private.push_match_preferences SET enabled=false WHERE match_id=m2 AND user_id=a;
  PERFORM pg_temp.badge_check(public.async_push_authorize(event_i,device,lease_i) IS NULL,'result push respects opt-out');

@@ -1,3 +1,13 @@
+## 2026-11-30 — One async gameplay push per continuous attention cycle
+
+The existing canonical async attention projection is the sole gameplay push
+eligibility source. A locked, persistent per-player/per-match episode emits once
+on no-attention → attention, retains its identity across all partial actions,
+and rearms only at authoritative zero. Last Call and administrative restoration
+cannot bypass it. Invitations retain their separate behavior. Existing work is
+baselined silently; rollout retires only obsolete gameplay queue entries.
+See [implementation and qualification](ASYNC_ATTENTION_PUSH.md).
+
 # November 29, 2026 — All Async counters count actionable matches
 
 One private read-only match-attention projection defines invitation, playable

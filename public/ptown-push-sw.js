@@ -59,7 +59,8 @@ self.addEventListener('message',event=>{
   const previous=await read('binding');
   const pending=await read('pending-registration');
   if(event.data.value&&pending&&(pending.userId?pending.userId!==event.data.value.userId:previous?.binding!==event.data.value.binding))await write('pending-registration',null);
-  await write('binding',event.data.value);await write('receipts',[]);
+  await write('binding',event.data.value);
+  if(previous?.binding!==event.data.value?.binding||previous?.userId!==event.data.value?.userId)await write('receipts',[]);
   for(const n of await self.registration.getNotifications())n.close();event.ports[0]?.postMessage({ok:true});}));
  if(['push-pending-registration','push-registration-opened'].includes(event.data?.type))event.waitUntil(serial(async()=>{
   const current=await read('binding'),pending=await read('pending-registration');
@@ -85,12 +86,11 @@ self.addEventListener('push',event=>event.waitUntil(serial(async()=>{
  await trace(p,'show_attempt',{duplicate,expired,silent:duplicate||expired,renotify:!table&&!registration&&!duplicate&&!expired});
  // Fresh async events re-alert when replacing an earlier card for this match.
  // Safari requires visible handling even for retries; keep retries/expiry silent.
- const result=p.kind==='turn'&&p.activity==='result';
- const title=registration?'New P-Town Poker User':expired?(table?'Table Update':'Match Update'):result?'Async results ready':{invite:'New Match Invitation',turn:'Your turn',last_call:'Last Call!',table_open:'New Table Available'}[p.kind];
+ const title=registration?'New P-Town Poker User':expired?(table?'Table Update':'Match Update'):{invite:'New Match Invitation',turn:'Async match ready',last_call:'Async match ready',table_open:'New Table Available'}[p.kind];
  const opponent=typeof p.opponentName==='string'?p.opponentName.trim():'';
- const turnBody=result?(opponent?'Results are ready in your async match with '+opponent+'.':'Results are ready in your async match.'):(opponent?'Your turn in an async match with '+opponent+'.':'Your turn in an async match.');
+ const turnBody=opponent?'Your async match with '+opponent+' requires your attention.':'Your async match requires your attention.';
  await self.registration.showNotification(title,{
-  body:registration?(expired?'Open Admin → Players to check account access.':String(p.username??'New player').slice(0,80)+' — Approval Required'):expired?(table?'Open the app to check available tables.':'Open the app to check your async matches.'):table?'A new table is open for joining.':p.kind==='invite'?'You have a new async match invitation.':p.kind==='last_call'?(opponent?'An async turn with '+opponent+' is still waiting. Check its deadline.':'An async turn is still waiting. Check its deadline.'):turnBody,
+  body:registration?(expired?'Open Admin → Players to check account access.':String(p.username??'New player').slice(0,80)+' — Approval Required'):expired?(table?'Open the app to check available tables.':'Open the app to check your async matches.'):table?'A new table is open for joining.':p.kind==='invite'?'You have a new async match invitation.':turnBody,
   tag:registration?'ptown-registration-'+p.registrationUserId:table?'ptown-table-'+p.tableId:'ptown-match-'+p.matchId,renotify:!table&&!registration&&!duplicate&&!expired,silent:duplicate||expired,
   data:{registrationUserId:p.registrationUserId,matchId:p.matchId,tableId:p.tableId,kind:p.kind,binding:p.binding,eventId:p.eventId},
  }).then(()=>trace(p,'show_resolved'),async error=>{await trace(p,'show_rejected',{errorName:error?.name??'Error'});throw error;});

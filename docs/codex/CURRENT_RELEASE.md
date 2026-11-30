@@ -1,3 +1,22 @@
+# Async match attention push — November 30, 2026 — owner smoke pending
+
+One persistent server latch now covers each player/match attention cycle.
+The canonical attention projection drives notification eligibility, lobby/green
+cards and tab/icon badges. Partial actions, results and bonuses cannot rearm it.
+Last Call and admin-restoration push bypasses are retired; invitations and all
+existing preference, quiet-hour, foreground and navigation guards remain.
+
+Migration `20261130210807` silently baselined existing matches and retired only
+obsolete gameplay deliveries. Candidate/installed rollback proofs, 36 completed
+bonus/financial cases, independent-connection races and 57 push tests pass.
+No gameplay, timers, ACK history or settlements changed. Full build passes
+TypeScript, 4,539 app tests, 241 harness tests, release tooling, Vite and the size
+gate. Exact-SHA publication is recorded in the delivery report. iPhone smoke remains.
+See [scope, proof and smoke](ASYNC_ATTENTION_PUSH.md).
+Checkpoint: `async-match-attention-push-20261130`.
+
+---
+
 # Async badge / lobby reconciliation — November 30, 2026 — owner smoke pending
 
 Hap's hidden count was the pending Tri-Towers bonus in a completed mcru81 match;

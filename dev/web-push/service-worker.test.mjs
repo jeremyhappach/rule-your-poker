@@ -17,6 +17,21 @@ function fixture({trace=false,diagnosticWriteFails=false,now,store=new Map()}={}
 }
 const payload={eventId:'11111111-1111-4111-8111-111111111111',matchId:'22222222-2222-4222-8222-222222222222',binding:'binding-a',kind:'turn',expiresAt:Date.now()+60000};
 
+test('same-account app restart, refresh and notification dismissal cannot re-alert the same cycle',async()=>{
+ const binding={binding:payload.binding,userId:'a'};
+ const f=fixture();await f.bind(binding);
+ await f.fire('push',{data:{json:()=>({...payload,activity:'match',opponentName:'mcru81'})}});
+ assert.equal(f.shown[0].title,'Async match ready');
+ assert.equal(f.shown[0].body,'Your async match with mcru81 requires your attention.');
+ f.shown.length=0; // Dismiss the OS card; persistent receipt remains.
+ const restarted=fixture({store:f.store});await restarted.bind(binding);await restarted.bind(binding);
+ await restarted.fire('push',{data:{json:()=>payload}});
+ assert.equal(restarted.shown[0].silent,true);assert.equal(restarted.shown[0].renotify,false);
+ assert.deepEqual(await restarted.read('receipts'),[payload.eventId]);
+ await restarted.fire('push',{data:{json:()=>({...payload,eventId:'33333333-3333-4333-8333-333333333333'})}});
+ assert.equal(restarted.shown[0].silent,false); // Only a new server cycle may alert again.
+});
+
 test('old counting formats cannot overwrite a match badge, even with a newer timestamp',async()=>{
  const f=fixture();await f.bind({binding:payload.binding,userId:'a'});await f.badge('a',2,100);
  await f.fire('push',{data:{json:()=>({...payload,badge:{count:4,version:900}})}});
@@ -29,8 +44,8 @@ test('closed-app result-only push uses the shared count and a visible results no
  const f=fixture();await f.bind({binding:payload.binding,userId:'a'});await f.badge('a',0,100);
  const closed=fixture({store:f.store});
  await closed.fire('push',{data:{json:()=>({...payload,activity:'result',opponentName:'Opponent',badge:{basis:'actionable-matches/1',count:1,version:200}})}});
- assert.equal(closed.badges.at(-1),1);assert.equal(closed.shown[0].title,'Async results ready');
- assert.match(closed.shown[0].body,/Results are ready/);
+ assert.equal(closed.badges.at(-1),1);assert.equal(closed.shown[0].title,'Async match ready');
+ assert.match(closed.shown[0].body,/requires your attention/);
 });
 
 test('a versioned match count replaces a cached legacy game count',async()=>{
@@ -133,7 +148,7 @@ test('turns name each opponent and retain the existing match receipt and destina
   const p={...payload,eventId:suffix.repeat(8)+'-1111-4111-8111-111111111111',matchId:suffix.repeat(8)+'-2222-4222-8222-222222222222',opponentName};
   await f.fire('push',{data:{json:()=>p}});
   const notice=f.shown.find(n=>n.tag==='ptown-match-'+p.matchId);
-  assert.equal(notice.body,'Your turn in an async match with '+opponentName+'.');
+  assert.equal(notice.body,'Your async match with '+opponentName+' requires your attention.');
   await f.fire('notificationclick',{notification:{data:notice.data,close:()=>{}}});
   assert.equal(f.navigation.at(-1),'/delayed/'+p.matchId);
   await f.fire('push',{data:{json:()=>p}});
@@ -158,9 +173,9 @@ test('registration alert deduplicates and opens the exact admin player record',a
 
 test('all push kinds render event titles and ignore unauthorized display fields',async()=>{
  for(const [kind,title,body] of [
-  ['turn','Your turn','Your turn in an async match.'],
+  ['turn','Async match ready','Your async match requires your attention.'],
   ['invite','New Match Invitation','You have a new async match invitation.'],
-  ['last_call','Last Call!','An async turn is still waiting. Check its deadline.'],
+  ['last_call','Async match ready','Your async match requires your attention.'],
   ['table_open','New Table Available','A new table is open for joining.'],
  ]){
   const f=fixture();await f.bind({binding:'binding-a'});
@@ -240,7 +255,7 @@ test('invitation uses guarded match landing, suppresses duplicate alerts and sha
  await f.fire('push',{data:{json:()=>invite}});assert.equal(f.shown[0].body,'You have a new async match invitation.');
  await f.fire('push',{data:{json:()=>invite}});assert.equal(f.shown.length,1);assert.equal(f.shown[0].silent,true);
  await f.fire('notificationclick',{notification:{data:f.shown[0].data,close:()=>{}}});assert.deepEqual(f.navigation,['/delayed/'+payload.matchId]);
- await f.fire('push',{data:{json:()=>({...payload,eventId:'44444444-4444-4444-8444-444444444444'})}});assert.equal(f.shown.length,1);assert.equal(f.shown[0].body,'Your turn in an async match.');
+ await f.fire('push',{data:{json:()=>({...payload,eventId:'44444444-4444-4444-8444-444444444444'})}});assert.equal(f.shown.length,1);assert.equal(f.shown[0].body,'Your async match requires your attention.');
  await f.fire('push',{data:{json:()=>({...invite,expiresAt:Date.now()-1})}});assert.equal(f.shown[0].body,'Open the app to check your async matches.');assert.equal(f.shown[0].silent,true);
 });
 
