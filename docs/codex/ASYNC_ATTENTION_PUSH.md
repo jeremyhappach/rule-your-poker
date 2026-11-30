@@ -95,4 +95,3 @@ actions: expect one generic alert. Clear only some and add more: no alert.
 Clear everything and create new work: one new alert. Repeat with another match
 and with completed results/bonuses. Confirm exact game counts and shared badge.
 Checkpoint: `async-match-attention-push-20261130`.
-

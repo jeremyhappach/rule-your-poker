@@ -277,5 +277,3 @@ BEGIN
  -- Gameplay alerts are owned exclusively by push_sync's attention latch.
  RETURN jsonb_build_object('outcome','restored','correction',p_request,'match',m.id,'children',jsonb_array_length(p_children),'reversalIds',reversals,'expiresAt',at_i+interval '72 hours');
 END $function$;
-
-

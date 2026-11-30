@@ -40,4 +40,3 @@ const check=`DO $$BEGIN
 const sql='BEGIN;\nSET LOCAL statement_timeout=\'25s\';\n'+before+ddl+'\n'+ddl+'\n'+check+helper+'\n'+base+'\nSET CONSTRAINTS ALL IMMEDIATE;\n'+body+'\nROLLBACK;\n';
 mkdirSync('qualification.local/attention-cycle',{recursive:true});
 writeFileSync('qualification.local/attention-cycle/'+(installed?'installed':'candidate')+'.sql',sql);
-

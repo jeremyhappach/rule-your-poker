@@ -69,4 +69,3 @@ try{
  mkdirSync('qualification.local/attention-cycle',{recursive:true});
  writeFileSync('qualification.local/attention-cycle/concurrency.json',JSON.stringify({passed,cleaned,template,checks,scope:'Local disposable sealed-rule clone; actual authoritative attention and candidate push_sync; no provider calls. Hosted full rollback separately verifies installed auth, preferences, financial and lifecycle owners.'},null,2));
 }
-

@@ -125,4 +125,3 @@ BEGIN
  PERFORM pg_temp.sealed_assert(position('INSERT INTO private.push_events' in pg_get_functiondef('public.admin_restore_async_availability(uuid,uuid,bigint,jsonb,text)'::regprocedure))=0,'admin restoration uses only shared latch');
 END $$;
 SELECT 'PASS: five arrivals; mixed actions; partial clearing; clear/rearm; independent matches; stale/replayed cycles; final results; quiet/preferences/foreground; authoritative counts' AS attention_cycle_proof;
-
