@@ -16,6 +16,25 @@ See [qualification and scope](ASYNC_MATCH_NAVIGATION.md).
 
 ---
 
+# Async Words, Five Alive and TriTowers handoffs — November 30, 2026 — owner smoke pending
+
+Words uses the acknowledged opponent-turn boundary to avoid repeating pass/exchange
+notices. Five Alive accepts valid review-only score disclosure and proceeds from
+word three through final results/ACK. TriTowers honors its existing pending bonus
+before game-over and permits bonus input after certain-winner settlement.
+History, rules, scoring, eligibility and financial ownership are preserved.
+
+No database migration or historical repair. The full release build passed 4,530
+application tests, 241 harness tests and 46 release-tool tests. The final TriTowers
+input correction passed 24 focused tests, full typecheck, a fresh Vite bundle and
+the 90 MB gate. Six authenticated HTTP browser-fixture scenarios pass, including
+result ACKs, bonus Play/Skip/ineligibility, reconnect and lobby return. These are
+isolated fixtures; production gameplay smoke remains Jeremy's acceptance gate.
+
+Checkpoint: async-three-handoffs-20261130. See [evidence and smoke](ASYNC_THREE_HANDOFF_FIXES.md).
+
+---
+
 # Authoritative Async match badges — November 29, 2026 — owner smoke pending
 
 The tab, foreground icon badge and background push payload now share one

@@ -49,7 +49,7 @@ class SnapshotBoundary extends Component<{children:ReactNode;onFailure?:()=>void
  render(){return this.state.failed?<p role="status">Board preview unavailable. The saved score is shown above.</p>:this.props.children;}
 }
 
-export function ReviewGate({childId,matchId,userId,home,children}:Identity&{home:Home;children:()=>ReactNode}){
+export function ReviewGate({childId,matchId,userId,home,children}:Identity&{home:Home;children:(reviews:Reviews)=>ReactNode}){
  const [state,setState]=useState<Reviews|null>(null),[error,setError]=useState(''),[ready,setReady]=useState(false),navigate=useNavigate();
  const location=useLocation();
  const active=useVisible(),generation=useRef(0),released=useRef(false),reviewed=useRef(false),[handoff,setHandoff]=useState(false);
@@ -65,7 +65,7 @@ export function ReviewGate({childId,matchId,userId,home,children}:Identity&{home
  useEffect(()=>{const channel=supabase.channel('review-gate:'+childId).on('postgres_changes',{event:'*',schema:'public',table:'delayed_match_updates',filter:'user_id=eq.'+userId},()=>void load()).subscribe();return()=>{void supabase.removeChannel(channel);};},[childId,userId,load]);
  useEffect(()=>{if(ready&&location.state?.asyncEntry)navigate(location.pathname+location.search,{replace:true,state:{...location.state,asyncEntry:undefined}});},[ready,location.state,location.pathname,location.search,navigate]);
  const event=state?latestTurnReview(state):undefined;
- if(ready)return <>{children()}</>;
+ if(ready&&state)return <>{children(state)}</>;
  return error?<AsyncTurnStage matchId={matchId} title={error}><button onClick={()=>void load()}>Retry</button></AsyncTurnStage>:handoff?<AsyncTurnStage matchId={matchId} title="Your turn!"/>:event&&home?<AttemptReview activeTurn key={event.id} event={event} events={state!.events} home={home} {...{childId,matchId,userId}} onDone={()=>{reviewed.current=true;return load();}}/>:<AsyncTurnStage matchId={matchId} title={home.players.some(p=>p.id!==userId&&home.lineup.find(c=>c.id===childId)?.pendingResults?.[p.id])?'Showing '+home.players.find(p=>p.id!==userId)!.name+"'s results":undefined}/>;
 }
 
@@ -144,8 +144,11 @@ export function ChildResults({childId,matchId,userId}:Identity){
   setHome(h);setState(r);
    if(r.orderedReviews&&childGame!=='five-alive'){
     const next=nextReview(r),current=h.lineup.find(c=>c.id===childId)!;
-    setOverlay(!next&&current.terminal);
-    if(!next&&!current.terminal)navigate('/delayed/'+matchId+(current.playable?'/play/'+childId:''),{replace:true});
+    // Certain-winner settlement can precede the optional bonus. Finish the
+    // opponent review, then honor the viewer's server-owned choice before ACK.
+    const bonusAvailable=r.bonusAvailable===true||current.bonusAvailable===true;
+    setOverlay(!next&&current.terminal&&!bonusAvailable);
+    if(!next&&(bonusAvailable||!current.terminal))navigate('/delayed/'+matchId+(bonusAvailable||current.playable?'/play/'+childId:''),{replace:true});
    }else setOverlay(holdChess?false:words?played.current:query.has('finished')||!r.events.some(e=>e.kind==='attempt')||played.current);
  }catch{setError('Unable to restore saved results.');}},[matchId,childId,userId,navigate,query,nextReview]);
  useEffect(()=>{setChessReview(null);setChessContinued(query.has('chess-reviewed'));setHistoryOpen(false);void load();},[load]);

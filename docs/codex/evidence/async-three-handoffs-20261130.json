@@ -1,0 +1,39 @@
+{
+  "date": "2026-11-30",
+  "scope": [
+    "Words duplicate nonword action",
+    "Five Alive review-revision handoff",
+    "TriTowers bonus routing and input"
+  ],
+  "databaseChanges": false,
+  "historicalMutation": false,
+  "fullBuild": {
+    "applicationTests": 4530,
+    "harnessTests": 241,
+    "releaseToolTests": 46
+  },
+  "finalHookChange": {
+    "focusedTests": 24,
+    "typecheck": "PASS",
+    "vite": "PASS",
+    "sizeGate": "PASS",
+    "staticBytes": 89862276
+  },
+  "focusedHandoffs": 111,
+  "browser": {
+    "passed": true,
+    "scope": "real routed UI with isolated authenticated HTTP fixtures; no production mutation",
+    "results": [
+      "Words pass: one review, one turn admission, retained History, Match Home",
+      "Words exchange: one review, one turn admission, retained History, Match Home",
+      "Five Alive realtime final word -> opponent review -> ACK-only score refresh -> game result -> final ACK -> finale -> lobby",
+      "TriTowers skip: ordered review -> bonus despite terminal -> reload -> choice/gameplay -> final result/ACK -> finale/lobby",
+      "TriTowers play: ordered review -> bonus despite terminal -> reload -> choice/gameplay -> final result/ACK -> finale/lobby",
+      "TriTowers ineligible: opponent review -> final result/ACK -> finale/lobby"
+    ],
+    "errors": []
+  },
+  "checkpoint": "async-three-handoffs-20261130",
+  "production": "Post-push identity and deployment verification are recorded in qualification.local/async-three-fixes/publication.json and the delivery report.",
+  "ownerSmoke": "pending"
+}

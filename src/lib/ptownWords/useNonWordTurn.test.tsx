@@ -22,3 +22,9 @@ it('isolates the next turn, another game and another viewer',()=>{
   h.rerender({view});expect(h.result.current.notice).toBeTruthy();
  }
 });
+
+it('honors the server review boundary without hiding a later opponent action',()=>{
+ const h=renderHook(({view,through})=>useNonWordTurn(view,true,through),{initialProps:{view:v,through:1}});
+ expect(h.result.current.notice).toBeNull();expect(sessionStorage.length).toBe(0);
+ h.rerender({view:{...v,turn:3,moves:[{...v.moves[0],turn:2}]},through:1});expect(h.result.current.notice).toBe('mcrew81 exchanged 5 tiles');
+});

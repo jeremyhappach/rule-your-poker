@@ -1,7 +1,7 @@
 import type {ChildSummary,Home} from './client';
 
 // A historical finale ACK does not mean that all child reveals were watched.
-export const mayViewFinale=(home:Home)=>!!home.receipt&&home.reviewsComplete===true;
+export const mayViewFinale=(home:Home)=>!!home.receipt&&home.reviewsComplete===true&&!home.lineup.some(child=>child.bonusAvailable);
 export const needsChildReview=(child:ChildSummary,_userId:string)=>child.flowVersion==='delayed/sealed/1'?(child.reviewCount??0)>0:child.terminal&&child.viewed===false;
 
 // Server eligibility includes same-deal embargoes. Turn ownership is independent.

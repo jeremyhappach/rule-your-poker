@@ -14,8 +14,8 @@ export function FiveAliveOpponentReview(props:Props){
  const active=useVisible(),[ready,setReady]=useState(false),[error,setError]=useState(''),[retry,setRetry]=useState(0),busy=useRef(false),alive=useRef(true);
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
  useEffect(()=>{if(!active)return;let current=true;setReady(false);setError('');
-  void delayedRpc<{seen:boolean}>('delayed_review_begin',{p_event:props.event.id}).then(value=>{
-   if(!current)return;if(value.seen)void props.onDone();else setReady(true);
+  void delayedRpc<{seen:boolean}>('delayed_review_begin',{p_event:props.event.id}).then(async value=>{
+   if(!current)return;if(value.seen)await props.onDone();else setReady(true);
   }).catch(()=>{if(current)setError('Unable to restore the saved word result.');});
   return()=>{current=false;};
  },[active,props.event.id,props.onDone,retry]);

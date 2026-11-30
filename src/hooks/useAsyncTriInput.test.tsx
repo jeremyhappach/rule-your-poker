@@ -45,3 +45,14 @@ it('ignores a rejected-move refresh that returns after unmount',async()=>{
  const h=mount();act(()=>h.result.current.enqueue({type:'remove',index:0}));await flush();h.unmount();resolve({...initial(),revision:2});await flush();
  expect(current.revision).toBe(1);expect(sessionStorage.length).toBe(1);
 });
+
+it.each(['remove','draw','take_score'] as const)('allows %s during a server-owned post-settlement bonus',async type=>{
+ current={...initial(),terminal:true,bonusAvailable:true};mock.request.mockResolvedValue({...current,revision:2});const h=mount();
+ act(()=>h.result.current.enqueue(type==='remove'?{type,index:0}:{type}));await flush();
+ expect(mock.request).toHaveBeenCalledTimes(1);expect(mock.request.mock.calls[0][0].intent.type).toBe(type);
+ current={...current,bonusAvailable:false};act(()=>h.result.current.enqueue({type:'draw'}));await flush();expect(mock.request).toHaveBeenCalledTimes(1);
+});
+it.each(['ineligible','opponent','expired'])('blocks bonus input when %s',async reason=>{
+ current={...initial(),terminal:true,bonusAvailable:reason!=='ineligible',actor:reason==='opponent'?'other':'me',expiresAt:new Date(reason==='expired'?0:100000).toISOString()};const h=mount();
+ act(()=>h.result.current.enqueue({type:'take_score'}));await flush();expect(mock.request).not.toHaveBeenCalled();
+});

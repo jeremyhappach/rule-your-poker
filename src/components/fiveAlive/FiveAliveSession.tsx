@@ -51,11 +51,21 @@ export function FiveAliveSession({mode,id,userId,matchId,opponentName='Opponent'
   if(value.id!==id)return false;
   const previous=latest.current;
   if(previous&&(value.revision<previous.revision||(value.reviewRevision??0)<(previous.reviewRevision??0)))return false;
+  if(previous?.orderedReviews&&value.orderedReviews&&previous.wordReviews?.some(r=>r.seen&&!value.wordReviews?.some(next=>next.id===r.id&&next.round===r.round&&next.seen)))return false;
   if(previous&&value.revision===previous.revision&&JSON.stringify(value.view)!==JSON.stringify(previous.view)){
-   setError('State changed unexpectedly. Reconnect to restore your game.');return false;
+   // ACKs advance reviewRevision, not the gameplay revision. Only the newly
+   // disclosed opponent total may change; the committed words stay identical.
+   const disclosed=value.view.revealed.reduce((total,word,index)=>total+('opponent'in word&&value.wordReviews?.some(r=>r.round===index+1&&r.seen)?word.opponent.score??0:0),0);
+   const reviewAdvanced=mode==='async'&&value.orderedReviews&&previous.orderedReviews
+    &&(value.reviewRevision??0)>(previous.reviewRevision??0)
+    &&previous.wordReviews?.every(r=>value.wordReviews?.some(next=>next.id===r.id&&next.round===r.round&&(!r.seen||next.seen)));
+   const sameWords=JSON.stringify({...value.view,opponentScore:undefined})===JSON.stringify({...previous.view,opponentScore:undefined});
+   if(!reviewAdvanced||!sameWords||value.view.opponentScore!==disclosed){
+    setError('State changed unexpectedly. Reconnect to restore your game.');return false;
+   }
   }
   latest.current=value;setSnapshot(value);setError('');setConnectionBlocked(false);return true;
- },[id]);
+ },[id,mode]);
  const refresh=useCallback(async()=>{
   const ticket=generation.current;
   try{const value=await request({op:'state'});if(ticket===generation.current)return accept(value);}
@@ -113,7 +123,7 @@ export function FiveAliveSession({mode,id,userId,matchId,opponentName='Opponent'
  const display=presentation?.snapshot??submission??snapshot;
  const review=mode==='async'?(snapshot?.orderedReviews?snapshot.wordReviews?.find(r=>!r.seen):snapshot?.wordReviews?.at(-1)?.seen===false?snapshot.wordReviews.at(-1):undefined):undefined;
  const reviewWord=review?snapshot?.view.revealed[review.round-1]:undefined;
- const reviewDone=useCallback(async()=>{await refresh();},[refresh]);
+ const reviewDone=useCallback(async()=>{if(!await refresh())throw Error('Unable to restore the acknowledged word result.');},[refresh]);
  const failureDone=useCallback(()=>{clearPresentation();navigate('/delayed',{replace:true});},[clearPresentation,navigate]);
  const finishIntro=useCallback(()=>setIntroduced(snapshot?.view.round??0),[snapshot?.view.round]);
  useEffect(()=>{if(reviewOnly&&snapshot&&!review&&!presentation&&!submission)void onReviewsComplete?.();},[reviewOnly,snapshot,review,presentation,submission,onReviewsComplete]);

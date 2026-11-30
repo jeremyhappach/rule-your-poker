@@ -17,7 +17,7 @@ export function useAsyncTriInput({childId,userId,read,accept,available,now,enabl
   const b=s.board as {phase:string;waste:number;cards:(number|null)[];removed:number[];deadline:number}|null;
   return {scope:`${childId}:${userId}:${s.segment}`,actor:userId,roundId:String(s.segment),revision:s.revision,
    phase:b?.phase??'complete',waste:b?.waste??-1,cards:b?.cards??[],removed:b?.removed??[],
-   allowed:available&&s.actor===userId&&!s.terminal&&!s.held&&!!b&&now()<Math.min(b.deadline,Date.parse(s.expiresAt))&&!document.hidden&&navigator.onLine};
+   allowed:available&&s.actor===userId&&(!s.terminal||s.bonusAvailable===true)&&!s.held&&!!b&&now()<Math.min(b.deadline,Date.parse(s.expiresAt))&&!document.hidden&&navigator.onLine};
  };
  return useTriIntentBuffer(`async:${childId}:${userId}`,()=>view(read()),async command=>{
   const segment=Number(command.roundId);

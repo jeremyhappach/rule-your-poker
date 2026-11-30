@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import {useEffect} from 'react';
+import {useEffect,useState} from 'react';
 import {afterEach,expect,it,vi} from 'vitest';
 import {act,cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
 import {FiveAliveSession} from './FiveAliveSession';
@@ -15,7 +15,7 @@ vi.mock('@/lib/arcade/client',()=>({arcadeRequest:request}));
 vi.mock('@/lib/delayed/client',()=>({delayedRequest:request,delayedRpc:vi.fn()}));
 vi.mock('@/lib/audio/platformAudio',()=>({platformAudio:{acquireGameplay:()=>()=>{},request:vi.fn()}}));
 vi.mock('./FiveAliveAward',()=>({FiveAliveAward:({event,onDone}:{event:{word:string;points:number};onDone:()=>void})=><button data-testid="score-flight" onClick={onDone}>{event.word} +{event.points}</button>}));
-vi.mock('./FiveAliveOpponentReview',()=>({FiveAliveOpponentReview:({event}:{event:{id:string}})=><div data-testid="opponent-review">{event.id}</div>}));
+vi.mock('./FiveAliveOpponentReview',()=>({FiveAliveOpponentReview:({event,onDone}:any)=>{const [failed,setFailed]=useState(false);return <><div data-testid="opponent-review">{event.id}</div><button onClick={()=>void onDone().catch(()=>setFailed(true))}>{failed?'Retry review':'Finish review'}</button></>;}}));
 vi.mock('@/integrations/supabase/client',()=>({supabase:{channel:()=>({on(_event:unknown,_filter:unknown,callback:()=>void){updates.push(callback);return this;},subscribe(){return this;}}),removeChannel:vi.fn()}}));
 afterEach(()=>{cleanup();request.mockReset();vi.clearAllMocks();updates.length=0;});
 
@@ -187,4 +187,45 @@ it('queues a delivered opponent review while Word Results is open, then releases
  mounted.unmount();
  render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match"/>);
  expect((await screen.findByTestId('opponent-review')).textContent).toBe('saved-word-review');
+});
+
+function completedAsyncWord(round=3){
+ const word={own:result,opponent:result};
+ return {...initial,revision:30,segment:round+1,terminal:round===3,orderedReviews:true,reviewRevision:100,
+  wordReviews:Array.from({length:round},(_,i)=>({id:'review-'+(i+1),round:i+1,seen:i+1<round})),
+  view:{...initial.view,round:Math.min(3,round+1),ownScore:round*800,opponentScore:(round-1)*800,
+   completed:round===3,current:round===3?null:initial.view.current,revealed:Array.from({length:round},()=>word)}};
+}
+it.each([1,2,3])('admits an ACK-only disclosed score for word %s without reopening the match',async round=>{
+ const before=completedAsyncWord(round);request.mockResolvedValue(before);
+ render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match"/>);
+ await screen.findByTestId('opponent-review');
+ const after={...before,reviewRevision:101,wordReviews:before.wordReviews.map(r=>({...r,seen:true})),view:{...before.view,opponentScore:round*800}};
+ request.mockResolvedValue(after);fireEvent.click(screen.getByRole('button',{name:'Finish review'}));
+ await waitFor(()=>expect(screen.queryByTestId('opponent-review')).toBeNull());
+ expect(screen.queryByText(/State changed unexpectedly/)).toBeNull();
+ if(round===3)expect(navigate).toHaveBeenCalledWith('/delayed/match?review=run&finished=1',{replace:true});
+ else {expect(navigate).not.toHaveBeenCalled();expect(screen.getByText('Word '+(round+1)+' of 3')).toBeTruthy();}
+});
+it.each(['same review revision','older gameplay','older review','changed own score','wrong disclosed total','forgotten ACK'])('rejects %s while retaining the final review for retry',async problem=>{
+ const before=completedAsyncWord();request.mockResolvedValue(before);
+ render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match"/>);await screen.findByTestId('opponent-review');
+ const after={...before,reviewRevision:101,wordReviews:before.wordReviews.map(r=>({...r,seen:true})),view:{...before.view,opponentScore:2400}};
+ if(problem==='same review revision')after.reviewRevision=100;
+ if(problem==='older gameplay')after.revision=29;
+ if(problem==='older review')after.reviewRevision=99;
+ if(problem==='changed own score')after.view.ownScore++;
+ if(problem==='wrong disclosed total')after.view.opponentScore++;
+ if(problem==='forgotten ACK'){after.wordReviews[0].seen=false;after.view.opponentScore=1600;}
+ request.mockResolvedValue(after);fireEvent.click(screen.getByRole('button',{name:'Finish review'}));
+ await screen.findByRole('button',{name:'Retry review'});expect(navigate).not.toHaveBeenCalled();
+ expect(screen.getByTestId('opponent-review').textContent).toContain('review-3');
+});
+it('retries a lost post-ACK refresh and then advances to final results',async()=>{
+ const before=completedAsyncWord();request.mockResolvedValue(before);
+ render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match"/>);await screen.findByTestId('opponent-review');
+ request.mockRejectedValueOnce(Error('offline'));fireEvent.click(screen.getByRole('button',{name:'Finish review'}));
+ await screen.findByRole('button',{name:'Retry review'});expect(navigate).not.toHaveBeenCalled();
+ request.mockResolvedValue({...before,reviewRevision:101,wordReviews:before.wordReviews.map(r=>({...r,seen:true})),view:{...before.view,opponentScore:2400}});
+ fireEvent.click(screen.getByRole('button',{name:'Retry review'}));await waitFor(()=>expect(navigate).toHaveBeenCalledWith('/delayed/match?review=run&finished=1',{replace:true}));
 });

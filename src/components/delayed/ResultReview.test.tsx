@@ -22,7 +22,7 @@ vi.mock('canvas-confetti',()=>({default:vi.fn()}));
 vi.mock('@/components/GameplaySoundButton',()=>({GameplaySoundButton:()=>null}));
 vi.mock('@/lib/audio/platformAudio',()=>({platformAudio:{request:vi.fn(()=>vi.fn()),follow:vi.fn(()=>vi.fn())}}));
 const event={id:'event',kind:'attempt',actor:'other',round:1,score:100,at:'2026-10-29T00:00:00Z',receipt:{game:'run21'},board:null,seen:false};
-const mount=(element:React.ReactNode,entry='/review')=>render(<TooltipProvider><ResponsiveGeometryProvider><MemoryRouter initialEntries={[entry]}><Routes><Route path='/' element={<h1>Live lobby destination</h1>}/><Route path='/delayed' element={<h1>Async lobby destination</h1>}/><Route path='/review' element={element}/><Route path='/delayed/match' element={<h1>Match home destination</h1>}/></Routes></MemoryRouter></ResponsiveGeometryProvider></TooltipProvider>);
+const mount=(element:React.ReactNode,entry='/review')=>render(<TooltipProvider><ResponsiveGeometryProvider><MemoryRouter initialEntries={[entry]}><Routes><Route path='/' element={<h1>Live lobby destination</h1>}/><Route path='/delayed' element={<h1>Async lobby destination</h1>}/><Route path='/review' element={element}/><Route path='/delayed/match' element={<h1>Match home destination</h1>}/><Route path='/delayed/match/play/child' element={<h1>Bonus gameplay destination</h1>}/></Routes></MemoryRouter></ResponsiveGeometryProvider></TooltipProvider>);
 beforeEach(()=>{vi.useFakeTimers();vi.setSystemTime(new Date('2026-10-29T15:00:00Z'));Object.defineProperty(document,'hidden',{configurable:true,value:false});Object.defineProperty(navigator,'onLine',{configurable:true,value:true});window.matchMedia=vi.fn().mockReturnValue({matches:false,addEventListener(){},removeEventListener(){}});global.ResizeObserver=class{observe(){}disconnect(){}unobserve(){}} as any;
  mock.state={events:[structuredClone(event)],terminal:false,actor:'me',segment:2,revision:2,started:false,expiresAt:new Date(Date.now()+3600000).toISOString(),held:false,serverAt:Date.now()};
  mock.home={id:'match',status:'settled',organizer:'me',opponent:'other',players:[{id:'me',name:'Hap'},{id:'other',name:'Other'}],net:-5,reviewsComplete:true,receipt:{match_id:'match'},lineup:[{id:'child',game:'run21',stake:5,ordinal:1,terminal:true,result:{winner:'other',delta:-5}}]};
@@ -290,4 +290,36 @@ it.each([false,true])('only server-qualified last viewer receives the finale sho
  expect(!!screen.queryByRole('link',{name:'Run It Back'})).toBe(eligible);expect(screen.getByRole('link',{name:'Back to Lobby'})).toBeTruthy();
  if(eligible)expect(screen.getByRole('link',{name:'Run It Back'}).getAttribute('href')).toContain('runback=match');
  view.unmount();
+});
+
+it.each(['tri-towers','quintzee','boxdrop'])('%s reviews the opponent then offers an available bonus before final ACK',async game=>{
+ mock.home.policyVersion='delayed/sealed/1';Object.assign(mock.home.lineup[0],{game,flowVersion:'delayed/sealed/1',bonusAvailable:true});
+ Object.assign(mock.state,{orderedReviews:true,terminal:true,bonusAvailable:true});
+ mock.state.events=[{...event,round:2,receipt:{game},board:null},{id:'final',kind:'child',receipt:{winner:'me'},seen:false}];
+ mount(<ChildResults childId='child' matchId='match' userId='me'/>);await flush();
+ expect(screen.queryByText('Game Complete')).toBeNull();await advance(15000);await flush();
+ expect(screen.getByText('Bonus gameplay destination')).toBeTruthy();
+ expect(mock.rpc.mock.calls.filter(([name])=>name==='delayed_review_ack').map(([,args])=>args.p_event)).toEqual(['event']);
+});
+it('resumes a pending bonus even when an older client already acknowledged the final result',async()=>{
+ mock.home.policyVersion='delayed/sealed/1';Object.assign(mock.home.lineup[0],{game:'tri-towers',flowVersion:'delayed/sealed/1',bonusAvailable:true,viewed:true});
+ Object.assign(mock.state,{orderedReviews:true,terminal:true,bonusAvailable:true,events:[{id:'final',kind:'child',seen:true,receipt:{winner:'me'}}]});
+ mount(<ChildResults childId='child' matchId='match' userId='me'/>);await flush();
+ expect(screen.getByText('Bonus gameplay destination')).toBeTruthy();expect(mock.rpc.mock.calls.some(([name])=>name==='delayed_review_ack')).toBe(false);
+});
+it.each(['pass','exchange'])('Words %s is presented once before the playable board and remains in history',async action=>{
+ sessionStorage.clear();const f=finalWordsFixture();
+ const move={...f.snapshot.moves[2],action:action as 'pass'|'exchange',count:action==='pass'?0:3,points:0,words:[]};
+ const view={...f.snapshot,phase:'playing' as const,finished:false,terminal:undefined,movePresentation:undefined,activePlayerId:viewer,canAct:true,playDeadline:null,deadline:Date.now()+3600000,moves:[move]};
+ const reviewed={...f.events[2],receipt:{...f.events[2].receipt,move},board:view};
+ mock.home=f.home;mock.home.status='active';mock.home.lineup[0].terminal=false;
+ mock.state={...mock.state,actor:viewer,events:[reviewed],turnReviewId:reviewed.id,revealedThrough:0};
+ const original=mock.rpc.getMockImplementation()!;mock.rpc.mockImplementation(async(name,args)=>{const result=await original(name,args);if(name==='delayed_review_ack')mock.state.revealedThrough=move.turn;return result;});
+ const gameplay=(r:any)=><PtownWordsView reviewedOpponentTurn={r.revealedThrough} asyncDraftUserId={viewer} view={view} now={Date.now()} pending={false} connected error="" activeTab="cards" setActiveTab={()=>{}} panel={<p>Saved action: {action}</p>} sessionEnded={false} onIntent={async()=>true} onReconnect={()=>{}}/>;
+ const mountWords=()=>mount(<ReviewGate home={mock.home} childId={childId} matchId={matchId} userId={viewer}>{gameplay}</ReviewGate>);
+ let ui=mountWords();await flush();expect(screen.getByRole('dialog').textContent).toContain(action==='pass'?'passed':'exchanged 3 tiles');
+ await advance(15000);await advance(2100);expect(screen.queryByRole('dialog')).toBeNull();expect(ui.container.querySelector('.words-grid')).toBeTruthy();
+ expect(mock.state.events[0].receipt.move.action).toBe(action);expect(mock.rpc.mock.calls.filter(([name])=>name==='delayed_review_ack')).toHaveLength(1);
+ ui.unmount();sessionStorage.clear();ui=mountWords();await flush();expect(screen.queryByRole('dialog')).toBeNull();
+ expect(mock.rpc.mock.calls.filter(([name])=>name==='delayed_review_ack')).toHaveLength(1);
 });
