@@ -2,6 +2,7 @@ import {SEALED_POLICY,simultaneousCard,newSimultaneousCard} from '@/lib/delayed/
 import {AdminBoardUndo} from '@/components/admin/AdminBoardUndo';
 import {GameArtwork} from '@/components/midnight/GameArtwork';
 import {AsyncHistory} from '@/components/delayed/AsyncHistory';
+import {MatchActionSummary} from '@/components/delayed/MatchActionSummary';
 import {Tabs,TabsList,TabsTrigger,TabsContent} from '@/components/ui/tabs';
 import {ChessHistoryButton} from '@/components/chess/ChessHistory';
 import {CompletedMatchRecord} from '@/components/delayed/CompletedMatchRecord';
@@ -16,7 +17,7 @@ import {AsyncSessionName} from '@/components/delayed/AsyncSessionName';
 import {RealMoneyWarningDialog} from '@/components/RealMoneyWarningDialog';
 import {AsyncGameHeader} from '@/components/delayed/AsyncGameHeader';
 import {MatchInfo} from '@/components/delayed/MatchInfo';
-import {isReviewedGame,orderedLobbyGames,lobbyGameGroup,matchGameMix} from '@/lib/delayed/lobbyPresentation';
+import {availableBonus,isReviewedGame,orderedLobbyGames,lobbyGameGroup,matchGameMix} from '@/lib/delayed/lobbyPresentation';
 import {AsyncActivityProvider,useAsyncActivity} from '@/components/delayed/AsyncActivity';
 import {AsyncTurnEntry} from '@/components/delayed/AsyncTurnEntry';
 import {turnEntryHint,turnDeadline,opponentTurnDeadline} from '@/lib/delayed/notifications';
@@ -63,18 +64,17 @@ function MatchListContent({userId}:{userId:string}){
  return <div className="space-y-4"><Link className="midnight-create" to="/delayed/new">New Match</Link><Tabs defaultValue="active"><TabsList className="grid grid-cols-2"><TabsTrigger value="active">Active ({matches.length})</TabsTrigger><TabsTrigger value="completed">Completed</TabsTrigger></TabsList><TabsContent value="active">
   {error&&<p role="alert">{error} <button onClick={refresh}>Retry</button></p>}{!loaded&&!error&&<p role="status">Loading matches…</p>}
   {loaded&&!matches.length&&<p>No active async matches.</p>}
-  <ul className="delayed-lineup">{matches.map(({home:row,opponent,own,other,results,finale,invitation,accepts,actionable})=><li className="midnight-match" key={row.id} data-match-id={row.id} data-turn={actionable?'own':'opponent'} data-acceptance={invitation?(accepts?'own':'opponent'):undefined}>
+  <ul className="delayed-lineup">{matches.map(status=>{const {home:row,opponent,own,other,invitation,accepts,actionable}=status;return <li className="midnight-match" key={row.id} data-match-id={row.id} data-turn={actionable?'own':'opponent'} data-acceptance={invitation?(accepts?'own':'opponent'):undefined}>
    <GameArtwork game={row.lineup[0]?.game??'holm-game'}/><Link className="delayed-card-link" to={'/delayed/'+row.id}><strong><AsyncSessionName realMoney={row.realMoney}>vs. {opponent}</AsyncSessionName></strong></Link>
    <p>{!invitation&&<>{row.status} · </>}{row.completed}/{row.lineup.length} complete · {row.realMoney?'Real money':'Play money'}</p>
    <p className="delayed-game-mix" aria-label="Match game mix">{matchGameMix(row.lineup)}</p>
    {invitation?<strong className="midnight-pending">Pending acceptance</strong>:
     row.status==='active'&&(row.held?<strong>On hold</strong>:<strong>Turns - You: {own}, {opponent}: {other}</strong>)}
-   {results>0&&<p><strong>{results} {results===1?'result':'results'} to view</strong></p>}
-   {finale&&<p><strong>Match result to view</strong></p>}
+   <MatchActionSummary status={status}/>
    <div className="delayed-actions">
     <Link className="delayed-primary delayed-view-match" to={'/delayed/'+row.id}>View This Match</Link>
    </div>
-   </li>)}</ul>
+   </li>;})}</ul>
   <Link to="/?sessions=completed">Live session archive</Link></TabsContent><TabsContent value="completed"><AsyncHistory profileId={userId} showGameMix/></TabsContent></Tabs></div>;
 }
 function MatchHome({id,userId}:{id:string;userId:string}){
@@ -129,7 +129,7 @@ function MatchHome({id,userId}:{id:string;userId:string}){
       {!ours&&(c.game==='ptown-words'||c.game==='chess')&&!home.held&&<Link className="delayed-view-board" state={turnEntryHint(home,c.id,userId)} to={'/delayed/'+id+'/play/'+c.id}>View board</Link>}</div>:<p>Waiting for acceptance</p>}</>}
    {reviewed&&expanded&&c.flowVersion===SEALED_POLICY&&c.game!=='five-alive'&&!home.removedAt&&<Link className="delayed-secondary" to={'/delayed/'+id+'?review='+c.id+'&replay=1'}>Replay results</Link>}
    {reviewed&&expanded&&home.status==='settled'&&<Link className="delayed-secondary" to={matchRecordPath(id,c.id)}>View Game Results</Link>}
-   {c.bonusAvailable&&!home.held&&!home.removedAt&&<Link className="delayed-secondary" to={'/delayed/'+id+'/play/'+c.id}>Optional bonus · Play or Skip</Link>}
+   {availableBonus(c,home,now)&&<Link className="delayed-secondary" to={'/delayed/'+id+'/play/'+c.id}>Optional bonus · Play or Skip</Link>}
    {(c.game==='chess'||c.game==='ptown-words')&&home.acceptedAt&&<AdminBoardUndo userId={userId} mode="async" game={c.game} id={c.id}/>}
    </li>;})}</ul>
   {!historical&&home.status==='invited'&&<section className="delayed-accept-card" aria-label="Invitation response"><h3>{home.opponent===userId?'Ready to play?':'Invitation sent'}</h3>

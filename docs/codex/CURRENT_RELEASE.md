@@ -1,3 +1,23 @@
+# Async badge / lobby reconciliation — November 30, 2026 — owner smoke pending
+
+Hap's hidden count was the pending Tri-Towers bonus in a completed mcru81 match;
+its game result and match finale were already acknowledged. Lobby membership,
+action indicators and badge now use the same authoritative attention snapshot.
+The bonus appears on Active and Completed cards and remains reachable through
+View This Match. Game actions stay on individual game cards; ordinary action/ACK
+and deadline reconciliation clears zero without historical or financial repairs.
+
+Projection migration `20261130182328` is installed. Candidate and installed rollback proof
+covers 36 bonus cases plus existing badge, financial, replay and authorization
+regressions. Native Edge checks four widths, navigation and reload after zero.
+Full build passes TypeScript, 4,539 application tests, 241 harness tests,
+release tooling, Vite and the 90 MB gate. Publication verification follows;
+owner iPhone smoke remains acceptance truth. See
+[evidence and smoke](ASYNC_BADGE_LOBBY_RECONCILIATION.md).
+Checkpoint: `async-badge-lobby-reconciliation-20261130`.
+
+---
+
 # Async match navigation — November 29, 2026 — owner smoke pending
 
 Every Async lobby card has one View This Match entry to Match Home, including

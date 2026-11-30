@@ -4,7 +4,8 @@ export interface ChildSummary {holeResults?:{actor:string;hole:number;score:numb
  flowVersion?:string;completedRounds?:Record<string,number>;round?:number;roundSubmitted?:boolean;roundEligible?:boolean;bonusAvailable?:boolean;
  segment:number;revision:number;terminal:boolean;availableAt:string|null;lastCallAt:string|null;expiresAt:string|null;startedAt:string|null;untimed?:boolean;playable?:boolean;opponentPlayable?:boolean;playableDeadline?:string|null;opponentPlayableDeadline?:string|null;scores?:Record<string,number|null>;pendingResults?:Record<string,number>;reviewCount?:number;progress?:Record<string,string>;bagCount?:number;reviewId?:string;viewed?:boolean;lastMove?:{action:string;points:number};
  result:{reason:string;winner:string|null;delta:number;at:string}|null}
-export interface Home {correction?:AsyncCorrection;id:string;status:string;revision:number;realMoney:boolean;offerHash:string;organizer:string;opponent:string;
+export interface MatchAttention {invitation:boolean;turnChildIds:string[];reviewCount:number;finale:boolean}
+export interface Home {attention?:MatchAttention;correction?:AsyncCorrection;id:string;status:string;revision:number;realMoney:boolean;offerHash:string;organizer:string;opponent:string;
  players:{id:string;name:string}[];createdAt:string;invitationExpiresAt:string;acceptedAt:string|null;settledAt:string|null;held:boolean;
  runbackEligible?:boolean;opponentEligible?:boolean;policyVersion?:string;removedAt?:string|null;lineup:ChildSummary[];net:number;completed:number;exposure:number;unsettled?:number;finaleViewed?:boolean;reviewsComplete?:boolean;receipt:any;serverAt:number}
 export async function delayedRpc<T>(name:string,args:Record<string,unknown>={}):Promise<T>{

@@ -23,6 +23,23 @@ beforeEach(()=>{serverVersion=1000;badge.sync.mockReset();badge.value=undefined;
  return {data:{serverAt:Date.now(),matches:mock.homes,badge:badge.value??{basis:'actionable-matches/1',count:mock.homes.filter(h=>matchLobbyStatus(h,'me',Date.now()).actionable).length,version:++serverVersion}},error:null};
 });});afterEach(cleanup);
 function Fixture({userId='me'}:{userId?:string}){return <MemoryRouter initialEntries={['/delayed']}><AsyncActivityProvider userId={userId}><LobbyBanner/><MatchList userId={userId}/></AsyncActivityProvider></MemoryRouter>;}
+it('surfaces a settled bonus beside three waiting matches and reconciles completion across refresh',async()=>{
+ const waiting=Array.from({length:3},(_,i)=>home('waiting-'+i));
+ mock.homes=[...waiting,home('completed-bonus',{status:'settled',finaleViewed:true,reviewsComplete:true,receipt:{},attention:{invitation:false,turnChildIds:['bonus'],reviewCount:0,finale:false},lineup:[child({id:'bonus',game:'tri-towers',terminal:true,viewed:true,playable:true,bonusAvailable:true})]})];
+ const v=render(<Fixture/>);
+ await screen.findByRole('link',{name:'Async (1)'});
+ expect(screen.getByText('Tri-Towers bonus awaiting Play or Skip')).toBeTruthy();
+ expect(screen.getAllByRole('link',{name:'View This Match'})).toHaveLength(4);
+ expect(screen.queryByText('Match result to view')).toBeNull();
+ v.unmount();const restored=render(<Fixture/>);
+ await screen.findByText('Tri-Towers bonus awaiting Play or Skip');
+ mock.homes=waiting;await act(async()=>invalidateAsyncActivity());
+ expect((await screen.findByRole('link',{name:'Async'})).hasAttribute('data-activity')).toBe(false);
+ expect(screen.queryByText('Tri-Towers bonus awaiting Play or Skip')).toBeNull();
+ restored.unmount();render(<Fixture/>);
+ await waitFor(()=>expect(screen.getAllByRole('link',{name:'View This Match'})).toHaveLength(3));
+ expect(screen.getByRole('link',{name:'Async'}).hasAttribute('data-activity')).toBe(false);
+});
 it('uses the same authoritative match count for the tab and app icon and preserving failed refreshes',async()=>{
  mock.homes=[home('mixed',{lineup:[child({actor:'me',playable:true}),child({id:'two',actor:'me',playable:true}),child({terminal:true,viewed:false})]})];
  badge.value={basis:'actionable-matches/1',count:1,version:100};render(<Fixture/>);

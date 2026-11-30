@@ -26,7 +26,7 @@ export function AsyncActivityProvider({userId,authResolved=true,children}:{userI
     if(old.userId===userId&&old.badge&&(snapshot.version<old.badge.version||snapshot.version===old.badge.version&&snapshot.count!==old.badge.count))return old;
     return {userId,homes:value.matches.map(home=>{
     const prior=old.userId===userId?old.homes.find(h=>h.id===home.id):undefined;
-    return prior&&prior.revision>home.revision?prior:home;
+    return prior&&prior.revision>home.revision?{...prior,attention:home.attention}:home;
    }),loaded:true,error:'',serverAt:value.serverAt,receivedAt:performance.now(),badge:snapshot};});
   }catch{if(request===epoch.current)setState(old=>({...old,error:'Unable to refresh async matches.'}));}
  },[userId]);
@@ -47,7 +47,7 @@ export function AsyncActivityProvider({userId,authResolved=true,children}:{userI
  useEffect(()=>{if(authResolved)void syncAppBadge(userId,current.badge);},[authResolved,userId,current.badge]);
  const now=current.serverAt+performance.now()-current.receivedAt;
  const matches=current.homes.map(home=>matchLobbyStatus(home,userId??'',now))
-  .filter(m=>m.home.status!=='settled'||m.results>0||m.finale)
+  .filter(m=>m.home.status!=='settled'||m.actionable)
   .sort((a,b)=>Number(b.actionable)-Number(a.actionable));
  const nextDeadline=Math.min(...matches.map(m=>m.nextDeadline));
  useEffect(()=>{

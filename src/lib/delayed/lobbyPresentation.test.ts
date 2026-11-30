@@ -14,6 +14,20 @@ const home=(lineup:ChildSummary[],patch:Partial<Home>={}):Home=>({
  settledAt:null,held:false,lineup,net:0,completed:0,exposure:5,receipt:null,serverAt:now,...patch,
 });
 describe('viewer-specific playability versus turn ownership',()=>{
+ it('keeps the authoritative bonus action after game and finale acknowledgments',()=>{
+  const bonus=child('tri-towers',{terminal:true,viewed:true,playable:true,bonusAvailable:true,flowVersion:'delayed/sealed/1'});
+  const match=home([bonus],{status:'settled',finaleViewed:true,reviewsComplete:true,receipt:{},attention:{invitation:false,turnChildIds:[bonus.id],reviewCount:0,finale:false}});
+  expect(matchLobbyStatus(match,'a',now)).toMatchObject({own:1,results:0,finale:false,bonuses:[bonus],actionable:true});
+  expect(lobbyGameGroup(bonus,match,'a',now)).toBe(0);
+  // A response arriving just after its deadline still schedules reconciliation.
+  expect(matchLobbyStatus(match,'a',now+3600000).nextDeadline).toBe(now+180000);
+  match.attention!.turnChildIds=[];
+  expect(matchLobbyStatus(match,'a',now)).toMatchObject({own:0,bonuses:[],actionable:false});
+ });
+ it('uses authoritative review and invitation state even when older card fields disagree',()=>{
+  const match=home([child('run21',{terminal:true,viewed:false})],{status:'invited',attention:{invitation:false,turnChildIds:[],reviewCount:0,finale:false}});
+  expect(matchLobbyStatus(match,'b',now)).toMatchObject({accepts:false,results:0,actionable:false});
+ });
  it('makes only invitations, playable turns and unseen completed games actionable',()=>{
   expect(matchLobbyStatus(home([],{status:'invited'}),'b',now).actionable).toBe(true);
   const review=child('run21',{pendingResults:{b:2},playable:false});

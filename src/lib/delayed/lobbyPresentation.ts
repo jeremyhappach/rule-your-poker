@@ -8,7 +8,11 @@ import {isAvailableTurn,turnDeadline,opponentTurnDeadline} from './notifications
 export const isReviewedGame=(child:ChildSummary,userId:string)=>
  child.terminal&&child.viewed===true&&!needsChildReview(child,userId);
 
+export const availableBonus=(child:ChildSummary,home:Home,now:number)=>
+ child.bonusAvailable===true&&child.playable===true&&!home.held&&!home.removedAt&&turnDeadline(child)>now;
+
 export function lobbyGameGroup(child:ChildSummary,home:Home,userId:string,now:number){
+ if(availableBonus(child,home,now))return 0;
  if(isReviewedGame(child,userId))return 3;
  if(child.terminal)return 1;
  if(hasPendingReview(child,userId))return 0;
@@ -23,18 +27,21 @@ export function orderedLobbyGames(home:Home,userId:string,now:number){
 export function matchLobbyStatus(home:Home,userId:string,now:number){
  const opponent=home.players.find(player=>player.id!==userId);
  // Count server-eligible round receipts and completed-game outcomes, never sealed attempts.
- const results=home.lineup.reduce((count,child)=>count+pendingReviewCount(child,userId),0);
+ const results=home.attention?.reviewCount??home.lineup.reduce((count,child)=>count+pendingReviewCount(child,userId),0);
  // playable is viewer-specific; an opponent-owned turn deliberately has false.
  const turns=home.status==='active'&&!home.held&&!home.removedAt
   ?home.lineup.filter(child=>!child.terminal)
   :[];
- const ownTurns=turns.filter(child=>(simultaneousCard(child)?child.playable===true:child.actor===userId)&&isAvailableTurn(child,now));
+ const ownTurns=home.attention
+  ?home.lineup.filter(child=>home.attention!.turnChildIds.includes(child.id))
+  :home.lineup.filter(child=>availableBonus(child,home,now)||turns.includes(child)&&(simultaneousCard(child)?child.playable===true:child.actor===userId)&&isAvailableTurn(child,now));
+ const bonuses=ownTurns.filter(child=>child.bonusAvailable);
  const otherTurns=opponent?turns.filter(child=>(simultaneousCard(child)?child.opponentPlayable===true:child.actor===opponent.id)&&opponentTurnDeadline(child)>now):[];
  const own=ownTurns.length,other=otherTurns.length;
  const invitation=home.status==='invited';
- const accepts=invitation&&home.opponent===userId&&Date.parse(home.invitationExpiresAt)>now;
- const finale=home.status==='settled'&&!home.removedAt&&home.finaleViewed===false&&mayViewFinale(home);
- return {home,opponent:opponent?.name??'Opponent',own,other,results,finale,invitation,accepts,
+ const accepts=home.attention?.invitation??(invitation&&!home.held&&!home.removedAt&&home.opponent===userId&&Date.parse(home.invitationExpiresAt)>now);
+ const finale=home.attention?.finale??(home.status==='settled'&&!home.removedAt&&home.finaleViewed===false&&mayViewFinale(home));
+ return {home,opponent:opponent?.name??'Opponent',own,other,results,finale,bonuses,invitation,accepts,
   actionable:accepts||own>0||results>0||finale,nextDeadline:Math.min(...ownTurns.map(turnDeadline),...otherTurns.map(opponentTurnDeadline),accepts?Date.parse(home.invitationExpiresAt):Infinity)};
 }
 

@@ -8,6 +8,8 @@ import {money} from '@/lib/delayed/reviews';
 import {matchRecordPath} from '@/lib/delayed/matchRecord';
 import {supabase} from '@/integrations/supabase/client';
 import {AsyncSessionName} from './AsyncSessionName';
+import {useAsyncActivity} from './AsyncActivity';
+import {MatchActionSummary} from './MatchActionSummary';
 import '@/lib/delayed/delayed.css';
 
 type Entry={id:string;opponent:string;startedAt:string;completedAt:string;count:number;net:number;realMoney:boolean};
@@ -19,6 +21,7 @@ function HistoryGameMix({id}:{id:string}){
  return <p className="delayed-game-mix" aria-label="Match game mix">{mix|| (failed?<button onClick={()=>setAttempt(n=>n+1)}>Retry game types</button>:'Loading game types…')}</p>;
 }
 export function AsyncHistory({profileId,balance=false,viewerName,showGameMix=false}:{profileId?:string;balance?:boolean;viewerName?:string;showGameMix?:boolean}){
+ const activity=useAsyncActivity();
  const location=useLocation();
  const [name,setName]=useState(viewerName??'You');
  const [rows,setRows]=useState<Entry[]>([]),[error,setError]=useState(''),[more,setMore]=useState(false),[pending,setPending]=useState(false),generation=useRef(0),busy=useRef(false);
@@ -33,6 +36,7 @@ export function AsyncHistory({profileId,balance=false,viewerName,showGameMix=fal
   <div className="async-history-heading"><strong><AsyncSessionName realMoney={r.realMoney}>{name} vs {r.opponent}</AsyncSessionName></strong><span className="async-badge">Async</span></div>
   <span>{new Date(r.completedAt).toLocaleString()} · {r.count} games</span>
   {showGameMix&&<HistoryGameMix id={r.id}/>}
+  {showGameMix&&activity&&activity.userId===profileId&&activity.matches.filter(m=>m.home.id===r.id).map(status=><MatchActionSummary key={r.id} status={status}/>)}
   {!balance&&!showGameMix&&<small>Started {new Date(r.startedAt).toLocaleString()}</small>}
   <b>{r.net>0?'W':r.net<0?'L':'Draw'} {money(r.net)}</b>{r.realMoney&&<small>Balances have been settled</small>}
   <Link className={showGameMix?'delayed-primary delayed-view-match':'async-see-results'} to={showGameMix?'/delayed/'+r.id:matchRecordPath(r.id)}>{showGameMix?'View This Match':'See Results'}</Link>
