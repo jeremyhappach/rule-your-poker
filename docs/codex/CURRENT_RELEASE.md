@@ -1,3 +1,20 @@
+# Async simultaneous round boundary — November 30, 2026 — owner smoke pending
+
+Nonfinal simultaneous submissions return to the match's Async lobby after the
+player's own presentation. One numbered Play Round action reviews and acknowledges
+preceding opponent results, then enters the selected round. Old round URLs cannot
+admit a successor after refresh. Five Alive, Mega holes and optional-bonus exits
+follow the same visit boundary; final game-over and settlement OK remain intact.
+
+No rules, database, acknowledgment history or financial changes. Component and
+native Edge HTTP-fixture qualification cover waiting, paired completion, review
+interruption/retry, next-round admission and terminal flow. Full release validation
+and production verification are recorded in the delivery report; physical owner
+smoke remains pending. See [scope and smoke](ASYNC_ROUND_BOUNDARY.md).
+Checkpoint: async-round-boundary-20261130.
+
+---
+
 # Async match attention push — November 30, 2026 — owner smoke pending
 
 One persistent server latch now covers each player/match attention cycle.

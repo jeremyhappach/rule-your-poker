@@ -50,12 +50,11 @@ it('shows a completed run and returns to its leaderboard receipt',async()=>{
  expect(navigate).toHaveBeenCalledWith('/arcade/five-alive?result=run');
 });
 
-it('shows the player their private completed word while waiting',async()=>{
+it('returns an already submitted private word to the match lobby without opponent review',async()=>{
  request.mockResolvedValue({...initial,segment:2,wordReviews:[{id:'prior',round:1,seen:true}],view:{...initial.view,round:2,ownScore:800,opponentScore:800,current:{completed:true,waiting:true},ownResult:{answer:'APPLE',difficulty:1,score:800,solved:true,guesses:[apple]},revealed:[{own:{answer:'BREAD',score:800},opponent:{answer:'BREAD',score:800}}]}});
  render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match"/>);
- expect(await screen.findByText(/Waiting on opponent./)).toBeTruthy();
- expect(screen.queryByText(/APPLE · Very Easy/)).toBeNull();
- fireEvent.click(screen.getByRole('button',{name:'View Words'}));expect(screen.getByLabelText('Answer APPLE')).toBeTruthy();expect(screen.getByText((_text,el)=>el?.matches('.five-alive-score-line')===true&&el.textContent==='Opponent: Pending')).toBeTruthy();
+ await waitFor(()=>expect(navigate).toHaveBeenCalledWith('/delayed/match',{replace:true}));
+ expect(screen.queryByTestId('opponent-review')).toBeNull();
  expect(screen.queryByLabelText('Keyboard')).toBeNull();
 });
 
@@ -89,6 +88,24 @@ it('reveals a correct row completely before its score flight or server-advanced 
  expect(screen.getByText('Word 2 of 3')).toBeTruthy();expect(screen.getByLabelText('Guess board').textContent).toBe('+1000');
 });
 
+it.each([false,true])('async own word completion returns home after its award (opponent finished=%s)',async paired=>{
+ const after=paired?{...solved,orderedReviews:true,wordReviews:[{id:'review-1',round:1,seen:false}],view:{...solved.view,revealed:[{own:result,opponent:result}]}}
+  :{...initial,revision:2,orderedReviews:true,wordReviews:[],view:{...initial.view,ownResult:result,current:{completed:true,waiting:true}}};
+ request.mockResolvedValueOnce(initial).mockResolvedValue(after);
+ const {container}=render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match"/>);
+ await screen.findByLabelText('Keyboard');for(const letter of 'APPLE')fireEvent.keyDown(window,{key:letter});fireEvent.keyDown(window,{key:'Enter'});
+ await waitFor(()=>expect(container.querySelector('[data-reveal="close"]')).toBeTruthy());finishTiles(container);
+ expect(navigate).not.toHaveBeenCalled();expect(screen.queryByTestId('opponent-review')).toBeNull();
+ fireEvent.click(screen.getByTestId('score-flight'));
+ await waitFor(()=>expect(navigate).toHaveBeenCalledWith('/delayed/match',{replace:true}));
+ expect(screen.queryByTestId('opponent-review')).toBeNull();expect(screen.queryByText('Word 2 of 3')).toBeNull();
+});
+it('refreshing a submitted word URL returns home without reviewing the newly completed pair',async()=>{
+ request.mockResolvedValue({...solved,orderedReviews:true,wordReviews:[{id:'review-1',round:1,seen:false}],view:{...solved.view,revealed:[{own:result,opponent:result}]}});
+ render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match" expectedRound={1}/>);
+ await waitFor(()=>expect(navigate).toHaveBeenCalledWith('/delayed/match',{replace:true}));
+ expect(screen.queryByTestId('opponent-review')).toBeNull();expect(screen.queryByLabelText('Keyboard')).toBeNull();
+});
 it('holds realtime advancement during submission and discards an interrupted reveal on reconnect',async()=>{
  let resolveAction!:(value:unknown)=>void;
  request.mockResolvedValueOnce(initial).mockImplementationOnce(()=>new Promise(resolve=>{resolveAction=resolve;})).mockResolvedValue(solved);
@@ -147,7 +164,7 @@ it('keeps the sixth miss visible through all five flips before changing words',a
 it('restores only own completed guesses while the opponent is sealed, then admits shared history',async()=>{
  const waiting={...initial,revision:2,segment:1,view:{...initial.view,current:{completed:true,waiting:true},ownResult:result,ownScore:0,opponentScore:0}};
  request.mockResolvedValue(waiting);
- const {container}=render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match"/>);
+ const {container}=render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match" reviewOnly/>);
  await screen.findByText(/Waiting on opponent./);
  expect(screen.getByLabelText('Guess board').textContent).toBe('APPLE');expect(container.querySelector('[data-reveal]')).toBeNull();
  expect(screen.queryByText(/Opponent: (Solved|Failed)/)).toBeNull();expect(screen.getByRole('button',{name:'View Words'})).toBeTruthy();
@@ -174,7 +191,7 @@ it('queues a delivered opponent review while Word Results is open, then releases
  const waiting={...initial,revision:2,segment:1,view:{...initial.view,current:{completed:true,waiting:true},ownResult:result,ownScore:0,opponentScore:0}};
  const shared={...solved,revision:3,segment:2,reviewRevision:3,wordReviews:[{id:'saved-word-review',round:1,seen:false}],view:{...solved.view,ownScore:800,opponentScore:392,revealed:[{own:result,opponent:{...result,score:392,guesses:[{word:'',feedback:[]},{word:'',feedback:[]},apple]}}]}};
  request.mockResolvedValue(waiting);
- const mounted=render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match"/>);
+ const mounted=render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match" reviewOnly/>);
  await screen.findByText(/Waiting on opponent./);
  fireEvent.click(screen.getByRole('button',{name:/^View Words$/}));
  expect(screen.getByText((_text,el)=>el?.matches('.five-alive-score-line')===true&&el.textContent==='Opponent: Pending')).toBeTruthy();
@@ -185,7 +202,7 @@ it('queues a delivered opponent review while Word Results is open, then releases
  fireEvent.click(screen.getByRole('button',{name:/^Close$/}));
  expect((await screen.findByTestId('opponent-review')).textContent).toBe('saved-word-review');
  mounted.unmount();
- render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match"/>);
+ render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match" reviewOnly/>);
  expect((await screen.findByTestId('opponent-review')).textContent).toBe('saved-word-review');
 });
 

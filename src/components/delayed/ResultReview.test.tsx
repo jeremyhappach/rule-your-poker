@@ -47,6 +47,25 @@ const savedChucky=(score=2500,lives=1)=>{
    player:[{rank:'A',suit:'hearts'}],community:[{rank:'K',suit:'clubs'}],chucky:[{rank:'Q',suit:'diamonds'}]}}];
  mock.home.lineup[0].game='chucky-showdown';
 };
+it('Play Round 3 reviews Round 2, acknowledges it and enters the same gameplay owner',async()=>{
+ savedChucky();mock.home.policyVersion='delayed/sealed/1';mock.home.status='active';
+ Object.assign(mock.home.lineup[0],{terminal:false,flowVersion:'delayed/sealed/1',playable:true,round:3});mock.state.orderedReviews=true;
+ mount(gate());await flush();
+ expect(screen.getByText("Showing Other's Round 2 results")).toBeTruthy();
+ expect(screen.queryByText('Gameplay owner')).toBeNull();
+ await advance(14000);await flush();
+ expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack').map(c=>c[1].p_event)).toEqual(['event']);
+ expect(screen.getByText('Your Round 3')).toBeTruthy();
+ await advance(2100);await flush();expect(screen.getByText('Gameplay owner')).toBeTruthy();
+ expect(screen.queryByText('Match home destination')).toBeNull();
+});
+it('a refreshed submitted-round URL returns home before admitting the next review',async()=>{
+ savedChucky();mock.home.policyVersion='delayed/sealed/1';mock.home.status='active';
+ Object.assign(mock.home.lineup[0],{terminal:false,flowVersion:'delayed/sealed/1',playable:true,round:3});mock.state.orderedReviews=true;
+ mount(<ReviewGate home={mock.home} expectedRound={2} childId="child" matchId="match" userId="me">{()=> <h1>Gameplay owner</h1>}</ReviewGate>);await flush();
+ expect(screen.getByText('Match home destination')).toBeTruthy();
+ expect(mock.rpc.mock.calls.some(c=>['delayed_review_begin','delayed_review_ack'].includes(c[0]))).toBe(false);
+});
 it('sealed active results drain oldest first with audio, independently of play availability',async()=>{
  savedChucky();mock.home.policyVersion='delayed/sealed/1';mock.home.status='active';Object.assign(mock.home.lineup[0],{terminal:false,flowVersion:'delayed/sealed/1',playable:false});mock.state.orderedReviews=true;
  mock.state.events=[{...mock.state.events[0],id:'first',round:1}, {...mock.state.events[0],id:'second',round:2}];

@@ -47,7 +47,7 @@ import type {project} from '../../../server/delayed/adapter';
 import '@/lib/arcade/arcade.css';
 type Snapshot=Awaited<ReturnType<typeof project>>;
 
-export function DelayedTurn({childId,matchId,userId,autoStart=false,players:participants=[],realMoney=false}:{childId:string;matchId:string;userId:string;autoStart?:boolean;players?:{id:string;name:string}[];realMoney?:boolean}){
+export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=false,players:participants=[],realMoney=false}:{childId:string;matchId:string;userId:string;expectedRound?:number;autoStart?:boolean;players?:{id:string;name:string}[];realMoney?:boolean}){
  const [snapshot,setSnapshot]=useState<Snapshot|null>(null),[error,setError]=useState(''),[pending,setPending]=useState(false),[now,setNow]=useState(Date.now()),[tab,setTab]=useState<ShellTabId>('cards');
  const requestKey='ptown:async-turn:request:'+userId+':'+childId;
  const clock=useRef({at:Date.now(),received:performance.now()}),generation=useRef(0),request=useRef<Record<string,unknown>|null>(readPendingTurn(requestKey)),initialSegment=useRef<number|null>(null);
@@ -65,6 +65,7 @@ export function DelayedTurn({childId,matchId,userId,autoStart=false,players:part
  const navigate=useNavigate(),latest=useRef<Snapshot|null>(null);
  const accept=useCallback((value:Snapshot,command?:Record<string,unknown>|null)=>{
   if(value.id!==childId||value.matchId!==matchId)throw Error('Turn identity changed. Return to the match.');
+  if(initialRound.current===null&&value.flowVersion&&expectedRound!==undefined&&value.round!==expectedRound){navigate('/delayed/'+matchId+(value.terminal&&!value.bonusAvailable?'?review='+childId:''),{replace:true});return;}
   const old=latest.current;if(!admitTurnSnapshot(old,value)){if(old&&(value.reviewRevision??0)<(old.reviewRevision??0))throw Error('delayed:review_stale');return;}
   const fresh=freshAction.current;
   if(command&&fresh?.id===command.requestId){
@@ -84,7 +85,7 @@ export function DelayedTurn({childId,matchId,userId,autoStart=false,players:part
   clock.current={at,received:performance.now()};setNow(at);
   setSnapshot(old=>old&&old.revision>value.revision?old:value);
   if(initialSegment.current===null){initialSegment.current=value.segment;initialRound.current=value.round;if(value.terminal&&!value.bonusAvailable||value.actor!==userId)navigate('/delayed/'+matchId+(value.terminal?'?review='+childId:''),{replace:true});}
- },[childId,matchId,userId,navigate]);
+ },[childId,matchId,userId,expectedRound,navigate]);
  const triInput=useAsyncTriInput({childId,userId,read:()=>latest.current,accept,
   available:!pending&&!request.current&&!error&&tab==='cards',now:()=>clock.current.at+performance.now()-clock.current.received,
   enabled:snapshot?.game==='tri-towers',interruptAudio});
@@ -151,7 +152,7 @@ export function DelayedTurn({childId,matchId,userId,autoStart=false,players:part
   request.current={op:'action',game:snapshot.game,...(snapshot.flowVersion?{flowVersion:snapshot.flowVersion}:{}),childId,revision:snapshot.revision,segment:snapshot.segment,requestId:crypto.randomUUID(),intent};freshAction.current={id:request.current.requestId,before:snapshot,startedAt:performance.now()};try{sessionStorage.setItem(requestKey,JSON.stringify(request.current));}catch{}setPending(true);setError('');return await refresh();}
  // A skip has no bonus attempt. Its authoritative terminal outcome still goes
  // through the ordinary game-result owner; an opponent turn returns home.
- useEffect(()=>{if(snapshot&&ended&&!result)navigate('/delayed/'+matchId+(snapshot.terminal?'?review='+childId+'&finished=1':''),{replace:true});},[snapshot,ended,result,matchId,childId,navigate]);
+ useEffect(()=>{if(snapshot&&ended&&!result)navigate('/delayed/'+matchId+(snapshot.terminal&&!snapshot.bonusAvailable?'?review='+childId+'&finished=1':''),{replace:true});},[snapshot,ended,result,matchId,childId,navigate]);
  // Shared presentation completion starts the final readable hold. This only
  // finishes local presentation; authority already handed off the turn.
  useEffect(()=>{
@@ -161,7 +162,7 @@ export function DelayedTurn({childId,matchId,userId,autoStart=false,players:part
    // segment, including when the opponent submitted round two first.
    interruptAudio();setContinuedTurn({segment:snapshot.segment,round:snapshot.round});return;
   }
-  navigate('/delayed/'+matchId+(snapshot.flowVersion?'?review='+childId:snapshot.terminal?'?review='+childId+'&finished=1':''),{replace:true});
+  navigate('/delayed/'+matchId+(snapshot.terminal&&!snapshot.bonusAvailable?'?review='+childId+(snapshot.flowVersion?'':'&finished=1'):''),{replace:true});
  },[resultUntil,now,matchId,childId,snapshot,userId,navigate,interruptAudio]);
  useEffect(()=>{
   if(!autoStart||!snapshot||snapshot.optionalBonus?.choice==='pending'||snapshot.game==='quintzee'||snapshot.board||ended||pending||request.current||error||snapshot.held||snapshot.actor!==userId||now>=Date.parse(snapshot.expiresAt))return;
@@ -221,7 +222,7 @@ export function DelayedTurn({childId,matchId,userId,autoStart=false,players:part
  if(snapshot.game==='mega-card-golf')return <div className="arcade-run async-turn" data-shell-presentation-mode="fullscreen"><div className="delayed-turn-nav">{home}<span>{realMoney?'Real money':'Play money'} · Hole {displayRound}</span></div>
   {error&&<p role="alert">{error}<button onClick={()=>void refresh()}>Reconnect</button></p>}
   <MegaCompetitionBoard view={board} userId={userId} now={now} pending={pending} canAct={canAct} onIntent={i=>act(i)} activeTab={tab} setActiveTab={setTab} navigation={<nav>{home}<button onClick={()=>setTab('lobby')}>Rules</button></nav>}
-   onPresentationDone={()=>{if(ended)navigate('/delayed/'+matchId+(snapshot.terminal?'?review='+childId+'&finished=1':''),{replace:true});}}
+   onPresentationDone={()=>{if(ended)navigate('/delayed/'+matchId+(snapshot.terminal&&!snapshot.bonusAvailable?'?review='+childId+'&finished=1':''),{replace:true});}}
    scorecard={frame=><MegaCompetitionScorecard course={board.config.name} holes={board.config.holes} hole={displayRound!} players={participants} results={(snapshot.holeResults??[]).filter(r=>r.actor!==userId||r.hole<frame.view.hole||frame.scoring?.finished)} write={frame.scoring?.finished?{actor:userId,hole:frame.view.hole}:undefined}/>}/></div>;
  if(snapshot.game==='take-two'){
   const value:TakeTwoSnapshot={id:childId,revision:snapshot.revision,scope:childId+':'+presentationSegment,serverAt:snapshot.serverAt,round:displayRound!,board,canAct:turnAvailable,paused:snapshot.held,pausedAt:snapshot.held?snapshot.serverAt:null,finished:snapshot.terminal&&!snapshot.bonusAvailable,settled:false,solo:false,players:scores};

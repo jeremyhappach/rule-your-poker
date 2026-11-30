@@ -18,22 +18,23 @@ const mount=()=>render(<MemoryRouter initialEntries={['/delayed/match']}><Routes
 const flush=async()=>act(async()=>{await Promise.resolve();await Promise.resolve();});
 it.each(['run21','tri-towers','quintzee','boxdrop','take-two','crib-lab','chucky-showdown','mega-card-golf'])('shows existing progress slots as completed rounds for new %s',async game=>{
  mock.home.policyVersion='delayed/sealed/1';mock.home.lineup=[{...mock.home.lineup[3],game,actor:'other',flowVersion:'delayed/sealed/1',playable:true,round:1,completedRounds:{me:0,other:1},pendingResults:{other:1}}];
- mount();await flush();expect(screen.getByText('0 rounds completed')).toBeTruthy();expect(screen.getByText('1 round completed')).toBeTruthy();expect(screen.getByRole('link',{name:'Play Next Round'})).toBeTruthy();expect(screen.getByText('Result sealed')).toBeTruthy();
+ mount();await flush();expect(screen.getByText('0 rounds completed')).toBeTruthy();expect(screen.getByText('1 round completed')).toBeTruthy();expect(screen.getByRole('link',{name:'Play Round 1'})).toBeTruthy();expect(screen.getByText('Result sealed')).toBeTruthy();
 });
 it('shows waiting after a submission without admitting another round',async()=>{
  mock.home.policyVersion='delayed/sealed/1';mock.home.lineup=[{...mock.home.lineup[3],flowVersion:'delayed/sealed/1',playable:false,round:1,completedRounds:{me:1,other:0}}];
- mount();await flush();expect(screen.getByText('Waiting for opponent.')).toBeTruthy();expect(screen.queryByRole('link',{name:'Play Next Round'})).toBeNull();
+ mount();await flush();expect(screen.getByText('Waiting for opponent.')).toBeTruthy();expect(screen.queryByRole('link',{name:/Play Round/})).toBeNull();
 });
 it('does not offer an expired independent round even while the match availability window remains open',async()=>{
  mock.home.policyVersion='delayed/sealed/1';mock.home.lineup=[{...mock.home.lineup[3],flowVersion:'delayed/sealed/1',playable:true,playableDeadline:new Date(Date.now()-1000).toISOString()}];
  mount();await flush();expect(screen.getByText('Deadline reached — awaiting server result')).toBeTruthy();
- expect(screen.queryByRole('link',{name:'Play Next Round'})).toBeNull();
+ expect(screen.queryByRole('link',{name:/Play Round/})).toBeNull();
 });
-it.each([false,true])('distinguishes eligible round results from completed game results (terminal=%s)',async terminal=>{
- mock.home.lineup=[{...mock.home.lineup[3],flowVersion:'delayed/sealed/1',terminal,viewed:false,reviewCount:terminal?3:2,pendingResults:{other:5},scores:{me:100,other:0}}];
+it.each([false,true])('combines pending review with play but preserves completed game results (terminal=%s)',async terminal=>{
+ mock.home.policyVersion='delayed/sealed/1';mock.home.lineup=[{...mock.home.lineup[3],flowVersion:'delayed/sealed/1',terminal,playable:!terminal,round:3,viewed:false,reviewCount:terminal?3:2,pendingResults:{other:5},scores:{me:100,other:0}}];
  mount();await flush();
- expect(screen.getByRole('link',{name:terminal?'View Game Results':'View Round Results'}).getAttribute('href')).toBe('/delayed/match?review=own');
- expect(screen.queryByRole('link',{name:'Play Next Round'})).toBeNull();
+ expect(screen.getByRole('link',{name:terminal?'View Game Results':'Play Round 3'}).getAttribute('href')).toBe(terminal?'/delayed/match?review=own':'/delayed/match/play/own?round=3');
+ expect(screen.queryByRole('link',{name:'View Round Results'})).toBeNull();
+ if(!terminal)expect(screen.getByText('Round 3 available')).toBeTruthy();
  expect(mock.rpc.mock.calls.some(([name])=>name.includes('ack'))).toBe(false);
 });
 it.each([false,true])('omits Chess numeric scores in active/completed cards (completed=%s)',async terminal=>{

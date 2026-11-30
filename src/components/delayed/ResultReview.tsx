@@ -49,28 +49,32 @@ class SnapshotBoundary extends Component<{children:ReactNode;onFailure?:()=>void
  render(){return this.state.failed?<p role="status">Board preview unavailable. The saved score is shown above.</p>:this.props.children;}
 }
 
-export function ReviewGate({childId,matchId,userId,home,children}:Identity&{home:Home;children:(reviews:Reviews)=>ReactNode}){
+export function ReviewGate({childId,matchId,userId,home,children,expectedRound}:Identity&{home:Home;children:(reviews:Reviews)=>ReactNode;expectedRound?:number}){
+ const homeRound=home.lineup.find(c=>c.id===childId)?.round;
  const [state,setState]=useState<Reviews|null>(null),[error,setError]=useState(''),[ready,setReady]=useState(false),navigate=useNavigate();
  const location=useLocation();
  const active=useVisible(),generation=useRef(0),released=useRef(false),reviewed=useRef(false),[handoff,setHandoff]=useState(false);
  const handoffPlay=usePlayback(2000,handoff?'your-turn:'+childId:'waiting');
  const load=useCallback(async(release=false)=>{if(released.current)return;const g=++generation.current;try{const value=await delayedRpc<Reviews>('delayed_reviews',{p_child:childId});if(g!==generation.current)return;
-  if(value.orderedReviews&&latestTurnReview(value)){navigate('/delayed/'+matchId+'?review='+childId,{replace:true});return;}
+  if(value.orderedReviews&&value.terminal&&!value.bonusAvailable){navigate('/delayed/'+matchId+'?review='+childId,{replace:true});return;}
+  if(value.orderedReviews&&expectedRound!==undefined&&homeRound!==expectedRound){navigate('/delayed/'+matchId,{replace:true});return;}
   if(value.terminal&&!value.bonusAvailable||value.actor!==userId||Date.parse(value.expiresAt)<=value.serverAt){navigate('/delayed/'+matchId,{replace:true});return;}
   setState(value);setError('');const pending=!!latestTurnReview(value);
   released.current=!pending&&(value.started||!reviewed.current||release);setReady(released.current);setHandoff(!released.current&&!pending);
- }catch{if(g===generation.current)setError('Unable to verify this turn.');}},[childId,matchId,userId,navigate]);
+ }catch{if(g===generation.current)setError('Unable to verify this turn.');}},[childId,matchId,userId,navigate,expectedRound,homeRound]);
  useEffect(()=>{if(handoff&&handoffPlay.done&&!error)void load(true);},[handoff,handoffPlay.done,error,load]);
  useEffect(()=>{if(active)void load();return()=>{generation.current++;};},[active,load]);
  useEffect(()=>{const channel=supabase.channel('review-gate:'+childId).on('postgres_changes',{event:'*',schema:'public',table:'delayed_match_updates',filter:'user_id=eq.'+userId},()=>void load()).subscribe();return()=>{void supabase.removeChannel(channel);};},[childId,userId,load]);
  useEffect(()=>{if(ready&&location.state?.asyncEntry)navigate(location.pathname+location.search,{replace:true,state:{...location.state,asyncEntry:undefined}});},[ready,location.state,location.pathname,location.search,navigate]);
  const event=state?latestTurnReview(state):undefined;
  if(ready&&state)return <>{children(state)}</>;
- return error?<AsyncTurnStage matchId={matchId} title={error}><button onClick={()=>void load()}>Retry</button></AsyncTurnStage>:handoff?<AsyncTurnStage matchId={matchId} title="Your turn!"/>:event&&home?<AttemptReview activeTurn key={event.id} event={event} events={state!.events} home={home} {...{childId,matchId,userId}} onDone={()=>{reviewed.current=true;return load();}}/>:<AsyncTurnStage matchId={matchId} title={home.players.some(p=>p.id!==userId&&home.lineup.find(c=>c.id===childId)?.pendingResults?.[p.id])?'Showing '+home.players.find(p=>p.id!==userId)!.name+"'s results":undefined}/>;
+ return error?<AsyncTurnStage matchId={matchId} title={error}><button onClick={()=>void load()}>Retry</button></AsyncTurnStage>:handoff?<AsyncTurnStage matchId={matchId} title={state?.orderedReviews?'Your Round '+(home.lineup.find(c=>c.id===childId)?.round??1):'Your turn!'}/>:event&&home?<AttemptReview activeTurn key={event.id} event={event} events={state!.events} home={home} {...{childId,matchId,userId}} onDone={()=>{reviewed.current=true;return load();}}/>:<AsyncTurnStage matchId={matchId} title={home.players.some(p=>p.id!==userId&&home.lineup.find(c=>c.id===childId)?.pendingResults?.[p.id])?'Showing '+home.players.find(p=>p.id!==userId)!.name+"'s results":undefined}/>;
 }
 
 function AttemptReview({event,events,home,onDone,childId,matchId,userId,acknowledgeEvents,restart=false,activeTurn=false}:Identity&{event:ReviewEvent;events:ReviewEvent[];home:Home;onDone:()=>void|Promise<void>;acknowledgeEvents?:string[];restart?:boolean;activeTurn?:boolean}){
- const sealedReview=home.lineup.find(c=>c.id===childId)?.flowVersion===SEALED_POLICY;
+ const reviewChild=home.lineup.find(c=>c.id===childId),sealedReview=reviewChild?.flowVersion===SEALED_POLICY;
+ const reviewTitle='Showing '+(event.actorName??home.players.find(p=>p.id===event.actor)?.name??'Opponent')+"'s "+(sealedReview?'Round '+event.round+' results':'results');
+ const nextRound=sealedReview&&activeTurn&&!reviewChild?.terminal&&reviewChild?.playable?reviewChild.round:undefined;
  const [scores]=useState(()=>reviewScoreContext(event,events,home,childId,userId,activeTurn));
  const [boardFailed,setBoardFailed]=useState(false),[presentationActive,setPresentationActive]=useState(true);
  const schedule=reviewSchedule(event),reduced=useReduced(),intro=event.receipt.game==='ptown-words'?0:3000,total=intro+(reduced?0:schedule.presentationEnd)+ASYNC_SCORE_HOLD_MS,[prior,setPrior]=useState<number|null>(null),activeView=useVisible(),duration=prior===null?total:Math.max(ASYNC_SCORE_HOLD_MS,total-prior),{elapsed,done,active}=usePlayback(duration,event.id+':'+prior,presentationActive,sealedReview),busy=useRef(false),[error,setError]=useState(''),[beginRetry,setBeginRetry]=useState(0);
@@ -80,10 +84,11 @@ function AttemptReview({event,events,home,onDone,childId,matchId,userId,acknowle
   await onDone();
  }catch{setError('Result saved. Unable to confirm viewing; retry safely.');busy.current=false;}},[event.id,event.board,restart,boardFailed,acknowledgeEvents,onDone,prior]);
  useEffect(()=>{if(prior!==null&&done&&!error)void acknowledge();},[prior,done,error,acknowledge]);
- if(prior===null)return <AsyncTurnStage matchId={matchId} title={error||'Showing '+(event.actorName??home.players.find(p=>p.id===event.actor)?.name??'')+"'s results"}>{error&&<button onClick={()=>{setError('');setBeginRetry(n=>n+1);}}>Retry</button>}</AsyncTurnStage>;
- if(elapsed+prior<intro)return <AsyncTurnStage matchId={matchId} title={'Showing '+(event.actorName??home.players.find(p=>p.id===event.actor)?.name??'')+"'s results"}/>;
+ if(prior===null)return <AsyncTurnStage matchId={matchId} title={error||reviewTitle}>{error&&<button onClick={()=>{setError('');setBeginRetry(n=>n+1);}}>Retry</button>}</AsyncTurnStage>;
+ if(elapsed+prior<intro)return <AsyncTurnStage matchId={matchId} title={reviewTitle}>{nextRound&&<p>Your Round {nextRound} is next</p>}</AsyncTurnStage>;
  const shown=Math.max(0,elapsed+prior-intro);
  return <div className="async-result-review async-turn"><div className="delayed-turn-nav"><Link aria-label="Match home" to={'/delayed/'+matchId}><AsyncSessionName realMoney={home.realMoney}>{home.players.map(p=>p.name).join(' vs. ')}</AsyncSessionName></Link><span>{event.receipt.game==='ptown-words'?(event.receipt.move?`${event.actorName??'Opponent'} · ${turnLabel(event.receipt.move)} · `:'Final board'): <>{event.actorName??'Opponent'} · {event.receipt.game==='mega-card-golf'?'Hole':'Round'} {event.round} · </>}{(event.receipt.game!=='ptown-words'||event.receipt.move?.action==='place')&&Math.round((event.score??0)*(reduced?1:Math.max(0,Math.min(1,(shown-schedule.countStart)/(schedule.countEnd-schedule.countStart))))).toLocaleString()}</span></div>
+  {nextRound&&<p className="delayed-turn-nav">Your Round {nextRound} is next</p>}
   {event.receipt.game==='mega-card-golf'&&<button className="delayed-secondary" disabled={!active} onClick={()=>void acknowledge()}>Skip Animation</button>}
   {!active&&<p role="status">Return online to finish reviewing.</p>}{error&&<p role="alert">{error}<button onClick={()=>void acknowledge()}>Retry</button></p>}
   <SnapshotBoundary onFailure={()=>setBoardFailed(true)}><SavedBoard reviewAudio={sealedReview&&!event.seen} onActiveChange={sealedReview?setPresentationActive:undefined} activeTurn={activeTurn} key={event.id+':'+prior} event={event} scores={scores} holeResults={home.lineup.find(c=>c.id===childId)?.holeResults??[]} childId={childId} userId={userId} elapsed={reduced?schedule.duration:Math.min(schedule.duration,shown)}/></SnapshotBoundary>
