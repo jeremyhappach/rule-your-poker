@@ -32,14 +32,14 @@ export function AsyncHistory({profileId,balance=false,viewerName,showGameMix=fal
  };
  useEffect(()=>{busy.current=false;setRows([]);setMore(false);void load();return()=>{generation.current++;};},[profileId]);
  useEffect(()=>{if(viewerName){setName(viewerName);return;}if(!profileId)return;let alive=true;setName('You');void supabase.from('profiles').select('username').eq('id',profileId).maybeSingle().then(({data})=>{if(alive&&data?.username)setName(data.username);});return()=>{alive=false;};},[profileId,viewerName]);
- return <section aria-label="Async match history">{error&&<p role="alert">{error}<button disabled={pending} onClick={()=>void load(rows.length>0)}>Retry</button></p>}{rows.map(r=><article key={r.id} className="delayed-history-card">
-  <div className="async-history-heading"><strong><AsyncSessionName realMoney={r.realMoney}>{name} vs {r.opponent}</AsyncSessionName></strong><span className="async-badge">Async</span></div>
+ return <section aria-label="Async match history">{error&&<p role="alert">{error}<button disabled={pending} onClick={()=>void load(rows.length>0)}>Retry</button></p>}{rows.map(r=><article key={r.id} className={'delayed-history-card'+(showGameMix?' delayed-history-card-link':'')}>
+  <div className="async-history-heading">{showGameMix?<Link className="delayed-card-link" to={'/delayed/'+r.id}><strong><AsyncSessionName realMoney={r.realMoney}>{name} vs {r.opponent}</AsyncSessionName></strong></Link>:<strong><AsyncSessionName realMoney={r.realMoney}>{name} vs {r.opponent}</AsyncSessionName></strong>}<span className="async-badge">Async</span></div>
   <span>{new Date(r.completedAt).toLocaleString()} · {r.count} games</span>
   {showGameMix&&<HistoryGameMix id={r.id}/>}
   {showGameMix&&activity&&activity.userId===profileId&&activity.matches.filter(m=>m.home.id===r.id).map(status=><MatchActionSummary key={r.id} status={status}/>)}
   {!balance&&!showGameMix&&<small>Started {new Date(r.startedAt).toLocaleString()}</small>}
   <b>{r.net>0?'W':r.net<0?'L':'Draw'} {money(r.net)}</b>{r.realMoney&&<small>Balances have been settled</small>}
-  <Link className={showGameMix?'delayed-primary delayed-view-match':'async-see-results'} to={showGameMix?'/delayed/'+r.id:matchRecordPath(r.id)}>{showGameMix?'View This Match':'See Results'}</Link>
+  {!showGameMix&&<Link className="async-see-results" to={matchRecordPath(r.id)}>See Results</Link>}
   {!showGameMix&&<ChessHistoryButton mode="async" matchId={r.id} label="Chess boards"/>}
   {!balance&&!showGameMix&&<RunbackLink matchId={r.id} returnTo={location.pathname+location.search} label={'Run It Back against '+r.opponent+' · '+new Date(r.completedAt).toLocaleString()}/>}
  </article>)}{pending&&<p role="status">Loading async history…</p>}{more&&<button disabled={pending} onClick={()=>void load(true)}>Load older async matches</button>}</section>;

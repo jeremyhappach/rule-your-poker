@@ -28,6 +28,7 @@ export function matchLobbyStatus(home:Home,userId:string,now:number){
  const opponent=home.players.find(player=>player.id!==userId);
  // Count server-eligible round receipts and completed-game outcomes, never sealed attempts.
  const results=home.attention?.reviewCount??home.lineup.reduce((count,child)=>count+pendingReviewCount(child,userId),0);
+ const finalResults=home.lineup.filter(child=>child.terminal&&child.viewed===false).length;
  // playable is viewer-specific; an opponent-owned turn deliberately has false.
  const turns=home.status==='active'&&!home.held&&!home.removedAt
   ?home.lineup.filter(child=>!child.terminal)
@@ -41,7 +42,7 @@ export function matchLobbyStatus(home:Home,userId:string,now:number){
  const invitation=home.status==='invited';
  const accepts=home.attention?.invitation??(invitation&&!home.held&&!home.removedAt&&home.opponent===userId&&Date.parse(home.invitationExpiresAt)>now);
  const finale=home.attention?.finale??(home.status==='settled'&&!home.removedAt&&home.finaleViewed===false&&mayViewFinale(home));
- return {home,opponent:opponent?.name??'Opponent',own,other,results,finale,bonuses,invitation,accepts,
+ return {home,opponent:opponent?.name??'Opponent',own,other,results,finalResults,finale,bonuses,invitation,accepts,
   actionable:accepts||own>0||results>0||finale,nextDeadline:Math.min(...ownTurns.map(turnDeadline),...otherTurns.map(opponentTurnDeadline),accepts?Date.parse(home.invitationExpiresAt):Infinity)};
 }
 

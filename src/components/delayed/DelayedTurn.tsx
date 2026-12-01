@@ -93,7 +93,7 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
  const refresh=useCallback(async()=>{
   if(triController.current?.sent){await triController.current.recover();return;}
   const epoch=++generation.current,command=request.current;try{
-  const value=await delayedRequest<Snapshot>(command??{op:'state',childId,...(latest.current?.flowVersion?{flowVersion:latest.current.flowVersion}:{}),...(latest.current&&['run21','tri-towers'].includes(latest.current.game)?{game:latest.current.game}:{})});
+  const value=await delayedRequest<Snapshot>(command??{op:'state',childId,...(latest.current?.flowVersion?{flowVersion:latest.current.flowVersion}:{}),...(latest.current&&['run21','tri-towers','quintzee','chucky-showdown'].includes(latest.current.game)?{game:latest.current.game}:{})});
   if(epoch!==generation.current)return;accept(value,command);request.current=null;try{sessionStorage.removeItem(requestKey);}catch{}setPending(false);setError('');return true;
  }catch(e){if(epoch===generation.current){
   interruptAudio();

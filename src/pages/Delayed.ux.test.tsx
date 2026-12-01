@@ -97,13 +97,13 @@ it.each(['invited','waiting','single-turn','multiple-turns','round-reviews','fin
  mock.home.lineup=mock.home.lineup.map((c:any,i:number)=>({...c,actor:state==='single-turn'&&i===0||state==='multiple-turns'?'me':'other',playable:state==='single-turn'&&i===0||state==='multiple-turns'}));
  if(state==='round-reviews')Object.assign(mock.home.lineup[0],{flowVersion:'delayed/sealed/1',reviewCount:3,terminal:false});
  if(state==='finale')Object.assign(mock.home,{receipt:{},reviewsComplete:true,finaleViewed:false,lineup:mock.home.lineup.map((c:any)=>({...c,terminal:true,viewed:true,result:{delta:0}}))});
- mount('/delayed');const button=await screen.findByRole('link',{name:'View This Match'});
+ mount('/delayed');const button=await screen.findByRole('link',{name:/vs\. /});
  expect(button.getAttribute('href')).toBe('/delayed/match');
- expect(document.querySelectorAll('.midnight-match .delayed-actions a')).toHaveLength(1);
- if(state==='round-reviews')expect(screen.getByText('3 results to view')).toBeTruthy();
+ expect(document.querySelectorAll('.midnight-match .delayed-actions')).toHaveLength(0);
+ if(state==='round-reviews')expect(screen.queryByText(/results? to view/)).toBeNull();
  fireEvent.click(button);await screen.findByRole('region',{name:'Match Info'});
  expect(screen.getByRole('list',{name:'Match games'})).toBeTruthy();
- expect(mock.rpc.mock.calls.every(([name])=>name==='delayed_lobby'||name==='delayed_home')).toBe(true);
+ expect(mock.rpc.mock.calls.every(([name])=>name==='delayed_lobby'||name==='delayed_activity'||name==='delayed_home')).toBe(true);
 });
 it('renders simultaneous turns, unseen results and local invitations in action order',async()=>{
  const createdAt=new Date(2026,10,11,8,59).toISOString();
@@ -123,11 +123,11 @@ it('renders simultaneous turns, unseen results and local invitations in action o
  expect(cards.map(card=>card.querySelector('a')?.getAttribute('href'))).toEqual(
   ['/delayed/both','/delayed/incoming','/delayed/results','/delayed/outgoing','/delayed/waiting']);
  expect(cards.map(card=>card.getAttribute('data-turn'))).toEqual(['own','own','own','opponent','opponent']);
- expect(cards[0].querySelector('p > strong')?.textContent).toBe('2 results to view');
+ expect(cards[0].querySelector('p > strong')?.textContent).toBe('2 final game results to view');
  expect(cards[1].querySelector('.midnight-pending')?.textContent).toBe('Pending acceptance');
  expect(cards[1].getAttribute('data-acceptance')).toBe('own');
  expect(cards[1].querySelector('time')).toBeNull();
- expect(cards[2].textContent).toContain('1 result to view');
+ expect(cards[2].textContent).toContain('1 final game result to view');
  expect(cards[3].querySelector('.midnight-pending')?.textContent).toBe('Pending acceptance');
  expect(cards[3].getAttribute('data-acceptance')).toBe('opponent');
  expect(cards[4].textContent).toContain('Turns - You: 0, Rival: 1');

@@ -1,3 +1,14 @@
+## 2026-11-30 — Async transport batching and final-result labels
+
+Sealed Tri-Towers, Quintzee and Chucky batch database transport in a service-only
+RPC that retains the shared versioned reducers, sealed commit, private boards,
+receipt/revision guards and canonical financial authority. Animation pacing and
+round admission do not change. Gameplay activity reads a badge/deadline summary;
+lobby routes hydrate cards. Both consume the same canonical badge snapshot.
+Refresh bursts serialize with one dirty follow-up. Lobby result labels count
+only unseen terminal child results; preceding round playback stays bundled with
+the numbered play action. See [qualification](ASYNC_PERFORMANCE_LOBBY.md).
+
 ## 2026-11-30 — One async gameplay push per continuous attention cycle
 
 The existing canonical async attention projection is the sole gameplay push

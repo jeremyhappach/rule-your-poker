@@ -1,0 +1,10 @@
+import {readFileSync as read,writeFileSync as write} from 'node:fs';
+const local='qualification.local/async-performance/';
+const browser=JSON.parse(read(local+'browser-results.json','utf8')).map(({game,status,scope,rounds,terminal,frameP95,longTasks,failure,errors,actions})=>({game,status,scope,rounds,terminal,frameP95,longTasks,failure,errors,requests:actions.length,actionMs:actions.filter(a=>!a.op.startsWith('delayed_')&&a.op!=='state').map(a=>({op:a.op,ms:a.ms}))}));
+browser.push(...JSON.parse(read(local+'turn-smokes.json','utf8')).map(({body,requests,...v})=>({...v,requests:requests.length})));
+if(browser.length!==11||browser.some(r=>r.status!=='PASS'))throw Error('All eleven native checks must pass before recording release evidence');
+const evidence={date:'2026-11-30',baselineCommit:'413e8000d5835722f564a7659b63cb00ff312f4d',physicalIPhone:false,browser,beforeAfter:{quintzee:JSON.parse(read('qualification.local/async-stall-investigation/quintzee-service-baseline.json','utf8')).concat(JSON.parse(read('qualification.local/async-stall-investigation/quintzee-service-after.json','utf8'))),chucky:JSON.parse(read(local+'chucky-timing.json','utf8')),tri:{rpcDelayMs:120,beforeMs:513,afterMs:133},run21:{rpcDelayMs:120,beforeMs:250,afterMs:264,roundTrips:2}},checks:{releaseTests:4554,releaseToolingTests:46,additionalQualificationTests:241,typescript:true,productionBundle:true,financialRollbackBeforeAndAfterMigration:true,lobbyKeyboardAndTap:true}};
+evidence.arcadeComparison=JSON.parse(read(local+'arcade-timing.json','utf8'));
+evidence.checks.finalRoutingTests=93;evidence.checks.finalCoalescingTests=30;evidence.checks.finalRefreshRegressionTests=13;
+evidence.checks.coalescingCompletionBoundaryRegression='reproduced, corrected, passing';
+write('dev/async-performance/evidence.json',JSON.stringify(evidence,null,2)+'\n');

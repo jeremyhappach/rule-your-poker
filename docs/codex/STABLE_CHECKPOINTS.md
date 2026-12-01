@@ -1,3 +1,15 @@
+# Async lobby and performance — November 30, 2026 — local automated smoke passed
+
+Checkpoint `async-performance-lobby-20261130`. Full native Quintzee, Run21,
+Tri-Towers and Chucky playthroughs and the other seven Async game smokes passed.
+Both finishing orders, preceding inline results, one round per visit, deferred
+new results, whole-card keyboard/tap access and separate final-result counts
+passed. The sealed-board checks use real services and rollback-contained SQL;
+Chess/Words/Five Alive use isolated client fixtures. Financial rollback proofs
+passed before and after the additive migration. Desktop Edge touch emulation
+only; physical iPhone/PWA owner acceptance remains pending. Evidence and timing
+limits: [ASYNC_PERFORMANCE_LOBBY.md](ASYNC_PERFORMANCE_LOBBY.md).
+
 # Async lobby refresh — November 29, 2026 — production refresh verified
 
 Checkpoint `async-lobby-refresh-20261129`; hosted correction

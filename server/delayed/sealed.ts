@@ -16,6 +16,11 @@ export async function synchronizeSealed(rpc:Rpc,input:Row,viewer:string):Promise
 /** Each player carries an independent board and command history. A peer-only
  * revision change may be retried; a change to this player's state never is. */
 export async function sealedOperation(rpc:Rpc,userId:string,body:Record<string,any>,loaded?:Row){
+ if(['tri-towers','quintzee','chucky-showdown'].includes(loaded?.game_type??body.game)){
+  const value=await rpc('delayed_sealed_board_step',{p_child:body.childId,p_actor:userId,...(body.op==='action'?{p_request:body.requestId,p_revision:body.revision,p_segment:body.segment,p_intent:body.intent}:{})});
+  if(value.error)throw Error(value.error);
+  return project(value.record,userId,rpc,value);
+ }
  let row=loaded??await rpc('delayed_sealed_load',{p_child:body.childId,p_actor:userId,p_request:body.op==='action'?body.requestId:null}) as Row;
  if(!row.sealed)throw Error('delayed:wrong_flow');
  const fingerprint={child:body.childId,revision:body.revision,segment:body.segment,intent:body.intent};

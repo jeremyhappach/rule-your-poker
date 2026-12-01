@@ -29,7 +29,7 @@ it('surfaces a settled bonus beside three waiting matches and reconciles complet
  const v=render(<Fixture/>);
  await screen.findByRole('link',{name:'Async (1)'});
  expect(screen.getByText('Tri-Towers bonus awaiting Play or Skip')).toBeTruthy();
- expect(screen.getAllByRole('link',{name:'View This Match'})).toHaveLength(4);
+ expect(screen.getAllByRole('link',{name:/vs\. /})).toHaveLength(4);
  expect(screen.queryByText('Match result to view')).toBeNull();
  v.unmount();const restored=render(<Fixture/>);
  await screen.findByText('Tri-Towers bonus awaiting Play or Skip');
@@ -37,7 +37,7 @@ it('surfaces a settled bonus beside three waiting matches and reconciles complet
  expect((await screen.findByRole('link',{name:'Async'})).hasAttribute('data-activity')).toBe(false);
  expect(screen.queryByText('Tri-Towers bonus awaiting Play or Skip')).toBeNull();
  restored.unmount();render(<Fixture/>);
- await waitFor(()=>expect(screen.getAllByRole('link',{name:'View This Match'})).toHaveLength(3));
+ await waitFor(()=>expect(screen.getAllByRole('link',{name:/vs\. /})).toHaveLength(3));
  expect(screen.getByRole('link',{name:'Async'}).hasAttribute('data-activity')).toBe(false);
 });
 it('uses the same authoritative match count for the tab and app icon and preserving failed refreshes',async()=>{
@@ -83,21 +83,32 @@ it('shows the four waiting matches and both actual finale actions, then reconcil
 it('counts each match once for simultaneous turns and results, and reloads after submission',async()=>{
  mock.homes=[home('mixed',{lineup:[child({actor:'me',playable:true}),child({id:'two',actor:'me',playable:true}),child({id:'done',terminal:true,viewed:false})]})];
  render(<Fixture/>);await screen.findByRole('link',{name:'Async (1)'});
- expect(screen.getByRole('link',{name:'View This Match'}).getAttribute('href')).toBe('/delayed/mixed');
- expect(screen.getByText('1 result to view')).toBeTruthy();
+ expect(screen.getByRole('link',{name:/vs\. /}).getAttribute('href')).toBe('/delayed/mixed');
+ expect(screen.getByText('1 final game result to view')).toBeTruthy();
  mock.homes=[home('mixed',{revision:2,lineup:[child({terminal:true,viewed:false})]})];
  await act(async()=>invalidateAsyncActivity());await waitFor(()=>expect(screen.queryByRole('link',{name:'Take Turn'})).toBeNull());
  expect(screen.getByRole('link',{name:'Async (1)'})).toBeTruthy();
  mock.homes=[home('mixed',{revision:3})];await act(async()=>mock.changed());
  await screen.findByRole('link',{name:'Async'});
 });
+it('uses only the lightweight activity projection during gameplay and coalesces event bursts',async()=>{
+ render(<MemoryRouter initialEntries={['/delayed/match/play/child']}><AsyncActivityProvider userId="me"><LobbyBanner/></AsyncActivityProvider></MemoryRouter>);
+ await screen.findByRole('link',{name:'Async'});await act(async()=>{});
+ expect(mock.rpc.mock.calls.every(([name])=>name==='delayed_activity')).toBe(true);
+ let release!:(v:any)=>void;
+ mock.rpc.mockClear();mock.rpc.mockImplementationOnce(()=>new Promise(resolve=>release=resolve));
+ await act(async()=>mock.changed());
+ act(()=>{for(let i=0;i<50;i++)mock.changed();});expect(mock.rpc).toHaveBeenCalledTimes(1);
+ await act(async()=>release({data:{serverAt:Date.now(),badge:{basis:'actionable-matches/1',version:5000,count:0},nextDeadline:null},error:null}));
+ await waitFor(()=>expect(mock.rpc).toHaveBeenCalledTimes(2));
+});
 it('rejects an older in-flight list and does not expose the previous account while loading',async()=>{
  mock.homes=[home('work',{lineup:[child({actor:'me',playable:true,untimed:true,expiresAt:null})]})];
  const view=render(<Fixture/>);await screen.findByRole('link',{name:'Async (1)'});
  let old!:(v:any)=>void;mock.rpc.mockImplementationOnce(()=>new Promise(resolve=>{old=resolve;}));
- act(()=>mock.changed());mock.homes=[];await act(async()=>mock.changed());await screen.findByRole('link',{name:'Async'});
+ await act(async()=>mock.changed());mock.homes=[];act(()=>mock.changed());
  await act(async()=>old({data:{serverAt:Date.now(),matches:[home('stale',{lineup:[child({actor:'me',playable:true})]})]}}));
- expect(screen.queryByText('vs. stale')).toBeNull();
+ await screen.findByRole('link',{name:'Async'});expect(screen.queryByText('vs. stale')).toBeNull();
  mock.rpc.mockImplementation(()=>new Promise(()=>{}));view.rerender(<Fixture userId="other-user"/>);
  expect(screen.getByRole('link',{name:'Async'})).toBeTruthy();expect(screen.queryByText('vs. work')).toBeNull();
 });

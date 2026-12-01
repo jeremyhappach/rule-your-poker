@@ -1,12 +1,13 @@
-import {createContext,useCallback,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
+import {createContext,useCallback,useContext,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {useLocation} from 'react-router-dom';
 import {supabase} from '@/integrations/supabase/client';
 import {delayedRpc,type Home} from '@/lib/delayed/client';
 import {matchLobbyStatus} from '@/lib/delayed/lobbyPresentation';
 import {onAsyncActivityInvalidated} from '@/lib/delayed/activityUpdates';
 import {syncAppBadge,validBadge,type BadgeSnapshot} from '@/lib/webPush/appBadge';
+import {coalescedRefresh} from '@/lib/delayed/coalescedRefresh';
 
-type State={userId:string|null;homes:Home[];loaded:boolean;error:string;serverAt:number;receivedAt:number;badge?:BadgeSnapshot};
+type State={userId:string|null;homes:Home[];loaded:boolean;error:string;serverAt:number;receivedAt:number;badge?:BadgeSnapshot;nextDeadline?:number|null};
 const empty=(userId:string|null):State=>({userId,homes:[],loaded:false,error:'',serverAt:0,receivedAt:0});
 const Context=createContext<null|{userId:string|null;matches:ReturnType<typeof matchLobbyStatus>[];count:number;loaded:boolean;error:string;refresh:()=>Promise<void>}>(null);
 export const useAsyncActivity=()=>useContext(Context);
@@ -15,21 +16,26 @@ export const useAsyncActionCount=()=>useAsyncActivity()?.count??0;
 export function AsyncActivityProvider({userId,authResolved=true,children}:{userId:string|null;authResolved?:boolean;children:ReactNode}){
  const [state,setState]=useState(()=>empty(userId)),[,tick]=useState(0),epoch=useRef(0);
  const location=useLocation();
- const refresh=useCallback(async()=>{
-  const request=++epoch.current;if(!userId)return;
+ const currentUser=useRef(userId);currentUser.current=userId;
+ const listVisible=location.pathname==='/'||location.pathname==='/delayed';
+ const listVisibleRef=useRef(listVisible);listVisibleRef.current=listVisible;
+ const load=useCallback(async()=>{
+  const request=epoch.current;if(!userId||currentUser.current!==userId)return;
+  const full=listVisibleRef.current;
   try{
-   const value=await delayedRpc<{serverAt:number;matches:Home[];badge?:BadgeSnapshot}>('delayed_lobby');
-   if(request!==epoch.current)return;
-   if(!Array.isArray(value.matches)||!Number.isFinite(value.serverAt)||!validBadge(value.badge))throw Error('Invalid activity response');
+   const value=await delayedRpc<{serverAt:number;matches?:Home[];badge?:BadgeSnapshot;nextDeadline?:number|null}>(full?'delayed_lobby':'delayed_activity');
+   if(request!==epoch.current||full!==listVisibleRef.current)return;
+   if(full&&!Array.isArray(value.matches)||!Number.isFinite(value.serverAt)||!validBadge(value.badge))throw Error('Invalid activity response');
    const snapshot=value.badge;
    setState(old=>{
     if(old.userId===userId&&old.badge&&(snapshot.version<old.badge.version||snapshot.version===old.badge.version&&snapshot.count!==old.badge.count))return old;
-    return {userId,homes:value.matches.map(home=>{
+    return {userId,homes:full?value.matches!.map(home=>{
     const prior=old.userId===userId?old.homes.find(h=>h.id===home.id):undefined;
     return prior&&prior.revision>home.revision?{...prior,attention:home.attention}:home;
-   }),loaded:true,error:'',serverAt:value.serverAt,receivedAt:performance.now(),badge:snapshot};});
+   }):old.userId===userId?old.homes:[],loaded:full||old.userId===userId&&old.loaded,error:'',serverAt:value.serverAt,receivedAt:performance.now(),badge:snapshot,nextDeadline:full?undefined:value.nextDeadline};});
   }catch{if(request===epoch.current)setState(old=>({...old,error:'Unable to refresh async matches.'}));}
  },[userId]);
+ const refresh=useMemo(()=>coalescedRefresh(load),[load]);
  useEffect(()=>{
   setState(empty(userId));if(!userId)return;
   const channel=supabase.channel('async-activity:'+userId).on('postgres_changes',
@@ -42,14 +48,14 @@ export function AsyncActivityProvider({userId,authResolved=true,children}:{userI
   return()=>{epoch.current++;unsubscribe();void supabase.removeChannel(channel);document.removeEventListener('visibilitychange',focus);window.removeEventListener('online',focus);window.removeEventListener('focus',focus);window.removeEventListener('pageshow',focus);navigator.serviceWorker?.removeEventListener('controllerchange',focus);};
  },[userId,refresh]);
  // Covers return from every game transport, including a missed realtime delivery.
- useEffect(()=>{if(location.pathname==='/'||location.pathname==='/delayed')void refresh();},[location.key,location.pathname,refresh]);
+ useEffect(()=>{void refresh();},[location.key,location.pathname,refresh]);
  const current=state.userId===userId?state:empty(userId);
  useEffect(()=>{if(authResolved)void syncAppBadge(userId,current.badge);},[authResolved,userId,current.badge]);
  const now=current.serverAt+performance.now()-current.receivedAt;
  const matches=current.homes.map(home=>matchLobbyStatus(home,userId??'',now))
   .filter(m=>m.home.status!=='settled'||m.actionable)
   .sort((a,b)=>Number(b.actionable)-Number(a.actionable));
- const nextDeadline=Math.min(...matches.map(m=>m.nextDeadline));
+ const nextDeadline=listVisible?Math.min(...matches.map(m=>m.nextDeadline)):current.nextDeadline??Infinity;
  useEffect(()=>{
   if(!Number.isFinite(nextDeadline))return;
   const timer=setTimeout(()=>{tick(n=>n+1);void refresh();},Math.max(0,Math.ceil(nextDeadline-current.serverAt-performance.now()+current.receivedAt)));

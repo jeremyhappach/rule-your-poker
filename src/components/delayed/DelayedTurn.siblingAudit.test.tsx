@@ -42,6 +42,11 @@ beforeEach(()=>{vi.useFakeTimers({toFake:['setInterval','clearInterval','setTime
  Object.defineProperty(window,'matchMedia',{configurable:true,value:()=>({matches:false,addListener(){},removeListener(){},addEventListener(){},removeEventListener(){}})});
  mock.request.mockImplementation(async()=>structuredClone(mock.snapshot));mock.words.mockImplementation(async()=>structuredClone(mock.snapshot));});
 afterEach(()=>{cleanup();vi.useRealTimers();vi.unstubAllGlobals();});
+it.each(['quintzee','chucky-showdown'])('%s retains its sealed routing hint for deadline refreshes',async game=>{
+ mock.snapshot={...initial('quintzee'),game,board:null,flowVersion:'delayed/sealed/1'};mount();await flush();
+ await receive(mock.snapshot);
+ expect(mock.request).toHaveBeenLastCalledWith({op:'state',childId:'child',flowVersion:'delayed/sealed/1',game});
+});
 for(const game of ['ptown-words','quintzee','boxdrop'])for(const realMoney of [false,true])it(`${game} labels the authoritative ${realMoney?'real':'play'} money mode`,async()=>{
  mock.snapshot=game==='ptown-words'?words():initial(game);mount(game==='ptown-words',false,realMoney);await flush();
  expect(screen.getByText(`${realMoney?'Real money':'Play money'} · 72-hour turns`)).toBeTruthy();

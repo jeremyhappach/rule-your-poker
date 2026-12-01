@@ -1,3 +1,20 @@
+# Async lobby and performance — November 30, 2026 — owner smoke pending
+
+Checkpoint: `async-performance-lobby-20261130`.
+Compact whole-card links retain keyboard access for playable, waiting and
+completed matches. The results line counts only unseen final games and hides at
+zero. Shared one-round-per-visit admission and result ACK ownership are preserved.
+
+Quintzee, Tri-Towers and Chucky sealed actions/reveal refreshes reuse shared rules
+through one service-only database trip. Coalesced activity/home refreshes remove
+duplicate full-lobby work during gameplay. Two additive migrations are applied;
+canonical financial rollback proofs pass. Full native playthroughs cover the four
+priority games; normal native smokes cover the other seven. Desktop touch
+emulation passed; physical iPhone/PWA acceptance remains pending.
+See [timings, per-game evidence and limits](ASYNC_PERFORMANCE_LOBBY.md).
+
+---
+
 # Async simultaneous round boundary — November 30, 2026 — owner smoke pending
 
 Nonfinal simultaneous submissions return to the match's Async lobby after the

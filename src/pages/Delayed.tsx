@@ -24,6 +24,7 @@ import {turnEntryHint,turnDeadline,opponentTurnDeadline} from '@/lib/delayed/not
 import {AsyncInvite} from '@/components/delayed/AsyncInvite';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {Link,Navigate,useLocation,useNavigate,useParams,useSearchParams} from 'react-router-dom';
+import {coalescedRefresh} from '@/lib/delayed/coalescedRefresh';
 import {Clock} from 'lucide-react';
 import {money,turnTime,mayViewFinale,needsChildReview,hasPendingReview} from '@/lib/delayed/reviews';
 import {AsyncTurnStage} from '@/components/delayed/AsyncTurnStage';
@@ -48,12 +49,13 @@ export default function Delayed(){
  return <main className="delayed-page delayed-match-page"><header><Link to="/delayed">Back to Lobby</Link><h1>Async Matches</h1><GameplaySoundButton/><NotificationBell/></header>
   {matchId==='new'?<AsyncInvite key={user.id+':'+(query.get('runback')??'new')+':'+(query.get('draft')??'')} userId={user.id}/>:matchId?<MatchHome key={user.id+':'+matchId+':'+query.has('history')} id={matchId} userId={user.id}/>:<MatchList userId={user.id}/>}</main>;
 }
-function useUpdates(userId:string,refresh:()=>void,enabled=true){
- useEffect(()=>{if(!enabled)return;const channel=supabase.channel('delayed-home:'+userId).on('postgres_changes',{event:'*',schema:'public',table:'delayed_match_updates',filter:'user_id=eq.'+userId},()=>{refresh();})
-  .subscribe(status=>{if(status==='SUBSCRIBED')refresh();});const focus=()=>{if(!document.hidden)refresh();};
+function useUpdates(userId:string,matchId:string,refresh:()=>void|Promise<unknown>,enabled=true){
+ useEffect(()=>{if(!enabled)return;let active=true;const update=coalescedRefresh(async()=>{if(active)await refresh();});
+  const channel=supabase.channel('delayed-home:'+userId+':'+matchId).on('postgres_changes',{event:'*',schema:'public',table:'delayed_match_updates',filter:'user_id=eq.'+userId},payload=>{if(!payload?.new||!('match_id' in payload.new)||payload.new.match_id===matchId)void update();})
+  .subscribe(status=>{if(status==='SUBSCRIBED')void update();});const focus=()=>{if(!document.hidden)void update();};
   window.addEventListener('online',focus);document.addEventListener('visibilitychange',focus);
-  return()=>{void supabase.removeChannel(channel);window.removeEventListener('online',focus);document.removeEventListener('visibilitychange',focus);};
- },[userId,refresh,enabled]);
+  return()=>{active=false;void supabase.removeChannel(channel);window.removeEventListener('online',focus);document.removeEventListener('visibilitychange',focus);};
+ },[userId,matchId,refresh,enabled]);
 }
 export function MatchList({userId}:{userId:string}){
  const activity=useAsyncActivity();
@@ -71,9 +73,6 @@ function MatchListContent({userId}:{userId:string}){
    {invitation?<strong className="midnight-pending">Pending acceptance</strong>:
     row.status==='active'&&(row.held?<strong>On hold</strong>:<strong>Turns - You: {own}, {opponent}: {other}</strong>)}
    <MatchActionSummary status={status}/>
-   <div className="delayed-actions">
-    <Link className="delayed-primary delayed-view-match" to={'/delayed/'+row.id}>View This Match</Link>
-   </div>
    </li>;})}</ul>
   <Link to="/?sessions=completed">Live session archive</Link></TabsContent><TabsContent value="completed"><AsyncHistory profileId={userId} showGameMix/></TabsContent></Tabs></div>;
 }
@@ -88,7 +87,7 @@ function MatchHome({id,userId}:{id:string;userId:string}){
  const refresh=useCallback(()=>{const generation=++epoch.current;return delayedRpc<Home>(historical?'delayed_history_detail':'delayed_home',{p_match:id}).then(value=>{
   if(generation!==epoch.current)return;offset.current=value.serverAt-Date.now();setHome(old=>old&&old.revision>value.revision?old:value);setError('');
  }).catch(e=>{if(generation!==epoch.current)return;if(e.message==='delayed:invitation_cancelled'){navigate('/delayed',{replace:true});return;}setError(e.message);});},[id,historical,navigate]);
- useEffect(()=>{refresh();return()=>{epoch.current++;};},[refresh,notificationEvent]);useUpdates(userId,refresh);
+ useEffect(()=>{refresh();return()=>{epoch.current++;};},[refresh,notificationEvent]);useUpdates(userId,id,refresh);
  useEffect(()=>{const timer=setInterval(()=>setTick(Date.now()),1000);return()=>clearInterval(timer);},[]);
  async function respond(action:string,confirmedOffer?:string){
   if(!home||busy.current||historical||home.status!=='invited')return;
@@ -158,10 +157,10 @@ function ChildTurn({childId,matchId,userId}:{childId:string;matchId:string;userI
  const expectedRound=Number.isSafeInteger(requestedRound)&&requestedRound>0?requestedRound:undefined;
  const [home,setHome]=useState<Home|null>(null),[error,setError]=useState('');const navigate=useNavigate();
  const epoch=useRef(0);
- const refresh=useCallback(()=>{const generation=++epoch.current;void delayedRpc<Home>('delayed_home',{p_match:matchId}).then(v=>{if(generation!==epoch.current)return;if(v.removedAt){navigate('/delayed/'+matchId,{replace:true});return;}setHome(old=>old&&old.revision>v.revision?old:v);}).catch(e=>{if(generation===epoch.current)setError(e.message);});},[matchId,navigate]);
+ const refresh=useCallback(()=>{const generation=++epoch.current;return delayedRpc<Home>('delayed_home',{p_match:matchId}).then(v=>{if(generation!==epoch.current)return;if(v.removedAt){navigate('/delayed/'+matchId,{replace:true});return;}setHome(old=>old&&old.revision>v.revision?old:v);}).catch(e=>{if(generation===epoch.current)setError(e.message);});},[matchId,navigate]);
  useEffect(()=>{refresh();return()=>{epoch.current++;};},[refresh]);
  const child=home?.lineup.find(c=>c.id===childId);
- useUpdates(userId,refresh,child?.game!=='ptown-words');
+ useUpdates(userId,matchId,refresh,child?.game!=='ptown-words');
  if(!child)return error?<AsyncTurnStage matchId={matchId} title={error}/>:<AsyncTurnEntry/>;
  if(child.game==='five-alive')return <FiveAliveSession key={userId+':'+childId} mode="async" id={childId} userId={userId} matchId={matchId} expectedRound={expectedRound} opponentName={home!.players.find(p=>p.id!==userId)?.name??'Opponent'}/>;
  return child.game==='chess'?<ChessTurn childId={childId} matchId={matchId} userId={userId}/>:child.game==='ptown-words'?<WordsTurn key={userId+':'+childId} reviewHome={home!} childId={childId} matchId={matchId} userId={userId} sessionName={home!.players.map(p=>p.name).join(' vs. ')} realMoney={home!.realMoney}/>:<ReviewGate home={home!} expectedRound={expectedRound} childId={childId} matchId={matchId} userId={userId}>{()=> <DelayedTurn childId={childId} matchId={matchId} expectedRound={expectedRound} userId={userId} players={home!.players} realMoney={home!.realMoney} autoStart/>}</ReviewGate>;

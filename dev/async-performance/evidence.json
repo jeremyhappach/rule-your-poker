@@ -1,0 +1,1966 @@
+{
+  "date": "2026-11-30",
+  "baselineCommit": "413e8000d5835722f564a7659b63cb00ff312f4d",
+  "physicalIPhone": false,
+  "browser": [
+    {
+      "game": "quintzee",
+      "status": "PASS",
+      "rounds": [
+        {
+          "round": 1,
+          "peerFirst": false,
+          "elapsedMs": 70518,
+          "destination": "match lobby"
+        },
+        {
+          "round": 2,
+          "peerFirst": true,
+          "elapsedMs": 74805,
+          "destination": "final review"
+        }
+      ],
+      "terminal": true,
+      "frameP95": 16.900000000000546,
+      "longTasks": [
+        163
+      ],
+      "errors": [],
+      "requests": 93,
+      "actionMs": [
+        {
+          "op": "start",
+          "ms": 26
+        },
+        {
+          "op": "roll",
+          "ms": 10
+        },
+        {
+          "op": "roll",
+          "ms": 10
+        },
+        {
+          "op": "score",
+          "ms": 9
+        },
+        {
+          "op": "roll",
+          "ms": 10
+        },
+        {
+          "op": "roll",
+          "ms": 8
+        },
+        {
+          "op": "score",
+          "ms": 7
+        },
+        {
+          "op": "roll",
+          "ms": 7
+        },
+        {
+          "op": "roll",
+          "ms": 6
+        },
+        {
+          "op": "score",
+          "ms": 4
+        },
+        {
+          "op": "roll",
+          "ms": 7
+        },
+        {
+          "op": "roll",
+          "ms": 9
+        },
+        {
+          "op": "score",
+          "ms": 8
+        },
+        {
+          "op": "roll",
+          "ms": 6
+        },
+        {
+          "op": "roll",
+          "ms": 5
+        },
+        {
+          "op": "score_zero",
+          "ms": 7
+        },
+        {
+          "op": "roll",
+          "ms": 4
+        },
+        {
+          "op": "roll",
+          "ms": 10
+        },
+        {
+          "op": "score",
+          "ms": 8
+        },
+        {
+          "op": "roll",
+          "ms": 9
+        },
+        {
+          "op": "roll",
+          "ms": 8
+        },
+        {
+          "op": "score_zero",
+          "ms": 3
+        },
+        {
+          "op": "roll",
+          "ms": 8
+        },
+        {
+          "op": "roll",
+          "ms": 7
+        },
+        {
+          "op": "score_zero",
+          "ms": 6
+        },
+        {
+          "op": "roll",
+          "ms": 7
+        },
+        {
+          "op": "roll",
+          "ms": 5
+        },
+        {
+          "op": "score_zero",
+          "ms": 7
+        },
+        {
+          "op": "roll",
+          "ms": 5
+        },
+        {
+          "op": "roll",
+          "ms": 5
+        },
+        {
+          "op": "score_zero",
+          "ms": 5
+        },
+        {
+          "op": "roll",
+          "ms": 7
+        },
+        {
+          "op": "roll",
+          "ms": 6
+        },
+        {
+          "op": "score_zero",
+          "ms": 7
+        },
+        {
+          "op": "roll",
+          "ms": 4
+        },
+        {
+          "op": "roll",
+          "ms": 9
+        },
+        {
+          "op": "score",
+          "ms": 12
+        },
+        {
+          "op": "start",
+          "ms": 5
+        },
+        {
+          "op": "roll",
+          "ms": 4
+        },
+        {
+          "op": "roll",
+          "ms": 5
+        },
+        {
+          "op": "score_zero",
+          "ms": 4
+        },
+        {
+          "op": "roll",
+          "ms": 4
+        },
+        {
+          "op": "roll",
+          "ms": 4
+        },
+        {
+          "op": "score_zero",
+          "ms": 4
+        },
+        {
+          "op": "roll",
+          "ms": 4
+        },
+        {
+          "op": "roll",
+          "ms": 6
+        },
+        {
+          "op": "score",
+          "ms": 4
+        },
+        {
+          "op": "roll",
+          "ms": 5
+        },
+        {
+          "op": "roll",
+          "ms": 4
+        },
+        {
+          "op": "score",
+          "ms": 4
+        },
+        {
+          "op": "roll",
+          "ms": 4
+        },
+        {
+          "op": "roll",
+          "ms": 5
+        },
+        {
+          "op": "score_zero",
+          "ms": 4
+        },
+        {
+          "op": "roll",
+          "ms": 4
+        },
+        {
+          "op": "roll",
+          "ms": 4
+        },
+        {
+          "op": "score",
+          "ms": 4
+        },
+        {
+          "op": "roll",
+          "ms": 4
+        },
+        {
+          "op": "roll",
+          "ms": 4
+        },
+        {
+          "op": "score_zero",
+          "ms": 4
+        },
+        {
+          "op": "roll",
+          "ms": 4
+        },
+        {
+          "op": "roll",
+          "ms": 4
+        },
+        {
+          "op": "score_zero",
+          "ms": 4
+        },
+        {
+          "op": "roll",
+          "ms": 4
+        },
+        {
+          "op": "roll",
+          "ms": 4
+        },
+        {
+          "op": "score_zero",
+          "ms": 4
+        },
+        {
+          "op": "roll",
+          "ms": 4
+        },
+        {
+          "op": "roll",
+          "ms": 4
+        },
+        {
+          "op": "score_zero",
+          "ms": 4
+        },
+        {
+          "op": "roll",
+          "ms": 4
+        },
+        {
+          "op": "roll",
+          "ms": 4
+        },
+        {
+          "op": "score_zero",
+          "ms": 4
+        },
+        {
+          "op": "roll",
+          "ms": 4
+        },
+        {
+          "op": "roll",
+          "ms": 4
+        },
+        {
+          "op": "score",
+          "ms": 76
+        }
+      ]
+    },
+    {
+      "game": "run21",
+      "status": "PASS",
+      "rounds": [
+        {
+          "round": 1,
+          "peerFirst": false,
+          "elapsedMs": 19129,
+          "destination": "match lobby"
+        },
+        {
+          "round": 2,
+          "peerFirst": true,
+          "elapsedMs": 27509,
+          "destination": "match lobby"
+        },
+        {
+          "round": 3,
+          "peerFirst": false,
+          "elapsedMs": 27221,
+          "destination": "match lobby"
+        }
+      ],
+      "terminal": true,
+      "frameP95": 16.899999999999977,
+      "longTasks": [
+        99
+      ],
+      "errors": [],
+      "requests": 84,
+      "actionMs": [
+        {
+          "op": "start",
+          "ms": 18
+        },
+        {
+          "op": "place",
+          "ms": 6
+        },
+        {
+          "op": "place",
+          "ms": 5
+        },
+        {
+          "op": "place",
+          "ms": 5
+        },
+        {
+          "op": "place",
+          "ms": 5
+        },
+        {
+          "op": "place",
+          "ms": 4
+        },
+        {
+          "op": "place",
+          "ms": 4
+        },
+        {
+          "op": "place",
+          "ms": 4
+        },
+        {
+          "op": "place",
+          "ms": 6
+        },
+        {
+          "op": "place",
+          "ms": 4
+        },
+        {
+          "op": "place",
+          "ms": 3
+        },
+        {
+          "op": "place",
+          "ms": 4
+        },
+        {
+          "op": "place",
+          "ms": 4
+        },
+        {
+          "op": "place",
+          "ms": 4
+        },
+        {
+          "op": "place",
+          "ms": 4
+        },
+        {
+          "op": "place",
+          "ms": 4
+        },
+        {
+          "op": "place",
+          "ms": 4
+        },
+        {
+          "op": "place",
+          "ms": 4
+        },
+        {
+          "op": "place",
+          "ms": 4
+        },
+        {
+          "op": "collect",
+          "ms": 7
+        },
+        {
+          "op": "start",
+          "ms": 8
+        },
+        {
+          "op": "place",
+          "ms": 6
+        },
+        {
+          "op": "place",
+          "ms": 6
+        },
+        {
+          "op": "place",
+          "ms": 6
+        },
+        {
+          "op": "place",
+          "ms": 6
+        },
+        {
+          "op": "place",
+          "ms": 6
+        },
+        {
+          "op": "place",
+          "ms": 6
+        },
+        {
+          "op": "place",
+          "ms": 5
+        },
+        {
+          "op": "place",
+          "ms": 6
+        },
+        {
+          "op": "place",
+          "ms": 6
+        },
+        {
+          "op": "place",
+          "ms": 6
+        },
+        {
+          "op": "place",
+          "ms": 6
+        },
+        {
+          "op": "place",
+          "ms": 6
+        },
+        {
+          "op": "place",
+          "ms": 6
+        },
+        {
+          "op": "place",
+          "ms": 6
+        },
+        {
+          "op": "place",
+          "ms": 6
+        },
+        {
+          "op": "place",
+          "ms": 8
+        },
+        {
+          "op": "collect",
+          "ms": 8
+        },
+        {
+          "op": "start",
+          "ms": 6
+        },
+        {
+          "op": "place",
+          "ms": 8
+        },
+        {
+          "op": "place",
+          "ms": 7
+        },
+        {
+          "op": "place",
+          "ms": 9
+        },
+        {
+          "op": "place",
+          "ms": 7
+        },
+        {
+          "op": "place",
+          "ms": 6
+        },
+        {
+          "op": "place",
+          "ms": 6
+        },
+        {
+          "op": "place",
+          "ms": 7
+        },
+        {
+          "op": "place",
+          "ms": 7
+        },
+        {
+          "op": "place",
+          "ms": 7
+        },
+        {
+          "op": "place",
+          "ms": 6
+        },
+        {
+          "op": "place",
+          "ms": 7
+        },
+        {
+          "op": "place",
+          "ms": 7
+        },
+        {
+          "op": "place",
+          "ms": 7
+        },
+        {
+          "op": "place",
+          "ms": 8
+        },
+        {
+          "op": "place",
+          "ms": 8
+        },
+        {
+          "op": "collect",
+          "ms": 8
+        }
+      ]
+    },
+    {
+      "game": "tri-towers",
+      "status": "PASS",
+      "rounds": [
+        {
+          "round": 1,
+          "peerFirst": false,
+          "elapsedMs": 18389,
+          "destination": "match lobby"
+        },
+        {
+          "round": 2,
+          "peerFirst": true,
+          "elapsedMs": 26217,
+          "destination": "final review"
+        }
+      ],
+      "terminal": true,
+      "frameP95": 17,
+      "longTasks": [
+        93
+      ],
+      "errors": [],
+      "requests": 104,
+      "actionMs": [
+        {
+          "op": "start",
+          "ms": 26
+        },
+        {
+          "op": "remove",
+          "ms": 6
+        },
+        {
+          "op": "remove",
+          "ms": 6
+        },
+        {
+          "op": "draw",
+          "ms": 7
+        },
+        {
+          "op": "remove",
+          "ms": 5
+        },
+        {
+          "op": "remove",
+          "ms": 4
+        },
+        {
+          "op": "remove",
+          "ms": 4
+        },
+        {
+          "op": "remove",
+          "ms": 4
+        },
+        {
+          "op": "remove",
+          "ms": 6
+        },
+        {
+          "op": "remove",
+          "ms": 4
+        },
+        {
+          "op": "draw",
+          "ms": 4
+        },
+        {
+          "op": "draw",
+          "ms": 4
+        },
+        {
+          "op": "remove",
+          "ms": 4
+        },
+        {
+          "op": "draw",
+          "ms": 3
+        },
+        {
+          "op": "draw",
+          "ms": 4
+        },
+        {
+          "op": "draw",
+          "ms": 3
+        },
+        {
+          "op": "remove",
+          "ms": 3
+        },
+        {
+          "op": "remove",
+          "ms": 4
+        },
+        {
+          "op": "draw",
+          "ms": 3
+        },
+        {
+          "op": "draw",
+          "ms": 3
+        },
+        {
+          "op": "remove",
+          "ms": 3
+        },
+        {
+          "op": "remove",
+          "ms": 3
+        },
+        {
+          "op": "remove",
+          "ms": 3
+        },
+        {
+          "op": "draw",
+          "ms": 3
+        },
+        {
+          "op": "draw",
+          "ms": 4
+        },
+        {
+          "op": "draw",
+          "ms": 3
+        },
+        {
+          "op": "draw",
+          "ms": 3
+        },
+        {
+          "op": "draw",
+          "ms": 3
+        },
+        {
+          "op": "draw",
+          "ms": 3
+        },
+        {
+          "op": "draw",
+          "ms": 4
+        },
+        {
+          "op": "remove",
+          "ms": 4
+        },
+        {
+          "op": "remove",
+          "ms": 3
+        },
+        {
+          "op": "remove",
+          "ms": 4
+        },
+        {
+          "op": "remove",
+          "ms": 4
+        },
+        {
+          "op": "draw",
+          "ms": 3
+        },
+        {
+          "op": "draw",
+          "ms": 3
+        },
+        {
+          "op": "draw",
+          "ms": 3
+        },
+        {
+          "op": "draw",
+          "ms": 3
+        },
+        {
+          "op": "draw",
+          "ms": 3
+        },
+        {
+          "op": "draw",
+          "ms": 4
+        },
+        {
+          "op": "draw",
+          "ms": 3
+        },
+        {
+          "op": "draw",
+          "ms": 3
+        },
+        {
+          "op": "take_score",
+          "ms": 5
+        },
+        {
+          "op": "start",
+          "ms": 4
+        },
+        {
+          "op": "remove",
+          "ms": 5
+        },
+        {
+          "op": "remove",
+          "ms": 5
+        },
+        {
+          "op": "draw",
+          "ms": 5
+        },
+        {
+          "op": "draw",
+          "ms": 4
+        },
+        {
+          "op": "remove",
+          "ms": 5
+        },
+        {
+          "op": "remove",
+          "ms": 5
+        },
+        {
+          "op": "remove",
+          "ms": 5
+        },
+        {
+          "op": "remove",
+          "ms": 5
+        },
+        {
+          "op": "remove",
+          "ms": 5
+        },
+        {
+          "op": "draw",
+          "ms": 5
+        },
+        {
+          "op": "draw",
+          "ms": 5
+        },
+        {
+          "op": "draw",
+          "ms": 4
+        },
+        {
+          "op": "draw",
+          "ms": 5
+        },
+        {
+          "op": "remove",
+          "ms": 5
+        },
+        {
+          "op": "remove",
+          "ms": 5
+        },
+        {
+          "op": "draw",
+          "ms": 4
+        },
+        {
+          "op": "draw",
+          "ms": 5
+        },
+        {
+          "op": "draw",
+          "ms": 4
+        },
+        {
+          "op": "draw",
+          "ms": 5
+        },
+        {
+          "op": "draw",
+          "ms": 5
+        },
+        {
+          "op": "draw",
+          "ms": 5
+        },
+        {
+          "op": "remove",
+          "ms": 5
+        },
+        {
+          "op": "remove",
+          "ms": 5
+        },
+        {
+          "op": "remove",
+          "ms": 4
+        },
+        {
+          "op": "draw",
+          "ms": 5
+        },
+        {
+          "op": "draw",
+          "ms": 5
+        },
+        {
+          "op": "draw",
+          "ms": 4
+        },
+        {
+          "op": "draw",
+          "ms": 4
+        },
+        {
+          "op": "draw",
+          "ms": 5
+        },
+        {
+          "op": "draw",
+          "ms": 4
+        },
+        {
+          "op": "draw",
+          "ms": 4
+        },
+        {
+          "op": "remove",
+          "ms": 5
+        },
+        {
+          "op": "remove",
+          "ms": 4
+        },
+        {
+          "op": "remove",
+          "ms": 4
+        },
+        {
+          "op": "draw",
+          "ms": 4
+        },
+        {
+          "op": "draw",
+          "ms": 5
+        },
+        {
+          "op": "draw",
+          "ms": 4
+        },
+        {
+          "op": "draw",
+          "ms": 4
+        },
+        {
+          "op": "take_score",
+          "ms": 54
+        }
+      ]
+    },
+    {
+      "game": "chucky-showdown",
+      "status": "PASS",
+      "scope": "native full playthrough",
+      "rounds": [
+        {
+          "round": 1,
+          "peerFirst": false,
+          "elapsedMs": 33577,
+          "destination": "match lobby"
+        },
+        {
+          "round": 2,
+          "peerFirst": true,
+          "elapsedMs": 42042,
+          "destination": "match lobby"
+        },
+        {
+          "round": 3,
+          "peerFirst": false,
+          "elapsedMs": 42172,
+          "destination": "match lobby"
+        }
+      ],
+      "terminal": true,
+      "frameP95": 16.900000000001455,
+      "longTasks": [
+        98
+      ],
+      "errors": [],
+      "requests": 77,
+      "actionMs": [
+        {
+          "op": "start",
+          "ms": 29
+        },
+        {
+          "op": "stay",
+          "ms": 6
+        },
+        {
+          "op": "press",
+          "ms": 6
+        },
+        {
+          "op": "fold",
+          "ms": 4
+        },
+        {
+          "op": "fold",
+          "ms": 4
+        },
+        {
+          "op": "fold",
+          "ms": 5
+        },
+        {
+          "op": "start",
+          "ms": 5
+        },
+        {
+          "op": "stay",
+          "ms": 5
+        },
+        {
+          "op": "press",
+          "ms": 5
+        },
+        {
+          "op": "fold",
+          "ms": 6
+        },
+        {
+          "op": "fold",
+          "ms": 5
+        },
+        {
+          "op": "fold",
+          "ms": 7
+        },
+        {
+          "op": "start",
+          "ms": 6
+        },
+        {
+          "op": "stay",
+          "ms": 5
+        },
+        {
+          "op": "press",
+          "ms": 5
+        },
+        {
+          "op": "fold",
+          "ms": 6
+        },
+        {
+          "op": "fold",
+          "ms": 6
+        },
+        {
+          "op": "fold",
+          "ms": 7
+        }
+      ]
+    },
+    {
+      "game": "boxdrop",
+      "status": "PASS",
+      "scope": "native normal round smoke",
+      "rounds": [
+        {
+          "round": 1,
+          "peerFirst": false,
+          "elapsedMs": 16264,
+          "destination": "match lobby"
+        },
+        {
+          "round": 2,
+          "peerFirst": true,
+          "elapsedMs": 23485,
+          "destination": "final review"
+        }
+      ],
+      "terminal": true,
+      "frameP95": 16.80000000000109,
+      "longTasks": [
+        113
+      ],
+      "errors": [],
+      "requests": 29,
+      "actionMs": [
+        {
+          "op": "start",
+          "ms": 27
+        },
+        {
+          "op": "place",
+          "ms": 10
+        },
+        {
+          "op": "recycle",
+          "ms": 7
+        },
+        {
+          "op": "take_score",
+          "ms": 10
+        },
+        {
+          "op": "start",
+          "ms": 6
+        },
+        {
+          "op": "place",
+          "ms": 9
+        },
+        {
+          "op": "recycle",
+          "ms": 6
+        },
+        {
+          "op": "take_score",
+          "ms": 53
+        }
+      ]
+    },
+    {
+      "game": "take-two",
+      "status": "PASS",
+      "scope": "native normal round smoke",
+      "rounds": [
+        {
+          "round": 1,
+          "peerFirst": false,
+          "elapsedMs": 13256,
+          "destination": "match lobby"
+        },
+        {
+          "round": 2,
+          "peerFirst": true,
+          "elapsedMs": 27440,
+          "destination": "match lobby"
+        }
+      ],
+      "terminal": false,
+      "frameP95": 16.800000000000182,
+      "longTasks": [
+        119
+      ],
+      "errors": [],
+      "requests": 28,
+      "actionMs": [
+        {
+          "op": "start",
+          "ms": 15
+        },
+        {
+          "op": "pair",
+          "ms": 11
+        },
+        {
+          "op": "draw",
+          "ms": 9
+        },
+        {
+          "op": "take_score",
+          "ms": 14
+        },
+        {
+          "op": "start",
+          "ms": 13
+        },
+        {
+          "op": "pair",
+          "ms": 17
+        },
+        {
+          "op": "draw",
+          "ms": 14
+        },
+        {
+          "op": "take_score",
+          "ms": 18
+        }
+      ]
+    },
+    {
+      "game": "mega-card-golf",
+      "status": "PASS",
+      "scope": "native normal round smoke",
+      "rounds": [
+        {
+          "round": 1,
+          "peerFirst": false,
+          "elapsedMs": 16759,
+          "destination": "match lobby"
+        },
+        {
+          "round": 2,
+          "peerFirst": true,
+          "elapsedMs": 36378,
+          "destination": "match lobby"
+        }
+      ],
+      "terminal": false,
+      "frameP95": 16.800000000000182,
+      "longTasks": [
+        148
+      ],
+      "errors": [],
+      "requests": 28,
+      "actionMs": [
+        {
+          "op": "start",
+          "ms": 18
+        },
+        {
+          "op": "open",
+          "ms": 9
+        },
+        {
+          "op": "open",
+          "ms": 10
+        },
+        {
+          "op": "draw",
+          "ms": 7
+        },
+        {
+          "op": "stand-pat",
+          "ms": 13
+        },
+        {
+          "op": "start",
+          "ms": 9
+        },
+        {
+          "op": "open",
+          "ms": 13
+        },
+        {
+          "op": "open",
+          "ms": 12
+        },
+        {
+          "op": "draw",
+          "ms": 12
+        },
+        {
+          "op": "stand-pat",
+          "ms": 14
+        }
+      ]
+    },
+    {
+      "game": "crib-lab",
+      "status": "PASS",
+      "scope": "native normal round smoke",
+      "rounds": [
+        {
+          "round": 1,
+          "peerFirst": false,
+          "elapsedMs": 31464,
+          "destination": "match lobby"
+        },
+        {
+          "round": 2,
+          "peerFirst": true,
+          "elapsedMs": 40796,
+          "destination": "match lobby"
+        }
+      ],
+      "terminal": false,
+      "frameP95": 16.80000000000291,
+      "longTasks": [
+        175,
+        84
+      ],
+      "errors": [],
+      "requests": 62,
+      "actionMs": [
+        {
+          "op": "start",
+          "ms": 21
+        },
+        {
+          "op": "select",
+          "ms": 12
+        },
+        {
+          "op": "select",
+          "ms": 10
+        },
+        {
+          "op": "select",
+          "ms": 13
+        },
+        {
+          "op": "select",
+          "ms": 9
+        },
+        {
+          "op": "select",
+          "ms": 10
+        },
+        {
+          "op": "select",
+          "ms": 9
+        },
+        {
+          "op": "select",
+          "ms": 10
+        },
+        {
+          "op": "select",
+          "ms": 9
+        },
+        {
+          "op": "select",
+          "ms": 9
+        },
+        {
+          "op": "select",
+          "ms": 10
+        },
+        {
+          "op": "lock",
+          "ms": 10
+        },
+        {
+          "op": "pass",
+          "ms": 7
+        },
+        {
+          "op": "pass",
+          "ms": 9
+        },
+        {
+          "op": "pass",
+          "ms": 12
+        },
+        {
+          "op": "pass",
+          "ms": 8
+        },
+        {
+          "op": "pass",
+          "ms": 9
+        },
+        {
+          "op": "stand",
+          "ms": 29
+        },
+        {
+          "op": "start",
+          "ms": 14
+        },
+        {
+          "op": "select",
+          "ms": 15
+        },
+        {
+          "op": "select",
+          "ms": 15
+        },
+        {
+          "op": "select",
+          "ms": 18
+        },
+        {
+          "op": "select",
+          "ms": 17
+        },
+        {
+          "op": "select",
+          "ms": 15
+        },
+        {
+          "op": "select",
+          "ms": 16
+        },
+        {
+          "op": "select",
+          "ms": 17
+        },
+        {
+          "op": "select",
+          "ms": 17
+        },
+        {
+          "op": "select",
+          "ms": 22
+        },
+        {
+          "op": "select",
+          "ms": 15
+        },
+        {
+          "op": "lock",
+          "ms": 18
+        },
+        {
+          "op": "pass",
+          "ms": 26
+        },
+        {
+          "op": "pass",
+          "ms": 24
+        },
+        {
+          "op": "pass",
+          "ms": 17
+        },
+        {
+          "op": "pass",
+          "ms": 16
+        },
+        {
+          "op": "pass",
+          "ms": 17
+        },
+        {
+          "op": "stand",
+          "ms": 44
+        }
+      ]
+    },
+    {
+      "game": "chess",
+      "scope": "current native route, isolated HTTP fixtures",
+      "device": "desktop Edge 390x844 touch emulation",
+      "checks": [
+        "legal e2-e4, move presentation, lobby return",
+        "next explicit turn, opponent move presentation, second move return"
+      ],
+      "errors": [],
+      "openMs": 4490.9074,
+      "submitToLobbyMs": 8510.3354,
+      "frameP95": 16.899999999999636,
+      "longTasks": [
+        99
+      ],
+      "status": "PASS",
+      "requests": 20
+    },
+    {
+      "game": "ptown-words",
+      "scope": "current native route, isolated HTTP fixtures",
+      "device": "desktop Edge 390x844 touch emulation",
+      "checks": [
+        "rack selection, three tile placements, word submission, tile/score reveal, lobby return"
+      ],
+      "errors": [],
+      "openMs": 1005.8860999999997,
+      "submitToLobbyMs": 6759.369300000002,
+      "frameP95": 17,
+      "longTasks": [
+        139,
+        53
+      ],
+      "status": "PASS",
+      "requests": 11
+    },
+    {
+      "game": "five-alive",
+      "scope": "current native route, isolated HTTP fixtures",
+      "device": "desktop Edge 390x844 touch emulation",
+      "checks": [
+        "incorrect guess reveal",
+        "own-first submission and lobby return",
+        "explicit next-round inline opponent result",
+        "peer-first submission defers new result until next explicit entry"
+      ],
+      "errors": [],
+      "openMs": 2589.7016000000003,
+      "submitToLobbyMs": 8235.866199999997,
+      "frameP95": 16.900000000001455,
+      "longTasks": [
+        103
+      ],
+      "status": "PASS",
+      "requests": 26
+    }
+  ],
+  "beforeAfter": {
+    "quintzee": [
+      {
+        "game": "quintzee",
+        "action": "roll",
+        "rpcDelay": 0,
+        "totalMs": 10,
+        "phase": "playing",
+        "calls": [
+          {
+            "name": "delayed_sealed_load",
+            "ms": 2
+          },
+          {
+            "name": "delayed_board_core",
+            "operation": "reduce",
+            "ms": 2
+          },
+          {
+            "name": "delayed_sealed_commit",
+            "ms": 5
+          },
+          {
+            "name": "delayed_board_core",
+            "operation": "visible",
+            "ms": 1
+          }
+        ]
+      },
+      {
+        "game": "quintzee",
+        "action": "reroll-with-held-die",
+        "rpcDelay": 0,
+        "totalMs": 7,
+        "heldDiePreserved": true,
+        "calls": [
+          {
+            "name": "delayed_sealed_load",
+            "ms": 1
+          },
+          {
+            "name": "delayed_board_core",
+            "operation": "reduce",
+            "ms": 1
+          },
+          {
+            "name": "delayed_sealed_commit",
+            "ms": 4
+          },
+          {
+            "name": "delayed_board_core",
+            "operation": "visible",
+            "ms": 1
+          }
+        ]
+      },
+      {
+        "game": "quintzee",
+        "action": "score-chance",
+        "rpcDelay": 0,
+        "totalMs": 8,
+        "score": 18,
+        "calls": [
+          {
+            "name": "delayed_sealed_load",
+            "ms": 1
+          },
+          {
+            "name": "delayed_board_core",
+            "operation": "reduce",
+            "ms": 2
+          },
+          {
+            "name": "delayed_sealed_commit",
+            "ms": 5
+          },
+          {
+            "name": "delayed_board_core",
+            "operation": "visible",
+            "ms": 1
+          }
+        ]
+      },
+      {
+        "game": "quintzee",
+        "action": "roll",
+        "rpcDelay": 40,
+        "totalMs": 188,
+        "phase": "playing",
+        "calls": [
+          {
+            "name": "delayed_sealed_load",
+            "ms": 47
+          },
+          {
+            "name": "delayed_board_core",
+            "operation": "reduce",
+            "ms": 44
+          },
+          {
+            "name": "delayed_sealed_commit",
+            "ms": 50
+          },
+          {
+            "name": "delayed_board_core",
+            "operation": "visible",
+            "ms": 47
+          }
+        ]
+      },
+      {
+        "game": "quintzee",
+        "action": "reroll-with-held-die",
+        "rpcDelay": 40,
+        "totalMs": 183,
+        "heldDiePreserved": true,
+        "calls": [
+          {
+            "name": "delayed_sealed_load",
+            "ms": 43
+          },
+          {
+            "name": "delayed_board_core",
+            "operation": "reduce",
+            "ms": 41
+          },
+          {
+            "name": "delayed_sealed_commit",
+            "ms": 52
+          },
+          {
+            "name": "delayed_board_core",
+            "operation": "visible",
+            "ms": 46
+          }
+        ]
+      },
+      {
+        "game": "quintzee",
+        "action": "score-chance",
+        "rpcDelay": 40,
+        "totalMs": 193,
+        "score": 21,
+        "calls": [
+          {
+            "name": "delayed_sealed_load",
+            "ms": 43
+          },
+          {
+            "name": "delayed_board_core",
+            "operation": "reduce",
+            "ms": 44
+          },
+          {
+            "name": "delayed_sealed_commit",
+            "ms": 56
+          },
+          {
+            "name": "delayed_board_core",
+            "operation": "visible",
+            "ms": 49
+          }
+        ]
+      },
+      {
+        "game": "quintzee",
+        "action": "roll",
+        "rpcDelay": 120,
+        "totalMs": 518,
+        "phase": "playing",
+        "calls": [
+          {
+            "name": "delayed_sealed_load",
+            "ms": 132
+          },
+          {
+            "name": "delayed_board_core",
+            "operation": "reduce",
+            "ms": 128
+          },
+          {
+            "name": "delayed_sealed_commit",
+            "ms": 135
+          },
+          {
+            "name": "delayed_board_core",
+            "operation": "visible",
+            "ms": 123
+          }
+        ]
+      },
+      {
+        "game": "quintzee",
+        "action": "reroll-with-held-die",
+        "rpcDelay": 120,
+        "totalMs": 527,
+        "heldDiePreserved": true,
+        "calls": [
+          {
+            "name": "delayed_sealed_load",
+            "ms": 129
+          },
+          {
+            "name": "delayed_board_core",
+            "operation": "reduce",
+            "ms": 134
+          },
+          {
+            "name": "delayed_sealed_commit",
+            "ms": 135
+          },
+          {
+            "name": "delayed_board_core",
+            "operation": "visible",
+            "ms": 129
+          }
+        ]
+      },
+      {
+        "game": "quintzee",
+        "action": "score-chance",
+        "rpcDelay": 120,
+        "totalMs": 521,
+        "score": 22,
+        "calls": [
+          {
+            "name": "delayed_sealed_load",
+            "ms": 138
+          },
+          {
+            "name": "delayed_board_core",
+            "operation": "reduce",
+            "ms": 122
+          },
+          {
+            "name": "delayed_sealed_commit",
+            "ms": 127
+          },
+          {
+            "name": "delayed_board_core",
+            "operation": "visible",
+            "ms": 133
+          }
+        ]
+      },
+      {
+        "game": "quintzee",
+        "action": "roll",
+        "rpcDelay": 0,
+        "totalMs": 8,
+        "phase": "playing",
+        "calls": [
+          {
+            "name": "delayed_sealed_board_step",
+            "ms": 8
+          }
+        ]
+      },
+      {
+        "game": "quintzee",
+        "action": "reroll-with-held-die",
+        "rpcDelay": 0,
+        "totalMs": 6,
+        "heldDiePreserved": true,
+        "calls": [
+          {
+            "name": "delayed_sealed_board_step",
+            "ms": 6
+          }
+        ]
+      },
+      {
+        "game": "quintzee",
+        "action": "score-chance",
+        "rpcDelay": 0,
+        "totalMs": 6,
+        "score": 16,
+        "calls": [
+          {
+            "name": "delayed_sealed_board_step",
+            "ms": 6
+          }
+        ]
+      },
+      {
+        "game": "quintzee",
+        "action": "roll",
+        "rpcDelay": 40,
+        "totalMs": 47,
+        "phase": "playing",
+        "calls": [
+          {
+            "name": "delayed_sealed_board_step",
+            "ms": 47
+          }
+        ]
+      },
+      {
+        "game": "quintzee",
+        "action": "reroll-with-held-die",
+        "rpcDelay": 40,
+        "totalMs": 49,
+        "heldDiePreserved": true,
+        "calls": [
+          {
+            "name": "delayed_sealed_board_step",
+            "ms": 49
+          }
+        ]
+      },
+      {
+        "game": "quintzee",
+        "action": "score-chance",
+        "rpcDelay": 40,
+        "totalMs": 57,
+        "score": 11,
+        "calls": [
+          {
+            "name": "delayed_sealed_board_step",
+            "ms": 57
+          }
+        ]
+      },
+      {
+        "game": "quintzee",
+        "action": "roll",
+        "rpcDelay": 120,
+        "totalMs": 136,
+        "phase": "playing",
+        "calls": [
+          {
+            "name": "delayed_sealed_board_step",
+            "ms": 136
+          }
+        ]
+      },
+      {
+        "game": "quintzee",
+        "action": "reroll-with-held-die",
+        "rpcDelay": 120,
+        "totalMs": 131,
+        "heldDiePreserved": true,
+        "calls": [
+          {
+            "name": "delayed_sealed_board_step",
+            "ms": 131
+          }
+        ]
+      },
+      {
+        "game": "quintzee",
+        "action": "score-chance",
+        "rpcDelay": 120,
+        "totalMs": 126,
+        "score": 20,
+        "calls": [
+          {
+            "name": "delayed_sealed_board_step",
+            "ms": 126
+          }
+        ]
+      }
+    ],
+    "chucky": [
+      {
+        "before": true,
+        "rpcDelay": 0,
+        "ms": 60,
+        "phase": "deal",
+        "calls": [
+          "delayed_sealed_load",
+          "delayed_originals_core",
+          "delayed_sealed_commit",
+          "delayed_originals_core"
+        ]
+      },
+      {
+        "before": true,
+        "rpcDelay": 40,
+        "ms": 195,
+        "phase": "deal",
+        "calls": [
+          "delayed_sealed_load",
+          "delayed_originals_core",
+          "delayed_sealed_commit",
+          "delayed_originals_core"
+        ]
+      },
+      {
+        "before": true,
+        "rpcDelay": 120,
+        "ms": 510,
+        "phase": "deal",
+        "calls": [
+          "delayed_sealed_load",
+          "delayed_originals_core",
+          "delayed_sealed_commit",
+          "delayed_originals_core"
+        ]
+      },
+      {
+        "before": false,
+        "rpcDelay": 0,
+        "ms": 13,
+        "phase": "deal",
+        "calls": [
+          "delayed_sealed_board_step"
+        ]
+      },
+      {
+        "before": false,
+        "rpcDelay": 40,
+        "ms": 56,
+        "phase": "deal",
+        "calls": [
+          "delayed_sealed_board_step"
+        ]
+      },
+      {
+        "before": false,
+        "rpcDelay": 120,
+        "ms": 130,
+        "phase": "deal",
+        "calls": [
+          "delayed_sealed_board_step"
+        ]
+      }
+    ],
+    "tri": {
+      "rpcDelayMs": 120,
+      "beforeMs": 513,
+      "afterMs": 133
+    },
+    "run21": {
+      "rpcDelayMs": 120,
+      "beforeMs": 250,
+      "afterMs": 264,
+      "roundTrips": 2
+    }
+  },
+  "checks": {
+    "releaseTests": 4554,
+    "additionalQualificationTests": 241,
+    "typescript": true,
+    "productionBundle": true,
+    "financialRollbackBeforeAndAfterMigration": true,
+    "lobbyKeyboardAndTap": true,
+    "releaseToolingTests": 46,
+    "finalRoutingTests": 93,
+    "finalCoalescingTests": 30,
+    "finalRefreshRegressionTests": 13,
+    "coalescingCompletionBoundaryRegression": "reproduced, corrected, passing"
+  },
+  "arcadeComparison": [
+    {
+      "game": "quintzee",
+      "action": "roll",
+      "ms": 133,
+      "calls": [
+        "arcade_quintzee_step"
+      ],
+      "rpcDelayMs": 120
+    },
+    {
+      "game": "quintzee",
+      "action": "held-die reroll",
+      "ms": 132,
+      "calls": [
+        "arcade_quintzee_step"
+      ],
+      "rpcDelayMs": 120
+    },
+    {
+      "game": "quintzee",
+      "action": "score chance",
+      "ms": 134,
+      "calls": [
+        "arcade_quintzee_step"
+      ],
+      "rpcDelayMs": 120
+    },
+    {
+      "game": "chucky-showdown",
+      "action": "due reveal refresh",
+      "ms": 134,
+      "calls": [
+        "arcade_chucky_showdown_step"
+      ],
+      "rpcDelayMs": 120
+    },
+    {
+      "game": "run21",
+      "action": "pass",
+      "ms": 272,
+      "calls": [
+        "arcade_load",
+        "arcade_commit"
+      ],
+      "rpcDelayMs": 120
+    }
+  ]
+}

@@ -20,9 +20,13 @@ it('waits for a server projection, then changes cards without navigation or reve
  transport.rpc.mockResolvedValue(home(2,'me'));await act(async()=>transport.changed());expect(await screen.findByText('Take Turn')).toBeTruthy();expect(screen.getByText('/delayed/match')).toBeTruthy();expect(document.querySelector('[data-pending="true"]')?.textContent).toBe('—');
  transport.rpc.mockResolvedValue(home(3,'me',true));await act(async()=>transport.changed());expect(screen.queryByText('Take Turn')).toBeNull();expect(screen.getByText('/delayed/match')).toBeTruthy();
 });
-it('rejects delayed responses and recovers a missed completion on reconnect',async()=>{
+it('serializes refreshes, rejects regressive responses and recovers a missed completion on reconnect',async()=>{
  mount();await screen.findByText('Opponent’s turn');let old!:(v:any)=>void;transport.rpc.mockImplementationOnce(()=>new Promise(r=>old=r)).mockResolvedValue(home(3,'me'));
- act(()=>transport.changed());await act(async()=>transport.changed());await screen.findByText('Take Turn');await act(async()=>old(home(2,'other')));expect(screen.getByText('Take Turn')).toBeTruthy();
+ const calls=transport.rpc.mock.calls.length;
+ await act(async()=>transport.changed());await act(async()=>transport.changed());
+ expect(transport.rpc).toHaveBeenCalledTimes(calls+1);expect(screen.queryByText('Take Turn')).toBeNull();
+ await act(async()=>old(home(2,'other')));await screen.findByText('Take Turn');expect(transport.rpc).toHaveBeenCalledTimes(calls+2);
+ transport.rpc.mockResolvedValueOnce(home(2,'other'));await act(async()=>transport.changed());expect(screen.getByText('Take Turn')).toBeTruthy();
  transport.rpc.mockResolvedValue(home(4,'me',true));await act(async()=>transport.status('SUBSCRIBED'));await waitFor(()=>expect(screen.queryByText('Take Turn')).toBeNull());
 });
 it('restores the current allowed projection on foreground/online without a polling loop',async()=>{

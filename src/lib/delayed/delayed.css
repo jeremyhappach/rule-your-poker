@@ -68,3 +68,4 @@
 .async-notification-turn button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .async-notification-opponent { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .async-notification-turn time { flex: none; white-space: nowrap; color: hsl(var(--muted-foreground)); }
+.delayed-history-card-link{position:relative}.delayed-history-card-link button{position:relative;z-index:1}

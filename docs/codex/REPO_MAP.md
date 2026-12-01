@@ -1,5 +1,13 @@
 # Async activity and folded-card continuity
 
+`supabase/delayed/sealed-board-step.sql` batches sealed Tri-Towers, Quintzee and
+Chucky transport around their existing reducers and sealed commit. The service
+dispatch is `server/delayed/sealed.ts`; state refresh hints live in `DelayedTurn`.
+`supabase/delayed/activity-summary.sql` supplies the existing canonical badge
+plus a refresh deadline outside lobby routes. `coalescedRefresh.ts` serializes
+activity/home invalidations. Native qualification: `dev/async-performance/` and
+[ASYNC_PERFORMANCE_LOBBY.md](ASYNC_PERFORMANCE_LOBBY.md).
+
 Async tab and app-icon badging: `supabase/web-push/match-attention.sql` owns the
 private per-match attention projection, absolute count and result-push metadata.
 Lobby reads and authorized push payloads use the same versioned snapshot.
