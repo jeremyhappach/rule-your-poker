@@ -88,10 +88,12 @@ it('reveals a correct row completely before its score flight or server-advanced 
  expect(screen.getByText('Word 2 of 3')).toBeTruthy();expect(screen.getByLabelText('Guess board').textContent).toBe('+1000');
 });
 
-it.each([false,true])('async own word completion returns home after its award (opponent finished=%s)',async paired=>{
+it.each([[false,false],[true,false],[true,true]])('async own word completion returns home after its award (opponent finished=%s, terminal=%s)',async(paired,terminal)=>{
  const after=paired?{...solved,orderedReviews:true,wordReviews:[{id:'review-1',round:1,seen:false}],view:{...solved.view,revealed:[{own:result,opponent:result}]}}
   :{...initial,revision:2,orderedReviews:true,wordReviews:[],view:{...initial.view,ownResult:result,current:{completed:true,waiting:true}}};
- request.mockResolvedValueOnce(initial).mockResolvedValue(after);
+ const start=terminal?{...initial,view:{...initial.view,round:3}}:initial;
+ if(terminal)Object.assign(after,{terminal:true,view:{...after.view,round:3,completed:true,current:null,revealed:Array.from({length:3},()=>({own:result,opponent:result}))}});
+ request.mockResolvedValueOnce(start).mockResolvedValue(after);
  const {container}=render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match"/>);
  await screen.findByLabelText('Keyboard');for(const letter of 'APPLE')fireEvent.keyDown(window,{key:letter});fireEvent.keyDown(window,{key:'Enter'});
  await waitFor(()=>expect(container.querySelector('[data-reveal="close"]')).toBeTruthy());finishTiles(container);
@@ -213,20 +215,20 @@ function completedAsyncWord(round=3){
   view:{...initial.view,round:Math.min(3,round+1),ownScore:round*800,opponentScore:(round-1)*800,
    completed:round===3,current:round===3?null:initial.view.current,revealed:Array.from({length:round},()=>word)}};
 }
-it.each([1,2,3])('admits an ACK-only disclosed score for word %s without reopening the match',async round=>{
+it.each([1,2,3])('explicit review admits an ACK-only disclosed score for word %s',async round=>{
  const before=completedAsyncWord(round);request.mockResolvedValue(before);
- render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match"/>);
+ const onReviewsComplete=vi.fn();
+ render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match" reviewOnly onReviewsComplete={onReviewsComplete}/>);
  await screen.findByTestId('opponent-review');
  const after={...before,reviewRevision:101,wordReviews:before.wordReviews.map(r=>({...r,seen:true})),view:{...before.view,opponentScore:round*800}};
  request.mockResolvedValue(after);fireEvent.click(screen.getByRole('button',{name:'Finish review'}));
  await waitFor(()=>expect(screen.queryByTestId('opponent-review')).toBeNull());
  expect(screen.queryByText(/State changed unexpectedly/)).toBeNull();
- if(round===3)expect(navigate).toHaveBeenCalledWith('/delayed/match?review=run&finished=1',{replace:true});
- else {expect(navigate).not.toHaveBeenCalled();expect(screen.getByText('Word '+(round+1)+' of 3')).toBeTruthy();}
+ expect(onReviewsComplete).toHaveBeenCalled();expect(navigate).not.toHaveBeenCalled();
 });
 it.each(['same review revision','older gameplay','older review','changed own score','wrong disclosed total','forgotten ACK'])('rejects %s while retaining the final review for retry',async problem=>{
  const before=completedAsyncWord();request.mockResolvedValue(before);
- render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match"/>);await screen.findByTestId('opponent-review');
+ render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match" reviewOnly/>);await screen.findByTestId('opponent-review');
  const after={...before,reviewRevision:101,wordReviews:before.wordReviews.map(r=>({...r,seen:true})),view:{...before.view,opponentScore:2400}};
  if(problem==='same review revision')after.reviewRevision=100;
  if(problem==='older gameplay')after.revision=29;
@@ -240,9 +242,22 @@ it.each(['same review revision','older gameplay','older review','changed own sco
 });
 it('retries a lost post-ACK refresh and then advances to final results',async()=>{
  const before=completedAsyncWord();request.mockResolvedValue(before);
- render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match"/>);await screen.findByTestId('opponent-review');
+ const onReviewsComplete=vi.fn();
+ render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match" reviewOnly onReviewsComplete={onReviewsComplete}/>);await screen.findByTestId('opponent-review');
  request.mockRejectedValueOnce(Error('offline'));fireEvent.click(screen.getByRole('button',{name:'Finish review'}));
  await screen.findByRole('button',{name:'Retry review'});expect(navigate).not.toHaveBeenCalled();
  request.mockResolvedValue({...before,reviewRevision:101,wordReviews:before.wordReviews.map(r=>({...r,seen:true})),view:{...before.view,opponentScore:2400}});
- fireEvent.click(screen.getByRole('button',{name:'Retry review'}));await waitFor(()=>expect(navigate).toHaveBeenCalledWith('/delayed/match?review=run&finished=1',{replace:true}));
+ fireEvent.click(screen.getByRole('button',{name:'Retry review'}));await waitFor(()=>expect(onReviewsComplete).toHaveBeenCalled());expect(navigate).not.toHaveBeenCalled();
+});
+it.each([1,3])('play entry keeps eligible word %s results sealed until explicit review',async round=>{
+ request.mockResolvedValue(completedAsyncWord(round));
+ render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match"/>);
+ await waitFor(()=>expect(request).toHaveBeenCalled());
+ expect(screen.queryByTestId('opponent-review')).toBeNull();
+ if(round===3)await waitFor(()=>expect(navigate).toHaveBeenCalledWith('/delayed/match',{replace:true}));
+ else {
+  expect(await screen.findByLabelText('Keyboard')).toBeTruthy();
+  for(const letter of 'APPLE')fireEvent.keyDown(window,{key:letter});fireEvent.keyDown(window,{key:'Enter'});
+  await waitFor(()=>expect(request.mock.calls.some(([body])=>body.op==='action')).toBe(true));
+ }
 });

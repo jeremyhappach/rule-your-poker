@@ -29,11 +29,11 @@ it('does not offer an expired independent round even while the match availabilit
  mount();await flush();expect(screen.getByText('Deadline reached — awaiting server result')).toBeTruthy();
  expect(screen.queryByRole('link',{name:/Play Round/})).toBeNull();
 });
-it.each([false,true])('combines pending review with play but preserves completed game results (terminal=%s)',async terminal=>{
+it.each([false,true])('offers explicit results independently of play (terminal=%s)',async terminal=>{
  mock.home.policyVersion='delayed/sealed/1';mock.home.lineup=[{...mock.home.lineup[3],flowVersion:'delayed/sealed/1',terminal,playable:!terminal,round:3,viewed:false,reviewCount:terminal?3:2,pendingResults:{other:5},scores:{me:100,other:0}}];
  mount();await flush();
- expect(screen.getByRole('link',{name:terminal?'View Game Results':'Play Round 3'}).getAttribute('href')).toBe(terminal?'/delayed/match?review=own':'/delayed/match/play/own?round=3');
- expect(screen.queryByRole('link',{name:'View Round Results'})).toBeNull();
+ expect(screen.getByRole('link',{name:'View Results'}).getAttribute('href')).toBe('/delayed/match?review=own');
+ if(!terminal)expect(screen.getByRole('link',{name:'Play Round 3'}).getAttribute('href')).toBe('/delayed/match/play/own?round=3');
  if(!terminal)expect(screen.getByText('Round 3 available')).toBeTruthy();
  expect(mock.rpc.mock.calls.some(([name])=>name.includes('ack'))).toBe(false);
 });

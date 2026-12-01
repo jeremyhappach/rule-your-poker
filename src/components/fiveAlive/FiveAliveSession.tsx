@@ -84,7 +84,7 @@ export function FiveAliveSession({mode,id,userId,matchId,opponentName='Opponent'
   return()=>{if(generation.current===ticket)generation.current=ticket+1;void supabase.removeChannel(channel);window.removeEventListener('online',recover);document.removeEventListener('visibilitychange',recover);};
  },[mode,id,userId,refresh,clearPresentation]);
  const act=useCallback(async(intent:{type:'guess';word:string}|{type:'abandon'})=>{
-  const current=latest.current;if(!current||busy.current||presenting.current||connectionBlocked||current.held||current.terminal||current.status!=='active'||current.wordReviews?.at(-1)?.seen===false)return false;
+  const current=latest.current;if(!current||reviewOnly||busy.current||presenting.current||connectionBlocked||current.held||current.terminal||current.status!=='active')return false;
   busy.current=true;setInvalidAttempt(undefined);setPending(true);setSubmission(current);const ticket=generation.current,epoch=presentationEpoch.current;
   const command=mode==='arcade'?{op:'action',requestId:crypto.randomUUID(),revision:current.revision,roundId:current.view.roundId,intent}
    :{op:'action',requestId:crypto.randomUUID(),revision:current.revision,segment:current.segment,intent};
@@ -120,23 +120,20 @@ export function FiveAliveSession({mode,id,userId,matchId,opponentName='Opponent'
     }
    }return false;
   }finally{if(ticket===generation.current){busy.current=false;setPending(false);setSubmission(null);}}
- },[mode,id,userId,request,accept,refresh,connectionBlocked,showPresentation]);
+ },[mode,id,userId,reviewOnly,request,accept,refresh,connectionBlocked,showPresentation]);
  const back=()=>navigate(mode==='arcade'?'/arcade/five-alive'+(snapshot?.status==='completed'?'?result='+id:''):'/delayed/'+matchId);
  const display=presentation?.snapshot??submission??snapshot;
- const review=mode==='async'?(snapshot?.orderedReviews?snapshot.wordReviews?.find(r=>!r.seen):snapshot?.wordReviews?.at(-1)?.seen===false?snapshot.wordReviews.at(-1):undefined):undefined;
+ const review=mode==='async'&&reviewOnly?(snapshot?.orderedReviews?snapshot.wordReviews?.find(r=>!r.seen):snapshot?.wordReviews?.at(-1)?.seen===false?snapshot.wordReviews.at(-1):undefined):undefined;
  const reviewWord=review?snapshot?.view.revealed[review.round-1]:undefined;
  const reviewDone=useCallback(async()=>{if(!await refresh())throw Error('Unable to restore the acknowledged word result.');},[refresh]);
  const failureDone=useCallback(()=>{clearPresentation();},[clearPresentation]);
  // One visit owns one playable word. A later paired reveal cannot extend it.
- const submitted=mode==='async'&&!reviewOnly&&snapshot&&!snapshot.terminal&&entryRound.current!==null
-  &&(snapshot.view.round!==entryRound.current||!!snapshot.view.ownResult||snapshot.view.current?.waiting===true);
+ const submitted=mode==='async'&&!reviewOnly&&snapshot&&entryRound.current!==null
+  &&(snapshot.terminal||snapshot.view.completed||snapshot.view.round!==entryRound.current||!!snapshot.view.ownResult||snapshot.view.current?.waiting===true);
  const leavingAfterRound=!!submitted&&!presentation&&!submission;
  useEffect(()=>{if(leavingAfterRound&&!returnedToLobby.current){returnedToLobby.current=true;navigate('/delayed/'+matchId,{replace:true});}},[leavingAfterRound,matchId,navigate]);
  const finishIntro=useCallback(()=>setIntroduced(snapshot?.view.round??0),[snapshot?.view.round]);
  useEffect(()=>{if(reviewOnly&&snapshot&&!review&&!presentation&&!submission)void onReviewsComplete?.();},[reviewOnly,snapshot,review,presentation,submission,onReviewsComplete]);
- useEffect(()=>{if(mode==='async'&&!reviewOnly&&snapshot?.terminal&&!review&&!presentation&&!submission&&!history&&!rules)
-  navigate('/delayed/'+matchId+'?review='+id+'&finished=1',{replace:true});
- },[mode,reviewOnly,snapshot?.terminal,review,presentation,submission,history,rules,matchId,id,navigate]);
  const prior:[number,number]=[0,0];
  if(review)for(const word of snapshot?.view.revealed.slice(0,review.round-1)??[]){if('own'in word){prior[0]+=word.own.score??0;prior[1]+=word.opponent.score??0;}}
  const scoreAfter:[number,number]=[prior[0]+(reviewWord&&'own'in reviewWord?reviewWord.own.score??0:0),prior[1]+(reviewWord&&'own'in reviewWord?reviewWord.opponent.score??0:0)];

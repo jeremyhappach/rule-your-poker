@@ -20,6 +20,6 @@ export function compactTurnTime(deadline:string|null|undefined,now:number){
 
 /** Route state is a presentation hint only. Every authority/release check still runs. */
 export function turnEntryHint(home:Home,childId:string,userId:string){
- const child=home.lineup.find(c=>c.id===childId),opponent=home.players.find(p=>p.id!==userId);
- return {asyncEntry:{matchId:home.id,childId,opponentName:opponent?.name,reviewPending:!!opponent&&!!child?.pendingResults?.[opponent.id]&&!child.startedAt}};
+ const child=home.lineup.find(c=>c.id===childId);
+ return {asyncEntry:{matchId:home.id,childId,round:child&&simultaneousCard(child)?child.round:undefined}};
 }

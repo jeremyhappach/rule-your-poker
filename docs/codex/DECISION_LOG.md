@@ -1,3 +1,14 @@
+## 2026-12-01 — Explicit simultaneous Async result admission
+
+Play Round and round submission never admit opponent playback or review ACKs.
+Every simultaneous submission returns to Match Home after its own presentation,
+including terminal outcomes. View Results independently admits ordered review;
+only that route continues into game-over and the qualified match finale.
+Unfinished reviews return home, leaving next-round and optional-bonus play explicit.
+Server play eligibility, embargoes, scores, settlement and receipt identities stay
+unchanged. This supersedes bundling preceding results with numbered Play Round.
+See [scope and qualification](ASYNC_EXPLICIT_RESULTS.md).
+
 ## 2026-11-30 — Async transport batching and final-result labels
 
 Sealed Tri-Towers, Quintzee and Chucky batch database transport in a service-only

@@ -47,17 +47,22 @@ const savedChucky=(score=2500,lives=1)=>{
    player:[{rank:'A',suit:'hearts'}],community:[{rank:'K',suit:'clubs'}],chucky:[{rank:'Q',suit:'diamonds'}]}}];
  mock.home.lineup[0].game='chucky-showdown';
 };
-it('Play Round 3 reviews Round 2, acknowledges it and enters the same gameplay owner',async()=>{
+it.each([false,true])('Play Round 3 never reveals or acknowledges pending results (started=%s)',async started=>{
  savedChucky();mock.home.policyVersion='delayed/sealed/1';mock.home.status='active';
- Object.assign(mock.home.lineup[0],{terminal:false,flowVersion:'delayed/sealed/1',playable:true,round:3});mock.state.orderedReviews=true;
+ Object.assign(mock.home.lineup[0],{terminal:false,flowVersion:'delayed/sealed/1',playable:true,round:3,pendingResults:{other:1}});mock.state.orderedReviews=true;mock.state.started=started;
  mount(gate());await flush();
- expect(screen.getByText("Showing Other's Round 2 results")).toBeTruthy();
- expect(screen.queryByText('Gameplay owner')).toBeNull();
- await advance(14000);await flush();
- expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack').map(c=>c[1].p_event)).toEqual(['event']);
- expect(screen.getByText('Your Round 3')).toBeTruthy();
- await advance(2100);await flush();expect(screen.getByText('Gameplay owner')).toBeTruthy();
+ expect(screen.queryByText(/Showing Other/)).toBeNull();
+ expect(screen.getByText('Gameplay owner')).toBeTruthy();
+ await advance(20000);await flush();
+ expect(mock.rpc.mock.calls.some(c=>['delayed_review_begin','delayed_review_ack'].includes(c[0]))).toBe(false);
  expect(screen.queryByText('Match home destination')).toBeNull();
+});
+it.each([2,3])('a terminal Play Round %s URL returns to the lobby without review',async expectedRound=>{
+ mock.state.orderedReviews=true;mock.state.terminal=true;
+ Object.assign(mock.home.lineup[0],{flowVersion:'delayed/sealed/1',round:3});
+ mount(<ReviewGate home={mock.home} expectedRound={expectedRound} childId="child" matchId="match" userId="me">{()=> <h1>Gameplay owner</h1>}</ReviewGate>);await flush();
+ expect(screen.getByText('Match home destination')).toBeTruthy();
+ expect(mock.rpc.mock.calls.some(c=>['delayed_review_begin','delayed_review_ack'].includes(c[0]))).toBe(false);
 });
 it('a refreshed submitted-round URL returns home before admitting the next review',async()=>{
  savedChucky();mock.home.policyVersion='delayed/sealed/1';mock.home.status='active';
@@ -311,20 +316,20 @@ it.each([false,true])('only server-qualified last viewer receives the finale sho
  view.unmount();
 });
 
-it.each(['tri-towers','quintzee','boxdrop'])('%s reviews the opponent then offers an available bonus before final ACK',async game=>{
+it.each(['tri-towers','quintzee','boxdrop'])('%s explicit review returns to the lobby for an available bonus before final ACK',async game=>{
  mock.home.policyVersion='delayed/sealed/1';Object.assign(mock.home.lineup[0],{game,flowVersion:'delayed/sealed/1',bonusAvailable:true});
  Object.assign(mock.state,{orderedReviews:true,terminal:true,bonusAvailable:true});
  mock.state.events=[{...event,round:2,receipt:{game},board:null},{id:'final',kind:'child',receipt:{winner:'me'},seen:false}];
  mount(<ChildResults childId='child' matchId='match' userId='me'/>);await flush();
  expect(screen.queryByText('Game Complete')).toBeNull();await advance(15000);await flush();
- expect(screen.getByText('Bonus gameplay destination')).toBeTruthy();
+ expect(screen.getByText('Match home destination')).toBeTruthy();
  expect(mock.rpc.mock.calls.filter(([name])=>name==='delayed_review_ack').map(([,args])=>args.p_event)).toEqual(['event']);
 });
-it('resumes a pending bonus even when an older client already acknowledged the final result',async()=>{
+it('returns to the lobby for a pending bonus even when an older client already acknowledged the final result',async()=>{
  mock.home.policyVersion='delayed/sealed/1';Object.assign(mock.home.lineup[0],{game:'tri-towers',flowVersion:'delayed/sealed/1',bonusAvailable:true,viewed:true});
  Object.assign(mock.state,{orderedReviews:true,terminal:true,bonusAvailable:true,events:[{id:'final',kind:'child',seen:true,receipt:{winner:'me'}}]});
  mount(<ChildResults childId='child' matchId='match' userId='me'/>);await flush();
- expect(screen.getByText('Bonus gameplay destination')).toBeTruthy();expect(mock.rpc.mock.calls.some(([name])=>name==='delayed_review_ack')).toBe(false);
+ expect(screen.getByText('Match home destination')).toBeTruthy();expect(mock.rpc.mock.calls.some(([name])=>name==='delayed_review_ack')).toBe(false);
 });
 it.each(['pass','exchange'])('Words %s is presented once before the playable board and remains in history',async action=>{
  sessionStorage.clear();const f=finalWordsFixture();

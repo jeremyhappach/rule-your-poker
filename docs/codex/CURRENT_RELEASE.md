@@ -1,3 +1,21 @@
+# Async explicit result review — December 1, 2026 — owner smoke pending
+
+Play Round no longer starts, announces or acknowledges simultaneous opponent
+results. Entry uses one `Your Turn: Round N` introduction. Round submission returns
+to Match Home after the player's own presentation, including terminal outcomes.
+Eligible game cards show View Results; only that action enters ordered review
+and the appropriate game/match ending. Bonus availability is preserved.
+
+No database, gameplay-rule, score, settlement or historical-ACK changes.
+Full build passes TypeScript, 4,561 application tests, 241 harness tests,
+release tooling and the size gate. Four native Edge HTTP-fixture scenarios pass
+both finishing orders, pending results, terminal return and explicit endings.
+Physical iPhone/PWA acceptance remains owner smoke.
+See [scope, qualification and owner smoke](ASYNC_EXPLICIT_RESULTS.md).
+Checkpoint: `async-explicit-results-20261201`.
+
+---
+
 # Async Tri-Towers outline — November 30, 2026 — owner smoke pending
 
 Checkpoint: `async-tri-outline-20261130`. Async's dashed pending-card outline is

@@ -83,10 +83,10 @@ it.each(['run21','quintzee','boxdrop'])('%s simultaneous submission returns home
  expect(screen.getByTestId('bonus-path').textContent).toBe('/delayed/match');
  expect(mock.request.mock.calls.every(([body])=>body.op==='state')).toBe(true);
 });
-it.each([false,true])('simultaneous terminal submission keeps the bonus exception (bonus=%s)',async bonusAvailable=>{
+it.each([false,true])('simultaneous terminal submission returns to the lobby (bonus=%s)',async bonusAvailable=>{
  mock.snapshot={...initial('run21'),flowVersion:'delayed/sealed/1'};mount();await flush();
  await receive({...finish('run21','timeout'),flowVersion:'delayed/sealed/1',terminal:true,bonusAvailable});await tick(20000);
- expect(screen.getByTestId('bonus-path').textContent).toBe('/delayed/match'+(bonusAvailable?'':'?review=child'));
+ expect(screen.getByTestId('bonus-path').textContent).toBe('/delayed/match');
 });
 describe('actual async shell sibling audit',()=>{
  for(const [game,reasons] of [['run21',['collect','exhausted','bust','timeout']],['quintzee',['all_categories','no_matches','timeout']],['boxdrop',['full_clear','take_score','timeout']]] as const){
