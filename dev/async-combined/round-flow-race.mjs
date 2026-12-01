@@ -11,7 +11,7 @@ try{
  // Install the exact current commit/lock/settlement owners in this disposable
  // database, then the same guarded candidate used by the hosted rollback proof.
  for(const f of JSON.parse(read('dev/async-combined/round-flow-race-preimages.json','utf8')))await db.query(f.definition);
- await db.query(read('dev/async-combined/round-flow-bonus-preimage.sql','utf8'));
+ await db.query(read('dev/async-combined/round-flow-bonus-preimage.sql','utf8').replaceAll('\r\n','\n'));
  await db.query(read('supabase/delayed/round-flow.sql','utf8'));
  for(const real of [false,true])for(const winnerFirst of [false,true]){
   const a=randomUUID(),b=randomUUID(),id=randomUUID(),child=randomUUID(),winner=winnerFirst?a:b,loser=winnerFirst?b:a;

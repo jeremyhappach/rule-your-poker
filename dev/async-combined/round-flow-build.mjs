@@ -1,7 +1,7 @@
 import {readFileSync as read,writeFileSync as write} from 'node:fs';
 import {createHash} from 'node:crypto';
 const base=JSON.parse(read('dev/async-combined/round-flow-preimages.json','utf8'));
-const bonus=read('dev/async-combined/round-flow-bonus-preimage.sql','utf8');
+const bonus=read('dev/async-combined/round-flow-bonus-preimage.sql','utf8').replaceAll('\r\n','\n');
 const replace=(s,a,b)=>{if(!s.includes(a))throw Error('Missing anchor: '+a);return s.replace(a,b);};
 const changedBonus=replace(bonus,'BEGIN',`DECLARE person text;qualified text[]:='{}';
 BEGIN`);
