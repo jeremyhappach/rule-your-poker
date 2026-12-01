@@ -1,3 +1,11 @@
+# Async Tri-Towers outline — November 30, 2026 — local automated smoke passed
+
+Checkpoint `async-tri-outline-20261130`. Async pending outline removed; keyboard
+focus, confirmed card/upcard updates and input-order safeguards retained.
+The 52 desktop touch-browser cases, 50 focused tests, TypeScript and Vite build
+passed. Outline removal did not produce a consistent latency improvement.
+Physical iPhone acceptance is pending. See [evidence](ASYNC_TRI_OUTLINE.md).
+
 # Async lobby and performance — November 30, 2026 — local automated smoke passed
 
 Checkpoint `async-performance-lobby-20261130`. Full native Quintzee, Run21,

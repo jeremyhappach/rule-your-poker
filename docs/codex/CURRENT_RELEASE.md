@@ -1,3 +1,16 @@
+# Async Tri-Towers outline — November 30, 2026 — owner smoke pending
+
+Checkpoint: `async-tri-outline-20261130`. Async's dashed pending-card outline is
+removed; keyboard focus and existing card/upcard updates remain. The scoped CSS
+does not affect Arcade/live games, input ordering, requests, rules or recovery.
+The 192-tap comparison found no consistent outline-related speedup: confirmed
+movement still follows the response, with additional client work under CPU load.
+All 52 browser cases, 50 focused tests, TypeScript and Vite bundle passed.
+Desktop touch emulation only; physical iPhone/PWA acceptance remains pending.
+See [measurements and remaining-lag analysis](ASYNC_TRI_OUTLINE.md).
+
+---
+
 # Async lobby and performance — November 30, 2026 — owner smoke pending
 
 Checkpoint: `async-performance-lobby-20261130`.
