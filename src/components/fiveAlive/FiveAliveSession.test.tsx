@@ -249,15 +249,13 @@ it('retries a lost post-ACK refresh and then advances to final results',async()=
  request.mockResolvedValue({...before,reviewRevision:101,wordReviews:before.wordReviews.map(r=>({...r,seen:true})),view:{...before.view,opponentScore:2400}});
  fireEvent.click(screen.getByRole('button',{name:'Retry review'}));await waitFor(()=>expect(onReviewsComplete).toHaveBeenCalled());expect(navigate).not.toHaveBeenCalled();
 });
-it.each([1,3])('play entry keeps eligible word %s results sealed until explicit review',async round=>{
+it.each([1,3])('play entry reviews earlier words but a completed final word returns to the lobby (word=%s)',async round=>{
  request.mockResolvedValue(completedAsyncWord(round));
  render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match"/>);
  await waitFor(()=>expect(request).toHaveBeenCalled());
- expect(screen.queryByTestId('opponent-review')).toBeNull();
  if(round===3)await waitFor(()=>expect(navigate).toHaveBeenCalledWith('/delayed/match',{replace:true}));
  else {
-  expect(await screen.findByLabelText('Keyboard')).toBeTruthy();
-  for(const letter of 'APPLE')fireEvent.keyDown(window,{key:letter});fireEvent.keyDown(window,{key:'Enter'});
-  await waitFor(()=>expect(request.mock.calls.some(([body])=>body.op==='action')).toBe(true));
+  expect(await screen.findByTestId('opponent-review')).toBeTruthy();
+  expect(request.mock.calls.some(([body])=>body.op==='action')).toBe(false);
  }
 });

@@ -3,6 +3,7 @@ import {useNavigate} from 'react-router-dom';
 import {supabase} from '@/integrations/supabase/client';
 import {arcadeRequest} from '@/lib/arcade/client';
 import {delayedRequest} from '@/lib/delayed/client';
+import {asyncRoundTitle} from '@/lib/delayed/sealedRounds';
 import {Dialog,DialogContent,DialogDescription,DialogTitle} from '@/components/ui/dialog';
 import {AlertDialog,AlertDialogAction,AlertDialogCancel,AlertDialogContent,AlertDialogDescription,AlertDialogFooter,AlertDialogTitle} from '@/components/ui/alert-dialog';
 import {FiveAliveBoard,type FiveAliveGuess,type FiveAliveRoundView} from './FiveAliveBoard';
@@ -85,6 +86,7 @@ export function FiveAliveSession({mode,id,userId,matchId,opponentName='Opponent'
  },[mode,id,userId,refresh,clearPresentation]);
  const act=useCallback(async(intent:{type:'guess';word:string}|{type:'abandon'})=>{
   const current=latest.current;if(!current||reviewOnly||busy.current||presenting.current||connectionBlocked||current.held||current.terminal||current.status!=='active')return false;
+  if(mode==='async'&&current.orderedReviews&&current.wordReviews?.some(r=>!r.seen&&r.round<(entryRound.current??current.view.round)))return false;
   busy.current=true;setInvalidAttempt(undefined);setPending(true);setSubmission(current);const ticket=generation.current,epoch=presentationEpoch.current;
   const command=mode==='arcade'?{op:'action',requestId:crypto.randomUUID(),revision:current.revision,roundId:current.view.roundId,intent}
    :{op:'action',requestId:crypto.randomUUID(),revision:current.revision,segment:current.segment,intent};
@@ -123,7 +125,7 @@ export function FiveAliveSession({mode,id,userId,matchId,opponentName='Opponent'
  },[mode,id,userId,reviewOnly,request,accept,refresh,connectionBlocked,showPresentation]);
  const back=()=>navigate(mode==='arcade'?'/arcade/five-alive'+(snapshot?.status==='completed'?'?result='+id:''):'/delayed/'+matchId);
  const display=presentation?.snapshot??submission??snapshot;
- const review=mode==='async'&&reviewOnly?(snapshot?.orderedReviews?snapshot.wordReviews?.find(r=>!r.seen):snapshot?.wordReviews?.at(-1)?.seen===false?snapshot.wordReviews.at(-1):undefined):undefined;
+ const review=mode==='async'?(snapshot?.orderedReviews?snapshot.wordReviews?.find(r=>!r.seen&&(reviewOnly||r.round<(entryRound.current??snapshot.view.round))):reviewOnly&&snapshot?.wordReviews?.at(-1)?.seen===false?snapshot.wordReviews.at(-1):undefined):undefined;
  const reviewWord=review?snapshot?.view.revealed[review.round-1]:undefined;
  const reviewDone=useCallback(async()=>{if(!await refresh())throw Error('Unable to restore the acknowledged word result.');},[refresh]);
  const failureDone=useCallback(()=>{clearPresentation();},[clearPresentation]);
@@ -143,7 +145,7 @@ export function FiveAliveSession({mode,id,userId,matchId,opponentName='Opponent'
  const lastResult=lastWord&&('own'in lastWord?lastWord.own:lastWord);
  const needsIntro=mode==='async'&&!reviewOnly&&!leavingAfterRound&&!review&&!presentation&&!submission&&!history&&!rules&&snapshot?.view.current&&!snapshot.view.current.completed&&snapshot.view.round>introduced;
  if(leavingAfterRound)return <div role="status">Round {entryRound.current} submitted</div>;
- if(needsIntro)return <FiveAliveIntro identity={id+':word:'+snapshot.view.round} title={'Word '+snapshot.view.round} matchId={matchId} userId={userId} bell onDone={finishIntro}/>;
+ if(needsIntro)return <FiveAliveIntro identity={id+':word:'+snapshot.view.round} title={asyncRoundTitle(snapshot.view.round)} matchId={matchId} userId={userId} bell onDone={finishIntro}/>;
  return <div className="arcade-run" data-shell-presentation-mode="fullscreen">
   {review&&reviewWord&&'own'in reviewWord&&!presentation&&!submission&&!history&&!rules?<FiveAliveOpponentReview key={review.id} event={review} own={reviewWord.own} opponent={reviewWord.opponent} prior={prior} scoreAfter={scoreAfter} userId={userId} matchId={matchId} opponentName={opponentName} onDone={reviewDone} onBack={back} onRules={()=>setRules(true)}/>:display?<><FiveAliveBoard key={`${mode}:${id}:${userId}:${display.view.round}`} mode={mode} round={display.view.round} opponentName={opponentName} score={animatedScore??((display.view.ownScore??display.view.score??display.score??0)+(display.view.ownResult?.score??0))}
    scoreRef={scoreRef} opponentScore={display.view.opponentScore} current={current??null} pending={pending||connectionBlocked||!!display.held||!!presentation||!!award||!!review||reviewOnly||rules||history||abandon} error={error}

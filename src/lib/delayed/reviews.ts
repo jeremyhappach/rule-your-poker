@@ -9,8 +9,8 @@ export const pendingReviewCount=(child:ChildSummary,userId:string)=>child.flowVe
  ?Math.max(0,child.reviewCount??0):Number(needsChildReview(child,userId));
 export const hasPendingReview=(child:ChildSummary,userId:string)=>pendingReviewCount(child,userId)>0;
 
-export function latestTurnReview(value:Reviews){
- if(value.orderedReviews)return value.events.filter(e=>e.kind==='attempt'&&!e.seen).sort((a,b)=>a.round-b.round)[0];
+export function latestTurnReview(value:Reviews,throughRound=Infinity){
+ if(value.orderedReviews)return value.events.filter(e=>e.kind==='attempt'&&!e.seen&&e.round<=throughRound).sort((a,b)=>a.round-b.round)[0];
  const latest=value.turnReviewId===undefined
   ?value.events.filter(e=>e.kind==='attempt').sort((a,b)=>a.round-b.round).at(-1)
   :value.events.find(e=>e.id===value.turnReviewId);

@@ -20,6 +20,7 @@ vi.mock('@/lib/delayed/client',()=>({delayedRpc:mock.rpc}));
 vi.mock('@/integrations/supabase/client',()=>({supabase:{channel:()=>{const c={on:(_a:any,_b:any,cb:()=>void)=>{mock.change=cb;return c;},subscribe:()=>c};return c;},removeChannel:vi.fn()}}));
 vi.mock('canvas-confetti',()=>({default:vi.fn()}));
 vi.mock('@/components/GameplaySoundButton',()=>({GameplaySoundButton:()=>null}));
+vi.mock('./DelayedTurn',()=>({DelayedTurn:({onComplete}:any)=><button onClick={onComplete}>Bonus gameplay owner</button>}));
 vi.mock('@/lib/audio/platformAudio',()=>({platformAudio:{request:vi.fn(()=>vi.fn()),follow:vi.fn(()=>vi.fn())}}));
 const event={id:'event',kind:'attempt',actor:'other',round:1,score:100,at:'2026-10-29T00:00:00Z',receipt:{game:'run21'},board:null,seen:false};
 const mount=(element:React.ReactNode,entry='/review')=>render(<TooltipProvider><ResponsiveGeometryProvider><MemoryRouter initialEntries={[entry]}><Routes><Route path='/' element={<h1>Live lobby destination</h1>}/><Route path='/delayed' element={<h1>Async lobby destination</h1>}/><Route path='/review' element={element}/><Route path='/delayed/match' element={<h1>Match home destination</h1>}/><Route path='/delayed/match/play/child' element={<h1>Bonus gameplay destination</h1>}/></Routes></MemoryRouter></ResponsiveGeometryProvider></TooltipProvider>);
@@ -47,14 +48,15 @@ const savedChucky=(score=2500,lives=1)=>{
    player:[{rank:'A',suit:'hearts'}],community:[{rank:'K',suit:'clubs'}],chucky:[{rank:'Q',suit:'diamonds'}]}}];
  mock.home.lineup[0].game='chucky-showdown';
 };
-it.each([false,true])('Play Round 3 never reveals or acknowledges pending results (started=%s)',async started=>{
+it.each([false,true])('Play Round 3 reviews preceding results before gameplay (started=%s)',async started=>{
  savedChucky();mock.home.policyVersion='delayed/sealed/1';mock.home.status='active';
  Object.assign(mock.home.lineup[0],{terminal:false,flowVersion:'delayed/sealed/1',playable:true,round:3,pendingResults:{other:1}});mock.state.orderedReviews=true;mock.state.started=started;
  mount(gate());await flush();
- expect(screen.queryByText(/Showing Other/)).toBeNull();
- expect(screen.getByText('Gameplay owner')).toBeTruthy();
+ expect(screen.queryByText('Gameplay owner')).toBeNull();
+ expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_begin')).toHaveLength(1);
  await advance(20000);await flush();
- expect(mock.rpc.mock.calls.some(c=>['delayed_review_begin','delayed_review_ack'].includes(c[0]))).toBe(false);
+ expect(screen.getByText('Gameplay owner')).toBeTruthy();
+ expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack')).toHaveLength(1);
  expect(screen.queryByText('Match home destination')).toBeNull();
 });
 it.each([2,3])('a terminal Play Round %s URL returns to the lobby without review',async expectedRound=>{
@@ -64,6 +66,20 @@ it.each([2,3])('a terminal Play Round %s URL returns to the lobby without review
  expect(screen.getByText('Match home destination')).toBeTruthy();
  expect(mock.rpc.mock.calls.some(c=>['delayed_review_begin','delayed_review_ack'].includes(c[0]))).toBe(false);
 });
+it('Play Round 2 bounds playback to my completed Round 1 even if a later event is returned',async()=>{
+ savedChucky();mock.home.policyVersion='delayed/sealed/1';mock.home.status='active';
+ Object.assign(mock.home.lineup[0],{terminal:false,flowVersion:'delayed/sealed/1',round:2,completedRounds:{me:1,other:2}});
+ mock.state.orderedReviews=true;mock.state.events=[{...mock.state.events[0],id:'earlier',round:1},{...mock.state.events[0],id:'current',round:2}];
+ mount(<ReviewGate home={mock.home} expectedRound={2} childId='child' matchId='match' userId='me'>{()=> <h1>Gameplay owner</h1>}</ReviewGate>);await flush();await advance(20000);await flush();
+ expect(screen.getByText('Gameplay owner')).toBeTruthy();
+ expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_begin').map(c=>c[1].p_event)).toEqual(['earlier']);
+ expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack').map(c=>c[1].p_event)).toEqual(['earlier']);
+});
+it('a premature View Results URL returns to the lobby without playback or ACK',async()=>{
+ mock.home.policyVersion='delayed/sealed/1';Object.assign(mock.home.lineup[0],{terminal:false,flowVersion:'delayed/sealed/1',regularComplete:false,round:2});mock.state.orderedReviews=true;
+ mount(<ChildResults childId='child' matchId='match' userId='me'/>);await flush();
+ expect(screen.getByText('Match home destination')).toBeTruthy();expect(mock.rpc.mock.calls.some(c=>['delayed_review_begin','delayed_review_ack'].includes(c[0]))).toBe(false);
+});
 it('a refreshed submitted-round URL returns home before admitting the next review',async()=>{
  savedChucky();mock.home.policyVersion='delayed/sealed/1';mock.home.status='active';
  Object.assign(mock.home.lineup[0],{terminal:false,flowVersion:'delayed/sealed/1',playable:true,round:3});mock.state.orderedReviews=true;
@@ -71,8 +87,8 @@ it('a refreshed submitted-round URL returns home before admitting the next revie
  expect(screen.getByText('Match home destination')).toBeTruthy();
  expect(mock.rpc.mock.calls.some(c=>['delayed_review_begin','delayed_review_ack'].includes(c[0]))).toBe(false);
 });
-it('sealed active results drain oldest first with audio, independently of play availability',async()=>{
- savedChucky();mock.home.policyVersion='delayed/sealed/1';mock.home.status='active';Object.assign(mock.home.lineup[0],{terminal:false,flowVersion:'delayed/sealed/1',playable:false});mock.state.orderedReviews=true;
+it('final regular results drain oldest first before waiting for a competitive bonus',async()=>{
+ savedChucky();mock.home.policyVersion='delayed/sealed/1';mock.home.status='active';Object.assign(mock.home.lineup[0],{terminal:false,regularComplete:true,flowVersion:'delayed/sealed/1',playable:false});mock.state.orderedReviews=true;
  mock.state.events=[{...mock.state.events[0],id:'first',round:1}, {...mock.state.events[0],id:'second',round:2}];
  mount(<ChildResults childId='child' matchId='match' userId='me'/>);await flush();
  expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_begin').map(c=>c[1].p_event)).toEqual(['first']);
@@ -316,20 +332,23 @@ it.each([false,true])('only server-qualified last viewer receives the finale sho
  view.unmount();
 });
 
-it.each(['tri-towers','quintzee','boxdrop'])('%s explicit review returns to the lobby for an available bonus before final ACK',async game=>{
+it.each(['tri-towers','quintzee','boxdrop'])('%s final review enters bonus flow directly before final ACK',async game=>{
  mock.home.policyVersion='delayed/sealed/1';Object.assign(mock.home.lineup[0],{game,flowVersion:'delayed/sealed/1',bonusAvailable:true});
  Object.assign(mock.state,{orderedReviews:true,terminal:true,bonusAvailable:true});
  mock.state.events=[{...event,round:2,receipt:{game},board:null},{id:'final',kind:'child',receipt:{winner:'me'},seen:false}];
  mount(<ChildResults childId='child' matchId='match' userId='me'/>);await flush();
  expect(screen.queryByText('Game Complete')).toBeNull();await advance(15000);await flush();
- expect(screen.getByText('Match home destination')).toBeTruthy();
+ expect(screen.getByRole('button',{name:'Bonus gameplay owner'})).toBeTruthy();
  expect(mock.rpc.mock.calls.filter(([name])=>name==='delayed_review_ack').map(([,args])=>args.p_event)).toEqual(['event']);
+ mock.home.lineup[0].bonusAvailable=false;mock.state.bonusAvailable=false;
+ fireEvent.click(screen.getByRole('button',{name:'Bonus gameplay owner'}));await flush();
+ expect(screen.getByText('Game Complete')).toBeTruthy();expect(screen.queryByText('Match home destination')).toBeNull();
 });
-it('returns to the lobby for a pending bonus even when an older client already acknowledged the final result',async()=>{
+it('restores the bonus in review flow when an older client already acknowledged the final result',async()=>{
  mock.home.policyVersion='delayed/sealed/1';Object.assign(mock.home.lineup[0],{game:'tri-towers',flowVersion:'delayed/sealed/1',bonusAvailable:true,viewed:true});
  Object.assign(mock.state,{orderedReviews:true,terminal:true,bonusAvailable:true,events:[{id:'final',kind:'child',seen:true,receipt:{winner:'me'}}]});
  mount(<ChildResults childId='child' matchId='match' userId='me'/>);await flush();
- expect(screen.getByText('Match home destination')).toBeTruthy();expect(mock.rpc.mock.calls.some(([name])=>name==='delayed_review_ack')).toBe(false);
+ expect(screen.getByRole('button',{name:'Bonus gameplay owner'})).toBeTruthy();expect(mock.rpc.mock.calls.some(([name])=>name==='delayed_review_ack')).toBe(false);
 });
 it.each(['pass','exchange'])('Words %s is presented once before the playable board and remains in history',async action=>{
  sessionStorage.clear();const f=finalWordsFixture();

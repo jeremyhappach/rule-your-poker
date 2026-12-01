@@ -1,4 +1,21 @@
-## 2026-12-01 — Explicit simultaneous Async result admission
+## 2026-12-01 — Regular-round review and sole-qualifier bonus settlement
+
+Jeremy's revised round-count table supersedes the earlier explicit-review-only
+entry policy. Play Round is the only regular-round action and reviews unseen
+opponent attempts strictly before the selected round, bounded by the viewer's
+completed rounds. Submission never admits another review; final regular
+submission returns home before View Results owns bonus/ending continuation.
+
+The authoritative projection distinguishes regular completion from terminal
+settlement. A sole qualifier's competitive win freezes at regular completion;
+its personal bonus cannot change that result or create opponent review debt.
+This explicitly replaces the previous Tri-Towers worst-bonus-score certainty
+requirement in simultaneous Async. Live/legacy policy and shared game scoring
+remain unchanged. Both qualifiers retain automatic competitive bonus play.
+No historical outcome, financial receipt or ACK is rewritten.
+See [qualification and release](ASYNC_ROUND_FLOW_BONUS.md).
+
+## 2026-12-01 — Explicit simultaneous Async result admission (superseded above)
 
 Play Round and round submission never admit opponent playback or review ACKs.
 Every simultaneous submission returns to Match Home after its own presentation,

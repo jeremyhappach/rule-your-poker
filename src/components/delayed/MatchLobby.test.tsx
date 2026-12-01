@@ -29,13 +29,25 @@ it('does not offer an expired independent round even while the match availabilit
  mount();await flush();expect(screen.getByText('Deadline reached — awaiting server result')).toBeTruthy();
  expect(screen.queryByRole('link',{name:/Play Round/})).toBeNull();
 });
-it.each([false,true])('offers explicit results independently of play (terminal=%s)',async terminal=>{
+it.each([false,true])('offers only the applicable play or final-review action (terminal=%s)',async terminal=>{
  mock.home.policyVersion='delayed/sealed/1';mock.home.lineup=[{...mock.home.lineup[3],flowVersion:'delayed/sealed/1',terminal,playable:!terminal,round:3,viewed:false,reviewCount:terminal?3:2,pendingResults:{other:5},scores:{me:100,other:0}}];
  mount();await flush();
- expect(screen.getByRole('link',{name:'View Results'}).getAttribute('href')).toBe('/delayed/match?review=own');
+ if(terminal)expect(screen.getByRole('link',{name:'View Results'}).getAttribute('href')).toBe('/delayed/match?review=own');
+ else expect(screen.queryByRole('link',{name:'View Results'})).toBeNull();
  if(!terminal)expect(screen.getByRole('link',{name:'Play Round 3'}).getAttribute('href')).toBe('/delayed/match/play/own?round=3');
  if(!terminal)expect(screen.getByText('Round 3 available')).toBeTruthy();
  expect(mock.rpc.mock.calls.some(([name])=>name.includes('ack'))).toBe(false);
+});
+it.each([{x:0,y:0,n:2},{x:0,y:1,n:2},{x:1,y:1,n:3},{x:1,y:2,n:3},{x:2,y:1,n:3},{x:2,y:1,n:2},{x:2,y:2,n:2}])('round counts $x/$y with $n regular rounds expose one action',async({x,y,n})=>{
+ const finished=x===n&&y===n,playable=x<=y&&!finished;
+ mock.home.policyVersion='delayed/sealed/1';mock.home.lineup=[{...mock.home.lineup[3],flowVersion:'delayed/sealed/1',terminal:finished,regularComplete:finished,regularRounds:n,playable,round:Math.min(x,y)+1,viewed:false,reviewCount:Math.min(x,y)+Number(finished),completedRounds:{me:x,other:y}}];
+ mount();await flush();expect(screen.queryAllByRole('link',{name:/^(Play Round|View Results)/})).toHaveLength(playable||finished?1:0);
+ if(playable)expect(screen.getByRole('link',{name:'Play Round '+(x+1)})).toBeTruthy();
+ if(finished)expect(screen.getByRole('link',{name:'View Results'})).toBeTruthy();
+});
+it.each([false,true])('regular completion offers final review before a competitive or optional bonus (terminal=%s)',async terminal=>{
+ mock.home.policyVersion='delayed/sealed/1';mock.home.lineup=[{...mock.home.lineup[3],flowVersion:'delayed/sealed/1',terminal,regularComplete:true,bonusAvailable:terminal,playable:true,round:3,viewed:false,reviewCount:2}];
+ mount();await flush();expect(screen.getByRole('link',{name:'View Results'})).toBeTruthy();expect(screen.queryByRole('link',{name:/Play Round|Optional bonus/})).toBeNull();
 });
 it.each([false,true])('omits Chess numeric scores in active/completed cards (completed=%s)',async terminal=>{
  mock.home.lineup=[{...mock.home.lineup[0],game:'chess',terminal,viewed:terminal,scores:{me:0,other:0}}];

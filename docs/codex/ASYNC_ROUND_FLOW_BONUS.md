@@ -1,0 +1,100 @@
+# Async regular-round review and bonus flow — December 1, 2026
+
+Jeremy approved the revised round-count table and explicitly approved locking
+the sole qualifier's win before its bonus. This replaces the preceding
+explicit-review-only play-entry policy; it does not change game scoring rules.
+
+## Ownership and behavior
+
+- The existing database paired-submission barrier keeps regular-round counts
+  within one. Its review embargo keeps the current opponent round private.
+- `delayed_home` now projects `regularRounds` and `regularComplete`, using the
+  authoritative round and frozen game configuration. Terminal state remains
+  separate because both-qualified bonuses and Run21 tiebreakers can remain open.
+- `MatchHome` offers only Play Round while regular play is available, waits
+  when the viewer is ahead, and offers View Results for the final flow. The
+  optional-bonus lobby link is removed for simultaneous games. Viewed final
+  results clear the action; an unfinished bonus remains resumable in review flow.
+- `ReviewGate` drains eligible earlier attempts in order, bounded by the
+  selected round minus one and the viewer's completed rounds. Its release latch
+  prevents submission/realtime updates from mounting or acknowledging a review.
+  Stale play URLs and premature final-review URLs return home without playback.
+- `AttemptReview` announces results only after playback admission succeeds.
+  One `Your Turn: Round N` introduction remains. Five Alive uses its existing
+  word review owner for earlier rounds and the same numbered introduction.
+- Regular `DelayedTurn` completion always returns home after its own result
+  presentation. `ChildResults` mounts the same gameplay owner for bonus or
+  tiebreaker continuation; completion returns directly to review/ending.
+  Play, Skip and retry use existing persisted command identities and authority.
+- `optional_bonus_async_actor` freezes the sole Tri-Towers qualifier's win for
+  simultaneous state even when bonus penalties could erase its regular lead.
+  The existing `competitiveResult` snapshot, terminal continuation and
+  `nonCompetitive` attempts keep bonus points personal. Other bonus games retain
+  their existing sole-qualifier qualification. Both-qualified play has no choice.
+  Live, alternating Async, Arcade, eligibility thresholds and scoring stay intact.
+
+No historical rows, score totals, settled receipts or review acknowledgments
+were migrated. Existing immutable results remain immutable; the correction
+applies when authoritative regular-round completion selects the bonus path.
+
+## Qualification
+
+Migration `20261201235035_async_regular_results_and_bonus_flow.sql` is installed.
+Its function preimage guards passed. The Supabase connector assigned the recorded
+migration version; no CLI or dependencies were installed.
+
+The complete candidate and installed rollback proofs pass through actual
+deployed commits, financial triggers and canonical settlement. The generator
+`dev/async-combined/round-flow-proof.mjs` contains 67 bounded case groups:
+
+- 12 shared-rule recovery/disclosure/legacy cases across six games and both
+  money modes, plus sibling continuation and zero-client worker recovery.
+- 36 existing bonus Play/Skip/expiry cases across Tri-Towers, Quintzee and
+  Boxdrop, both player positions and money modes.
+- Atomic financial failure/retry, ties, authorization, invalid stakes, duplicate
+  and late replay, final snapshots, exact canonical chips and balanced transfers.
+- 16 revised Tri-Towers branches: sole/both/neither qualification, Play/Skip,
+  regular-round embargo/lead limit, no implicit ACK, loser ending before bonus,
+  and a negative personal bonus. An 80,000–79,900 regular win remains a $3 win
+  after the winner's personal total falls to 77,700. Unknown rules fail closed.
+
+The first aggregate proof exceeded a statement timeout; statements were split
+under savepoints. SQL fixture alias errors were corrected before the complete
+proof passed. All hosted synthetic records and proof triggers rolled back.
+
+`round-flow-race.mjs` passes four independent-connection cases using the exact
+deployed commit/lock/settlement definitions in a disposable local database.
+Concurrent final submission, bonus Play and negative completion each commit
+once; late replay preserves the exact receipt, player chips, postings and batch.
+
+`round-flow-browser.mjs` passes eight native Edge cases through actual client
+routes and isolated HTTP authority: both finishing orders for Run21/Tri-Towers,
+plus sole Play, sole Skip, opponent-only and both-qualified bonuses. It verifies
+ordered earlier playback, no current-round disclosure, lobby return, one action,
+lost-ACK retry, final review before bonus, direct continuation, cleared results,
+and four viewport widths. These are fixtures, not hosted human gameplay.
+
+Full build: 604 application files / 4,572 tests; 12 harness files / 241 tests;
+release tooling, TypeScript and Vite pass. Final completion/navigation checks:
+137 tests pass after preserving the legacy fresh-terminal destination.
+Static output: 89,865,081 bytes / 219 files, below 90 MB.
+Evidence: `qualification.local/round-flow/` (ignored local artifacts).
+
+Security review retains the existing authenticated, membership-checked
+`delayed_home` security-definer contract. The new private helper has an empty
+search path and no browser-role grants. The unrelated transfer-table RLS advisor
+finding is already queued in BACKLOG; no unrelated security change is included.
+
+## Publication and owner smoke
+
+Checkpoint: `async-round-flow-bonus-20261201`. Exact commit and production
+manifest verification are reported at delivery. Physical iPhone/PWA acceptance
+remains pending. Check all supplied scenarios in each player's perspective:
+earlier results before the next round, waiting while ahead, lobby after final
+submission, final review before bonus, sole Play/Skip, opponent-only ending,
+both-qualified automatic bonus and neither-qualified settlement.
+
+If rollback is required, restore the two recorded function preimages and the
+prior client checkpoint. Never reverse outcomes already recorded under the
+approved rule or rewrite score/review history. The unused private projection
+helper may be removed after restoring `delayed_home`.

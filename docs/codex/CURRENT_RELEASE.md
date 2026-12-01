@@ -1,4 +1,25 @@
-# Async explicit result review — December 1, 2026 — owner smoke pending
+# Async regular-round review and bonus flow — December 1, 2026 — owner smoke pending
+
+Supersedes the explicit-review-only entry rule below. During regular rounds,
+each card offers Play Round or waits; play entry reviews only earlier completed
+rounds. Every regular submission returns to Match Home. Once regular rounds
+finish, View Results owns final review, bonus continuation and the ending.
+
+The sole qualifier's regular-round win is locked before a personal bonus,
+including close Tri-Towers scores. The opponent can finish without bonus review;
+both qualifiers continue competitively without a choice. Existing shared rules,
+scores, historical outcomes and canonical settlement ownership are preserved.
+
+Migration `20261201235035` is installed. Candidate and installed rollback proofs,
+four independent-connection races and all eight native Edge fixture flows pass.
+Full build passes 4,572 app tests, 241 harness tests, release tooling, TypeScript
+and the 90 MB gate. Physical iPhone/PWA acceptance remains pending.
+See [implementation, proof and smoke](ASYNC_ROUND_FLOW_BONUS.md).
+Checkpoint: `async-round-flow-bonus-20261201`.
+
+---
+
+# Async explicit result review — December 1, 2026 — superseded entry policy
 
 Play Round no longer starts, announces or acknowledges simultaneous opponent
 results. Entry uses one `Your Turn: Round N` introduction. Round submission returns
