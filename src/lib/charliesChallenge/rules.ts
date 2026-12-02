@@ -1,0 +1,26 @@
+export const GAME = 'charlies-challenge';
+export const VERSION = 'charlies-challenge/1';
+export const HEROES = [
+  {id:'blue',name:'Blue',gear:'Twin swords',color:'#62bcff',position:91},
+  {id:'red',name:'Red',gear:'Paired sai',color:'#ff7973',position:36},
+  {id:'purple',name:'Purple',gear:'Staff & belt gadget',color:'#bd9cff',position:8},
+  {id:'orange',name:'Orange',gear:'Nunchucks',color:'#ffb768',position:65},
+] as const;
+export type Hero = typeof HEROES[number]['id'];
+export const DIFFICULTIES = {
+  simple:{label:'Simple',range:10,multiply:false,chaseMs:8000,obstacles:2,warningMs:1800,openMs:1800,defenseMs:1900,hits:3},
+  standard:{label:'Standard',range:20,multiply:false,chaseMs:8000,obstacles:3,warningMs:1400,openMs:1500,defenseMs:1500,hits:4},
+  challenge:{label:'Challenge',range:50,multiply:true,chaseMs:9000,obstacles:4,warningMs:1100,openMs:1300,defenseMs:1200,hits:5},
+} as const;
+export type Difficulty = keyof typeof DIFFICULTIES;
+export const VALUES = {energy:100,lives:3,obstacleDamage:10,enemyDamage:20,pizza:10,entranceMs:2400,defeatMs:2200,retryMs:2500,bossPoints:1000,firstAnswerPoints:250,lifePoints:100} as const;
+export const STAGES = [
+ {name:'Midnight Downtown',boss:'Rooftop Fighter',line:'Quick feet. Sharp mind. Show me both.',hint:'Jump the barriers. Duck beneath the pipes.'},
+ {name:'The Waterfront Passage',boss:'Armored Warlord',line:'You made it this far. Can you stand your ground?',hint:'Follow the steam toward the waterfront.'},
+ {name:'Jack’s Dock',boss:'Jack',line:'I see you, little hero. This dock is mine!',hint:'One last stretch. The city is counting on you.'},
+] as const;
+export type Config = {version:typeof VERSION;hero:Hero;difficulty:Difficulty;rules:typeof DIFFICULTIES[Difficulty];values:typeof VALUES};
+export function configuration(hero:Hero,difficulty:Difficulty):Config {
+ if(!HEROES.some(h=>h.id===hero)||!Object.prototype.hasOwnProperty.call(DIFFICULTIES,difficulty))throw Error('arcade:invalid_settings');
+ return {version:VERSION,hero,difficulty,rules:{...DIFFICULTIES[difficulty]},values:{...VALUES}};
+}

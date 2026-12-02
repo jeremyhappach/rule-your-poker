@@ -34,6 +34,8 @@ describe('cross-game card face contract', () => {
       'components/PlayingCard.tsx',
       // Reviewed fixed decorative 3/5/7 and 6/7/7/8 fans; no live/private cards.
       'components/arcade/ArcadeLeaderboardArtwork.tsx',
+      // Reviewed numeric victory leaderboard positions; no card rendering.
+      'components/charliesChallenge/CharliesChallengePage.tsx',
       'components/hand-history/MiniPlayingCard.tsx',
       // Reviewed numeric leaderboard positions; neither surface renders card faces.
       'components/megaCardGolf/CourseClubhouse.tsx',

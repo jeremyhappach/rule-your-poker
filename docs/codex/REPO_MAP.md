@@ -1,3 +1,14 @@
+# Charlie’s Challenge Arcade adventure
+
+`src/lib/charliesChallenge/` owns versioned rules, the authoritative reducer,
+focused tests and audio cues. `server/charliesChallenge/service.ts` adapts the
+existing Arcade service. `src/components/charliesChallenge/` owns the selection
+and game presentation. Private persistence is qualified from
+`supabase/charlies-challenge/candidate.sql`; native browser/database/worker
+proofs are in `dev/charlies-challenge/`. The scoped recovery bundle preserves
+installed v23 and adds only Charlie dispatch. See
+[qualification](CHARLIES_CHALLENGE.md) before deployment.
+
 # Async activity and folded-card continuity
 
 `supabase/delayed/sealed-board-step.sql` batches sealed Tri-Towers, Quintzee and

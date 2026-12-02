@@ -20,7 +20,7 @@
     "test:human-chaos-draw": "playwright test -c playwright.human-chaos.config.ts dealerDraws.humanChaos.spec.ts",
     "test:human-chaos-contract": "npm run test:harness:unit && playwright test -c playwright.human-chaos.config.ts support/continuousObserver.browser.spec.ts",
     "build": "npm run validate && vite build && npm run report:build-size",
-    "report:build-size": "node scripts/build-size-report.mjs dist --max-bytes 90000000",
+    "report:build-size": "node scripts/build-size-report.mjs dist --max-bytes 95000000",
     "report:storage": "node scripts/storage/monitor.mjs",
     "preview:preflight": "node scripts/deployment/preview-preflight.mjs",
     "test:release-tooling": "node --test scripts/deployment/change-policy.test.mjs scripts/storage/report.test.mjs scripts/storage/cleanup.test.mjs scripts/storage/monitor.test.mjs",

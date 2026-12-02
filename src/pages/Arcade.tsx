@@ -1,3 +1,4 @@
+import {CharliesChallengePage} from '@/components/charliesChallenge/CharliesChallengePage';
 import {RiverCityRunPage} from '@/components/riverCityRun/RiverCityRunPage';
 import {FiveAliveSession} from '@/components/fiveAlive/FiveAliveSession';
 import {SoloShipCapVoyage} from '@/components/arcade/SoloShipCapVoyage';
@@ -56,6 +57,7 @@ export default function Arcade(){
  const {user,isReady}=useAuthGuard({pageLabel:'Arcade'}),{game,runId}=useParams();
  if(!isReady||!user)return <main className="arcade-page"><p role="status">Connecting…</p></main>;
  if(!game)return <ArcadeSwitchboard userId={user.id}/>;
+ if(game==='charlies-challenge')return <CharliesChallengePage key={user.id+':'+(runId??'select')} userId={user.id} runId={runId}/>;
  if(game==='five-alive')return runId?<FiveAliveSession key={user.id+runId} mode="arcade" id={runId} userId={user.id}/>:<GameBoard key={game+user.id} game={game} userId={user.id}/>;
  if(game==='chucky-showdown')return runId?<SoloChuckyShowdown key={user.id+runId} runId={runId} userId={user.id}/>:<GameBoard key={game+user.id} game={game} userId={user.id}/>;
  if(game==='ship-cap-voyage')return runId?<SoloShipCapVoyage key={user.id+runId} runId={runId} userId={user.id}/>:<GameBoard key={game+user.id} game={game} userId={user.id}/>;

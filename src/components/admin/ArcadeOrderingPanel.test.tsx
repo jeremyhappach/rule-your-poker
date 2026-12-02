@@ -18,7 +18,7 @@ it('stages section changes and keyboard-button moves until one explicit save',as
  fireEvent.click(screen.getByRole('button',{name:'Move Run21 up'}));
  expect(mocks.save).not.toHaveBeenCalled();
  const games=within(screen.getByRole('list',{name:'P-Town Originals'})).getAllByRole('listitem');
- const originals=['horses-blitz','357-drop','crib-lab','chucky-showdown','five-alive','river-city-run','run21','ship-cap-voyage'];
+ const originals=['horses-blitz','357-drop','crib-lab','chucky-showdown','charlies-challenge','five-alive','river-city-run','run21','ship-cap-voyage'];
  expect(games.map(row=>row.getAttribute('data-arcade-order-game'))).toEqual(originals);
  fireEvent.click(screen.getByRole('button',{name:'Save Arcade order'}));
  await screen.findByText('Arcade order saved.');

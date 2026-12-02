@@ -1,3 +1,23 @@
+## 2026-12-02 — Charlie’s Challenge uses the private Arcade lifecycle
+
+The approved original adventure follows River City Run's server-reducer and
+private Arcade persistence boundary. Client animation never owns energy,
+lives, questions, boss progress, scores or completion. Difficulty and values
+are copied into each run and retained through retries. Future gameplay tuning
+must receive a new rule version rather than rewriting in-progress version 1.
+Only victories rank; difficulty boards remain separate. No multiplayer, async
+or financial owner is mounted or written.
+
+For the scoped recovery deployment, preserve the installed v23 worker and add
+one Charlie dispatch. The current general source imports additional Five Alive
+recovery work and is not a substitute for the deployed baseline. The builder
+asserts byte preservation before bundling and the actual candidate handler is
+proved against PostgreSQL. Jeremy explicitly approved raising the static asset
+gate from 90 MB to 95 MB for the approved artwork (output 94.603 MB), and
+authorized publication. The installed recovery version is v24; migration
+`20261202190458` passed its installed rollback proof.
+See [qualification](CHARLIES_CHALLENGE.md).
+
 ## 2026-12-02 — Explicit post-round disclosure and in-flow continuation
 
 Completed simultaneous rounds enter ChildResults in decision mode, after their

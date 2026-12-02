@@ -1,3 +1,22 @@
+# Charlie’s Challenge — December 2, 2026 — owner smoke pending
+
+The approved Arcade-only game is implemented on `codex/charlies-challenge`
+in the isolated `ptown-charlies-challenge` worktree. Four heroes, question-first
+progression, Bazooka detours, three bosses, energy/lives, difficulty, shared
+audio, server authority and private Arcade leaderboards are complete locally.
+No multiplayer/async or financial behavior is added.
+
+All 4,606 app tests, 241 harness tests, 46 release-tooling tests, TypeScript,
+Vite, database authority/replay/isolation proofs, actual recovery-worker proof,
+and native Edge full-game/layout checks pass. Jeremy explicitly approved the
+95 MB release gate for the 94.603 MB output. Hosted migration
+`20261202190458` and recovery worker v24 are installed; the installed rollback
+proof passes. Admission opens only after matching deployment verification.
+Owner smoke remains pending. Checkpoint: `charlies-challenge-20261202`. See
+[qualification and next release steps](CHARLIES_CHALLENGE.md).
+
+---
+
 # Async post-round choices — December 2, 2026 — owner smoke pending
 
 After the player's result presentation, a completed simultaneous round now

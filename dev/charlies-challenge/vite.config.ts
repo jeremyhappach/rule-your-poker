@@ -1,0 +1,20 @@
+import {defineConfig} from 'vite';
+import react from '@vitejs/plugin-react-swc';
+import path from 'node:path';
+import fs from 'node:fs';
+import {createRequire} from 'node:module';
+import {charlieOperation} from '../../server/charliesChallenge/service';
+const pg=createRequire(import.meta.url)('C:/Users/jerem/source/repos/rule-your-poker/qualification.local/tri-towers/tools/node_modules/pg/lib/index.js');
+const root=path.resolve(__dirname,'../..'),actor='00000000-cccc-4000-8000-000000000001';
+export default defineConfig({root,envDir:__dirname,cacheDir:path.join(__dirname,'evidence/cache'),plugins:[react(),{name:'charlie-loopback',async configureServer(server){
+ const context=JSON.parse(fs.readFileSync(path.join(__dirname,'evidence/database.json'),'utf8'));if(!/^charlie_\d+$/.test(context.database))throw Error('Disposable Charlie database only');
+ const db=new pg.Client({host:'127.0.0.1',port:55439,user:'tri_test',database:context.database});await db.connect();
+ await db.query('INSERT INTO auth.users(id) VALUES($1) ON CONFLICT DO NOTHING',[actor]);
+ await db.query('INSERT INTO public.account_access(user_id,enabled,ever_enabled) VALUES($1,true,true) ON CONFLICT(user_id) DO UPDATE SET enabled=true,ever_enabled=true',[actor]);
+ await db.query("UPDATE public.profiles SET is_active=true,username='Charlie local hero' WHERE id=$1",[actor]);
+ await db.query("UPDATE private.arcade_rulesets SET enabled=true WHERE id='charlies-challenge/1'");
+ const rpc=async(name:string,args:Record<string,unknown>)=>(await db.query('SELECT public.'+name+'('+Object.keys(args).map((k,i)=>k+'=>$'+(i+1)).join(',')+') value',Object.values(args))).rows[0].value;
+ server.httpServer?.once('close',()=>{void db.end();});
+ server.middlewares.use((req,_res,next)=>{if(req.url?.startsWith('/arcade/charlies-challenge'))req.url='/dev/charlies-challenge/index.html';next();});
+ server.middlewares.use('/__charlie',async(req,res)=>{res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');if(req.headers.host!=='127.0.0.1:4327'||req.headers.origin&&req.headers.origin!=='http://127.0.0.1:4327'){res.statusCode=403;res.end('{}');return;}try{if(req.method!=='POST')throw Error('POST only');let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>4096)throw Error('Size');}await db.query('UPDATE private.arcade_recovery_state SET failure=null,last_completed_at=clock_timestamp()');res.end(JSON.stringify(await charlieOperation(rpc,actor,JSON.parse(raw))));}catch(e){res.statusCode=409;res.end(JSON.stringify({error:String(e)}));}});
+}}],resolve:{alias:[{find:'@/integrations/supabase/client',replacement:path.join(root,'dev/arcade-lobby/mockSupabase.ts')},{find:'@',replacement:path.join(root,'src')}]},server:{host:'127.0.0.1',port:4327,strictPort:true,open:false,watch:null,hmr:false}});

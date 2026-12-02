@@ -1,0 +1,85 @@
+import {configuration,VERSION,type Config,type Hero,type Difficulty} from './rules.js';
+export type Phase='question'|'chase'|'entrance'|'battle'|'defeat'|'retry'|'victory'|'game_over';
+export type Intent={type:'answer';value:number;questionId:number}|{type:'jump'|'duck'|'dodge'|'attack'|'abandon'};
+export type Question={id:number;text:string;choices:number[];answer:number};
+export type Run={id:string;owner:string;ruleset:string;config:Config;status:'active'|'completed'|'abandoned';phase:Phase;phaseAt:number;deadline:number|null;updatedAt:number;stage:number;bosses:number;energy:number;lives:number;score:number;firstAnswers:number;mistakes:number;question:Question;questionSerial:number;opponent:'boss'|'bazooka';hp:number;maxHp:number;cue:'windup'|'open';cycle:number;attackedCycle:number;posture:'jump'|'duck'|'dodge'|null;postureUntil:number;obstacle:number;event:string;eventId:number;retryPhase:'chase'|'entrance'};
+export type View=Omit<Run,'question'> & {question:Omit<Question,'answer'>;revision:number;serverAt:number};
+export type Random=(max:number)=>number;
+export function secureInt(max:number){const a=new Uint32Array(1);const bound=0x100000000-0x100000000%max;do{crypto.getRandomValues(a);}while(a[0]>=bound);return a[0]%max;}
+const clone=<T,>(x:T):T=>structuredClone(x);
+function event(s:Run,name:string){s.event=name;s.eventId++;}
+function enter(s:Run,phase:Phase,at:number,duration:number|null){s.phase=phase;s.phaseAt=at;s.deadline=duration===null?null:at+duration;s.posture=null;s.postureUntil=0;event(s,phase);}
+function ask(s:Run,at:number,rng:Random){
+ const old=s.question?.text;let a=0,b=0,answer=0,text='';
+ // Bounded selection, with a deterministic distinct fallback even for a broken RNG.
+ for(let i=0;i<8;i++){a=rng(s.config.rules.range+1);b=rng(s.config.rules.range+1);
+  if(s.config.rules.multiply&&rng(3)===0){a=1+rng(10);b=1+rng(10);answer=a*b;text=`${a} × ${b}`;}
+  else if(rng(2)){[a,b]=[Math.max(a,b),Math.min(a,b)];answer=a-b;text=`${a} − ${b}`;}
+  else{answer=a+b;text=`${a} + ${b}`;}if(text!==old)break;
+ }
+ if(text===old){a=(a+1)%(s.config.rules.range+1);b=0;answer=a;text=`${a} + 0`;if(text===old){answer=(a+1)%(s.config.rules.range+1);text=`${answer} + 0`;}}
+ const choices=new Set([answer]);for(const offset of [1,-1,2,-2,3])if(answer+offset>=0&&choices.size<4)choices.add(answer+offset);
+ const options=[...choices];for(let i=options.length-1;i>0;i--){const j=rng(i+1);[options[i],options[j]]=[options[j],options[i]];}
+ s.question={id:++s.questionSerial,text,answer,choices:options};enter(s,'question',at,null);
+}
+export function createRun(id:string,owner:string,hero:Hero,difficulty:Difficulty,at:number,rng:Random=secureInt):Run {
+ const config=configuration(hero,difficulty);
+ const s={id,owner,ruleset:VERSION,config,status:'active',phase:'question',phaseAt:at,deadline:null,updatedAt:at,stage:0,bosses:0,energy:config.values.energy,lives:config.values.lives,score:0,firstAnswers:0,mistakes:0,question:null,questionSerial:0,opponent:'boss',hp:0,maxHp:0,cue:'windup',cycle:0,attackedCycle:-1,posture:null,postureUntil:0,obstacle:0,event:'question',eventId:0,retryPhase:'entrance'} as Run;
+ ask(s,at,rng);return s;
+}
+export function obstacleAt(s:Run,index=s.obstacle){return s.phaseAt+1800+index*(s.config.rules.chaseMs-3100)/Math.max(1,s.config.rules.obstacles-1);}
+export function obstacleKind(index:number){return index%2===0?'jump':'duck';}
+function chase(s:Run,at:number){s.obstacle=0;enter(s,'chase',at,null);s.deadline=obstacleAt(s);}
+function entrance(s:Run,at:number){s.maxHp=s.config.rules.hits+(s.opponent==='boss'?s.stage:0);s.hp=s.maxHp;s.cycle=0;s.attackedCycle=-1;enter(s,'entrance',at,s.config.values.entranceMs);}
+function damage(s:Run,amount:number,at:number){
+ s.energy=Math.max(0,s.energy-amount);event(s,'hit');
+ if(s.energy>0)return;
+ s.lives--;if(s.lives===0){s.status='completed';enter(s,'game_over',at,null);return;}
+ s.energy=s.config.values.energy;s.retryPhase=s.phase==='chase'?'chase':'entrance';enter(s,'retry',at,s.config.values.retryMs);
+}
+export function advance(input:Run,at:number,rng:Random=secureInt):Run {
+ const s=clone(input);if(!Number.isFinite(at)||at<s.updatedAt)throw Error('arcade:invalid_clock');
+ // Every boundary comes from persisted game timing. Waiting at a question is untimed.
+ for(let guard=0;s.status==='active'&&s.deadline!==null&&s.deadline<=at&&guard<400;guard++){
+  const due=s.deadline;
+  if(s.phase==='chase'){
+   if(s.obstacle<s.config.rules.obstacles){
+    if(s.posture!==obstacleKind(s.obstacle)||s.postureUntil<due)damage(s,s.config.values.obstacleDamage,due);else event(s,'clear');
+    if(s.phase!=='chase')continue;
+    s.obstacle++;s.deadline=s.obstacle<s.config.rules.obstacles?obstacleAt(s):s.phaseAt+s.config.rules.chaseMs-600;
+   }else if(s.obstacle===s.config.rules.obstacles){s.energy=Math.min(s.config.values.energy,s.energy+s.config.values.pizza);event(s,'pizza');s.obstacle++;s.deadline=s.phaseAt+s.config.rules.chaseMs;}
+   else{s.opponent='boss';entrance(s,due);}
+  }else if(s.phase==='entrance'){s.cue='windup';enter(s,'battle',due,s.config.rules.warningMs);}
+  else if(s.phase==='battle'){
+   if(s.cue==='windup'){
+    if(s.posture!=='dodge'||s.postureUntil<due)damage(s,s.config.values.enemyDamage,due);else event(s,'dodged');
+    if(s.phase!=='battle')continue;s.cue='open';s.deadline=due+s.config.rules.openMs;
+   }else{s.cue='windup';s.cycle++;s.deadline=due+s.config.rules.warningMs;event(s,'warning');}
+  }else if(s.phase==='defeat'){
+   if(s.opponent==='bazooka'){ask(s,due,rng);}
+   else if(s.bosses===3){s.score+=s.lives*s.config.values.lifePoints+s.energy;s.status='completed';enter(s,'victory',due,null);}
+   else{s.stage++;s.mistakes=0;ask(s,due,rng);}
+  }else if(s.phase==='retry'){if(s.retryPhase==='chase')chase(s,due);else entrance(s,due);}
+  else throw Error('arcade:invalid_phase');
+ }
+ s.updatedAt=at;return s;
+}
+export function applyIntent(input:Run,intent:Intent,at:number,rng:Random=secureInt):Run {
+ if(input.status!=='active')throw Error('arcade:terminal_run');
+ const s=advance(input,at,rng);if(s.status!=='active')return s;
+ if(intent.type==='abandon'){s.status='abandoned';s.deadline=null;return s;}
+ if(intent.type==='answer'){
+  if(s.phase!=='question'||intent.questionId!==s.question.id||!Number.isSafeInteger(intent.value)||!s.question.choices.includes(intent.value))throw Error('arcade:invalid_answer');
+  if(intent.value===s.question.answer){if(s.mistakes===0){s.firstAnswers++;s.score+=s.config.values.firstAnswerPoints;}chase(s,at);}
+  else{s.mistakes++;s.opponent='bazooka';entrance(s,at);}return s;
+ }
+ if(s.phase==='chase'&&(intent.type==='jump'||intent.type==='duck')){s.posture=intent.type;s.postureUntil=at+1100;event(s,intent.type);return s;}
+ if(s.phase==='battle'&&intent.type==='dodge'){s.posture='dodge';s.postureUntil=at+s.config.rules.defenseMs;event(s,'dodge');return s;}
+ if(s.phase==='battle'&&intent.type==='attack'){
+  if(s.cue!=='open'||s.attackedCycle===s.cycle)throw Error('arcade:wait_for_opening');
+  s.attackedCycle=s.cycle;s.hp--;event(s,'attack');
+  if(s.hp===0){if(s.opponent==='boss'){s.bosses++;s.score+=s.config.values.bossPoints;}enter(s,'defeat',at,s.config.values.defeatMs);}return s;
+ }
+ throw Error('arcade:illegal_action');
+}
+export function project(s:Run,revision:number,serverAt:number):View {const {answer,...question}=s.question;return {...clone(s),question,revision,serverAt};}
