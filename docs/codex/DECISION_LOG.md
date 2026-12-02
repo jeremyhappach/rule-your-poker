@@ -1,3 +1,14 @@
+## 2026-12-01 — Readable competitive bonus handoff
+
+Network-loading text is not a readable transition. After the final regular
+review, an unstarted both-qualified Tri-Towers bonus uses the existing Async
+shell and visibility-aware playback for the frozen `roundIntroMs` duration
+before Start. This is presentation admission; the database still starts and
+owns all board clocks and dealing. The shared board's title is suppressed only
+for the exact match/child/segment/round already announced in this mount.
+Started-board recovery does not replay or delay it. Optional bonuses retain
+their choice owner. No schema or gameplay-rule version changes are required.
+
 ## 2026-12-01 — Async turn-intro admission and Tri-Towers Round 3 entry
 
 Route hints and review-verification fallbacks cannot announce a turn. The

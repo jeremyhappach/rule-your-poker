@@ -1,4 +1,22 @@
-# Async entry-order smoke correction — December 1, 2026 — owner smoke pending
+# Async competitive-bonus transition — December 1, 2026 — owner smoke pending
+
+The both-qualified Tri-Towers handoff now presents Your Turn: Round 3 with
+Bonus Round for the frozen 2.5-second intro duration after opponent review and
+before issuing Start. The prior text existed only during loading and could
+disappear before it was readable. The deal retains its animation and clocks,
+with its duplicate title suppressed only for this already-announced attempt.
+
+Backgrounding pauses this presentation. Reconnect to a started board skips it;
+another device starting the board cancels it. Optional Play/Skip, regular-round
+entry, review ACKs, scores, the locked win and settlement are unchanged.
+All eight browser flows and 167 focused tests pass. Full build passes 4,585 app
+tests, 241 harness tests, 46 release-tooling tests, TypeScript and the size gate.
+See [qualification and smoke](ASYNC_ROUND_FLOW_BONUS.md).
+Checkpoint: `async-bonus-transition-20261201`.
+
+---
+
+# Async entry-order smoke correction — December 1, 2026 — follow-up above
 
 Jeremy's smoke found a premature Round 2 intro and the generic final-review
 label on Tri-Towers. Route and review-verification fallbacks now stay neutral;

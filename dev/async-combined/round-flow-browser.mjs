@@ -44,7 +44,7 @@ try{for(const {game,opponentFirst,bonus} of scenarios){
    gameplay:[...document.querySelectorAll('[data-tri-card="27"],button')].some(el=>!el.closest('.async-result-review')&&(el.matches('[data-tri-card]')||el.textContent?.includes('Take Win'))),
    lobby:!!document.querySelector('[aria-label="Match games"]'),
    play3:[...document.querySelectorAll('a,button')].some(el=>/^Play Round 3$/.test(el.textContent??''))};
-  for(const [kind,value] of Object.entries(current)){if(value&&value!==last[kind])window.flowTransitions.push({kind,value});last[kind]=value;}
+  for(const [kind,value] of Object.entries(current)){if(value&&value!==last[kind])window.flowTransitions.push({kind,value,at:performance.now()});last[kind]=value;}
  }).observe(document,{childList:true,subtree:true,characterData:true});});
  await page.route('**/*',async route=>{
   const url=new URL(route.request().url());if(url.hostname!=='127.0.0.1')return route.abort();
@@ -60,13 +60,14 @@ try{for(const {game,opponentFirst,bonus} of scenarios){
   else if(body.name==='delayed_reviews')value={orderedReviews:true,events:[...eligible().map(e=>({...e,seen:seen.has(e.id)})),...(terminal()?[{id:'final',kind:'child',round:0,seen:finalSeen,receipt:{game,winner:bonus==='opponent'?'other':'me',reason:'normal'}}]:[])],terminal:terminal(),bonusAvailable:bonusOpen,actor:playable()?'me':'other',segment:snapshot.segment,revision:snapshot.revision,started:!!snapshot.board,expiresAt:future,held:false,serverAt:Date.now()};
   else if(body.name==='delayed_review_begin'){assert(eligible().some(e=>e.id===body.args.p_event));value={elapsed:0,seen:seen.has(body.args.p_event)};}
   else if(body.name==='delayed_review_ack'){
-   await page.evaluate(event=>window.flowTransitions.push({kind:'ack',value:event}),body.args.p_event);
+   await page.evaluate(event=>window.flowTransitions.push({kind:'ack',value:event,at:performance.now()}),body.args.p_event);
    if(body.args.p_event==='final'){assert.equal(seen.size,events.length);assert(!bonusOpen);finalSeen=true;}else seen.add(body.args.p_event);
    if(loseAck){loseAck=false;return route.fulfill({status:503,json:{error:'Simulated lost ACK reply'}});}value=null;
   }else if(body.name==='delayed_finale_ack')value=null;
   else if(body.op==='state')value={...snapshot,serverAt:Date.now()};
   else if(body.op==='action'){
    if(body.intent.type==='start'){
+    await page.evaluate(value=>window.flowTransitions.push({kind:'start',value,at:performance.now()}),round);
     assert(seen.has('opponent-'+(round-1)),'earlier result precedes the next round');
     phase='playing'+round;snapshot={...initial(Date.now()),flowVersion:'delayed/sealed/1',revision:snapshot.revision+1,segment:snapshot.segment,ownResults:snapshot.ownResults,terminal:terminal(),bonusAvailable:bonusOpen,optionalBonus:snapshot.optionalBonus};
    }else if(body.intent.type==='bonus_skip'){
@@ -116,9 +117,20 @@ try{for(const {game,opponentFirst,bonus} of scenarios){
   await expect(page.getByRole('button',{name:'Play Bonus',exact:true})).toBeVisible({timeout:15000});assert(seen.has('opponent-2'));assert(!finalSeen);
   assert(!(await page.evaluate(start=>window.flowTransitions.slice(start),continuationStart)).some(e=>e.kind==='gameplay'||e.value==='Your Turn: Round 3'),'sole qualifier receives the choice before a bonus intro or board');
   await page.getByRole('button',{name:bonus==='play'?'Play Bonus':'Skip Bonus',exact:true}).click();if(bonus==='play')await submit();
- }else if(competitiveBonus){await submit();assert(!requests.some(r=>r.intent?.type?.startsWith('bonus_')));}
+ }else if(competitiveBonus){
+  await expect(page.getByText('Your Turn: Round 3',{exact:true})).toBeVisible({timeout:15000});
+  await expect(page.getByText('Bonus Round',{exact:true})).toBeVisible();
+  await expect(page.locator('[data-tri-towers]')).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Play Bonus',exact:true})).toHaveCount(0);
+  await submit();assert(!requests.some(r=>r.intent?.type?.startsWith('bonus_')));
+ }
  await expect(page.getByText('Game Complete',{exact:true})).toBeVisible({timeout:25000});assert(!finalSeen);
  const continuation=await page.evaluate(start=>window.flowTransitions.slice(start),continuationStart);
+ if(competitiveBonus){
+  const titles=continuation.filter(e=>e.value==='Your Turn: Round 3'),start=continuation.find(e=>e.kind==='start'&&e.value===3);
+  assert.equal(titles.length,1,'one bonus introduction');assert(start&&start.at-titles[0].at>=rules.roundIntroMs-100,'readable bonus introduction finishes before Start');
+  assert(continuation.findIndex(e=>e.kind==='ack'&&e.value==='opponent-2')<continuation.indexOf(titles[0]),'Round 2 review precedes bonus introduction');
+ }
  assert(!continuation.some(e=>e.kind==='lobby'||e.kind==='play3'),'review continues directly without a lobby detour or second Round 3 action');
  if(bonus==='opponent')assert(!requests.some(r=>r.name==='delayed_review_begin'&&r.args.p_event==='opponent-3'));
  await page.getByRole('button',{name:'OK',exact:true}).click();await expect(page.locator('.async-finale')).toBeVisible();await page.getByRole('button',{name:'OK',exact:true}).click();await expect(page.getByRole('link',{name:'Back to Lobby',exact:true})).toBeVisible();

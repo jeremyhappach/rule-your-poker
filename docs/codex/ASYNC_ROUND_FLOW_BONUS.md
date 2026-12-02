@@ -88,6 +88,32 @@ finding is already queued in BACKLOG; no unrelated security change is included.
 
 ## Publication and owner smoke
 
+Further owner smoke found no readable transition from the opponent's Round 2
+review into a both-qualified bonus. The loading label was conditional on an
+empty board and had no minimum presentation duration. The earlier browser
+proof counted appearances but did not assert readable dwell before Start.
+The deployed shared Tri-Towers deal/reduce functions retain their existing
+intro and Ready phases; no database function or historical row was changed.
+
+`DelayedTurn` now admits a presentation-only bonus transition after review
+for an unstarted competitive bonus. Existing `usePlayback` uses the frozen
+`roundIntroMs` (2,500 ms) before the existing auto-start owner may send Start.
+The shell shows Your Turn: Round 3 / Bonus Round. `TriTowersBoard` retains its
+deal animation, input lock and authoritative deadlines, but omits its duplicate
+title for the exact attempt already announced. All other callers keep titles.
+Visibility/retry pauses the transition; a started-board snapshot cancels it.
+
+Two fast-response regressions fail on the prior code and pass after correction.
+Additional checks cover background/resume, duplicate snapshots, reconnect and
+another device starting during the transition. The browser proof now measures
+the title-to-Start interval and asserts review-before-title ordering.
+All eight browser cases pass; the competitive bonus measured 2,679.5 ms from
+title appearance to Start. All 167 focused tests pass. Full build passes 4,585
+app tests, 241 harness tests, 46 release-tooling tests, TypeScript, Vite and
+the 90 MB gate. A TypeScript union-narrowing error was corrected before that
+complete build passed. No database mutation or migration was required.
+Checkpoint: `async-bonus-transition-20261201`; physical iPhone smoke pending.
+
 December 1 smoke correction: the owner observed a Round 2 intro before Round 1
 review and then the same intro again. Both `AsyncTurnEntry` and `ReviewGate`
 were prematurely deriving a title from navigation/home round numbers. Those

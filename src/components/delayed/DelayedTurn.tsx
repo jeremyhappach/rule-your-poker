@@ -17,6 +17,7 @@ import type {BoardFeedbackEvent} from '@/lib/run21/exact21Feedback';
 import {ASYNC_SCORE_HOLD_MS,reviewSchedule} from '@/lib/delayed/reviewPresentation';
 import {AsyncTurnStage} from './AsyncTurnStage';
 import {asyncRoundTitle} from '@/lib/delayed/sealedRounds';
+import {usePlayback} from '@/lib/delayed/usePlayback';
 import {TriScorePill} from '@/components/triTowers/TriTowersPresentation';
 import {QuintzeeView} from '@/components/quintzee/QuintzeeView';
 import type {QuintzeeSnapshot} from '@/lib/quintzee/model';
@@ -54,6 +55,10 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
  const clock=useRef({at:Date.now(),received:performance.now()}),generation=useRef(0),request=useRef<Record<string,unknown>|null>(readPendingTurn(requestKey)),initialSegment=useRef<number|null>(null);
  const initialRound=useRef<number|null>(null);
  const [continuedTurn,setContinuedTurn]=useState<{segment:number;round:number}|null>(null);
+ const [bonusIntro,setBonusIntro]=useState<{key:string;duration:number;done:boolean}|null>(null);
+ const bonusIntroActive=!!bonusIntro&&!bonusIntro.done;
+ const bonusPlayback=usePlayback(bonusIntro?.duration??0,bonusIntro?.key??'waiting',bonusIntroActive&&!error&&!snapshot?.held,true);
+ useEffect(()=>{if(bonusIntroActive&&bonusPlayback.done)setBonusIntro(value=>value?{...value,done:true}:value);},[bonusIntroActive,bonusPlayback.done]);
  const triController=useRef<TriIntentBuffer|null>(null);
  const freshAction=useRef<{id:unknown;before:Snapshot;startedAt:number}|null>(null);
  const [labCue,setLabCue]=useState<LabCommand|null>(null);
@@ -91,8 +96,17 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
   const at=old?Math.max(value.serverAt,clock.current.at+performance.now()-clock.current.received):value.serverAt;
   clock.current={at,received:performance.now()};setNow(at);
   setSnapshot(old=>old&&old.revision>value.revision?old:value);
-  if(initialSegment.current===null){initialSegment.current=value.segment;initialRound.current=value.round;if(value.terminal&&!value.bonusAvailable||value.actor!==userId)finish(value,false);}
- },[childId,matchId,userId,expectedRound,finish]);
+  if(initialSegment.current===null){
+   initialSegment.current=value.segment;initialRound.current=value.round;
+   // Review has released this continuation. Announce an unstarted competitive
+   // bonus before issuing Start, so neither network speed nor a running clock
+   // can consume the readable transition. Optional choices retain their owner.
+   if(onComplete&&autoStart&&value.flowVersion&&value.game==='tri-towers'&&!value.terminal&&value.actor===userId&&!value.board&&!request.current&&
+    !value.optionalBonus&&'stages' in value.config&&value.round===Number(value.config.stages)+1&&Number(value.config.roundIntroMs)>0)
+    setBonusIntro({key:[matchId,childId,value.segment,value.round].join(':'),duration:Number(value.config.roundIntroMs),done:false});
+   if(value.terminal&&!value.bonusAvailable||value.actor!==userId)finish(value,false);
+  }else if(value.board)setBonusIntro(current=>current&&!current.done?null:current);
+ },[childId,matchId,userId,expectedRound,finish,onComplete,autoStart]);
  const triInput=useAsyncTriInput({childId,userId,read:()=>latest.current,accept,
   available:!pending&&!request.current&&!error&&tab==='cards',now:()=>clock.current.at+performance.now()-clock.current.received,
   enabled:snapshot?.game==='tri-towers',interruptAudio});
@@ -129,6 +143,7 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
  usePlayingPresence(snapshot&&roundGameplayRunning(snapshot.game,snapshot.board,now)&&tab==='cards'&&!ended&&!snapshot.held&&now<Date.parse(snapshot.expiresAt)&&!error?playingTopic(matchId,childId,userId,Date.parse(snapshot.expiresAt)):null,true);
  const scores=Object.keys(snapshot?.totals??{}).map(id=>({id,name:participants.find(p=>p.id===id)?.name??(id===userId?'You':'Opponent'),score:snapshot!.totals[id],active:id===userId}));
  const displayRound=ended&&result?result.round:snapshot?.round;
+ const announcedBonus=bonusIntro?.done&&bonusIntro.key===[matchId,childId,presentationSegment,displayRound].join(':');
  const triResult=snapshot?.game==='tri-towers'&&ended&&result&&board?.result?roundResultPresentation({
   ...board.result,id:[childId,userId,result.round,result.at].join(':'),stage:result.round,
  },board.deadline,board.rules.holdMs,now,board.rules.clearCelebrationMs??0):null;
@@ -172,10 +187,10 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
   finish(snapshot);
  },[resultUntil,now,snapshot,userId,finish,interruptAudio]);
  useEffect(()=>{
-  if(!autoStart||!snapshot||snapshot.optionalBonus?.choice==='pending'||snapshot.game==='quintzee'||snapshot.board||ended||pending||request.current||error||snapshot.held||snapshot.actor!==userId||now>=Date.parse(snapshot.expiresAt))return;
+  if(!autoStart||bonusIntroActive||!snapshot||snapshot.optionalBonus?.choice==='pending'||snapshot.game==='quintzee'||snapshot.board||ended||pending||request.current||error||snapshot.held||snapshot.actor!==userId||now>=Date.parse(snapshot.expiresAt))return;
   if(document.hidden||!navigator.onLine)return;
   void act({type:'start'});
- },[autoStart,snapshot,ended,pending,error,now,userId]);
+ },[autoStart,bonusIntroActive,snapshot,ended,pending,error,now,userId]);
  const view:BoardProjection|undefined=snapshot?.game==='run21'&&board?{config:snapshot.config as BoardProjection['config'],
   roundId:childId+':'+presentationSegment,roundNumber:displayRound!,viewerId:userId,boards:{[userId]:board},players:[{id:userId,name:'You'}],
   active_player_id:ended?null:userId,liveBoards:true,revealed:false,cumulative:runResult?{...snapshot.totals,[userId]:runTotal}:snapshot.totals,scorePresentation:runPresentation,presentationKey:childId,
@@ -203,6 +218,7 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
   playerId:userId,roundId:view.roundId,requestId:String(request.current?.requestId),revision:(freshAction.current.before.board as typeof board).revision,intent:{type:'place' as const,column:submitted.column}
  } : null;
  const home=<Link aria-label="Match home" to={'/delayed/'+matchId}><AsyncSessionName realMoney={realMoney}>{participants.map(p=>p.name).join(' vs. ')||'Match home'}</AsyncSessionName></Link>;
+ if(bonusIntroActive&&!ended)return <AsyncTurnStage matchId={matchId} title={asyncRoundTitle(snapshot?.round)}><span>Bonus Round</span>{error&&<p role="alert">{error} <button onClick={()=>void refresh()}>Retry safely</button></p>}</AsyncTurnStage>;
  if(snapshot?.optionalBonus?.choice==='pending'&&snapshot.optionalBonus.actor===userId&&!ended)return <AsyncTurnStage matchId={matchId} title="Bonus round"><OptionalBonusDialog decision={snapshot.optionalBonus} actor={userId} disabled={pending||snapshot.held||now>=Date.parse(snapshot.expiresAt)} error={error} onReconnect={()=>void refresh()} onChoice={choice=>void act({type:choice==='play'?'bonus_play':'bonus_skip'})}/></AsyncTurnStage>;
  if(!snapshot||!board)return <AsyncTurnStage matchId={matchId} title={!snapshot&&onComplete?undefined:asyncRoundTitle(snapshot?.flowVersion?snapshot.round:expectedRound)}>
   {autoStart&&!ended&&!error&&!snapshot?.held&&(!snapshot||now<Date.parse(snapshot.expiresAt))?null:<>
@@ -246,7 +262,7 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
   actions={view&&<div className="run21-fullscreen-footer"><Run21FullscreenActions view={view} now={now} onIntent={i=>void act(i)} pending={!canAct}/></div>}>
    {error&&<div role="alert" className="arcade-error">{error}<button onClick={()=>void refresh()}>Reconnect</button></div>}
    {view?<><Run21SpaceScene/><Run21Felt solo layout="fullscreen" view={view} now={now} onIntent={i=>void act(i)} pending={!canAct} placement={placement} showPendingStatus={!freshAction.current||performance.now()-freshAction.current.startedAt>=1000} hideScoring={!!medal}/></>:
-    <div className="tri-game" data-tri-towers data-phase={board.phase}><TriTowersBoard input={triInput} view={board} now={now} canAct={canAct} roundKey={childId+':'+presentationSegment} result={triResult}
+    <div className="tri-game" data-tri-towers data-phase={board.phase}><TriTowersBoard input={triInput} view={board} now={now} canAct={canAct} roundKey={childId+':'+presentationSegment} result={triResult} showRoundIntro={!announcedBonus}
      userId={userId} liveEntry={audio.liveEntry} recoveryEpoch={audio.epoch} connected={!error} presentationActive={tab==='cards'} paused={snapshot.held} roundLabel={'ROUND '+displayRound} scores={scores.map(item=>item.active?{...item,score:board.score}:item)}
      takeScore={board.phase==='playing'?<button className="tri-take-score" disabled={!canAct} onClick={()=>void act({type:'take_score'})}>Take Score</button>:null}
      onIntent={i=>void act(i)}/></div>}

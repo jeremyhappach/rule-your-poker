@@ -19,13 +19,59 @@ const board={rules,phase:'playing',cards:Array.from({length:28},(_,i)=>i),remove
 const rawResult={score:45780,scoreBefore:0,stageScore:45780,timeBonus:580,stockBonus:6000,reason:'cleared',completedAt};
 const initial=()=>({id:'child',matchId:'match',game:'tri-towers',config:rules,revision:47,segment:1,actor:'me',round:1,board,totals:{me:0,other:0},terminal:false,held:false,expiresAt:new Date(129600000).toISOString(),serverAt:9900,ownResults:[],winner:null,result:null});
 const finish=()=>({...initial(),revision:48,segment:2,actor:'other',board:null,serverAt:completedAt,ownResults:[{round:1,score:45780,at:completedAt,result:rawResult,board:{...board,phase:'stage_complete',removed:Array.from({length:28},(_,i)=>i),score:45780,deadline,result:rawResult}}]});
-function mount(){return render(<MemoryRouter initialEntries={['/turn']}><Routes><Route path="/turn" element={<DelayedTurn childId="child" matchId="match" userId="me"/>}/><Route path="/delayed/match" element={<div>Match destination</div>}/></Routes></MemoryRouter>);}
+const continuationDone=vi.fn();
+function mount(continuation=false){return render(<MemoryRouter initialEntries={['/turn']}><Routes><Route path="/turn" element={<DelayedTurn childId="child" matchId="match" userId="me" autoStart={continuation} onComplete={continuation?continuationDone:undefined}/>}/><Route path="/delayed/match" element={<div>Match destination</div>}/></Routes></MemoryRouter>);}
 async function flush(){await act(async()=>{await Promise.resolve();await Promise.resolve();});}
 async function receive(value:any){mock.snapshot=value;await act(async()=>{mock.change?.({new:{match_id:'match'}});await Promise.resolve();await Promise.resolve();});}
 async function tick(ms:number){await act(async()=>{vi.advanceTimersByTime(ms);});}
 beforeEach(()=>{vi.useFakeTimers({toFake:['setInterval','clearInterval','setTimeout','clearTimeout','Date','performance']});vi.clearAllMocks();mock.snapshot=initial();mock.request.mockImplementation(async()=>structuredClone(mock.snapshot));Object.defineProperty(document,'hidden',{configurable:true,value:false});Object.defineProperty(window,'matchMedia',{configurable:true,value:()=>({matches:false,addEventListener(){},removeEventListener(){}})});});
 afterEach(()=>{cleanup();vi.useRealTimers();});
 describe('async TriTowers attempt completion',()=>{
+ it.each(['intro','ready'])('both qualifiers see a full bonus transition before Start, even if its response arrives in %s',async phase=>{
+  mock.snapshot={...initial(),flowVersion:'delayed/sealed/1',round:3,segment:5,board:null,totals:{me:80000,other:80000}};
+  mock.request.mockImplementation(async(body:any)=>{
+   if(body.intent?.type==='start'){
+    const at=9900+performance.now();mock.snapshot={...mock.snapshot,revision:48,serverAt:at,board:{...board,phase,deadline:at+(phase==='intro'?2500:30000)}};
+   }
+   return structuredClone(mock.snapshot);
+  });
+  const ui=mount(true);await flush();
+  expect(ui.getByText('Your Turn: Round 3')).toBeTruthy();expect(ui.getByText('Bonus Round')).toBeTruthy();
+  expect(ui.container.querySelector('.tri-shared-board')).toBeNull();
+  await tick(2450);await flush();expect(mock.request.mock.calls.some(([b])=>b.op==='action')).toBe(false);
+  await tick(100);await flush();expect(mock.request.mock.calls.filter(([b])=>b.intent?.type==='start')).toHaveLength(1);
+  expect(ui.container.querySelector('.tri-shared-board')).toBeTruthy();
+  expect(ui.queryByText('Your Turn: Round 3')).toBeNull();expect(ui.queryByText('ROUND 3')).toBeNull();
+  expect(ui.queryByRole('button',{name:'Play Bonus'})).toBeNull();expect(continuationDone).not.toHaveBeenCalled();
+ });
+ it('does not replay the bonus transition over an already-started board on reconnect',async()=>{
+  mock.snapshot={...initial(),flowVersion:'delayed/sealed/1',round:3,segment:5};
+  const ui=mount(true);await flush();expect(ui.container.querySelector('.tri-shared-board')).toBeTruthy();
+  expect(ui.queryByText('Bonus Round')).toBeNull();expect(mock.request.mock.calls.some(([b])=>b.op==='action')).toBe(false);
+ });
+ it('pauses the bonus transition in the background and resumes without an early or duplicate Start',async()=>{
+  mock.snapshot={...initial(),flowVersion:'delayed/sealed/1',round:3,segment:5,board:null};
+  mock.request.mockImplementation(async(body:any)=>{
+   if(body.intent?.type==='start')mock.snapshot={...mock.snapshot,revision:48,board};
+   return structuredClone(mock.snapshot);
+  });
+  const ui=mount(true);await flush();await tick(1000);
+  await act(async()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));});
+  await tick(5000);expect(mock.request.mock.calls.some(([b])=>b.op==='action')).toBe(false);
+  await act(async()=>{Object.defineProperty(document,'hidden',{configurable:true,value:false});document.dispatchEvent(new Event('visibilitychange'));});await flush();
+  await receive(structuredClone(mock.snapshot));await tick(1400);expect(ui.getByText('Bonus Round')).toBeTruthy();
+  expect(mock.request.mock.calls.some(([b])=>b.op==='action')).toBe(false);
+  await tick(150);await flush();expect(mock.request.mock.calls.filter(([b])=>b.intent?.type==='start')).toHaveLength(1);
+  await receive(structuredClone(mock.snapshot));await tick(3000);expect(ui.queryByText('Bonus Round')).toBeNull();
+  expect(mock.request.mock.calls.filter(([b])=>b.intent?.type==='start')).toHaveLength(1);
+ });
+ it('abandons the local transition if another device has already started the bonus',async()=>{
+  mock.snapshot={...initial(),flowVersion:'delayed/sealed/1',round:3,segment:5,board:null};
+  const ui=mount(true);await flush();await tick(500);
+  await receive({...mock.snapshot,revision:48,board});
+  expect(ui.queryByText('Bonus Round')).toBeNull();expect(ui.container.querySelector('.tri-shared-board')).toBeTruthy();
+  await tick(3000);expect(mock.request.mock.calls.some(([b])=>b.op==='action')).toBe(false);
+ });
  it('offers an owned bonus after round two without visiting home, then skips to the result',async()=>{
   mock.snapshot={...initial(),round:2,segment:4};const ui=mount();await flush();
   const value=finish();await receive({...value,round:3,segment:5,actor:'me',optionalBonus:{actor:'me',choice:'pending'},
