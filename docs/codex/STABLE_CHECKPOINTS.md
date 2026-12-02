@@ -1,3 +1,14 @@
+# Charlie’s Challenge — December 2, 2026 — production entry smoke passed
+
+Checkpoint `charlies-challenge-20261202`, gameplay commit
+`8e7c1718e77c411babe4c1b2509a604542731fd0`, migration `20261202190458`, recovery
+worker v24. Production aliases match; Charlie-only admission is enabled.
+Authenticated difficulty/date boards, denial without auth, Arcade navigation,
+four heroes, Simple default, enabled Start, rules and portrait layout pass.
+Local full-game, authority/replay/isolation and zero-client recovery proofs
+pass. No synthetic production gameplay writes were made. Owner phone/PWA
+gameplay acceptance is pending. See [qualification](CHARLIES_CHALLENGE.md).
+
 # Async Tri-Towers outline — November 30, 2026 — local automated smoke passed
 
 Checkpoint `async-tri-outline-20261130`. Async pending outline removed; keyboard

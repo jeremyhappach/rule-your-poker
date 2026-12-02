@@ -3,7 +3,7 @@
 The approved Arcade-only game is implemented on `codex/charlies-challenge`
 in the isolated `ptown-charlies-challenge` worktree. Four heroes, question-first
 progression, Bazooka detours, three bosses, energy/lives, difficulty, shared
-audio, server authority and private Arcade leaderboards are complete locally.
+audio, server authority and private Arcade leaderboards are live in production.
 No multiplayer/async or financial behavior is added.
 
 All 4,606 app tests, 241 harness tests, 46 release-tooling tests, TypeScript,
@@ -11,7 +11,12 @@ Vite, database authority/replay/isolation proofs, actual recovery-worker proof,
 and native Edge full-game/layout checks pass. Jeremy explicitly approved the
 95 MB release gate for the 94.603 MB output. Hosted migration
 `20261202190458` and recovery worker v24 are installed; the installed rollback
-proof passes. Admission opens only after matching deployment verification.
+proof passes. Production deployment `dpl_5P71gLuEqJkSnsJDrf9UFhqME6Ek` is ready
+and both production aliases serve `8e7c1718e77c411babe4c1b2509a604542731fd0`.
+Only `charlies-challenge/1` admission was enabled after the matching API and
+healthy recovery were verified. Live checks pass all six difficulty/period
+boards, unauthenticated denial, the Arcade tile, four heroes, Simple default,
+an enabled Start button, rules and portrait layout, without synthetic runs.
 Owner smoke remains pending. Checkpoint: `charlies-challenge-20261202`. See
 [qualification and next release steps](CHARLIES_CHALLENGE.md).
 

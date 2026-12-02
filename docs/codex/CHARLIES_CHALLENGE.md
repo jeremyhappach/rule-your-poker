@@ -118,3 +118,21 @@ bosses, try jump/duck and mute, and verify the final celebration and difficulty
 leaderboard. Deliberately lose energy to verify life refill and same-encounter
 retry. At zero lives, restart begins with selection and a new first question.
 Owner device smoke, rather than local checks alone, is acceptance truth.
+
+## Production verification — December 2, 2026
+
+Vercel deployment `dpl_5P71gLuEqJkSnsJDrf9UFhqME6Ek` is READY. Both
+`https://holm357.com` and `https://ptown-poker.vercel.app` serve build
+`8e7c1718e77c411babe4c1b2509a604542731fd0`. Before activation, the authenticated
+Charlie API returned its own difficulty board with admission closed, and
+the worker had a recent successful heartbeat with no failure. A guarded
+transaction enabled only `private.arcade_rulesets.id = 'charlies-challenge/1'`.
+
+The production smoke passes both aliases, all three difficulties × both date
+windows, enabled admission and unauthenticated denial. Native Edge touch
+emulation verifies the Arcade link, four hero choices, Simple default, no
+horizontal overflow, rules, and no browser errors. An additional explicit
+DOM assertion confirmed that Begin the challenge is enabled after loading.
+No production gameplay run or synthetic score was created. Owner phone/PWA
+gameplay acceptance remains pending. Read-only smoke evidence is recorded in
+`docs/codex/evidence/charlies-challenge-production.json`.
