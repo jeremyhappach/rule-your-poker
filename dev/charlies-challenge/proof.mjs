@@ -7,7 +7,7 @@ import pg from 'file:///C:/Users/jerem/source/repos/rule-your-poker/qualificatio
 fs.mkdirSync('dev/charlies-challenge/evidence',{recursive:true});
 await build({entryPoints:['src/lib/charliesChallenge/core.ts','server/charliesChallenge/service.ts','src/lib/charliesChallenge/rules.ts'],outdir:'dev/charlies-challenge/evidence/bundle',bundle:true,platform:'node',format:'esm',outExtension:{'.js':'.mjs'}});
 const {createRun,applyIntent,advance}=await import('./evidence/bundle/src/lib/charliesChallenge/core.mjs');
-const {configuration}=await import('./evidence/bundle/src/lib/charliesChallenge/rules.mjs');
+const {configuration,LEGACY_VERSION}=await import('./evidence/bundle/src/lib/charliesChallenge/rules.mjs');
 const sql=fs.readFileSync('supabase/charlies-challenge/candidate.sql','utf8');
 const connect=async database=>{const c=new pg.Client({host:'127.0.0.1',port:55439,user:'tri_test',database});await c.connect();return c;};
 const database='charlie_'+Date.now();
@@ -15,8 +15,8 @@ const passed=[];
 const pass=s=>{passed.push(s);console.log('PASS '+s);};
 const q=s=>"'"+JSON.stringify(s).replaceAll("'","''")+"'::jsonb";
 const actor=randomUUID(),other=randomUUID(),run=randomUUID(),request=randomUUID(),command=randomUUID();
-const config=configuration('blue','simple');
-let s=createRun(run,actor,'blue','simple',1000,()=>0);
+const config=configuration('blue','simple',LEGACY_VERSION);
+let s=createRun(run,actor,'blue','simple',1000,()=>0,LEGACY_VERSION);
 while(s.status==='active'){
  if(s.phase==='question')s=applyIntent(s,{type:'answer',value:s.question.answer,questionId:s.question.id},s.updatedAt+1,()=>0);
  else if(s.phase==='chase')s=advance(s,s.phaseAt+s.config.rules.chaseMs,()=>0);
@@ -25,7 +25,7 @@ while(s.status==='active'){
  else s=advance(s,s.deadline,()=>0);
 }
 assert.equal(s.phase,'victory');
-const initial=createRun(run,actor,'blue','simple',1000,()=>0);
+const initial=createRun(run,actor,'blue','simple',1000,()=>0,LEGACY_VERSION);
 const unattended=advance(applyIntent(initial,{type:'answer',value:initial.question.answer,questionId:initial.question.id},1001,()=>0),1e9,()=>0);
 assert.equal(unattended.phase,'game_over');
 const finalScore=s.score;

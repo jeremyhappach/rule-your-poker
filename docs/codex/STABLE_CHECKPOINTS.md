@@ -1,3 +1,11 @@
+# Charlie’s Challenge vertical polish — December 2, 2026 — local gameplay smoke passed
+
+First-route phone smoke preceded full-game rollout. Native Edge touch validation
+passed all stages, Bazooka, both Jack blocked lanes and victory; separate checks
+covered four heroes, legacy resume, pizza and life recovery. Authority/replay and
+zero-client recovery proofs passed both rules versions. Production owner phone
+acceptance remains pending. See [qualification](CHARLIES_VERTICAL_POLISH.md).
+
 # Charlie’s Challenge — December 2, 2026 — production entry smoke passed
 
 Checkpoint `charlies-challenge-20261202`, gameplay commit

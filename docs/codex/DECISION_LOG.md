@@ -1,3 +1,11 @@
+## 2026-12-02 — Charlie forward gameplay is rules /2
+
+Timing and directional hazards require a frozen new rules version. Existing /1
+runs and scores retain their configuration, service receipts and leaderboard.
+Both versions share the reducer/service/worker; only new admission changes after
+matching publication. Dedicated atlases and vertical presentation serve both
+versions without changing legacy gameplay rules.
+
 ## 2026-12-02 — Kid mode overrides retained account roles
 
 `account_access.kid` is current database authority, separate from approval and

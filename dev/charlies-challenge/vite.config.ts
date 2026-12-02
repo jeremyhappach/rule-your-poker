@@ -12,7 +12,7 @@ export default defineConfig({root,envDir:__dirname,cacheDir:path.join(__dirname,
  await db.query('INSERT INTO auth.users(id) VALUES($1) ON CONFLICT DO NOTHING',[actor]);
  await db.query('INSERT INTO public.account_access(user_id,enabled,ever_enabled) VALUES($1,true,true) ON CONFLICT(user_id) DO UPDATE SET enabled=true,ever_enabled=true',[actor]);
  await db.query("UPDATE public.profiles SET is_active=true,username='Charlie local hero' WHERE id=$1",[actor]);
- await db.query("UPDATE private.arcade_rulesets SET enabled=true WHERE id='charlies-challenge/1'");
+ await db.query("UPDATE private.arcade_rulesets SET enabled=true WHERE id IN ('charlies-challenge/1','charlies-challenge/2')");
  const rpc=async(name:string,args:Record<string,unknown>)=>(await db.query('SELECT public.'+name+'('+Object.keys(args).map((k,i)=>k+'=>$'+(i+1)).join(',')+') value',Object.values(args))).rows[0].value;
  server.httpServer?.once('close',()=>{void db.end();});
  server.middlewares.use((req,_res,next)=>{if(req.url?.startsWith('/arcade/charlies-challenge'))req.url='/dev/charlies-challenge/index.html';next();});

@@ -1876,3 +1876,9 @@ projected deadline; reviews.ts preserves exact ordered review counts.
 supabase/delayed/match-navigation.sql adds only opponentPlayableDeadline to
 delayed_home. Proof/browser runners: dev/async-combined/match-navigation-*.mjs.
 Qualification: ASYNC_MATCH_NAVIGATION.md.
+
+Charlie vertical presentation: src/components/charliesChallenge/GameplayArt.tsx,
+VerticalGameplay.tsx and useGameplayGestures.ts; versioned timing and directional
+intent rules remain in src/lib/charliesChallenge. Runtime atlases are under
+public/charlies-challenge/v2; original sources and scoped release proofs are under
+dev/charlies-challenge. See CHARLIES_VERTICAL_POLISH.md.

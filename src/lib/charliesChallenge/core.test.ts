@@ -1,8 +1,8 @@
 import {describe,it,expect} from 'vitest';
 import {createRun,applyIntent,advance,project,obstacleAt,obstacleKind,type Run} from './core';
-import {configuration,DIFFICULTIES,type Difficulty} from './rules';
+import {configuration,DIFFICULTIES,LEGACY_VERSION,type Difficulty} from './rules';
 const seed=(max:number)=>Math.floor(max/2);
-const initial=(d:Difficulty='simple')=>createRun('run','owner','blue',d,1000,seed);
+const initial=(d:Difficulty='simple')=>createRun('run','owner','blue',d,1000,seed,LEGACY_VERSION);
 function fight(s:Run):Run {
  s=advance(s,s.deadline!,seed);
  while(s.phase==='battle'){

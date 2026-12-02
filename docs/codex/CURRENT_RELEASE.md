@@ -1,3 +1,19 @@
+# Charlie’s Challenge vertical polish — December 2, 2026 — qualified for publication
+
+Dedicated transparent gameplay sprites, forward vertical routes, phase-specific
+swipes and lane dodges replace portrait cutouts and rocking movement. Rules /2
+adds Simple’s 2.4-second warning, 2.6-second attack opening and 1.2-second recovery,
+plus fair, telegraphed Jack side obstacles. Existing /1 runs and scores retain
+their rules and Legacy leaderboard; Kids restrictions remain intact.
+
+First-route and full-game phone smoke pass, including Bazooka, all bosses,
+energy/pizza/lives, four heroes and gesture boundaries. All nine original tests
+and the full 4680-test app suite pass. Migration 20261202235410 and recovery worker
+v25 are installed; /2 admission awaits matching site publication. See
+[implementation, evidence and acceptance](CHARLIES_VERTICAL_POLISH.md).
+
+---
+
 # Async required bonus entry — December 2, 2026 — published, owner smoke pending
 
 The approved correction adds Play Bonus Round / Return to Lobby after final

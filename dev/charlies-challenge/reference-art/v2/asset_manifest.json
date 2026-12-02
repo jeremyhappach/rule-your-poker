@@ -1,0 +1,199 @@
+{
+  "title": "Charlie's Challenge",
+  "notes": "Original generated visual concepts for an original arcade game. Sprite atlases have transparent RGBA backgrounds. Inspect cell alignment and trim only if needed before integration.",
+  "atlases": [
+    {
+      "path": "sprites/heroes/walk/blue_walk_4f.webp",
+      "grid": "4 columns x 1 row",
+      "cell_px": [
+        543,
+        724
+      ],
+      "animation": "forward walk cycle"
+    },
+    {
+      "path": "sprites/heroes/walk/red_walk_4f.webp",
+      "grid": "4 columns x 1 row",
+      "cell_px": [
+        543,
+        724
+      ],
+      "animation": "forward walk cycle"
+    },
+    {
+      "path": "sprites/heroes/walk/purple_walk_4f.webp",
+      "grid": "4 columns x 1 row",
+      "cell_px": [
+        543,
+        724
+      ],
+      "animation": "forward walk cycle"
+    },
+    {
+      "path": "sprites/heroes/walk/orange_walk_4f.webp",
+      "grid": "4 columns x 1 row",
+      "cell_px": [
+        543,
+        724
+      ],
+      "animation": "forward walk cycle"
+    },
+    {
+      "path": "sprites/heroes/actions/blue_actions_6p.webp",
+      "grid": "2 columns x 3 rows",
+      "cell_px": [
+        512,
+        512
+      ],
+      "poses": [
+        "ready",
+        "dodge-left",
+        "dodge-right",
+        "jump",
+        "duck",
+        "punch"
+      ]
+    },
+    {
+      "path": "sprites/heroes/actions/red_actions_6p.webp",
+      "grid": "2 columns x 3 rows",
+      "cell_px": [
+        512,
+        512
+      ],
+      "poses": [
+        "ready",
+        "dodge-left",
+        "dodge-right",
+        "jump",
+        "duck",
+        "punch"
+      ]
+    },
+    {
+      "path": "sprites/heroes/actions/purple_actions_6p.webp",
+      "grid": "2 columns x 3 rows",
+      "cell_px": [
+        599,
+        437
+      ],
+      "poses": [
+        "ready",
+        "dodge-left",
+        "dodge-right",
+        "jump",
+        "duck",
+        "punch"
+      ],
+      "notes": "Approximate 2x3 grid in a differently sized generated sheet; inspect cell boundaries before slicing."
+    },
+    {
+      "path": "sprites/heroes/actions/orange_actions_6p.webp",
+      "grid": "2 columns x 3 rows",
+      "cell_px": [
+        512,
+        512
+      ],
+      "poses": [
+        "ready",
+        "dodge-left",
+        "dodge-right",
+        "jump",
+        "duck",
+        "punch"
+      ]
+    },
+    {
+      "path": "sprites/enemies/foot_soldier_idle_4f.webp",
+      "grid": "4 columns x 1 row",
+      "cell_px": [
+        543,
+        724
+      ],
+      "animation": "idle-to-ready"
+    },
+    {
+      "path": "sprites/enemies/armored_warlord_idle_4f.webp",
+      "grid": "4 columns x 1 row",
+      "cell_px": [
+        543,
+        724
+      ],
+      "animation": "idle-to-ready"
+    },
+    {
+      "path": "sprites/enemies/jack_idle_4f.webp",
+      "grid": "4 columns x 1 row",
+      "cell_px": [
+        543,
+        724
+      ],
+      "animation": "hover-blink-lean"
+    },
+    {
+      "path": "sprites/enemies/bazooka_man_idle_4f.webp",
+      "grid": "4 columns x 1 row",
+      "cell_px": [
+        543,
+        724
+      ],
+      "animation": "idle"
+    },
+    {
+      "path": "props/gameplay_props_3x2.webp",
+      "grid": "3 columns x 2 rows",
+      "cell_px": [
+        512,
+        512
+      ],
+      "items": [
+        "pizza-slice",
+        "road-barrier",
+        "sewer-vent",
+        "dock-crate",
+        "rope-bollard",
+        "traffic-cones"
+      ]
+    }
+  ],
+  "backgrounds": [
+    {
+      "path": "backgrounds/downtown.jpg",
+      "orientation": "portrait",
+      "size_px": [
+        941,
+        1672
+      ]
+    },
+    {
+      "path": "backgrounds/sewer.jpg",
+      "orientation": "portrait",
+      "size_px": [
+        941,
+        1672
+      ]
+    },
+    {
+      "path": "backgrounds/dock.jpg",
+      "orientation": "portrait",
+      "size_px": [
+        941,
+        1672
+      ]
+    }
+  ],
+  "concept_references": [
+    "concept_references/turtle_hero_lineup.jpg",
+    "concept_references/turtle_gear_board.jpg",
+    "concept_references/foot_soldier_and_warlord.jpg",
+    "concept_references/big_bazooka_man.jpg",
+    "concept_references/jack_boss_select_reference.jpg"
+  ],
+  "limitations": [
+    "Action atlases are six separate key poses, not continuous animation cycles.",
+    "Walk and enemy strips are four frames each.",
+    "Concept references are static artwork and should not be used as gameplay sprites.",
+    "The Jack boss-select reference is a triptych; use the right-hand Jack panel only.",
+    "The separate gear board is a visual reference for loadout mapping; gear is not yet composited onto the animated hero sprites."
+  ]
+}

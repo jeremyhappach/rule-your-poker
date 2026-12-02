@@ -1,14 +1,15 @@
-import {configuration,VERSION,type Config,type Hero,type Difficulty} from './rules.js';
+import {configuration,VERSION,type Config,type Hero,type Difficulty,type Ruleset} from './rules.js';
 export type Phase='question'|'chase'|'entrance'|'battle'|'defeat'|'retry'|'victory'|'game_over';
-export type Intent={type:'answer';value:number;questionId:number}|{type:'jump'|'duck'|'dodge'|'attack'|'abandon'};
+export type Direction='left'|'right';
+export type Intent={type:'answer';value:number;questionId:number}|{type:'jump'|'duck'|'abandon'}|{type:'dodge';direction?:Direction;cycle?:number}|{type:'attack';cycle?:number};
 export type Question={id:number;text:string;choices:number[];answer:number};
-export type Run={id:string;owner:string;ruleset:string;config:Config;status:'active'|'completed'|'abandoned';phase:Phase;phaseAt:number;deadline:number|null;updatedAt:number;stage:number;bosses:number;energy:number;lives:number;score:number;firstAnswers:number;mistakes:number;question:Question;questionSerial:number;opponent:'boss'|'bazooka';hp:number;maxHp:number;cue:'windup'|'open';cycle:number;attackedCycle:number;posture:'jump'|'duck'|'dodge'|null;postureUntil:number;obstacle:number;event:string;eventId:number;retryPhase:'chase'|'entrance'};
+export type Run={id:string;owner:string;ruleset:string;config:Config;status:'active'|'completed'|'abandoned';phase:Phase;phaseAt:number;deadline:number|null;updatedAt:number;stage:number;bosses:number;energy:number;lives:number;score:number;firstAnswers:number;mistakes:number;question:Question;questionSerial:number;opponent:'boss'|'bazooka';hp:number;maxHp:number;cue:'windup'|'open'|'recovery';cycle:number;attackedCycle:number;posture:'jump'|'duck'|'dodge'|null;postureUntil:number;obstacle:number;event:string;eventId:number;retryPhase:'chase'|'entrance';lane?:Direction|null;blockedSide?:Direction|null;dodgedCycle?:number;cueAt?:number};
 export type View=Omit<Run,'question'> & {question:Omit<Question,'answer'>;revision:number;serverAt:number};
 export type Random=(max:number)=>number;
 export function secureInt(max:number){const a=new Uint32Array(1);const bound=0x100000000-0x100000000%max;do{crypto.getRandomValues(a);}while(a[0]>=bound);return a[0]%max;}
 const clone=<T,>(x:T):T=>structuredClone(x);
 function event(s:Run,name:string){s.event=name;s.eventId++;}
-function enter(s:Run,phase:Phase,at:number,duration:number|null){s.phase=phase;s.phaseAt=at;s.deadline=duration===null?null:at+duration;s.posture=null;s.postureUntil=0;event(s,phase);}
+function enter(s:Run,phase:Phase,at:number,duration:number|null){s.phase=phase;s.phaseAt=at;s.deadline=duration===null?null:at+duration;s.posture=null;s.postureUntil=0;if(s.ruleset===VERSION){s.lane=null;s.blockedSide=null;s.dodgedCycle=-1;s.cueAt=at;}event(s,phase);}
 function ask(s:Run,at:number,rng:Random){
  const old=s.question?.text;let a=0,b=0,answer=0,text='';
  // Bounded selection, with a deterministic distinct fallback even for a broken RNG.
@@ -22,15 +23,20 @@ function ask(s:Run,at:number,rng:Random){
  const options=[...choices];for(let i=options.length-1;i>0;i--){const j=rng(i+1);[options[i],options[j]]=[options[j],options[i]];}
  s.question={id:++s.questionSerial,text,answer,choices:options};enter(s,'question',at,null);
 }
-export function createRun(id:string,owner:string,hero:Hero,difficulty:Difficulty,at:number,rng:Random=secureInt):Run {
- const config=configuration(hero,difficulty);
- const s={id,owner,ruleset:VERSION,config,status:'active',phase:'question',phaseAt:at,deadline:null,updatedAt:at,stage:0,bosses:0,energy:config.values.energy,lives:config.values.lives,score:0,firstAnswers:0,mistakes:0,question:null,questionSerial:0,opponent:'boss',hp:0,maxHp:0,cue:'windup',cycle:0,attackedCycle:-1,posture:null,postureUntil:0,obstacle:0,event:'question',eventId:0,retryPhase:'entrance'} as Run;
+export function createRun(id:string,owner:string,hero:Hero,difficulty:Difficulty,at:number,rng:Random=secureInt,version:Ruleset=VERSION):Run {
+ const config=configuration(hero,difficulty,version);
+ const s={id,owner,ruleset:version,config,status:'active',phase:'question',phaseAt:at,deadline:null,updatedAt:at,stage:0,bosses:0,energy:config.values.energy,lives:config.values.lives,score:0,firstAnswers:0,mistakes:0,question:null,questionSerial:0,opponent:'boss',hp:0,maxHp:0,cue:'windup',cycle:0,attackedCycle:-1,posture:null,postureUntil:0,obstacle:0,event:'question',eventId:0,retryPhase:'entrance'} as Run;
  ask(s,at,rng);return s;
 }
 export function obstacleAt(s:Run,index=s.obstacle){return s.phaseAt+1800+index*(s.config.rules.chaseMs-3100)/Math.max(1,s.config.rules.obstacles-1);}
 export function obstacleKind(index:number){return index%2===0?'jump':'duck';}
 function chase(s:Run,at:number){s.obstacle=0;enter(s,'chase',at,null);s.deadline=obstacleAt(s);}
 function entrance(s:Run,at:number){s.maxHp=s.config.rules.hits+(s.opponent==='boss'?s.stage:0);s.hp=s.maxHp;s.cycle=0;s.attackedCycle=-1;enter(s,'entrance',at,s.config.values.entranceMs);}
+// One blocked side at most, fixed before the tell starts. Recovery always recenters.
+export function blockedSide(s:Pick<Run,'ruleset'|'opponent'|'stage'|'cycle'>):Direction|null {
+ return s.ruleset===VERSION&&s.opponent==='boss'&&s.stage===2 ? [null,'left','right'][s.cycle%3] as Direction|null : null;
+}
+function warning(s:Run,at:number){s.cue='windup';s.cueAt=at;s.deadline=at+s.config.rules.warningMs;s.lane=null;s.posture=null;s.postureUntil=0;s.dodgedCycle=-1;s.blockedSide=blockedSide(s);event(s,'warning');}
 function damage(s:Run,amount:number,at:number){
  s.energy=Math.max(0,s.energy-amount);event(s,'hit');
  if(s.energy>0)return;
@@ -49,11 +55,15 @@ export function advance(input:Run,at:number,rng:Random=secureInt):Run {
     s.obstacle++;s.deadline=s.obstacle<s.config.rules.obstacles?obstacleAt(s):s.phaseAt+s.config.rules.chaseMs-600;
    }else if(s.obstacle===s.config.rules.obstacles){s.energy=Math.min(s.config.values.energy,s.energy+s.config.values.pizza);event(s,'pizza');s.obstacle++;s.deadline=s.phaseAt+s.config.rules.chaseMs;}
    else{s.opponent='boss';entrance(s,due);}
-  }else if(s.phase==='entrance'){s.cue='windup';enter(s,'battle',due,s.config.rules.warningMs);}
+  }else if(s.phase==='entrance'){s.cue='windup';enter(s,'battle',due,s.config.rules.warningMs);if(s.ruleset===VERSION)warning(s,due);}
   else if(s.phase==='battle'){
    if(s.cue==='windup'){
-    if(s.posture!=='dodge'||s.postureUntil<due)damage(s,s.config.values.enemyDamage,due);else event(s,'dodged');
-    if(s.phase!=='battle')continue;s.cue='open';s.deadline=due+s.config.rules.openMs;
+    const safe=s.ruleset===VERSION?s.dodgedCycle===s.cycle&&s.lane!==null&&s.lane!==s.blockedSide:s.posture==='dodge'&&s.postureUntil>=due;
+    if(!safe)damage(s,s.config.values.enemyDamage,due);else event(s,'dodged');
+    if(s.phase!=='battle')continue;s.cue='open';s.deadline=due+s.config.rules.openMs;if(s.ruleset===VERSION){s.cueAt=due;s.posture=null;s.postureUntil=0;}
+   }else if(s.ruleset===VERSION){
+    if(s.cue==='open'){s.cue='recovery';s.cueAt=due;s.deadline=due+s.config.rules.recoveryMs!;s.lane=null;s.blockedSide=null;event(s,'recovery');}
+    else{s.cycle++;warning(s,due);}
    }else{s.cue='windup';s.cycle++;s.deadline=due+s.config.rules.warningMs;event(s,'warning');}
   }else if(s.phase==='defeat'){
    if(s.opponent==='bazooka'){ask(s,due,rng);}
@@ -74,9 +84,14 @@ export function applyIntent(input:Run,intent:Intent,at:number,rng:Random=secureI
   else{s.mistakes++;s.opponent='bazooka';entrance(s,at);}return s;
  }
  if(s.phase==='chase'&&(intent.type==='jump'||intent.type==='duck')){s.posture=intent.type;s.postureUntil=at+1100;event(s,intent.type);return s;}
- if(s.phase==='battle'&&intent.type==='dodge'){s.posture='dodge';s.postureUntil=at+s.config.rules.defenseMs;event(s,'dodge');return s;}
+ if(s.phase==='battle'&&intent.type==='dodge'){
+  if(s.ruleset===VERSION){
+   if(s.cue!=='windup'||intent.cycle!==s.cycle||!['left','right'].includes(intent.direction??''))throw Error('arcade:invalid_dodge');
+   s.lane=intent.direction!;s.dodgedCycle=s.cycle;s.posture='dodge';s.postureUntil=s.deadline!;event(s,s.lane===s.blockedSide?'blocked':'dodge');
+  }else{s.posture='dodge';s.postureUntil=at+s.config.rules.defenseMs;event(s,'dodge');}return s;
+ }
  if(s.phase==='battle'&&intent.type==='attack'){
-  if(s.cue!=='open'||s.attackedCycle===s.cycle)throw Error('arcade:wait_for_opening');
+  if(s.cue!=='open'||s.attackedCycle===s.cycle||s.ruleset===VERSION&&intent.cycle!==s.cycle)throw Error('arcade:wait_for_opening');
   s.attackedCycle=s.cycle;s.hp--;event(s,'attack');
   if(s.hp===0){if(s.opponent==='boss'){s.bosses++;s.score+=s.config.values.bossPoints;}enter(s,'defeat',at,s.config.values.defeatMs);}return s;
  }

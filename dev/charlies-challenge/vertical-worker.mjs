@@ -1,0 +1,16 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {build} from 'esbuild';
+const prior=fs.readFileSync('supabase/functions/arcade-recovery/baselines/installed-v24.mjs','utf8');
+const marker='// charlie-recovery-release.ts';
+assert.equal(prior.split(marker).length,2);
+const otherGames=prior.slice(prior.indexOf(marker));
+const dispatch='return synchronizeCharlie(rpc, input, actor, token);';
+assert.equal(otherGames.split(dispatch).length,2);
+const updated=otherGames.replace(dispatch,'return synchronizeCharlieV2(rpc, input, actor, token);');
+assert.equal(updated.replace('return synchronizeCharlieV2(rpc, input, actor, token);',dispatch),otherGames);
+const result=await build({stdin:{contents:"import {synchronizeCharlie as synchronizeCharlieV2} from './server/charliesChallenge/service.ts';\n"+updated,resolveDir:process.cwd(),sourcefile:'charlie-vertical-recovery.ts',loader:'ts'},bundle:true,write:false,format:'esm',platform:'neutral',external:['node:crypto'],target:'es2022'});
+fs.writeFileSync('dev/charlies-challenge/evidence/vertical-recovery-bundle.mjs',result.outputFiles[0].text);
+fs.writeFileSync('dev/charlies-challenge/evidence/vertical-worker.json',JSON.stringify({baselineVersion:24,baselineSha256:createHash('sha256').update(prior).digest('hex'),otherGamesPreserved:true,changes:'Charlie dispatch supports frozen /1 and /2'},null,2));
+console.log('PASS installed v24 non-Charlie source preserved byte-for-byte; shared /1 and /2 reducer bundled');
