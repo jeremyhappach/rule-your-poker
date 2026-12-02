@@ -49,8 +49,8 @@ it.each([false,true])('required or optional bonus has one play entry (terminal=%
  mock.home.policyVersion='delayed/sealed/1';mock.home.lineup=[{...mock.home.lineup[3],flowVersion:'delayed/sealed/1',terminal,regularComplete:true,bonusAvailable:terminal,playable:true,round:3,viewed:false,reviewCount:2}];
  mount();await flush();expect(screen.getByRole('link',{name:'Play Round 3'})).toBeTruthy();expect(screen.queryByRole('link',{name:/View Results|Optional bonus/})).toBeNull();
 });
-it.each([{mine:true,theirs:false},{mine:true,theirs:true},{mine:false,theirs:true},{mine:false,theirs:false}])('Tri-Towers entry reveals only the viewer qualification (qualifiers $mine/$theirs)',async({mine,theirs})=>{
- mock.home.policyVersion='delayed/sealed/1';mock.home.lineup=[{...mock.home.lineup[3],game:'tri-towers',flowVersion:'delayed/sealed/1',terminal:!(mine&&theirs),regularComplete:true,regularRounds:2,bonusAvailable:mine&&!theirs,playable:mine,round:3,completedRounds:{me:2,other:2},viewed:false,reviewCount:2}];
+it.each(['tri-towers','quintzee','boxdrop'].flatMap(game=>[{mine:true,theirs:false},{mine:true,theirs:true},{mine:false,theirs:true},{mine:false,theirs:false}].map(qualifiers=>({game,...qualifiers}))))('$game entry reveals only the viewer qualification (qualifiers $mine/$theirs)',async({game,mine,theirs})=>{
+ mock.home.policyVersion='delayed/sealed/1';mock.home.lineup=[{...mock.home.lineup[3],game,flowVersion:'delayed/sealed/1',terminal:!(mine&&theirs),regularComplete:true,regularRounds:2,bonusAvailable:mine&&!theirs,playable:mine,round:3,completedRounds:{me:2,other:2},viewed:false,reviewCount:2}];
  mount();await flush();
  expect(screen.getByRole('link',{name:mine?'Start Round 3':'View Results'}).getAttribute('href')).toBe('/delayed/match?review=own');
  expect(screen.queryAllByRole('link',{name:/^(Start Round|View Results|Play Round|Optional bonus)/})).toHaveLength(1);

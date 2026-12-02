@@ -1,3 +1,20 @@
+# Async required bonus entry — December 2, 2026 — locally validated, publication held
+
+The approved correction adds Play Bonus Round / Return to Lobby after final
+regular opponent playback for required Quintzee, Tri-Towers and Boxdrop bonuses.
+Return preserves the watched-result ACK and leaves gameplay unstarted; the
+qualified viewer resumes through Start Round 3. Sole-qualifier Play/Skip and
+server rules, clocks and settlement retain their existing owners. No migration.
+
+Implementation is isolated on `codex/async-required-bonus-entry`. All 26 native
+browser fixture cases and 225 focused checks pass. The complete build passes
+4,656 app tests, 241 harness tests, 46 release-tooling tests, TypeScript, Vite
+and the 95 MB size gate. Hosted human/device acceptance remains pending. Jeremy
+explicitly prohibited publication while Charlie's game is being changed
+separately. See [scope and evidence](ASYNC_REQUIRED_BONUS_ENTRY.md).
+
+---
+
 # Kid-account access — December 2, 2026 — published, owner smoke pending
 
 Kid mode is an admin-controlled account attribute with an explicit Kids Arcade

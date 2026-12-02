@@ -8,12 +8,14 @@ export const newSimultaneousCard=(child:ChildSummary,home:Home)=>home.policyVers
 // The authority projects completion of all regular rounds separately from
 // terminal settlement: competitive bonuses and tiebreakers can still be open.
 export const finalReviewAvailable=(child:ChildSummary)=>child.terminal||child.regularComplete===true;
+export const bonusRoundAvailable=(child:ChildSummary,userId:string)=>
+ ['tri-towers','quintzee','boxdrop'].includes(child.game)&&child.regularComplete===true&&child.regularRounds!==undefined&&
+ child.round===child.regularRounds+1&&child.completedRounds?.[userId]===child.regularRounds&&
+ !!(child.roundEligible||child.bonusAvailable||child.playable);
 // Only the viewer's qualification selects the bonus entry label. Opponent
 // qualification stays undisclosed until Round 2 playback. Required bonus and
 // tiebreaker turns use play labels; final-only visits use View Results.
 export const finalReviewLabel=(child:ChildSummary,userId:string)=>
- child.game==='tri-towers'&&child.regularComplete&&child.regularRounds!==undefined&&
- child.completedRounds?.[userId]===child.regularRounds&&
- (child.roundEligible||child.bonusAvailable||child.playable)
- ?'Start Round '+(child.regularRounds+1)
+ bonusRoundAvailable(child,userId)
+ ?'Start Round '+child.round
  :child.playable||child.bonusAvailable?'Play Round '+child.round:'View Results';
