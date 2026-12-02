@@ -57,6 +57,10 @@ Validation:
   inspected. This UI fixture does not replace the independent database proof.
 - One read-only review identified the initial-snapshot race; it is corrected
   and covered by a regression test. No second architecture/review pass was run.
+- Preview and production Vercel builds passed. Both public aliases serve
+  `dc5960faa5bb2d197883629a89435afda20af149`; live unauthenticated page/API
+  denials, assets and phone sign-in mount passed. Production error/fatal logs
+  returned no entries. Signed-in owner gameplay smoke remains pending.
 
 Reproduce SQL artifacts with `node dev/kid-access/build-proof.mjs`; the resulting
 candidate/installed files end in ROLLBACK. UI proof:

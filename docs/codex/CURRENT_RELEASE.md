@@ -1,4 +1,4 @@
-# Kid-account access — December 2, 2026 — database installed, publication in progress
+# Kid-account access — December 2, 2026 — published, owner smoke pending
 
 Kid mode is an admin-controlled account attribute with an explicit Kids Arcade
 allowlist: Charlie’s Challenge and full River City Run (game points only), as
@@ -16,7 +16,15 @@ focused checks and the native Edge phone/desktop fixture pass. The security
 advisor's pre-existing RLS-disabled transfer staging table remains inaccessible
 to both anonymous and authenticated roles; no broader advisor cleanup is included.
 See [access design, proofs and owner smoke](KID_ACCOUNT_ACCESS.md).
-Production publication and Jeremy's account/gameplay smoke are pending.
+Commit `dc5960faa5bb2d197883629a89435afda20af149` fast-forwarded into main and
+was published through the approved push helper. Checkpoint:
+`kid-account-access-20261202`. Preview and production builds passed; production
+deployment `dpl_EyBuL9rueWzUoPG1xQuft1oCAS1c` is Ready. Both `holm357.com` and
+`ptown-poker.vercel.app` serve that commit. Live checks pass the manifest/bundle,
+protected-page redirects, API authentication denials, static assets and native
+Edge phone sign-in mount without JavaScript errors. The deployment-scoped
+error/fatal scan returned no entries. Jeremy's account/gameplay smoke remains
+pending; no production user was switched to Kid mode for testing.
 
 ---
 
