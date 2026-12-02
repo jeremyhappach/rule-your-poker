@@ -67,4 +67,3 @@ END $function$
 ;
 REVOKE ALL ON FUNCTION public.arcade_charlie_board_v2(uuid,text,text) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.arcade_charlie_board_v2(uuid,text,text) TO service_role;
-
