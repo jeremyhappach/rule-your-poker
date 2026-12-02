@@ -1,3 +1,4 @@
+import KidsArcade from '@/pages/KidsArcade';
 import {AsyncTurnEntry} from '@/components/delayed/AsyncTurnEntry';
 import {AsyncAudioScope} from '@/components/delayed/AsyncAudioScope';
 import {NotificationProvider} from '@/components/delayed/NotificationBell';
@@ -198,18 +199,14 @@ const App = () => {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <ResponsiveGeometryProvider>
-          <GeometryOverridesLoader />
-          <GeometryLabDefaultsLoader />
-          <SeatClusterInvariantMonitor />
-          
           <Toaster />
           <Sonner />
-          <BrowserRouter><AccountAccessGate><PushLifecycle/><NotificationProvider>
+          <BrowserRouter><AccountAccessGate><GeometryOverridesLoader/><GeometryLabDefaultsLoader/><SeatClusterInvariantMonitor/><PushLifecycle/><NotificationProvider>
             <ReleaseVersionGate>
               <AppNetworkSim>
               <WartimeAdminGateMount />
               <Routes>
-                <Route path="/" element={<Index />} />
+                <Route path="/kids/*" element={<KidsArcade />} /><Route path="/" element={<Index />} />
                 <Route path="/arcade" element={<Index lobbyMode="arcade" />} />
                 <Route path="/arcade/:game" element={<Arcade />} />
                 <Route path="/arcade/:game/run/:runId" element={<ReleaseProtectedGameRoute><RouteErrorBoundary title="Arcade screen crashed"><Arcade /></RouteErrorBoundary></ReleaseProtectedGameRoute>} />

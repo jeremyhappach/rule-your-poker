@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+vi.mock('@/lib/pageSession',()=>({syncPageSession:vi.fn(async()=>undefined)}));
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import {act,cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
 import {MemoryRouter,useLocation} from 'react-router-dom';
@@ -7,7 +8,7 @@ vi.mock('@/lib/accountAccess',()=>({accountRpc:fake.rpc,sendVerification:vi.fn()
 vi.mock('@/integrations/supabase/client',()=>({supabase:{auth:{getSession:fake.session,signOut:vi.fn(),onAuthStateChange:(fn:any)=>{fake.auth=fn;return {data:{subscription:{unsubscribe:vi.fn()}}};}},channel:()=>({on:(_a:any,_b:any,fn:any)=>{fake.realtime=fn;return {subscribe:vi.fn()};}}),removeChannel:vi.fn()}}));
 import {AccountAccessGate} from './AccountAccessGate';
 const owner='11111111-1111-4111-8111-111111111111',match='22222222-2222-4222-8222-222222222222',eventId='33333333-3333-4333-8333-333333333333';
-const access={userId:owner,enabled:true,status:'enabled',revision:1,email:'owner@example.invalid',verified:true,admin:false};
+const access={userId:owner,enabled:true,kid:false,status:'enabled',revision:1,email:'owner@example.invalid',verified:true,admin:false};
 const session=()=>({user:{id:owner},expires_at:Math.floor(Date.now()/1000)+3600});
 let worker:EventTarget,paths:string[];
 beforeEach(()=>{vi.resetAllMocks();paths=[];worker=new EventTarget();Object.defineProperty(navigator,'serviceWorker',{configurable:true,value:worker});fake.session.mockResolvedValue({data:{session:session()}});fake.rpc.mockResolvedValue(access);});
@@ -45,7 +46,7 @@ it('retains a failed pending link for one successful retry',async()=>{
  expect(await screen.findByText('/delayed/'+match)).toBeTruthy();expect(fake.rpc).toHaveBeenCalledTimes(2);
 });
 it('never admits a cold or suspended account and rejects a late lower revision',async()=>{
- fake.rpc.mockResolvedValue({...access,enabled:false,status:'suspended',revision:2});mount('/delayed/'+match);
+ fake.rpc.mockResolvedValue({...access,enabled:false,kid:false,status:'suspended',revision:2});mount('/delayed/'+match);
  expect(await screen.findByText('Account Suspended — Contact Administrator.')).toBeTruthy();await tap();
  fake.rpc.mockResolvedValue(access);await act(async()=>window.dispatchEvent(new Event('focus')));
  expect(screen.queryByText('Authorized content')).toBeNull();
@@ -84,7 +85,7 @@ it('times out the pending check, retries once, and ignores the obsolete late res
  await act(async()=>{});await tap();await act(async()=>vi.advanceTimersByTimeAsync(10001));
  expect(screen.getByRole('button',{name:'Back to Lobby'})).toBeTruthy();expect(screen.queryByText('/delayed/'+match)).toBeNull();
  await act(async()=>fireEvent.click(screen.getByRole('button',{name:'Retry'})));
- expect(screen.getByText('/delayed/'+match)).toBeTruthy();await act(async()=>finish({...access,enabled:false,revision:99}));
+ expect(screen.getByText('/delayed/'+match)).toBeTruthy();await act(async()=>finish({...access,enabled:false,kid:false,revision:99}));
  expect(screen.getByText('Authorized content')).toBeTruthy();expect(fake.rpc).toHaveBeenCalledTimes(2);
 });
 it('a cold failure can cancel the match destination without granting unchecked lobby access',async()=>{

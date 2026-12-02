@@ -1,3 +1,14 @@
+## 2026-12-02 — Kid mode overrides retained account roles
+
+`account_access.kid` is current database authority, separate from approval and
+roles. Only an enabled, unrestricted admin may change it; switching modes never
+changes balances or roles. Fresh database reads, row locks, restrictive RLS and
+default-deny server routes enforce the restriction, including existing sessions.
+Kids mount a separate presentation tree and share the existing game reducers.
+Jeremy selected only Charlie’s Challenge and River City Run, explicitly allowing
+River's full game-points blackjack bonus. New games require an explicit allowlist
+change. See [implementation and validation](KID_ACCOUNT_ACCESS.md).
+
 ## 2026-12-02 — Automatic paired-result reveal supersedes post-round consent
 
 Jeremy's final simultaneous-Async specification requires automatic eligible

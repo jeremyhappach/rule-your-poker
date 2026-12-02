@@ -1,3 +1,4 @@
+import '@/pages/kidsArcade.css';
 import {GameplaySoundButton} from '@/components/GameplaySoundButton';
 import {NotificationBell} from '@/components/delayed/NotificationBell';
 import {useCallback,useEffect,useRef,useState} from 'react';
@@ -29,5 +30,5 @@ export function ArcadeSwitchboard({userId,embedded=false}:{userId:string;embedde
    return <ArcadeTile compact original={section.id==='originals'} key={g.id} game={g.id as ArcadeGame} name={g.name} artwork={row} onOpen={refresh}/>;
   })}</div></section>)}
   {layout.error&&<p role="alert">{layout.error} <button className="underline" onClick={layout.refresh}>Retry ordering</button></p>}
-  {error&&<p role="alert">{error} <button className="underline" onClick={refresh}>Retry artwork</button></p>}</section>;
+  <Link className="kids-corner" to="/kids"><strong>★ Kids Corner</strong><span>Two big adventures. A space of their own. →</span></Link>{error&&<p role="alert">{error} <button className="underline" onClick={refresh}>Retry artwork</button></p>}</section>;
 }

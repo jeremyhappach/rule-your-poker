@@ -46,6 +46,7 @@ export function usePushMatchNavigation({session,access,checking,error,restoreSes
    if(restoring.current!==pending.eventId){restoring.current=pending.eventId;restoreSession();}
    return;
   }
+  if(access?.kid){clear();navigate('/kids',{replace:true});return;}
   if(error||!access||access.userId!==pending.userId||!access.enabled)return;
   clear();
   navigate('/delayed/'+pending.matchId,{state:{asyncPushEventId:pending.eventId}});

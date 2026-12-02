@@ -1,3 +1,15 @@
+# Kid-account access
+
+`supabase/kid-access/` and migration `20261202221343` own database restrictions,
+admin changes and the rollback proof. `middleware.ts` / `server/kidAccess.ts`
+check page and API access against fresh server data; `api/account-access.ts`
+synchronizes the HttpOnly page-session cookie. `AccountAccessGate.tsx` owns live
+access revisions and the restricted component tree. `src/lib/kidsAccess.ts`
+owns the exact two-game/path allowlist. `KidsArcade.tsx` and `kidsArcade.css`
+own the child lobby and shared-game navigation options. Admin control remains
+in `PlayerManagement.tsx`. Reproducible UI/SQL harnesses: `dev/kid-access/`.
+See [qualification](KID_ACCOUNT_ACCESS.md).
+
 # Charlie’s Challenge Arcade adventure
 
 `src/lib/charliesChallenge/` owns versioned rules, the authoritative reducer,

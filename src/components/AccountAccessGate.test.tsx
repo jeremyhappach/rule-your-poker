@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+vi.mock('@/lib/pageSession',()=>({syncPageSession:vi.fn(async()=>undefined)}));
+vi.mock('@/pages/KidsArcade',()=>({default:()=> <div>Restricted Kids Arcade</div>}));
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import {act,cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
 import {MemoryRouter,useLocation} from 'react-router-dom';
@@ -7,10 +9,19 @@ vi.mock('@/lib/accountAccess',()=>({accountRpc:fake.rpc,sendVerification:vi.fn()
 vi.mock('@/integrations/supabase/client',()=>({supabase:{auth:{getSession:fake.session,signOut:fake.signOut,onAuthStateChange:(fn:any)=>{fake.auth=fn;return {data:{subscription:{unsubscribe:vi.fn()}}};}},channel:()=>({on:(_a:any,_b:any,fn:any)=>{fake.realtime=fn;return {subscribe:fake.subscribe};}}),removeChannel:vi.fn()}}));
 import {AccountAccessGate} from './AccountAccessGate';
 import {launchSplash} from '@/lib/launchSplash';
-const enabled={userId:'owner',enabled:true,status:'enabled',revision:1,email:'owner@example.invalid',verified:false,admin:false};
+const enabled={userId:'owner',enabled:true,kid:false,status:'enabled',revision:1,email:'owner@example.invalid',verified:false,admin:false};
 const session=()=>({user:{id:'owner'},expires_at:Math.floor(Date.now()/1000)+3600});
 beforeEach(()=>{vi.resetAllMocks();launchSplash.eligible=false;launchSplash.consumed=false;fake.session.mockResolvedValue({data:{session:session()}});fake.rpc.mockResolvedValue(enabled);});
 afterEach(cleanup);
+it('rechecks a kid update that arrives before the first access snapshot resolves',async()=>{
+ let finish:(value:any)=>void=()=>{};
+ fake.rpc.mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve;})).mockResolvedValue({...enabled,kid:true,revision:2});
+ mount();await waitFor(()=>expect(fake.realtime).toBeTypeOf('function'));
+ await act(async()=>fake.realtime({new:{kid:true,enabled:true,revision:2}}));
+ await act(async()=>finish(enabled));
+ expect(await screen.findByText('Restricted Kids Arcade')).toBeTruthy();
+ expect(screen.queryByText('Playable content')).toBeNull();
+});
 const mount=()=>render(<MemoryRouter><AccountAccessGate><div>Playable content</div></AccountAccessGate></MemoryRouter>);
 it.each([['/',true],['/auth',true],['/auth',false],['/auth?reset=true',true],['/delayed/match',true]] as const)('retains the native handoff only for an eligible signed-out home destination: %s %s',async(path,eligible)=>{
  launchSplash.eligible=eligible;fake.session.mockResolvedValue({data:{session:null}});
@@ -23,7 +34,7 @@ it.each([['/',true],['/auth',true],['/auth',false],['/auth?reset=true',true],['/
  }finally{window.removeEventListener('ptown:launch-cover-ready',release);}
 });
 it('shows pending approval and withholds gameplay while authenticated',async()=>{
- fake.rpc.mockResolvedValue({...enabled,enabled:false,status:'pending'});mount();
+ fake.rpc.mockResolvedValue({...enabled,enabled:false,kid:false,status:'pending'});mount();
  expect(await screen.findByText('Account Pending Admin Approval')).toBeTruthy();expect(screen.queryByText('Playable content')).toBeNull();
 });
 it('permits unverified play and dismisses the reminder until the next login',async()=>{
@@ -37,7 +48,7 @@ it('permits unverified play and dismisses the reminder until the next login',asy
 });
 it('boots on a newer suspension event and rejects a stale enabled response',async()=>{
  mount();await screen.findByText('Playable content');
- await act(async()=>fake.realtime({new:{enabled:false,ever_enabled:true,revision:2}}));
+ await act(async()=>fake.realtime({new:{enabled:false,kid:false,ever_enabled:true,revision:2}}));
  expect(await screen.findByText('Account Suspended — Contact Administrator.')).toBeTruthy();
  expect(screen.queryByText('Playable content')).toBeNull();
  fake.rpc.mockResolvedValue({...enabled,revision:3});
@@ -67,11 +78,11 @@ it('times out a stalled check, retries in place and ignores its late result',asy
  expect(screen.getByRole('button',{name:'Retry'})).toBeTruthy();expect(screen.queryByText('/delayed/match-id?review=child-id')).toBeNull();
  await act(async()=>fireEvent.click(screen.getByRole('button',{name:'Retry'})));
  expect(screen.getByText('/delayed/match-id?review=child-id')).toBeTruthy();
- await act(async()=>finish({...enabled,enabled:false,status:'suspended',revision:99}));
+ await act(async()=>finish({...enabled,enabled:false,kid:false,status:'suspended',revision:99}));
  expect(screen.getByText('/delayed/match-id?review=child-id')).toBeTruthy();vi.useRealTimers();
 });
 it('retries stalled session restoration without reloading or admitting an unchecked account',async()=>{
- vi.useFakeTimers();fake.session.mockImplementationOnce(()=>new Promise(()=>{})).mockResolvedValue({data:{session:session()}});fake.rpc.mockResolvedValue({...enabled,enabled:false,status:'suspended'});mount();
+ vi.useFakeTimers();fake.session.mockImplementationOnce(()=>new Promise(()=>{})).mockResolvedValue({data:{session:session()}});fake.rpc.mockResolvedValue({...enabled,enabled:false,kid:false,status:'suspended'});mount();
  await act(async()=>{await vi.advanceTimersByTimeAsync(10001);});
  await act(async()=>fireEvent.click(screen.getByRole('button',{name:'Retry'})));
  expect(screen.getByText('Account Suspended — Contact Administrator.')).toBeTruthy();expect(screen.queryByText('Playable content')).toBeNull();vi.useRealTimers();

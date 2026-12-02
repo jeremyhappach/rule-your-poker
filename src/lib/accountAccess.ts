@@ -1,5 +1,5 @@
 import {supabase} from '@/integrations/supabase/client';
-export interface AccountAccess {userId:string;enabled:boolean;status:'pending'|'enabled'|'suspended';revision:number;email:string;verified:boolean;admin:boolean;emailDelivery?:string}
+export interface AccountAccess {userId:string;enabled:boolean;kid:boolean;status:'pending'|'enabled'|'suspended';revision:number;email:string;verified:boolean;admin:boolean;emailDelivery?:string}
 export async function accountRpc<T>(name:string,args:Record<string,unknown>={}) {
  const {data,error}=await supabase.rpc(name as never,args as never);
  if(error)throw Error(error.message);return data as T;

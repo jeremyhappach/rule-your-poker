@@ -50,7 +50,8 @@ const Auth = () => {
           setIsResettingPassword(true);
         } else if (!redirected.current) {
           redirected.current = true;
-          const redirectPath = sessionStorage.getItem('redirectAfterAuth');
+          const next = searchParams.get('next');
+          const redirectPath = next?.startsWith('/')&&!next.startsWith('//')&&!next.startsWith('/auth')?next:sessionStorage.getItem('redirectAfterAuth');
           if (redirectPath) {
             sessionStorage.removeItem('redirectAfterAuth');
             navigate(redirectPath);
@@ -68,7 +69,8 @@ const Auth = () => {
           setIsResettingPassword(true);
         } else if (!redirected.current) {
           redirected.current = true;
-          const redirectPath = sessionStorage.getItem('redirectAfterAuth');
+          const next = searchParams.get('next');
+          const redirectPath = next?.startsWith('/')&&!next.startsWith('//')&&!next.startsWith('/auth')?next:sessionStorage.getItem('redirectAfterAuth');
           if (redirectPath) {
             sessionStorage.removeItem('redirectAfterAuth');
             navigate(redirectPath);

@@ -54,7 +54,7 @@ serve(async (request) => {
       body: '{}',
     });
     const account = access.ok ? await access.json() : null;
-    if (!account?.enabled) return jsonResponse({ error: 'Account access is disabled.' }, 403);
+    if (!account?.enabled || account.kid !== false) return jsonResponse({ error: 'Account access is disabled.' }, 403);
     const body = await request.json().catch(() => ({}));
     const { audio, mimeType } = body ?? {};
     const openAiApiKey = Deno.env.get("OPENAI_API_KEY");

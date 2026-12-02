@@ -1,3 +1,25 @@
+# Kid-account access — December 2, 2026 — database installed, publication in progress
+
+Kid mode is an admin-controlled account attribute with an explicit Kids Arcade
+allowlist: Charlie’s Challenge and full River City Run (game points only), as
+Jeremy selected. Kids receive a separate lobby, game controls and logout;
+database and server guards reject other routes, RPCs and account/financial actions.
+Regular Arcade includes Kids Corner. Roles, approval and financial data remain
+unchanged. Live account revisions restrict an already signed-in session.
+
+Migration `20261202221343` is installed. All 19 existing accounts are false,
+none are null, and the non-null database default is false. The installed
+rollback proof passed, leaving no synthetic users. Voice-to-text v5 is deployed
+with the same kid restriction and JWT verification retained. Local production
+build, 4,633 app tests, 241 harness tests, 46 release-tooling tests, 48 final
+focused checks and the native Edge phone/desktop fixture pass. The security
+advisor's pre-existing RLS-disabled transfer staging table remains inaccessible
+to both anonymous and authenticated roles; no broader advisor cleanup is included.
+See [access design, proofs and owner smoke](KID_ACCOUNT_ACCESS.md).
+Production publication and Jeremy's account/gameplay smoke are pending.
+
+---
+
 # Final Async round flow and viewer-first cards — December 2, 2026 — published, owner smoke pending
 
 The approved final flow automatically reveals paired opponent results after

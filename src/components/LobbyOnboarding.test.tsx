@@ -7,7 +7,7 @@ vi.mock('@/lib/mobileOnboarding',()=>({claimOnboardingEntry:mock.claim,consumeOn
 vi.mock('@/integrations/supabase/client',()=>({supabase:{auth:{getSession:mock.session}}}));
 vi.mock('./MobileOnboardingTutorial',()=>({MobileOnboardingTutorial:({onClose,onOpenSettings}:any)=><div role="dialog"><button onClick={()=>onClose('snooze')}>Later</button><button onClick={()=>onClose('dismiss')}>Never</button><button onClick={()=>onClose('complete')}>Done</button><button onClick={onOpenSettings}>Settings</button></div>}));
 import {LobbyOnboarding} from './LobbyOnboarding';
-const access={userId:'a',enabled:true,status:'enabled' as const,revision:1,email:'a@example.invalid',verified:true,admin:false};
+const access={userId:'a',enabled:true,kid:false,status:'enabled' as const,revision:1,email:'a@example.invalid',verified:true,admin:false};
 const settings=vi.fn();
 const ui=(reminderOpen=false,blocked=false)=><AccountAccessContext.Provider value={{access,reminderOpen}}><LobbyOnboarding userId="a" ready blocked={blocked} onRules={()=>{}} onHistory={()=>{}} onLogin={()=>{}} onLogout={()=>{}} onOpenSettings={settings}/></AccountAccessContext.Provider>;
 beforeEach(()=>{vi.clearAllMocks();mock.claim.mockReturnValue(true);mock.consume.mockImplementation(()=>mock.claim.mockReturnValue(false));mock.rpc.mockResolvedValue({userId:'a',eligible:true});mock.session.mockResolvedValue({data:{session:{user:{id:'a'}}}});});

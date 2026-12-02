@@ -1,3 +1,4 @@
+import {PAGE_SESSION_COOKIE} from '../server/kidAccess.js';
 import {createClient} from '@supabase/supabase-js';
 import type {IncomingMessage,ServerResponse} from 'node:http';
 
@@ -15,7 +16,15 @@ return async function handler(req:IncomingMessage&{body?:unknown},res:ServerResp
   else for await(const chunk of req){raw+=chunk;if(raw.length>2048)throw Error('Request too large.');}
   if(raw.length>2048)throw Error('Request too large.');
   const body=JSON.parse(raw),db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
-  if(body.op==='resend'||body.op==='initial'){
+  if(body.op==='page-logout'){
+   res.setHeader('Set-Cookie',PAGE_SESSION_COOKIE+'=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
+  }else if(body.op==='page-session'){
+   const token=/^Bearer (\S+)$/.exec(req.headers.authorization??'')?.[1];
+   if(!token){res.statusCode=401;throw Error('Please sign in again.');}
+   const {data,error}=await db.auth.getUser(token);
+   if(error||!data.user){res.statusCode=401;throw Error('Please sign in again.');}
+   res.setHeader('Set-Cookie',PAGE_SESSION_COOKIE+'='+token+'; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=3600');
+  }else if(body.op==='resend'||body.op==='initial'){
    const token=/^Bearer (\S+)$/.exec(req.headers.authorization??'')?.[1];
    if(!token){res.statusCode=401;throw Error('Please sign in again.');}
    const {data,error}=await db.auth.getUser(token);
