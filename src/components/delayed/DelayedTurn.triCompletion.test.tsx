@@ -42,7 +42,7 @@ describe('async TriTowers attempt completion',()=>{
   await tick(100);await flush();expect(mock.request.mock.calls.filter(([b])=>b.intent?.type==='start')).toHaveLength(1);
   expect(ui.container.querySelector('.tri-shared-board')).toBeTruthy();
   expect(ui.queryByText('Your Turn: Round 3')).toBeNull();expect(ui.queryByText('ROUND 3')).toBeNull();
-  expect(ui.queryByRole('button',{name:'Play Bonus'})).toBeNull();expect(continuationDone).not.toHaveBeenCalled();
+  expect(ui.queryByRole('button',{name:'Play Bonus Round'})).toBeNull();expect(continuationDone).not.toHaveBeenCalled();
  });
  it('does not replay the bonus transition over an already-started board on reconnect',async()=>{
   mock.snapshot={...initial(),flowVersion:'delayed/sealed/1',round:3,segment:5};
@@ -76,13 +76,13 @@ describe('async TriTowers attempt completion',()=>{
   mock.snapshot={...initial(),round:2,segment:4};const ui=mount();await flush();
   const value=finish();await receive({...value,round:3,segment:5,actor:'me',optionalBonus:{actor:'me',choice:'pending'},
    ownResults:value.ownResults.map(r=>({...r,round:2}))});
-  expect(ui.queryByRole('button',{name:'Skip Bonus'})).toBeNull();await tick(11000);
-  expect(ui.getByRole('button',{name:'Skip Bonus'})).toBeTruthy();expect(ui.queryByText('Match destination')).toBeNull();
+  expect(ui.queryByRole('button',{name:'Skip'})).toBeNull();await tick(11000);
+  expect(ui.getByRole('button',{name:'Skip'})).toBeTruthy();expect(ui.queryByText('Match destination')).toBeNull();
   mock.request.mockImplementation(async(body:any)=>{
    if(body.op==='action')mock.snapshot={...mock.snapshot,revision:49,terminal:true,optionalBonus:{actor:'me',choice:'skip'}};
    return structuredClone(mock.snapshot);
   });
-  fireEvent.click(ui.getByRole('button',{name:'Skip Bonus'}));await flush();
+  fireEvent.click(ui.getByRole('button',{name:'Skip'}));await flush();
   expect(ui.getByText('Match destination')).toBeTruthy();
   expect(mock.request.mock.calls.filter(([body])=>body.op==='action')[0][0]).toMatchObject({segment:5,intent:{type:'bonus_skip'}});
  });

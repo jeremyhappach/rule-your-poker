@@ -173,8 +173,8 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
    return;
   }
   request.current={op:'action',game:snapshot.game,...(snapshot.flowVersion?{flowVersion:snapshot.flowVersion}:{}),childId,revision:snapshot.revision,segment:snapshot.segment,requestId:crypto.randomUUID(),intent};freshAction.current={id:request.current.requestId,before:snapshot,startedAt:performance.now()};try{sessionStorage.setItem(requestKey,JSON.stringify(request.current));}catch{}setPending(true);setError('');return await refresh();}
- // Regular play returns to the lobby. A continuation admitted by View Results
- // returns to that review owner, including a skip with no invented attempt.
+ // Completion returns to the shared review owner, which reveals a paired
+ // result or returns to the lobby. A skip never invents an attempt.
  useEffect(()=>{if(snapshot&&ended&&!result)finish(snapshot);},[snapshot,ended,result,finish]);
  // Shared presentation completion starts the final readable hold. This only
  // finishes local presentation; authority already handed off the turn.
@@ -220,7 +220,7 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
  } : null;
  const home=<Link aria-label="Match home" to={'/delayed/'+matchId}><AsyncSessionName realMoney={realMoney}>{participants.map(p=>p.name).join(' vs. ')||'Match home'}</AsyncSessionName></Link>;
  if(bonusIntroActive&&!ended)return <AsyncTurnStage matchId={matchId} title={asyncRoundTitle(snapshot?.round)}><span>Bonus Round</span>{error&&<p role="alert">{error} <button onClick={()=>void refresh()}>Retry safely</button></p>}</AsyncTurnStage>;
- if(snapshot?.optionalBonus?.choice==='pending'&&snapshot.optionalBonus.actor===userId&&!ended)return <AsyncTurnStage matchId={matchId} title="Bonus round"><OptionalBonusDialog decision={snapshot.optionalBonus} actor={userId} disabled={pending||snapshot.held||now>=Date.parse(snapshot.expiresAt)} error={error} onReconnect={()=>void refresh()} onChoice={choice=>void act({type:choice==='play'?'bonus_play':'bonus_skip'})}/></AsyncTurnStage>;
+ if(snapshot?.optionalBonus?.choice==='pending'&&snapshot.optionalBonus.actor===userId&&!ended)return <AsyncTurnStage matchId={matchId} title="Bonus round"><OptionalBonusDialog decision={snapshot.optionalBonus} actor={userId} playLabel="Play Bonus Round" skipLabel="Skip" disabled={pending||snapshot.held||now>=Date.parse(snapshot.expiresAt)} error={error} onReconnect={()=>void refresh()} onChoice={choice=>void act({type:choice==='play'?'bonus_play':'bonus_skip'})}/></AsyncTurnStage>;
  if(!snapshot||!board)return <AsyncTurnStage matchId={matchId} title={!snapshot&&onComplete?undefined:asyncRoundTitle(snapshot?.flowVersion?snapshot.round:expectedRound)}>
   {autoStart&&!ended&&!error&&!snapshot?.held&&(!snapshot||now<Date.parse(snapshot.expiresAt))?null:<>
   {error&&<p role="alert">{error} <button onClick={()=>void refresh()}>Retry safely</button></p>}

@@ -45,15 +45,15 @@ it.each([{x:0,y:0,n:2},{x:0,y:1,n:2},{x:1,y:1,n:3},{x:1,y:2,n:3},{x:2,y:1,n:3},{
  if(playable)expect(screen.getByRole('link',{name:'Play Round '+(x+1)})).toBeTruthy();
  if(finished)expect(screen.getByRole('link',{name:'View Results'})).toBeTruthy();
 });
-it.each([false,true])('regular completion offers final review before a competitive or optional bonus (terminal=%s)',async terminal=>{
+it.each([false,true])('required or optional bonus has one play entry (terminal=%s)',async terminal=>{
  mock.home.policyVersion='delayed/sealed/1';mock.home.lineup=[{...mock.home.lineup[3],flowVersion:'delayed/sealed/1',terminal,regularComplete:true,bonusAvailable:terminal,playable:true,round:3,viewed:false,reviewCount:2}];
- mount();await flush();expect(screen.getByRole('link',{name:'View Results'})).toBeTruthy();expect(screen.queryByRole('link',{name:/Play Round|Optional bonus/})).toBeNull();
+ mount();await flush();expect(screen.getByRole('link',{name:'Play Round 3'})).toBeTruthy();expect(screen.queryByRole('link',{name:/View Results|Optional bonus/})).toBeNull();
 });
-it.each([{mine:true,theirs:false},{mine:true,theirs:true},{mine:false,theirs:true},{mine:false,theirs:false}])('Tri-Towers offers one Start Round 3 entry after both Round 2 submissions (qualifiers $mine/$theirs)',async({mine,theirs})=>{
+it.each([{mine:true,theirs:false},{mine:true,theirs:true},{mine:false,theirs:true},{mine:false,theirs:false}])('Tri-Towers entry reveals only the viewer qualification (qualifiers $mine/$theirs)',async({mine,theirs})=>{
  mock.home.policyVersion='delayed/sealed/1';mock.home.lineup=[{...mock.home.lineup[3],game:'tri-towers',flowVersion:'delayed/sealed/1',terminal:!(mine&&theirs),regularComplete:true,regularRounds:2,bonusAvailable:mine&&!theirs,playable:mine,round:3,completedRounds:{me:2,other:2},viewed:false,reviewCount:2}];
  mount();await flush();
- expect(screen.getByRole('link',{name:'Start Round 3'}).getAttribute('href')).toBe('/delayed/match?review=own');
- expect(screen.queryByRole('link',{name:/View Results|Play Round|Optional bonus/})).toBeNull();
+ expect(screen.getByRole('link',{name:mine?'Start Round 3':'View Results'}).getAttribute('href')).toBe('/delayed/match?review=own');
+ expect(screen.queryAllByRole('link',{name:/^(Start Round|View Results|Play Round|Optional bonus)/})).toHaveLength(1);
  expect(mock.rpc.mock.calls.some(([name])=>name.includes('ack'))).toBe(false);
 });
 it('Tri-Towers waits for the second Round 2 submission before offering Start Round 3',async()=>{
@@ -139,4 +139,20 @@ it.each([true,false])('refresh uses persisted viewer projection and actual loss 
  mock.user='other';mock.home={...mock.home,lineup:mock.home.lineup.map((c:any)=>({...c,viewed:false,result:null}))};
  mount();await flush();expect(screen.queryByRole('button',{name:'Tri Towers L $2.5'})).toBeNull();expect(screen.getAllByRole('link',{name:'View Game Results'})).toHaveLength(3);
  expect(mock.rpc.mock.calls.some(([name])=>name.includes('ack'))).toBe(false);
+});
+
+it.each(['me','other'])('keeps every game card player panel together with viewer %s on the left',async viewer=>{
+ mock.user=viewer;mock.home.policyVersion='delayed/sealed/1';
+ mock.home.players=[{id:'other',name:'mcru81'},{id:'me',name:'Hap'}];
+ mock.home.lineup=['run21','tri-towers','quintzee','boxdrop','take-two','crib-lab','chucky-showdown','mega-card-golf','ptown-words'].map((game,i)=>({...mock.home.lineup[3],id:game,ordinal:i+1,game,flowVersion:'delayed/sealed/1',scores:{me:123,other:456},completedRounds:{me:1,other:2},pendingResults:{[viewer==='me'?'other':'me']:1}}));
+ const original=structuredClone(mock.home.players),ui=mount();await flush();
+ for(const [i,card] of [...ui.container.querySelectorAll('.delayed-game-card')].entries()){
+  const panels=card.querySelectorAll('.delayed-scoreboard>[data-player-id]');
+  expect([...panels].map(p=>p.getAttribute('data-player-id'))).toEqual(viewer==='me'?['me','other']:['other','me']);
+  for(const panel of panels){const mine=panel.getAttribute('data-player-id')==='me';expect(panel.textContent).toContain(mine?'Hap':'mcru81');expect(panel.querySelector('strong')?.textContent).toBe(mine?'123':'456');
+   if(mock.home.lineup[i].game!=='ptown-words')expect(panel.textContent).toContain(mine?'1 round completed':'2 rounds completed');
+   expect(!!panel.querySelector('.async-pending')).toBe(panel.getAttribute('data-player-id')!==viewer);
+  }
+ }
+ expect(mock.home.players).toEqual(original);
 });

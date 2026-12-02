@@ -1,3 +1,21 @@
+# Final Async round flow and viewer-first cards — December 2, 2026 — local, publication held
+
+The approved final flow automatically reveals paired opponent results after
+submission, including Run21's winning final round. A regular successor still
+requires Play; bonuses and endings continue directly after reveal. Waiting and
+Return to Lobby use one-game Async Lobby / multiple-game Match Lobby routing.
+Tri-Towers' Start Round 3 label depends only on the viewer's qualification.
+Game-card player panels put the signed-in viewer first with all their stats.
+
+This supersedes the post-round choice below and the abandoned terminal-result
+skip proposal. Shared rules, embargoes, review ACKs, notifications and settlement
+are preserved; no migration is required. Work is isolated on
+`codex/async-final-flow`, based on latest main `c269a3e6c`.
+Validation and owner acceptance are tracked in
+[final flow qualification](ASYNC_FINAL_ROUND_FLOW.md). Publication remains held.
+
+---
+
 # Charlie’s Challenge — December 2, 2026 — owner smoke pending
 
 The approved Arcade-only game is implemented on `codex/charlies-challenge`

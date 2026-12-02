@@ -2,14 +2,18 @@ import type {ChildSummary,Home} from './client';
 export const SEALED_POLICY='delayed/sealed/1';
 export const asyncRoundTitle=(round?:number)=>round?`Your Turn: Round ${round}`:'Your turn!';
 export const postRoundPath=(matchId:string,childId:string,round:number)=>`/delayed/${matchId}?review=${childId}&postRound=${round}`;
+export const returnToLobbyPath=(home:Pick<Home,'id'|'lineup'>)=>home.lineup.length===1?'/delayed':'/delayed/'+home.id;
 export const simultaneousCard=(child:ChildSummary)=>child.flowVersion===SEALED_POLICY||child.game==='five-alive';
 export const newSimultaneousCard=(child:ChildSummary,home:Home)=>home.policyVersion===SEALED_POLICY&&simultaneousCard(child);
 // The authority projects completion of all regular rounds separately from
 // terminal settlement: competitive bonuses and tiebreakers can still be open.
 export const finalReviewAvailable=(child:ChildSummary)=>child.terminal||child.regularComplete===true;
-// Tri-Towers' first post-regular visit reviews Round 2 and then admits the
-// authoritative bonus branch or ending. A completed bonus uses normal review.
+// Only the viewer's qualification selects the bonus entry label. Opponent
+// qualification stays undisclosed until Round 2 playback. Required bonus and
+// tiebreaker turns use play labels; final-only visits use View Results.
 export const finalReviewLabel=(child:ChildSummary,userId:string)=>
  child.game==='tri-towers'&&child.regularComplete&&child.regularRounds!==undefined&&
- child.completedRounds?.[userId]===child.regularRounds
- ?'Start Round '+(child.regularRounds+1):'View Results';
+ child.completedRounds?.[userId]===child.regularRounds&&
+ (child.roundEligible||child.bonusAvailable||child.playable)
+ ?'Start Round '+(child.regularRounds+1)
+ :child.playable||child.bonusAvailable?'Play Round '+child.round:'View Results';

@@ -1,5 +1,5 @@
 import {usePresentedScoreAudio} from '@/hooks/usePresentedScoreAudio';
-import {SEALED_POLICY,finalReviewAvailable,postRoundPath} from '@/lib/delayed/sealedRounds';
+import {SEALED_POLICY,finalReviewAvailable,postRoundPath,returnToLobbyPath} from '@/lib/delayed/sealedRounds';
 import {DelayedTurn} from './DelayedTurn';
 import {WordsEndSequence} from '@/components/ptownWords/WordsEndSequence';
 import {Dialog,DialogContent,DialogTitle,DialogDescription} from '@/components/ui/dialog';
@@ -138,7 +138,7 @@ function SavedBoard({reviewAudio=false,onActiveChange,activeTurn,event,scores,ch
 export function ChildResults({childId,matchId,userId}:Identity){
  const [home,setHome]=useState<Home|null>(null),[state,setState]=useState<Reviews|null>(null),[error,setError]=useState(''),[overlay,setOverlay]=useState(false),[query]=useSearchParams(),navigate=useNavigate();
  const requestedRound=Number(query.get('postRound')),postRound=Number.isInteger(requestedRound)&&requestedRound>0?requestedRound:null;
- const [reviewChosen,setReviewChosen]=useState(false),reviewAdmitted=postRound===null||reviewChosen,generation=useRef(0);
+ const generation=useRef(0);
  const [wordsAdjusted,setWordsAdjusted]=useState(false),[wordsScores,setWordsScores]=useState<Record<string,number>>({}),[wordsFinal,setWordsFinal]=useState<WordsSnapshot|null>(null),[wordsTab,setWordsTab]=useState<ShellTabId>('cards');
  const [wordsReview,setWordsReview]=useState<ReturnType<typeof wordsFinalReview>|null>(null);
  const [chessReview,setChessReview]=useState<ChessSnapshot|null>(null),[chessContinued,setChessContinued]=useState(query.has('chess-reviewed')),[historyOpen,setHistoryOpen]=useState(false);
@@ -152,14 +152,13 @@ export function ChildResults({childId,matchId,userId}:Identity){
  },[replayFrom,childId,userId,postRound]);
  const load=useCallback(async()=>{const ticket=++generation.current;try{const [h,r]=await Promise.all([delayedRpc<Home>('delayed_home',{p_match:matchId}),delayedRpc<Reviews>('delayed_reviews',{p_child:childId})]);if(ticket!==generation.current)return;
   const current=h.lineup.find(c=>c.id===childId);
-  // Submission admits this decision screen, never playback. The authority's
-  // completed-round projection also bounds every subsequent disclosure.
+  // Submission admits automatic playback only through the viewer's completed
+  // round. The current unsubmitted opponent round remains sealed.
   // Five Alive's review RPC already returns only paired completed words; its
   // home projection does not expose the shared adapters' completedRounds map.
   const postRoundAvailable=postRound!==null&&r.orderedReviews&&(current?.game==='five-alive'||(current?.completedRounds?.[userId]??0)>=postRound);
-  if(h.removedAt||!current||!(postRoundAvailable||postRound===null&&finalReviewAvailable(current))){navigate('/delayed/'+matchId,{replace:true});return;}
+  if(h.removedAt||!current||!(postRoundAvailable||postRound===null&&finalReviewAvailable(current))){navigate(returnToLobbyPath(h),{replace:true});return;}
   const next=nextReview(r,h);
-  if(!reviewAdmitted&&!next){navigate('/delayed/'+matchId,{replace:true});return;}
   const childGame=h.lineup.find(c=>c.id===childId)?.game,words=childGame==='ptown-words';
    let holdChess=false;if(childGame==='chess'&&!query.has('chess-reviewed')){const saved=await delayedRpc<any[]>('chess_history',{p_mode:'async',p_match:matchId,p_id:childId});if(saved[0]?.state.phase==='complete'){const v=saved[0].state;setChessReview({...v,id:childId,revision:0,serverAt:h.serverAt,canAct:false,paused:false,pausedAt:null,finished:true,settled:true,settlement:null,financial:{balances:{},resultId:null,batch:null}});holdChess=true;}}
   if(words){const snapshot=r.finalBoard??await delayedRpc<WordsSnapshot>('delayed_words_inspect',{p_child:childId});setWordsFinal(snapshot);setWordsReview(wordsFinalReview(r.events,snapshot,childId,matchId,userId));}
@@ -168,14 +167,14 @@ export function ChildResults({childId,matchId,userId}:Identity){
     // Certain-winner settlement can precede the optional bonus. Finish the
     // opponent review, then honor the viewer's server-owned choice before ACK.
     const bonusAvailable=r.bonusAvailable===true||current.bonusAvailable===true;
-    setOverlay(reviewAdmitted&&!next&&current.terminal&&!bonusAvailable);
-    if(reviewAdmitted&&!next&&!current.terminal&&!current.playable)navigate('/delayed/'+matchId,{replace:true});
+    setOverlay(!next&&current.terminal&&!bonusAvailable);
+    if(!next&&!current.terminal&&!current.playable)navigate(returnToLobbyPath(h),{replace:true});
    }else setOverlay(holdChess?false:words?played.current:query.has('finished')||!r.events.some(e=>e.kind==='attempt')||played.current);
- }catch{if(ticket===generation.current)setError('Unable to restore saved results.');}},[matchId,childId,userId,navigate,query,nextReview,postRound,reviewAdmitted]);
+ }catch{if(ticket===generation.current)setError('Unable to restore saved results.');}},[matchId,childId,userId,navigate,query,nextReview,postRound]);
  const resumeReview=useCallback(async()=>{setState(null);await load();},[load]);
  useEffect(()=>{setChessReview(null);setChessContinued(query.has('chess-reviewed'));setHistoryOpen(false);void load();return()=>{generation.current++;};},[load]);
  const final=state?.events.find(e=>e.kind==='child'),child=home?.lineup.find(c=>c.id===childId),winner=final?.receipt.winner??child?.result?.winner,won=winner===userId;
- const reviewingFiveAlive=reviewAdmitted&&child?.game==='five-alive'&&!fiveAliveReviewed;
+ const reviewingFiveAlive=child?.game==='five-alive'&&!fiveAliveReviewed;
  const finishFiveAlive=useCallback(async()=>{played.current=true;await load();setFiveAliveReviewed(true);},[load]);
  const [confirmed,setConfirmed]=useState(false),[finalRetry,setFinalRetry]=useState(0);
  const automaticEnding=state?.orderedReviews===true&&replayFrom===null;
@@ -188,17 +187,13 @@ export function ChildResults({childId,matchId,userId}:Identity){
  if(error&&!home)return <main className="delayed-page"><p role="alert">{error}</p><Link to={'/delayed/'+matchId}>Match home</Link></main>;
  if(!home||!state||!child)return <AsyncTurnStage matchId={matchId} title={error||'Loading saved result…'}>{error&&<button onClick={()=>void load()}>Retry</button>}</AsyncTurnStage>;
  const pendingReview=nextReview(state,home);
- if(!reviewAdmitted)return <AsyncTurnStage matchId={matchId} title={'Round '+postRound+' complete'}>
-  {pendingReview&&<button className="delayed-primary" onClick={()=>setReviewChosen(true)}>View Opponent’s Round {pendingReview.round}</button>}
-  <Link className="delayed-secondary" to={'/delayed/'+matchId}>Back to Match Lobby</Link>
- </AsyncTurnStage>;
  if(reviewingFiveAlive)return <FiveAliveSession mode="async" id={childId} matchId={matchId} userId={userId} opponentName={home.players.find(p=>p.id!==userId)?.name??'Opponent'} reviewOnly onReviewsComplete={finishFiveAlive}/>;
  if(chessReview&&!chessContinued)return <ChessFinalReview view={chessReview} matchId={matchId} onContinue={()=>{setChessContinued(true);setOverlay(true);}}/>;
  const event=wordsReview?.event??(state.orderedReviews?pendingReview:state.events.filter(e=>e.kind==='attempt').at(-1));
  if(!overlay&&event)return <AttemptReview restart={state.orderedReviews&&replayFrom!==null} activeTurn={state.orderedReviews} key={event.id} events={state.events} home={home} {...{childId,matchId,userId,event}} acknowledgeEvents={wordsReview?.acknowledge} onDone={()=>{played.current=true;if(replayFrom!==null)replayed.current.add(event.id);return load();}}/>;
  if(state.orderedReviews&&!finalReviewAvailable(child)&&child.playable)return <AsyncTurnStage matchId={matchId}>
   <Link className="delayed-primary" to={'/delayed/'+matchId+'/play/'+childId+'?round='+child.round}>Play Round {child.round}</Link>
-  <Link className="delayed-secondary" to="/delayed">Back to Async Lobby</Link>
+  <Link className="delayed-secondary" to={returnToLobbyPath(home)}>Return to Lobby</Link>
  </AsyncTurnStage>;
  if(state.orderedReviews&&(child.bonusAvailable||state.bonusAvailable||!child.terminal&&child.playable))return <DelayedTurn key={childId+':continuation:'+child.round} {...{childId,matchId,userId}} expectedRound={child.round} players={home.players} realMoney={home.realMoney} autoStart onComplete={child.terminal?resumeReview:()=>navigate(postRoundPath(matchId,childId,child.round!),{replace:true})}/>;
  if(wordsFinal&&!wordsAdjusted)return <div className="async-words-turn"><PtownWordsView gameplay={false} view={wordsFinal} displayScores={Object.keys(wordsScores).length?wordsScores:wordsFinal.preAdjustmentScores??wordsFinal.scores} terminalContent={<WordsEndSequence view={wordsFinal} mode="async" active={wordsTab==='cards'} onScores={setWordsScores} onComplete={()=>setWordsAdjusted(true)}/>} now={wordsFinal.serverAt} pending={false} connected error="" activeTab={wordsTab} setActiveTab={setWordsTab} panel={<p>Remaining tiles and final score adjustments</p>} navigation={<Link to={'/delayed/'+matchId}>Match home</Link>} sessionEnded={false} onIntent={async()=>false} onReconnect={noop}/></div>;
@@ -234,6 +229,6 @@ export function MatchFinale({matchId,userId}:{matchId:string;userId:string}){
   {home.realMoney&&home.receipt&&<p>Balances have been settled</p>}
   {manualDismiss&&!confirmed&&<button className="async-result-ok" onClick={()=>setConfirmed(true)}>OK</button>}
   <ol className="async-finale-breakdown">{home.lineup.map(c=><li key={c.id}>{c.ordinal}. {c.game}{c.game==='chess'&&c.result?.reason==='timeout_forfeit'?' · '+(home.players.find(p=>p.id!==c.result?.winner)?.name??'Player')+' timed out':''} · {c.result?.delta?c.result.delta>0?'W':'L':'T'} {money(c.result?.delta??0)}</li>)}</ol>
-  {(manualDismiss?confirmed:imageReady&&play.elapsed>=7500)&&<div className="async-finale-exit">{ackError&&<p role="alert">{ackError} <button onClick={acknowledgeFinale}>Retry acknowledgement</button></p>}<div className="delayed-actions">{runbackEligible&&<RunbackLink matchId={matchId} returnTo={'/delayed/'+matchId+'?finale=1'} primary/>}<Link className={runbackEligible?'delayed-secondary':'delayed-primary'} to="/delayed">Back to Lobby</Link></div></div>}
+  {(manualDismiss?confirmed:imageReady&&play.elapsed>=7500)&&<div className="async-finale-exit">{ackError&&<p role="alert">{ackError} <button onClick={acknowledgeFinale}>Retry acknowledgement</button></p>}<div className="delayed-actions">{runbackEligible&&<RunbackLink matchId={matchId} returnTo={'/delayed/'+matchId+'?finale=1'} primary/>}<Link className={runbackEligible?'delayed-secondary':'delayed-primary'} to={returnToLobbyPath(home)}>Return to Lobby</Link></div></div>}
  </div></FullscreenGameShell></div>;
 }

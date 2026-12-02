@@ -244,8 +244,8 @@ function pendingBonus(game:string){
 for(const game of ['quintzee','boxdrop'])describe(game+' immediate bonus handoff',()=>{
  it.each(['skip','play'])('opponent round two first: holds our score, offers choice here, then %s',async choice=>{
   mock.snapshot={...initial(game),round:2,segment:4};mount(false,true,true);await flush();
-  await receive(pendingBonus(game));expect(screen.queryByRole('button',{name:'Skip Bonus'})).toBeNull();
-  await tick(20000);expect(screen.getByRole('button',{name:'Skip Bonus'})).toBeTruthy();
+  await receive(pendingBonus(game));expect(screen.queryByRole('button',{name:'Skip'})).toBeNull();
+  await tick(20000);expect(screen.getByRole('button',{name:'Skip'})).toBeTruthy();
   expect(screen.getByTestId('bonus-path').textContent).toBe('/turn');
   expect(mock.request.mock.calls.every(([body])=>body.op==='state')).toBe(true);
   mock.request.mockImplementation(async(body:any)=>{
@@ -254,27 +254,27 @@ for(const game of ['quintzee','boxdrop'])describe(game+' immediate bonus handoff
     board:choice==='play'?board(game):null};
    return structuredClone(mock.snapshot);
   });
-  fireEvent.click(screen.getByRole('button',{name:choice==='skip'?'Skip Bonus':'Play Bonus'}));await flush();
+  fireEvent.click(screen.getByRole('button',{name:choice==='skip'?'Skip':'Play Bonus Round'}));await flush();
   const sent=mock.request.mock.calls.filter(([body])=>body.op==='action');
   expect(sent).toHaveLength(1);expect(sent[0][0]).toMatchObject({segment:5,revision:2,intent:{type:'bonus_'+choice}});
-  expect(screen.queryByRole('button',{name:'Skip Bonus'})).toBeNull();
+  expect(screen.queryByRole('button',{name:'Skip'})).toBeNull();
   expect(screen.getByTestId('bonus-path').textContent).toBe(choice==='skip'?'/delayed/match?review=child&finished=1':'/turn');
  });
  it('keeps opponent-owned bonus and unfinished opponent round two on the ordinary home path',async()=>{
   mock.snapshot={...initial(game),round:2,segment:4};mount(false,true,true);await flush();
   await receive({...pendingBonus(game),actor:'other',optionalBonus:{actor:'other',choice:'pending'}});
-  await tick(20000);expect(screen.queryByRole('button',{name:'Skip Bonus'})).toBeNull();
+  await tick(20000);expect(screen.queryByRole('button',{name:'Skip'})).toBeNull();
   expect(screen.getByTestId('bonus-path').textContent).toBe('/delayed/match');
  });
  it('reconnects into the pending choice and retries a lost Skip with the same command',async()=>{
   mock.snapshot=pendingBonus(game);mount(false,true,true);await flush();
-  expect(screen.getByRole('button',{name:'Skip Bonus'})).toBeTruthy();let sends=0;
+  expect(screen.getByRole('button',{name:'Skip'})).toBeTruthy();let sends=0;
   mock.request.mockImplementation(async(body:any)=>{
    if(body.op==='action'){mock.snapshot={...mock.snapshot,revision:3,terminal:true,winner:'me',optionalBonus:{actor:'me',choice:'skip'}};
     if(++sends===1)throw Error('Reply lost');}
    return structuredClone(mock.snapshot);
   });
-  fireEvent.click(screen.getByRole('button',{name:'Skip Bonus'}));await flush();
+  fireEvent.click(screen.getByRole('button',{name:'Skip'}));await flush();
   expect(screen.getByRole('alert').textContent).toContain('Reply lost');
   expect(screen.getByTestId('bonus-path').textContent).toBe('/turn');
   fireEvent.click(screen.getByRole('button',{name:'Reconnect'}));await flush();

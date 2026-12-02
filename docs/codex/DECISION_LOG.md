@@ -1,3 +1,15 @@
+## 2026-12-02 — Automatic paired-result reveal supersedes post-round consent
+
+Jeremy's final simultaneous-Async specification requires automatic eligible
+opponent playback after submission, including a terminal Run21 win. The
+previous post-round View Opponent choice and proposed terminal skip are
+superseded. Explicit Play controls regular successors; bonus/ending transitions
+stay with the reveal. Database review ordering and sealed-round authority stay
+intact. Match lineup size owns lobby destinations, and signed-in UUID owns
+game-card panel order. Tri-Towers' bonus entry label reflects only the viewer's
+qualification. See [scope and validation](ASYNC_FINAL_ROUND_FLOW.md).
+Implementation approval retains the explicit publication hold.
+
 ## 2026-12-02 — Charlie’s Challenge uses the private Arcade lifecycle
 
 The approved original adventure follows River City Run's server-reducer and
