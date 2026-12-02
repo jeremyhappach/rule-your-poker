@@ -3,7 +3,7 @@ import {useNavigate} from 'react-router-dom';
 import {supabase} from '@/integrations/supabase/client';
 import {arcadeRequest} from '@/lib/arcade/client';
 import {delayedRequest} from '@/lib/delayed/client';
-import {asyncRoundTitle} from '@/lib/delayed/sealedRounds';
+import {asyncRoundTitle,postRoundPath} from '@/lib/delayed/sealedRounds';
 import {Dialog,DialogContent,DialogDescription,DialogTitle} from '@/components/ui/dialog';
 import {AlertDialog,AlertDialogAction,AlertDialogCancel,AlertDialogContent,AlertDialogDescription,AlertDialogFooter,AlertDialogTitle} from '@/components/ui/alert-dialog';
 import {FiveAliveBoard,type FiveAliveGuess,type FiveAliveRoundView} from './FiveAliveBoard';
@@ -30,7 +30,7 @@ export function FiveAliveSession({mode,id,userId,matchId,opponentName='Opponent'
  const [submission,setSubmission]=useState<Snapshot|null>(null),[presentation,setPresentation]=useState<Presentation|null>(null);
  const [invalidAttempt,setInvalidAttempt]=useState<string>();
  const [introduced,setIntroduced]=useState(0);
- const entryRound=useRef<number|null>(null),returnedToLobby=useRef(false);
+ const entryRound=useRef<number|null>(null),returnedToLobby=useRef(false),enteredPlayable=useRef(false);
  const presenting=useRef<Presentation|null>(null),presentationEpoch=useRef(0);
  const scoreRef=useRef<HTMLDivElement>(null);
  const latest=useRef<Snapshot|null>(null),generation=useRef(0),busy=useRef(false);
@@ -66,6 +66,7 @@ export function FiveAliveSession({mode,id,userId,matchId,opponentName='Opponent'
     setError('State changed unexpectedly. Reconnect to restore your game.');return false;
    }
   }
+  if(entryRound.current===null)enteredPlayable.current=!value.terminal&&!value.view.completed&&!value.view.ownResult&&!!value.view.current&&!value.view.current.completed&&!value.view.current.waiting&&(expectedRound===undefined||expectedRound===value.view.round);
   entryRound.current??=expectedRound??value.view.round;
   latest.current=value;setSnapshot(value);setError('');setConnectionBlocked(false);return true;
  },[id,mode,expectedRound]);
@@ -133,7 +134,7 @@ export function FiveAliveSession({mode,id,userId,matchId,opponentName='Opponent'
  const submitted=mode==='async'&&!reviewOnly&&snapshot&&entryRound.current!==null
   &&(snapshot.terminal||snapshot.view.completed||snapshot.view.round!==entryRound.current||!!snapshot.view.ownResult||snapshot.view.current?.waiting===true);
  const leavingAfterRound=!!submitted&&!presentation&&!submission;
- useEffect(()=>{if(leavingAfterRound&&!returnedToLobby.current){returnedToLobby.current=true;navigate('/delayed/'+matchId,{replace:true});}},[leavingAfterRound,matchId,navigate]);
+ useEffect(()=>{if(leavingAfterRound&&!returnedToLobby.current){returnedToLobby.current=true;navigate(snapshot?.orderedReviews&&enteredPlayable.current?postRoundPath(matchId!,id,entryRound.current!):'/delayed/'+matchId,{replace:true});}},[leavingAfterRound,snapshot?.orderedReviews,matchId,id,navigate]);
  const finishIntro=useCallback(()=>setIntroduced(snapshot?.view.round??0),[snapshot?.view.round]);
  useEffect(()=>{if(reviewOnly&&snapshot&&!review&&!presentation&&!submission)void onReviewsComplete?.();},[reviewOnly,snapshot,review,presentation,submission,onReviewsComplete]);
  const prior:[number,number]=[0,0];

@@ -35,7 +35,7 @@ try{for(const {game,opponentFirst,bonus} of scenarios){
   else {phase=ownBonus||competitiveBonus?'bonus':'final';bonusOpen=ownBonus;round=3;}
   snapshot={...snapshot,round,terminal:terminal(),actor:playable()?'me':'other',bonusAvailable:bonusOpen,optionalBonus:bonusOpen?{actor:'me',choice:'pending'}:undefined};
  }
- function home(){return {id:'match',status:terminal()?'settled':'active',revision:snapshot.revision,policyVersion:'delayed/sealed/1',organizer:'me',opponent:'other',players:[{id:'me',name:'Hap'},{id:'other',name:'mcru81'}],realMoney:false,held:false,net:0,completed:terminal()?1:0,exposure:5,acceptedAt:new Date().toISOString(),invitationExpiresAt:future,serverAt:Date.now(),receipt:terminal()?{}:null,reviewsComplete:finalSeen,lineup:[{id:'child',ordinal:1,game,stake:5,flowVersion:'delayed/sealed/1',round,regularRounds,regularComplete:round>regularRounds,terminal:terminal(),bonusAvailable:bonusOpen,viewed:finalSeen,playable:playable(),actor:playable()?'me':null,completedRounds:{me:phase==='ready2'||phase==='playing2'?1:2,other:opponentFirst||round>2?2:1},expiresAt:future,playableDeadline:future,reviewCount:eligible().filter(e=>!seen.has(e.id)).length+Number(terminal()&&!finalSeen),scores:{me:snapshot.totals.me,other:seen.size*saved.score},pendingResults:{other:eligible().some(e=>!seen.has(e.id))?1:0},result:finalSeen?{winner:'me',delta:5}:null,config:snapshot.config}]};}
+ function home(){return {id:'match',status:terminal()?'settled':'active',revision:snapshot.revision,policyVersion:'delayed/sealed/1',organizer:'me',opponent:'other',players:[{id:'me',name:'Hap'},{id:'other',name:'mcru81'}],realMoney:false,held:false,net:0,completed:terminal()?1:0,exposure:5,acceptedAt:new Date().toISOString(),invitationExpiresAt:future,serverAt:Date.now(),receipt:terminal()?{}:null,reviewsComplete:finalSeen,lineup:[{id:'child',ordinal:1,game,stake:5,flowVersion:'delayed/sealed/1',round,regularRounds,regularComplete:round>regularRounds,terminal:terminal(),bonusAvailable:bonusOpen,viewed:finalSeen,playable:playable(),actor:playable()?'me':null,completedRounds:{me:Math.max(1,...snapshot.ownResults.map(r=>r.round)),other:opponentFirst||round>2?2:1},expiresAt:future,playableDeadline:future,reviewCount:eligible().filter(e=>!seen.has(e.id)).length+Number(terminal()&&!finalSeen),scores:{me:snapshot.totals.me,other:seen.size*saved.score},pendingResults:{other:eligible().some(e=>!seen.has(e.id))?1:0},result:finalSeen?{winner:'me',delta:5}:null,config:snapshot.config}]};}
  page.on('pageerror',e=>errors.push(e.message));
  // Preserve every appearance, including a title that leaves and returns. A set
  // of labels hid the production regression where the turn preceded its review.
@@ -96,22 +96,45 @@ try{for(const {game,opponentFirst,bonus} of scenarios){
  assert(entry.findIndex(e=>e.kind==='ack'&&e.value==='opponent-1')<entry.findIndex(e=>e.value==='Your Turn: Round 2'),'review ACK precedes intro');
  assert(entry.findIndex(e=>e.value==='Your Turn: Round 2')<entry.findIndex(e=>e.kind==='gameplay'),'intro precedes playable board');
  await submit();
- await expect(page.getByRole('list',{name:'Match games'})).toBeVisible({timeout:15000});
- assert.deepEqual([...seen],['opponent-1']);assert(!requests.some(r=>r.name==='delayed_review_begin'&&r.args.p_event==='opponent-2'));
- if(!opponentFirst){await expect(page.getByText('Waiting for opponent.',{exact:true})).toBeVisible();await expect(page.getByRole('link',{name:/^(Play Round|View Results)/})).toHaveCount(0);paired();await page.reload();}
- if(game==='run21'){
-  await expect(page.getByRole('link',{name:'View Results',exact:true})).toHaveCount(0);await page.getByRole('link',{name:'Play Round 3'}).click();
-  await expect(page.getByText("Showing mcru81's Round 2 results",{exact:true})).toBeVisible();await submit();
+ if(opponentFirst){
+  await expect(page.getByRole('button',{name:'View Opponent’s Round 2',exact:true})).toBeVisible({timeout:15000});
+  await expect(page.getByRole('link',{name:'Back to Match Lobby',exact:true})).toBeVisible();
+  await page.waitForTimeout(1500);
+ }else{
+  await expect(page.getByRole('list',{name:'Match games'})).toBeVisible({timeout:15000});
+  await expect(page.getByText('Waiting for opponent.',{exact:true})).toBeVisible();
+  await expect(page.getByRole('link',{name:/^(Play Round|View Results)/})).toHaveCount(0);
  }
- const finalAction=game==='tri-towers'?'Start Round 3':'View Results';
- await expect(page.getByRole('link',{name:finalAction,exact:true})).toBeVisible({timeout:15000});
- if(game==='tri-towers')await expect(page.getByRole('link',{name:'View Results',exact:true})).toHaveCount(0);
- await expect(page.getByRole('link',{name:/Play Round|Optional bonus/})).toHaveCount(0);
+ assert.deepEqual([...seen],['opponent-1']);assert(!requests.some(r=>r.name==='delayed_review_begin'&&r.args.p_event==='opponent-2'));
  for(const width of [320,390,430,1024]){await page.setViewportSize({width,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
- await page.setViewportSize({width:390,height:844});await page.screenshot({path:resolve(out,`${game}-${opponentFirst}-${bonus}-lobby.png`),fullPage:true});
+ await page.setViewportSize({width:390,height:844});await page.screenshot({path:resolve(out,game+'-'+opponentFirst+'-'+bonus+'-post-round.png'),fullPage:true});
+ if(!opponentFirst){paired();await page.reload();}
+ if(game==='run21'){
+  if(opponentFirst){
+   await page.getByRole('button',{name:'View Opponent’s Round 2',exact:true}).click();
+   await expect(page.getByText("Showing mcru81's Round 2 results",{exact:true})).toBeVisible();
+   await expect(page.getByRole('link',{name:'Play Round 3',exact:true})).toBeVisible({timeout:15000});
+   await expect(page.getByRole('link',{name:'Back to Async Lobby',exact:true})).toBeVisible();
+   assert(!(await page.evaluate(()=>window.flowTransitions)).some(e=>e.value==='Your Turn: Round 3'));
+  }
+  await page.getByRole('link',{name:'Play Round 3',exact:true}).click();
+  if(!opponentFirst)await expect(page.getByText("Showing mcru81's Round 2 results",{exact:true})).toBeVisible();
+  await submit();await expect(page.getByRole('button',{name:'View Opponent’s Round 3',exact:true})).toBeVisible({timeout:15000});
+ }else if(opponentFirst&&bonus==='neither'){
+  await page.getByRole('link',{name:'Back to Match Lobby',exact:true}).click();
+  await expect(page.getByRole('list',{name:'Match games'})).toBeVisible();assert(!seen.has('opponent-2'));
+ }
+ const useLobby=game==='tri-towers'&&(!opponentFirst||bonus==='neither');
+ if(useLobby){
+  await expect(page.getByRole('link',{name:'Start Round 3',exact:true})).toBeVisible();
+  await expect(page.getByRole('link',{name:'View Results',exact:true})).toHaveCount(0);
+ }
  const finalRound=game==='run21'?3:2;
  const continuationStart=await page.evaluate(()=>window.flowTransitions.length);
- loseAck=opponentFirst;await page.getByRole('link',{name:finalAction,exact:true}).click();await expect(page.getByText(`Showing mcru81's Round ${finalRound} results`,{exact:true})).toBeVisible();
+ loseAck=opponentFirst;
+ if(useLobby)await page.getByRole('link',{name:'Start Round 3',exact:true}).click();
+ else await page.getByRole('button',{name:'View Opponent’s Round '+finalRound,exact:true}).click();
+ await expect(page.getByText("Showing mcru81's Round "+finalRound+' results',{exact:true})).toBeVisible();
  if(opponentFirst){await expect(page.getByRole('button',{name:'Retry',exact:true})).toBeVisible({timeout:25000});await page.getByRole('button',{name:'Retry',exact:true}).click();}
  if(ownBonus){
   await expect(page.getByRole('button',{name:'Play Bonus',exact:true})).toBeVisible({timeout:15000});assert(seen.has('opponent-2'));assert(!finalSeen);
@@ -123,6 +146,8 @@ try{for(const {game,opponentFirst,bonus} of scenarios){
   await expect(page.locator('[data-tri-towers]')).toHaveCount(0);
   await expect(page.getByRole('button',{name:'Play Bonus',exact:true})).toHaveCount(0);
   await submit();assert(!requests.some(r=>r.intent?.type?.startsWith('bonus_')));
+  await expect(page.getByRole('button',{name:'View Opponent’s Round 3',exact:true})).toBeVisible({timeout:15000});
+  assert(!seen.has('opponent-3'));await page.getByRole('button',{name:'View Opponent’s Round 3',exact:true}).click();
  }
  await expect(page.getByText('Game Complete',{exact:true})).toBeVisible({timeout:25000});assert(!finalSeen);
  const continuation=await page.evaluate(start=>window.flowTransitions.slice(start),continuationStart);
@@ -133,7 +158,7 @@ try{for(const {game,opponentFirst,bonus} of scenarios){
  }
  assert(!continuation.some(e=>e.kind==='lobby'||e.kind==='play3'),'review continues directly without a lobby detour or second Round 3 action');
  if(bonus==='opponent')assert(!requests.some(r=>r.name==='delayed_review_begin'&&r.args.p_event==='opponent-3'));
- await page.getByRole('button',{name:'OK',exact:true}).click();await expect(page.locator('.async-finale')).toBeVisible();await page.getByRole('button',{name:'OK',exact:true}).click();await expect(page.getByRole('link',{name:'Back to Lobby',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'OK',exact:true})).toHaveCount(0);await expect(page.locator('.async-finale')).toBeVisible({timeout:15000});await expect(page.getByRole('link',{name:'Back to Lobby',exact:true})).toBeVisible({timeout:15000});
  await page.goto('http://127.0.0.1:15442/delayed/match');await expect(page.getByRole('link',{name:'View Results',exact:true})).toHaveCount(0);
  assert.equal(seen.size,events.length);assert.deepEqual(errors,[]);evidence.push({game,opponentFirst,bonus,passed:true,entry,continuation,requests,errors});console.log('PASS',game,opponentFirst,bonus);await page.close();
  }writeFileSync(resolve(out,'browser.json'),JSON.stringify({passed:true,scope:'Actual client routes with synthetic HTTP authority; not hosted gameplay.',cases:evidence},null,2));

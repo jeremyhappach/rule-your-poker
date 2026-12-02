@@ -88,7 +88,7 @@ it('reveals a correct row completely before its score flight or server-advanced 
  expect(screen.getByText('Word 2 of 3')).toBeTruthy();expect(screen.getByLabelText('Guess board').textContent).toBe('+1000');
 });
 
-it.each([[false,false],[true,false],[true,true]])('async own word completion returns home after its award (opponent finished=%s, terminal=%s)',async(paired,terminal)=>{
+it.each([[false,false],[true,false],[true,true]])('async own word completion enters the post-round decision after its award (opponent finished=%s, terminal=%s)',async(paired,terminal)=>{
  const after=paired?{...solved,orderedReviews:true,wordReviews:[{id:'review-1',round:1,seen:false}],view:{...solved.view,revealed:[{own:result,opponent:result}]}}
   :{...initial,revision:2,orderedReviews:true,wordReviews:[],view:{...initial.view,ownResult:result,current:{completed:true,waiting:true}}};
  const start=terminal?{...initial,view:{...initial.view,round:3}}:initial;
@@ -99,7 +99,7 @@ it.each([[false,false],[true,false],[true,true]])('async own word completion ret
  await waitFor(()=>expect(container.querySelector('[data-reveal="close"]')).toBeTruthy());finishTiles(container);
  expect(navigate).not.toHaveBeenCalled();expect(screen.queryByTestId('opponent-review')).toBeNull();
  fireEvent.click(screen.getByTestId('score-flight'));
- await waitFor(()=>expect(navigate).toHaveBeenCalledWith('/delayed/match',{replace:true}));
+ await waitFor(()=>expect(navigate).toHaveBeenCalledWith('/delayed/match?review=run&postRound='+(terminal?3:1),{replace:true}));
  expect(screen.queryByTestId('opponent-review')).toBeNull();expect(screen.queryByText('Word 2 of 3')).toBeNull();
 });
 it('refreshing a submitted word URL returns home without reviewing the newly completed pair',async()=>{

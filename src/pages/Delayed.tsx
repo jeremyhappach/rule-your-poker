@@ -44,7 +44,7 @@ export default function Delayed(){
  if(matchId&&matchId!=='new'&&query.has('history'))return <CompletedMatchRecord key={user.id+':'+matchId+':'+(childId??query.get('game')??'')} matchId={matchId} userId={user.id} childId={childId??query.get('game')??undefined}/>;
  if(childId&&matchId)return <ChildTurn key={user.id+':'+childId+':'+query.get('round')} childId={childId} matchId={matchId} userId={user.id}/>;
  if(matchId&&query.has('results'))return <Navigate to={'/delayed/'+matchId} replace/>;
- if(matchId&&query.has('review'))return <ChildResults key={matchId+':'+query.get('review')} childId={query.get('review')!} matchId={matchId} userId={user.id}/>;
+ if(matchId&&query.has('review'))return <ChildResults key={matchId+':'+query.get('review')+':'+query.get('postRound')} childId={query.get('review')!} matchId={matchId} userId={user.id}/>;
  if(matchId&&query.has('finale'))return <MatchFinale key={user.id+':'+matchId} matchId={matchId} userId={user.id}/>;
  return <main className="delayed-page delayed-match-page"><header><Link to="/delayed">Back to Lobby</Link><h1>Async Matches</h1><GameplaySoundButton/><NotificationBell/></header>
   {matchId==='new'?<AsyncInvite key={user.id+':'+(query.get('runback')??'new')+':'+(query.get('draft')??'')} userId={user.id}/>:matchId?<MatchHome key={user.id+':'+matchId+':'+query.has('history')} id={matchId} userId={user.id}/>:<MatchList userId={user.id}/>}</main>;

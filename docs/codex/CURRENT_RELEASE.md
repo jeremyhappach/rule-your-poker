@@ -1,4 +1,30 @@
-# Async competitive-bonus transition — December 1, 2026 — owner smoke pending
+# Async post-round choices — December 2, 2026 — owner smoke pending
+
+After the player's result presentation, a completed simultaneous round now
+offers View Opponent’s Round X (oldest eligible unseen round) and Back to Match
+Lobby. With no eligible review, it returns home automatically. Neither routing
+nor the decision screen begins playback or acknowledges a result.
+
+After explicit review, an unlocked regular turn offers Play Round X and Back
+to Async Lobby. Play still drains earlier eligible results before one turn
+intro. Final regular review goes directly to the server-owned bonus branch or
+game ending. Competitive bonus completion gets its own review choice; a sole
+qualifier's personal bonus continues to the ending. Game and match endings
+advance using their existing presentation durations. Historical replay keeps OK.
+
+Five Alive retains its word review owner; shared games retain AttemptReview.
+Scores, frozen rules, the locked sole-qualifier win and settlement are unchanged.
+No migration or production-data mutation is included.
+All eight native Edge route scenarios pass with isolated HTTP authority,
+including both completion orders, all bonus branches and lost-ACK recovery.
+The full build passes 4,595 app tests, 241 harness tests, 46 release-tooling
+tests, TypeScript, Vite and the 90 MB size gate. Owner device smoke remains pending.
+See [qualification and smoke](ASYNC_ROUND_FLOW_BONUS.md).
+Checkpoint: `async-post-round-flow-20261202`.
+
+---
+
+# Async competitive-bonus transition — December 1, 2026 — follow-up above
 
 The both-qualified Tri-Towers handoff now presents Your Turn: Round 3 with
 Bonus Round for the frozen 2.5-second intro duration after opponent review and

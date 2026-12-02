@@ -16,7 +16,7 @@ import {roundIntro} from '@/lib/run21/roundIntro';
 import type {BoardFeedbackEvent} from '@/lib/run21/exact21Feedback';
 import {ASYNC_SCORE_HOLD_MS,reviewSchedule} from '@/lib/delayed/reviewPresentation';
 import {AsyncTurnStage} from './AsyncTurnStage';
-import {asyncRoundTitle} from '@/lib/delayed/sealedRounds';
+import {asyncRoundTitle,postRoundPath} from '@/lib/delayed/sealedRounds';
 import {usePlayback} from '@/lib/delayed/usePlayback';
 import {TriScorePill} from '@/components/triTowers/TriTowersPresentation';
 import {QuintzeeView} from '@/components/quintzee/QuintzeeView';
@@ -73,7 +73,8 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
  const finish=useCallback((value:Snapshot,finished=true)=>{
   if(returned.current)return;returned.current=true;
   if(onComplete){void onComplete();return;}
-  navigate('/delayed/'+matchId+(!value.flowVersion&&value.terminal&&!value.bonusAvailable?'?review='+childId+(finished?'&finished=1':''):''),{replace:true});
+  const completed=finished&&initialRound.current!==null&&value.ownResults.some(r=>r.round===initialRound.current);
+  navigate(value.flowVersion&&completed?postRoundPath(matchId,childId,initialRound.current!):'/delayed/'+matchId+(!value.flowVersion&&value.terminal&&!value.bonusAvailable?'?review='+childId+(finished?'&finished=1':''):''),{replace:true});
  },[onComplete,matchId,childId,navigate]);
  const accept=useCallback((value:Snapshot,command?:Record<string,unknown>|null)=>{
   if(value.id!==childId||value.matchId!==matchId)throw Error('Turn identity changed. Return to the match.');

@@ -75,18 +75,18 @@ it('Words presence is active before submission and stops when authority hands of
  expect(mock.words.mock.calls.every(([name])=>['delayed_words_inspect','delayed_words_snapshot'].includes(name))).toBe(true);
  await receive(wordFinish());expect(presence.publish.mock.lastCall?.[0]).toBeNull();
 });
-it.each(['run21','quintzee','boxdrop'])('%s simultaneous submission returns home even when the opponent finished and round 3 is playable',async game=>{
+it.each(['run21','quintzee','boxdrop'])('%s simultaneous submission enters the post-round decision when round 3 is playable',async game=>{
  mock.snapshot={...initial(game),flowVersion:'delayed/sealed/1',round:2};mount(false,true);await flush();
  const ended=finish(game,'timeout');
  await receive({...ended,flowVersion:'delayed/sealed/1',actor:'me',round:3,ownResults:ended.ownResults.map((r:any)=>({...r,round:2}))});
  await tick(20000);
- expect(screen.getByTestId('bonus-path').textContent).toBe('/delayed/match');
+ expect(screen.getByTestId('bonus-path').textContent).toBe('/delayed/match?review=child&postRound=2');
  expect(mock.request.mock.calls.every(([body])=>body.op==='state')).toBe(true);
 });
-it.each([false,true])('simultaneous terminal submission returns to the lobby (bonus=%s)',async bonusAvailable=>{
+it.each([false,true])('simultaneous terminal submission enters the post-round decision (bonus=%s)',async bonusAvailable=>{
  mock.snapshot={...initial('run21'),flowVersion:'delayed/sealed/1'};mount();await flush();
  await receive({...finish('run21','timeout'),flowVersion:'delayed/sealed/1',terminal:true,bonusAvailable});await tick(20000);
- expect(screen.getByTestId('bonus-path').textContent).toBe('/delayed/match');
+ expect(screen.getByTestId('bonus-path').textContent).toBe('/delayed/match?review=child&postRound=1');
 });
 describe('actual async shell sibling audit',()=>{
  for(const [game,reasons] of [['run21',['collect','exhausted','bust','timeout']],['quintzee',['all_categories','no_matches','timeout']],['boxdrop',['full_clear','take_score','timeout']]] as const){

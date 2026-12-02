@@ -1,3 +1,19 @@
+## 2026-12-02 — Explicit post-round disclosure and in-flow continuation
+
+Completed simultaneous rounds enter ChildResults in decision mode, after their
+own presentation. Read-only restoration finds the oldest eligible unseen result;
+only the View Opponent action admits the existing playback/ACK owner. Shared
+games bound playback by authoritative completedRounds; Five Alive's existing
+paired-word review projection supplies its embargo. Empty queues return home.
+Fresh/stale play routes retain their non-reviewing recovery behavior.
+
+After review, regular continuation offers one Play/Back choice; bonus and
+tiebreak continuation reuse DelayedTurn immediately. Competitive completion
+requires new review consent, while a sole winner's personal bonus continues
+directly to its already-selected ending. Ordered current results automatically
+advance through existing game/match presentation durations. Historical replay
+retains manual dismissal. No new gameplay, settlement or acknowledgement owner.
+
 ## 2026-12-01 — Readable competitive bonus handoff
 
 Network-loading text is not a readable transition. After the final regular

@@ -23,9 +23,14 @@ explicit-review-only play-entry policy; it does not change game scoring rules.
 - `AttemptReview` announces results only after playback admission succeeds.
   One `Your Turn: Round N` introduction remains. Five Alive uses its existing
   word review owner for earlier rounds and the same numbered introduction.
-- Regular `DelayedTurn` completion always returns home after its own result
-  presentation. `ChildResults` mounts the same gameplay owner for bonus or
-  tiebreaker continuation; completion returns directly to review/ending.
+- Regular `DelayedTurn` completion enters `ChildResults` decision mode after
+  its own result presentation: View Opponent’s Round X / Back to Match Lobby,
+  or automatic home return if no eligible unseen results exist. Five Alive
+  routes through the same decision but retains its own word review owner.
+  After review, regular continuation offers Play Round X / Back to Async Lobby.
+  Bonus/tiebreaker continuation mounts the same gameplay owner immediately;
+  competitive completion requires fresh review consent, while a sole winner's
+  personal bonus continues to ending without waiting for opponent bonus state.
   Play, Skip and retry use existing persisted command identities and authority.
 - `optional_bonus_async_actor` freezes the sole Tri-Towers qualifier's win for
   simultaneous state even when bonus penalties could erase its regular lead.
@@ -87,6 +92,46 @@ search path and no browser-role grants. The unrelated transfer-table RLS advisor
 finding is already queued in BACKLOG; no unrelated security change is included.
 
 ## Publication and owner smoke
+
+December 2 post-round revision supersedes the unconditional home return below.
+The result decision never begins or acknowledges playback. Selecting View
+drains eligible results before the next action; an ordinary Play link still
+uses ReviewGate before the one numbered intro. The both-qualified bonus keeps
+its readable 2.5-second transition. Current ordered game endings automatically
+continue to the match finale when eligible, using existing presentation holds;
+historical replay retains OK. Server settlement and bonus ownership are unchanged.
+
+Exact owner acceptance flows:
+
+1. Finish first with no paired unseen result: automatic Match Lobby return.
+2. Opponent finishes first: after your score presentation, View Opponent’s
+   Round X / Back to Match Lobby. Back leaves the result unseen.
+3. View shows the oldest eligible result before any next intro or gameplay;
+   an unsubmitted opponent round stays sealed.
+4. With a regular next turn unlocked, Play Round X / Back to Async Lobby.
+   Play drains earlier eligible results, then introduces the selected turn once.
+5. After Tri-Towers Round 2 review, sole qualifier gets Play/Skip immediately;
+   both qualifiers get the bonus intro and automatic play, with no extra action.
+6. Neither-qualified and nonqualifier flows enter game ending, then eligible
+   match ending automatically. Opponent personal bonus cannot delay the loser.
+   A competitive bonus submission offers review of its own paired result;
+   the sole qualifier's personal bonus keeps its locked win and ends in flow.
+
+Checkpoint: `async-post-round-flow-20261202`; physical iPhone/PWA smoke pending.
+
+Qualification: all eight actual-route native Edge scenarios pass against
+isolated HTTP fixtures, including both completion orders, post-round Back
+without ACK, regular Play/Back choices, lost-ACK recovery, and all four bonus
+branches. Result-order and intro assertions remain in place; the competitive
+bonus requires its own explicit result choice after submission. Four widths
+(320, 390, 430, 1024) have no horizontal overflow. These are not hosted human games.
+The full build passes 604 app files / 4,595 tests (including 191 focused flow
+tests), 241 harness tests, 46 release-tooling tests, TypeScript and Vite.
+Static output is 89,867,763 bytes / 219 files, below 90 MB. Local evidence:
+`qualification.local/round-flow/post-round-build.log`, `post-round-browser.log`
+and `browser.json`. An intermediate test needed separate React clock flushes
+between queued results; the complete final run is clean. No financial or
+server changes require repeating the already-qualified settlement proof.
 
 Further owner smoke found no readable transition from the opponent's Round 2
 review into a both-qualified bonus. The loading label was conditional on an

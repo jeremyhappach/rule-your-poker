@@ -1,6 +1,7 @@
 import type {ChildSummary,Home} from './client';
 export const SEALED_POLICY='delayed/sealed/1';
 export const asyncRoundTitle=(round?:number)=>round?`Your Turn: Round ${round}`:'Your turn!';
+export const postRoundPath=(matchId:string,childId:string,round:number)=>`/delayed/${matchId}?review=${childId}&postRound=${round}`;
 export const simultaneousCard=(child:ChildSummary)=>child.flowVersion===SEALED_POLICY||child.game==='five-alive';
 export const newSimultaneousCard=(child:ChildSummary,home:Home)=>home.policyVersion===SEALED_POLICY&&simultaneousCard(child);
 // The authority projects completion of all regular rounds separately from
