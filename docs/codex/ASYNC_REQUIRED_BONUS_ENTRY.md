@@ -1,11 +1,12 @@
-# Async required bonus entry — December 2, 2026 — publication approved
+# Async required bonus entry — December 2, 2026 — published, owner smoke pending
 
 Jeremy initially approved local implementation while Charlie's game was being
 worked on separately. He subsequently authorized publication of this fix while
-Charlie's artwork work continues. Implementation commit `ac4c196c1` is isolated
+Charlie's artwork work continues. Implementation commit `ac4c196c1` was qualified
 on `codex/async-required-bonus-entry`, based on main `6d5870912`. A fresh fetch
-confirmed local and remote main still match that base. Release uses fast-forward
-integration and the approved main push helper; Charlie's worktree remains separate.
+confirmed local and remote main matched that base. Main fast-forwarded cleanly
+and the approved main push helper published `fcd664836`; Charlie's worktree
+remains separate and untouched.
 
 ## Cause and correction
 
@@ -72,8 +73,8 @@ tooling tests. TypeScript and the Vite production build passed; static output is
 and whitespace review passed. Validation's unrelated line-ending-only cribbage
 snapshot rewrite was restored and is excluded from the commit.
 
-Local qualification did not integrate, push or deploy. Publication is now
-authorized; no migration or historical-data mutation is part of this release.
+Local qualification initially did not integrate, push or deploy. Jeremy then
+authorized publication; no migration or historical-data mutation is part of this release.
 Charlie's worktree was not modified.
 
 `dev/async-combined/round-flow-browser.mjs` extends the existing actual-route
@@ -88,3 +89,21 @@ Browser fixtures are isolated local authority projections, not hosted human
 games or physical iPhone/PWA acceptance. Existing deployed eligibility, Start
 and ACK definitions were inspected read-only during investigation. Server and
 financial owners are unchanged. Owner gameplay acceptance remains pending.
+
+## Publication
+
+Production commit `fcd664836389430ba2cba2b578def1a29d173a93` is tagged locally as
+`async-required-bonus-entry-20261202`. Vercel deployment
+`dpl_G5rZRacdynFGv8CFERfikVKiHZYF` completed its required build and is Ready.
+Both `holm357.com` and `ptown-poker.vercel.app` serve the exact commit, matching
+application/Async bundles and stylesheet. The live Async bundle contains the
+new entry state and both choice labels. Unauthenticated GET and POST requests
+to both Async endpoints receive the existing account middleware's 401 denial.
+Native Edge at 390 × 844 follows `/delayed` to sign-in on both aliases with no
+page exceptions. The deployment-scoped error/fatal scan returned no entries.
+See the [publication receipt](evidence/async-required-bonus-entry-publication-20261202.json).
+
+Owner smoke remains: repeat the opponent-first Quintzee Round 2 sequence with
+both players qualifying; choose Play Bonus Round once, then repeat with Return
+to Lobby and Start Round 3. Confirm one-game Async Lobby and multiple-game Match
+Lobby destinations, no pre-consent gameplay timer, and no repeat Round 2 playback.

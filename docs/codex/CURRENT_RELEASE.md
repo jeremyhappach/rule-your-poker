@@ -1,4 +1,4 @@
-# Async required bonus entry — December 2, 2026 — qualified, publication approved
+# Async required bonus entry — December 2, 2026 — published, owner smoke pending
 
 The approved correction adds Play Bonus Round / Return to Lobby after final
 regular opponent playback for required Quintzee, Tri-Towers and Boxdrop bonuses.
@@ -6,13 +6,19 @@ Return preserves the watched-result ACK and leaves gameplay unstarted; the
 qualified viewer resumes through Start Round 3. Sole-qualifier Play/Skip and
 server rules, clocks and settlement retain their existing owners. No migration.
 
-Implementation is isolated on `codex/async-required-bonus-entry`. All 26 native
+Implementation was qualified on `codex/async-required-bonus-entry`. All 26 native
 browser fixture cases and 225 focused checks pass. The complete build passes
 4,656 app tests, 241 harness tests, 46 release-tooling tests, TypeScript, Vite
-and the 95 MB size gate. Hosted human/device acceptance remains pending. Jeremy
-subsequently authorized publication while Charlie's artwork work continues in
-its separate branch. Fresh main still matches the qualified base `6d5870912`.
-See [scope and evidence](ASYNC_REQUIRED_BONUS_ENTRY.md).
+and the 95 MB size gate. Jeremy subsequently authorized publication while
+Charlie's artwork work continues in its separate, untouched branch. Main
+fast-forwarded from `6d5870912` and the approved push helper published
+`fcd664836389430ba2cba2b578def1a29d173a93`. Checkpoint:
+`async-required-bonus-entry-20261202`. Production deployment
+`dpl_G5rZRacdynFGv8CFERfikVKiHZYF` is Ready. Both `holm357.com` and
+`ptown-poker.vercel.app` serve that commit and the bonus-entry code. Live assets,
+Async authentication guards and mobile sign-in mounts pass without page errors;
+the deployment-scoped error/fatal scan returned no entries. Hosted human/device
+gameplay acceptance remains pending. See [scope and evidence](ASYNC_REQUIRED_BONUS_ENTRY.md).
 
 ---
 

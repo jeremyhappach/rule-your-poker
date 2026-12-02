@@ -1,0 +1,191 @@
+{
+  "date": "2026-12-02",
+  "commit": "fcd664836389430ba2cba2b578def1a29d173a93",
+  "implementationCommit": "ac4c196c1d6813a94310ca6e6ec3f537ac6d5532",
+  "baseline": "6d58709123fff390c090ca0e693c3a2bb1d54712",
+  "checkpoint": "async-required-bonus-entry-20261202",
+  "integration": "Clean fast-forward after fresh origin/main fetch; approved main push helper",
+  "deployment": {
+    "id": "dpl_G5rZRacdynFGv8CFERfikVKiHZYF",
+    "project": "prj_ZvtOJ7ybERSObtP2WuhackqaS8Ds",
+    "team": "team_nQciG8fmHnUCogRJ7jaWawHq",
+    "state": "READY",
+    "target": "production",
+    "url": "https://ptown-poker-fmkb1rw28-jeremy-8e2b.vercel.app",
+    "buildingAt": 1796254765291,
+    "readyAt": 1796255476682,
+    "aliasError": null
+  },
+  "health": {
+    "checkedAt": "2026-12-02T23:52:42.836Z",
+    "passed": true,
+    "health": [
+      {
+        "origin": "https://holm357.com",
+        "buildId": "fcd664836389430ba2cba2b578def1a29d173a93",
+        "resources": [
+          {
+            "path": "/build-manifest.json",
+            "method": "GET",
+            "status": 200
+          },
+          {
+            "path": "/",
+            "method": "GET",
+            "status": 200
+          },
+          {
+            "path": "/assets/index-C62DfKV4.js",
+            "method": "GET",
+            "status": 200,
+            "sha256": "110e673692d0f0a50f2ec7ede79f87e636df090b1b87789f66941f8dd8d822f3"
+          },
+          {
+            "path": "/assets/Delayed-BoYUzW-G.js",
+            "method": "GET",
+            "status": 200,
+            "sha256": "69726ebe0e3f2a20daceb3ed067ee6d8e6404ed2921631aabbf6bde4b865bc1c"
+          },
+          {
+            "path": "/assets/index-xWRAn0ah.css",
+            "method": "GET",
+            "status": 200,
+            "sha256": "82e14efb885d2ba54c55fc440466e303f240c4a65f1f95e56ed4ee5f51fb2c70"
+          },
+          {
+            "path": "/auth",
+            "method": "GET",
+            "status": 200
+          },
+          {
+            "path": "/delayed",
+            "method": "GET",
+            "status": 200
+          },
+          {
+            "path": "/api/delayed",
+            "method": "POST",
+            "status": 401
+          },
+          {
+            "path": "/api/delayed-run21",
+            "method": "GET",
+            "status": 401
+          },
+          {
+            "path": "/api/delayed",
+            "method": "GET",
+            "status": 401
+          },
+          {
+            "path": "/api/delayed-run21",
+            "method": "POST",
+            "status": 401
+          }
+        ],
+        "bonusEntryMarkers": true
+      },
+      {
+        "origin": "https://ptown-poker.vercel.app",
+        "buildId": "fcd664836389430ba2cba2b578def1a29d173a93",
+        "resources": [
+          {
+            "path": "/build-manifest.json",
+            "method": "GET",
+            "status": 200
+          },
+          {
+            "path": "/",
+            "method": "GET",
+            "status": 200
+          },
+          {
+            "path": "/assets/index-C62DfKV4.js",
+            "method": "GET",
+            "status": 200,
+            "sha256": "110e673692d0f0a50f2ec7ede79f87e636df090b1b87789f66941f8dd8d822f3"
+          },
+          {
+            "path": "/assets/Delayed-BoYUzW-G.js",
+            "method": "GET",
+            "status": 200,
+            "sha256": "69726ebe0e3f2a20daceb3ed067ee6d8e6404ed2921631aabbf6bde4b865bc1c"
+          },
+          {
+            "path": "/assets/index-xWRAn0ah.css",
+            "method": "GET",
+            "status": 200,
+            "sha256": "82e14efb885d2ba54c55fc440466e303f240c4a65f1f95e56ed4ee5f51fb2c70"
+          },
+          {
+            "path": "/auth",
+            "method": "GET",
+            "status": 200
+          },
+          {
+            "path": "/delayed",
+            "method": "GET",
+            "status": 200
+          },
+          {
+            "path": "/api/delayed",
+            "method": "POST",
+            "status": 401
+          },
+          {
+            "path": "/api/delayed",
+            "method": "GET",
+            "status": 401
+          },
+          {
+            "path": "/api/delayed-run21",
+            "method": "GET",
+            "status": 401
+          },
+          {
+            "path": "/api/delayed-run21",
+            "method": "POST",
+            "status": 401
+          }
+        ],
+        "bonusEntryMarkers": true
+      }
+    ],
+    "browser": [
+      {
+        "origin": "https://holm357.com",
+        "url": "https://holm357.com/auth?next=%2Fdelayed",
+        "errors": [],
+        "passed": true
+      },
+      {
+        "origin": "https://ptown-poker.vercel.app",
+        "url": "https://ptown-poker.vercel.app/auth?next=%2Fdelayed",
+        "errors": [],
+        "passed": true
+      }
+    ],
+    "scope": "Public assets, unauthenticated method/auth guards and sign-in mount only. No authenticated gameplay or data writes."
+  },
+  "runtimeLogScan": {
+    "deployment": "dpl_G5rZRacdynFGv8CFERfikVKiHZYF",
+    "levels": [
+      "error",
+      "fatal"
+    ],
+    "from": "2026-12-02T23:37:16.073Z",
+    "to": "2026-12-02T23:52:16.073Z",
+    "returnedEntries": 0
+  },
+  "qualification": {
+    "nativeBrowserFixtureCases": 26,
+    "focusedTests": 225,
+    "applicationTests": 4656,
+    "harnessTests": 241,
+    "releaseToolingTests": 46,
+    "fullLocalBuild": "Passed",
+    "productionBuild": "Ready"
+  },
+  "ownerGameplaySmoke": "Pending",
+  "charlieArtwork": "Separate worktree and branch untouched"
+}
