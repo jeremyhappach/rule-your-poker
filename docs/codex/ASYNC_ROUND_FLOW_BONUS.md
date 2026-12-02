@@ -12,7 +12,8 @@ explicit-review-only play-entry policy; it does not change game scoring rules.
   authoritative round and frozen game configuration. Terminal state remains
   separate because both-qualified bonuses and Run21 tiebreakers can remain open.
 - `MatchHome` offers only Play Round while regular play is available, waits
-  when the viewer is ahead, and offers View Results for the final flow. The
+  when the viewer is ahead, and offers View Results for the final flow (the
+  Tri-Towers post-Round-2 action is Start Round 3). The
   optional-bonus lobby link is removed for simultaneous games. Viewed final
   results clear the action; an unfinished bonus remains resumable in review flow.
 - `ReviewGate` drains eligible earlier attempts in order, bounded by the
@@ -86,6 +87,31 @@ search path and no browser-role grants. The unrelated transfer-table RLS advisor
 finding is already queued in BACKLOG; no unrelated security change is included.
 
 ## Publication and owner smoke
+
+December 1 smoke correction: the owner observed a Round 2 intro before Round 1
+review and then the same intro again. Both `AsyncTurnEntry` and `ReviewGate`
+were prematurely deriving a title from navigation/home round numbers. Those
+loading fallbacks are now neutral. `DelayedTurn` alone introduces the admitted
+regular turn; bonus continuation also loads neutrally before its choice is known.
+Tri-Towers' Start Round 3 uses the existing `ChildResults` route, with no extra
+play action or lobby return between review and the applicable bonus/ending.
+No database or financial behavior changes in this follow-up.
+
+The strengthened native Edge proof failed on the old code at the exact early
+intro assertion. It now records every title appearance, review ACK, playable
+board and lobby transition under independent HTTP latency. It checks one
+Round 2 intro after Round 1 ACK, embargo of the current opponent round,
+exclusive Start Round 3, and direct continuation for sole Play/Skip,
+both-qualified automatic play, neither qualification and opponent-only bonus.
+All eight updated browser scenarios and 195 focused component tests pass.
+Full build passes 604 app files / 4,580 tests, 241 harness tests, 46 release-tooling
+tests, TypeScript, Vite and the 90 MB gate. The first full run hit an unrelated
+River City Run rules-load timeout and Node/WebSocket Event error during cribbage;
+the rules rerun and complete build retry pass without unrelated code changes.
+Physical iPhone/PWA smoke remains the acceptance check; these browser scenarios
+use isolated HTTP data.
+
+Follow-up checkpoint: `async-smoke-entry-20261201`.
 
 Checkpoint: `async-round-flow-bonus-20261201`. Exact commit and production
 manifest verification are reported at delivery. Physical iPhone/PWA acceptance

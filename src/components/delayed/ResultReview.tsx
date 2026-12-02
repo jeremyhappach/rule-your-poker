@@ -1,5 +1,5 @@
 import {usePresentedScoreAudio} from '@/hooks/usePresentedScoreAudio';
-import {SEALED_POLICY,asyncRoundTitle,finalReviewAvailable} from '@/lib/delayed/sealedRounds';
+import {SEALED_POLICY,finalReviewAvailable} from '@/lib/delayed/sealedRounds';
 import {DelayedTurn} from './DelayedTurn';
 import {WordsEndSequence} from '@/components/ptownWords/WordsEndSequence';
 import {Dialog,DialogContent,DialogTitle,DialogDescription} from '@/components/ui/dialog';
@@ -73,7 +73,7 @@ export function ReviewGate({childId,matchId,userId,home,children,expectedRound}:
  useEffect(()=>{if(ready&&location.state?.asyncEntry)navigate(location.pathname+location.search,{replace:true,state:{...location.state,asyncEntry:undefined}});},[ready,location.state,location.pathname,location.search,navigate]);
  const event=state?latestTurnReview(state,state.orderedReviews?throughRound:Infinity):undefined;
  if(ready&&state)return <>{children(state)}</>;
- return error?<AsyncTurnStage matchId={matchId} title={error}><button onClick={()=>void load()}>Retry</button></AsyncTurnStage>:handoff?<AsyncTurnStage matchId={matchId} title="Your turn!"/>:event&&home?<AttemptReview activeTurn key={event.id} event={event} events={state!.events} home={home} {...{childId,matchId,userId}} onDone={()=>{reviewed.current=true;return load();}}/>:<AsyncTurnStage matchId={matchId} title={home.lineup.find(c=>c.id===childId)?.flowVersion===SEALED_POLICY?asyncRoundTitle(homeRound):undefined}/>;
+ return error?<AsyncTurnStage matchId={matchId} title={error}><button onClick={()=>void load()}>Retry</button></AsyncTurnStage>:handoff?<AsyncTurnStage matchId={matchId} title="Your turn!"/>:event&&home?<AttemptReview activeTurn key={event.id} event={event} events={state!.events} home={home} {...{childId,matchId,userId}} onDone={()=>{reviewed.current=true;return load();}}/>:<AsyncTurnStage matchId={matchId}/>;
 }
 
 function AttemptReview({event,events,home,onDone,childId,matchId,userId,acknowledgeEvents,restart=false,activeTurn=false}:Identity&{event:ReviewEvent;events:ReviewEvent[];home:Home;onDone:()=>void|Promise<void>;acknowledgeEvents?:string[];restart?:boolean;activeTurn?:boolean}){

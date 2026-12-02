@@ -49,6 +49,22 @@ it.each([false,true])('regular completion offers final review before a competiti
  mock.home.policyVersion='delayed/sealed/1';mock.home.lineup=[{...mock.home.lineup[3],flowVersion:'delayed/sealed/1',terminal,regularComplete:true,bonusAvailable:terminal,playable:true,round:3,viewed:false,reviewCount:2}];
  mount();await flush();expect(screen.getByRole('link',{name:'View Results'})).toBeTruthy();expect(screen.queryByRole('link',{name:/Play Round|Optional bonus/})).toBeNull();
 });
+it.each([{mine:true,theirs:false},{mine:true,theirs:true},{mine:false,theirs:true},{mine:false,theirs:false}])('Tri-Towers offers one Start Round 3 entry after both Round 2 submissions (qualifiers $mine/$theirs)',async({mine,theirs})=>{
+ mock.home.policyVersion='delayed/sealed/1';mock.home.lineup=[{...mock.home.lineup[3],game:'tri-towers',flowVersion:'delayed/sealed/1',terminal:!(mine&&theirs),regularComplete:true,regularRounds:2,bonusAvailable:mine&&!theirs,playable:mine,round:3,completedRounds:{me:2,other:2},viewed:false,reviewCount:2}];
+ mount();await flush();
+ expect(screen.getByRole('link',{name:'Start Round 3'}).getAttribute('href')).toBe('/delayed/match?review=own');
+ expect(screen.queryByRole('link',{name:/View Results|Play Round|Optional bonus/})).toBeNull();
+ expect(mock.rpc.mock.calls.some(([name])=>name.includes('ack'))).toBe(false);
+});
+it('Tri-Towers waits for the second Round 2 submission before offering Start Round 3',async()=>{
+ mock.home.policyVersion='delayed/sealed/1';mock.home.lineup=[{...mock.home.lineup[3],game:'tri-towers',flowVersion:'delayed/sealed/1',terminal:false,regularComplete:false,regularRounds:2,playable:false,actor:null,round:2,completedRounds:{me:2,other:1},viewed:false,reviewCount:1}];
+ mount();await flush();expect(screen.getByText('Waiting for opponent.')).toBeTruthy();
+ expect(screen.queryByRole('link',{name:/Start Round|View Results|Play Round|Optional bonus/})).toBeNull();
+});
+it('Tri-Towers uses View Results for a completed competitive bonus',async()=>{
+ mock.home.policyVersion='delayed/sealed/1';mock.home.lineup=[{...mock.home.lineup[3],game:'tri-towers',flowVersion:'delayed/sealed/1',terminal:true,regularComplete:true,regularRounds:2,playable:false,round:4,completedRounds:{me:3,other:3},viewed:false,reviewCount:2}];
+ mount();await flush();expect(screen.getByRole('link',{name:'View Results'})).toBeTruthy();expect(screen.queryByRole('link',{name:'Start Round 3'})).toBeNull();
+});
 it.each([false,true])('omits Chess numeric scores in active/completed cards (completed=%s)',async terminal=>{
  mock.home.lineup=[{...mock.home.lineup[0],game:'chess',terminal,viewed:terminal,scores:{me:0,other:0}}];
  const ui=mount();await flush();expect(ui.container.querySelector('.delayed-scoreboard')).toBeNull();

@@ -1,4 +1,25 @@
-# Async regular-round review and bonus flow — December 1, 2026 — owner smoke pending
+# Async entry-order smoke correction — December 1, 2026 — owner smoke pending
+
+Jeremy's smoke found a premature Round 2 intro and the generic final-review
+label on Tri-Towers. Route and review-verification fallbacks now stay neutral;
+the gameplay owner introduces the turn only after earlier review completes.
+Tri-Towers offers Start Round 3 after both regular submissions. That one action
+reviews Round 2, then enters the existing bonus choice, automatic competitive
+bonus, or settlement presentation. Waiting and submission-to-home stay intact.
+
+This is a client-only correction. The installed migration, frozen sole-qualifier
+win, scores, review acknowledgments and settlement owners are unchanged.
+The browser regression now records ordered appearances rather than distinct
+title strings; it reproduced the early-intro failure before the correction.
+All eight updated native Edge scenarios pass. Full build passes 4,580 app
+tests, 241 harness tests, 46 release-tooling tests, TypeScript and the size gate.
+The first build hit unrelated test-runtime failures; the complete retry is clean.
+See [qualification and exact smoke steps](ASYNC_ROUND_FLOW_BONUS.md).
+Checkpoint: `async-smoke-entry-20261201`.
+
+---
+
+# Async regular-round review and bonus flow — December 1, 2026 — smoke follow-up above
 
 Supersedes the explicit-review-only entry rule below. During regular rounds,
 each card offers Play Round or waits; play entry reviews only earlier completed

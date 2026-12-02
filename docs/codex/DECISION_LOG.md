@@ -1,3 +1,16 @@
+## 2026-12-01 — Async turn-intro admission and Tri-Towers Round 3 entry
+
+Route hints and review-verification fallbacks cannot announce a turn. The
+gameplay owner introduces it after eligible earlier results finish review.
+The regression proof must count ordered appearances, including a repeated
+title; a set of distinct labels missed the owner's reported double intro.
+
+Tri-Towers' post-regular action is Start Round 3 for a viewer who has completed
+the regular rounds. It enters the existing final-review route and continues
+directly to the authoritative bonus choice, competitive bonus or ending.
+After the viewer completes a competitive bonus, its pending result action
+uses View Results. No new progression, ACK or settlement owner is introduced.
+
 ## 2026-12-01 — Regular-round review and sole-qualifier bonus settlement
 
 Jeremy's revised round-count table supersedes the earlier explicit-review-only

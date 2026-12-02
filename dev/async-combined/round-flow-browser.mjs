@@ -37,7 +37,15 @@ try{for(const {game,opponentFirst,bonus} of scenarios){
  }
  function home(){return {id:'match',status:terminal()?'settled':'active',revision:snapshot.revision,policyVersion:'delayed/sealed/1',organizer:'me',opponent:'other',players:[{id:'me',name:'Hap'},{id:'other',name:'mcru81'}],realMoney:false,held:false,net:0,completed:terminal()?1:0,exposure:5,acceptedAt:new Date().toISOString(),invitationExpiresAt:future,serverAt:Date.now(),receipt:terminal()?{}:null,reviewsComplete:finalSeen,lineup:[{id:'child',ordinal:1,game,stake:5,flowVersion:'delayed/sealed/1',round,regularRounds,regularComplete:round>regularRounds,terminal:terminal(),bonusAvailable:bonusOpen,viewed:finalSeen,playable:playable(),actor:playable()?'me':null,completedRounds:{me:phase==='ready2'||phase==='playing2'?1:2,other:opponentFirst||round>2?2:1},expiresAt:future,playableDeadline:future,reviewCount:eligible().filter(e=>!seen.has(e.id)).length+Number(terminal()&&!finalSeen),scores:{me:snapshot.totals.me,other:seen.size*saved.score},pendingResults:{other:eligible().some(e=>!seen.has(e.id))?1:0},result:finalSeen?{winner:'me',delta:5}:null,config:snapshot.config}]};}
  page.on('pageerror',e=>errors.push(e.message));
- await page.addInitScript(()=>{window.entryLabels=[];new MutationObserver(()=>{for(const el of document.querySelectorAll('.async-winner-overlay strong'))if(!window.entryLabels.includes(el.textContent))window.entryLabels.push(el.textContent);}).observe(document,{childList:true,subtree:true,characterData:true});});
+ // Preserve every appearance, including a title that leaves and returns. A set
+ // of labels hid the production regression where the turn preceded its review.
+ await page.addInitScript(()=>{window.flowTransitions=[];const last={};new MutationObserver(()=>{
+  const current={title:document.querySelector('.async-winner-overlay strong')?.textContent??null,
+   gameplay:[...document.querySelectorAll('[data-tri-card="27"],button')].some(el=>!el.closest('.async-result-review')&&(el.matches('[data-tri-card]')||el.textContent?.includes('Take Win'))),
+   lobby:!!document.querySelector('[aria-label="Match games"]'),
+   play3:[...document.querySelectorAll('a,button')].some(el=>/^Play Round 3$/.test(el.textContent??''))};
+  for(const [kind,value] of Object.entries(current)){if(value&&value!==last[kind])window.flowTransitions.push({kind,value});last[kind]=value;}
+ }).observe(document,{childList:true,subtree:true,characterData:true});});
  await page.route('**/*',async route=>{
   const url=new URL(route.request().url());if(url.hostname!=='127.0.0.1')return route.abort();
   if(url.pathname.endsWith('/dev/async-combined/review-transport.ts'))return route.fulfill({contentType:'text/javascript',body:
@@ -46,10 +54,13 @@ try{for(const {game,opponentFirst,bonus} of scenarios){
    "export const supabase={rpc:async(name,args)=>({data:await send({name,args}),error:null}),from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{username:'Hap'}})})})}),channel:()=>{const c={on:()=>c,subscribe:cb=>{cb?.('SUBSCRIBED');return c;},presenceState:()=>({}),track:async()=>{},untrack:async()=>{}};return c;},removeChannel:async()=>{}};"});
   if(url.pathname!=='/fixture-review-api')return route.continue();
   const body=route.request().postDataJSON();requests.push(body);let value;
+  // Exercise route/home/review/state loading independently, as on a phone.
+  if(['delayed_home','delayed_reviews'].includes(body.name)||body.op==='state'||body.intent?.type==='start')await new Promise(resolve=>setTimeout(resolve,150));
   if(body.name==='delayed_home'||body.name==='delayed_history_detail')value=home();
   else if(body.name==='delayed_reviews')value={orderedReviews:true,events:[...eligible().map(e=>({...e,seen:seen.has(e.id)})),...(terminal()?[{id:'final',kind:'child',round:0,seen:finalSeen,receipt:{game,winner:bonus==='opponent'?'other':'me',reason:'normal'}}]:[])],terminal:terminal(),bonusAvailable:bonusOpen,actor:playable()?'me':'other',segment:snapshot.segment,revision:snapshot.revision,started:!!snapshot.board,expiresAt:future,held:false,serverAt:Date.now()};
   else if(body.name==='delayed_review_begin'){assert(eligible().some(e=>e.id===body.args.p_event));value={elapsed:0,seen:seen.has(body.args.p_event)};}
   else if(body.name==='delayed_review_ack'){
+   await page.evaluate(event=>window.flowTransitions.push({kind:'ack',value:event}),body.args.p_event);
    if(body.args.p_event==='final'){assert.equal(seen.size,events.length);assert(!bonusOpen);finalSeen=true;}else seen.add(body.args.p_event);
    if(loseAck){loseAck=false;return route.fulfill({status:503,json:{error:'Simulated lost ACK reply'}});}value=null;
   }else if(body.name==='delayed_finale_ack')value=null;
@@ -76,7 +87,14 @@ try{for(const {game,opponentFirst,bonus} of scenarios){
  await page.goto('http://127.0.0.1:15442/delayed/match');
  await expect(page.getByRole('link',{name:'View Results',exact:true})).toHaveCount(0);
  await page.getByRole('link',{name:'Play Round 2'}).click();
- await expect(page.getByText("Showing mcru81's Round 1 results",{exact:true})).toBeVisible();await submit();
+ await expect(page.getByText("Showing mcru81's Round 1 results",{exact:true})).toBeVisible();
+ assert(!(await page.evaluate(()=>window.flowTransitions)).some(e=>e.kind==='gameplay'||e.value==='Your Turn: Round 2'),'Round 1 review must precede both the Round 2 intro and gameplay');
+ await expect.poll(async()=>page.evaluate(()=>window.flowTransitions.some(e=>e.kind==='gameplay')),{timeout:15000}).toBe(true);
+ const entry=await page.evaluate(()=>window.flowTransitions);
+ assert.equal(entry.filter(e=>e.value==='Your Turn: Round 2').length,1,'Round 2 intro appears once');
+ assert(entry.findIndex(e=>e.kind==='ack'&&e.value==='opponent-1')<entry.findIndex(e=>e.value==='Your Turn: Round 2'),'review ACK precedes intro');
+ assert(entry.findIndex(e=>e.value==='Your Turn: Round 2')<entry.findIndex(e=>e.kind==='gameplay'),'intro precedes playable board');
+ await submit();
  await expect(page.getByRole('list',{name:'Match games'})).toBeVisible({timeout:15000});
  assert.deepEqual([...seen],['opponent-1']);assert(!requests.some(r=>r.name==='delayed_review_begin'&&r.args.p_event==='opponent-2'));
  if(!opponentFirst){await expect(page.getByText('Waiting for opponent.',{exact:true})).toBeVisible();await expect(page.getByRole('link',{name:/^(Play Round|View Results)/})).toHaveCount(0);paired();await page.reload();}
@@ -84,21 +102,27 @@ try{for(const {game,opponentFirst,bonus} of scenarios){
   await expect(page.getByRole('link',{name:'View Results',exact:true})).toHaveCount(0);await page.getByRole('link',{name:'Play Round 3'}).click();
   await expect(page.getByText("Showing mcru81's Round 2 results",{exact:true})).toBeVisible();await submit();
  }
- await expect(page.getByRole('link',{name:'View Results',exact:true})).toBeVisible({timeout:15000});
+ const finalAction=game==='tri-towers'?'Start Round 3':'View Results';
+ await expect(page.getByRole('link',{name:finalAction,exact:true})).toBeVisible({timeout:15000});
+ if(game==='tri-towers')await expect(page.getByRole('link',{name:'View Results',exact:true})).toHaveCount(0);
  await expect(page.getByRole('link',{name:/Play Round|Optional bonus/})).toHaveCount(0);
  for(const width of [320,390,430,1024]){await page.setViewportSize({width,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
  await page.setViewportSize({width:390,height:844});await page.screenshot({path:resolve(out,`${game}-${opponentFirst}-${bonus}-lobby.png`),fullPage:true});
  const finalRound=game==='run21'?3:2;
- loseAck=opponentFirst;await page.getByRole('link',{name:'View Results',exact:true}).click();await expect(page.getByText(`Showing mcru81's Round ${finalRound} results`,{exact:true})).toBeVisible();
+ const continuationStart=await page.evaluate(()=>window.flowTransitions.length);
+ loseAck=opponentFirst;await page.getByRole('link',{name:finalAction,exact:true}).click();await expect(page.getByText(`Showing mcru81's Round ${finalRound} results`,{exact:true})).toBeVisible();
  if(opponentFirst){await expect(page.getByRole('button',{name:'Retry',exact:true})).toBeVisible({timeout:25000});await page.getByRole('button',{name:'Retry',exact:true}).click();}
  if(ownBonus){
   await expect(page.getByRole('button',{name:'Play Bonus',exact:true})).toBeVisible({timeout:15000});assert(seen.has('opponent-2'));assert(!finalSeen);
+  assert(!(await page.evaluate(start=>window.flowTransitions.slice(start),continuationStart)).some(e=>e.kind==='gameplay'||e.value==='Your Turn: Round 3'),'sole qualifier receives the choice before a bonus intro or board');
   await page.getByRole('button',{name:bonus==='play'?'Play Bonus':'Skip Bonus',exact:true}).click();if(bonus==='play')await submit();
  }else if(competitiveBonus){await submit();assert(!requests.some(r=>r.intent?.type?.startsWith('bonus_')));}
  await expect(page.getByText('Game Complete',{exact:true})).toBeVisible({timeout:25000});assert(!finalSeen);
+ const continuation=await page.evaluate(start=>window.flowTransitions.slice(start),continuationStart);
+ assert(!continuation.some(e=>e.kind==='lobby'||e.kind==='play3'),'review continues directly without a lobby detour or second Round 3 action');
  if(bonus==='opponent')assert(!requests.some(r=>r.name==='delayed_review_begin'&&r.args.p_event==='opponent-3'));
  await page.getByRole('button',{name:'OK',exact:true}).click();await expect(page.locator('.async-finale')).toBeVisible();await page.getByRole('button',{name:'OK',exact:true}).click();await expect(page.getByRole('link',{name:'Back to Lobby',exact:true})).toBeVisible();
  await page.goto('http://127.0.0.1:15442/delayed/match');await expect(page.getByRole('link',{name:'View Results',exact:true})).toHaveCount(0);
- assert.equal(seen.size,events.length);assert.deepEqual(errors,[]);evidence.push({game,opponentFirst,bonus,passed:true,requests,errors});console.log('PASS',game,opponentFirst,bonus);await page.close();
+ assert.equal(seen.size,events.length);assert.deepEqual(errors,[]);evidence.push({game,opponentFirst,bonus,passed:true,entry,continuation,requests,errors});console.log('PASS',game,opponentFirst,bonus);await page.close();
  }writeFileSync(resolve(out,'browser.json'),JSON.stringify({passed:true,scope:'Actual client routes with synthetic HTTP authority; not hosted gameplay.',cases:evidence},null,2));
 }finally{await browser.close();await server.close();}

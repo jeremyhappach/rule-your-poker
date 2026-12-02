@@ -48,6 +48,22 @@ const savedChucky=(score=2500,lives=1)=>{
    player:[{rank:'A',suit:'hearts'}],community:[{rank:'K',suit:'clubs'}],chucky:[{rank:'Q',suit:'diamonds'}]}}];
  mock.home.lineup[0].game='chucky-showdown';
 };
+it('keeps Play Round 2 neutral during verification and reviews Round 1 before admitting the turn owner',async()=>{
+ savedChucky();mock.home.policyVersion='delayed/sealed/1';mock.home.status='active';
+ Object.assign(mock.home.lineup[0],{terminal:false,flowVersion:'delayed/sealed/1',round:2,completedRounds:{me:1,other:2}});
+ mock.state.orderedReviews=true;mock.state.events[0].round=1;
+ let verify!:(value:unknown)=>void;
+ mock.rpc.mockImplementationOnce(()=>new Promise(resolve=>{verify=resolve;}));
+ mount(<ReviewGate home={mock.home} expectedRound={2} childId='child' matchId='match' userId='me'>{()=> <h1>Gameplay owner</h1>}</ReviewGate>);
+ expect(screen.queryByText(/Your Turn|Gameplay owner/)).toBeNull();
+ await act(async()=>verify(structuredClone(mock.state)));await flush();
+ expect(screen.getByText("Showing Other's Round 1 results")).toBeTruthy();
+ expect(screen.queryByText(/Your Turn|Gameplay owner/)).toBeNull();
+ expect(mock.rpc.mock.calls.some(c=>c[0]==='delayed_review_ack')).toBe(false);
+ await advance(20000);await flush();
+ expect(screen.getByText('Gameplay owner')).toBeTruthy();
+ expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack').map(c=>c[1].p_event)).toEqual(['event']);
+});
 it.each([false,true])('Play Round 3 reviews preceding results before gameplay (started=%s)',async started=>{
  savedChucky();mock.home.policyVersion='delayed/sealed/1';mock.home.status='active';
  Object.assign(mock.home.lineup[0],{terminal:false,flowVersion:'delayed/sealed/1',playable:true,round:3,pendingResults:{other:1}});mock.state.orderedReviews=true;mock.state.started=started;
