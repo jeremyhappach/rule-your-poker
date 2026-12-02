@@ -8,7 +8,9 @@ stay with the reveal. Database review ordering and sealed-round authority stay
 intact. Match lineup size owns lobby destinations, and signed-in UUID owns
 game-card panel order. Tri-Towers' bonus entry label reflects only the viewer's
 qualification. See [scope and validation](ASYNC_FINAL_ROUND_FLOW.md).
-Implementation approval retains the explicit publication hold.
+Implementation initially retained the explicit publication hold. Jeremy lifted
+it on December 2 and requested a fresh main check, integration and deployment
+verification. Main was unchanged at `c269a3e6c` and integration was a fast-forward.
 
 ## 2026-12-02 — Charlie’s Challenge uses the private Arcade lifecycle
 

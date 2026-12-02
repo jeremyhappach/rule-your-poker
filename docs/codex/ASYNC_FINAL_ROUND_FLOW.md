@@ -2,7 +2,8 @@
 
 Jeremy approved this specification after read-only investigation. It supersedes
 the December 2 post-round review choice and the subsequently abandoned proposal
-to skip the opponent's terminal Run21 result. Publication is explicitly held.
+to skip the opponent's terminal Run21 result. Publication was initially held;
+Jeremy subsequently authorized it with a fresh main check and live verification.
 
 ## Behavior and ownership
 
@@ -66,7 +67,7 @@ Implementation is isolated on `codex/async-final-flow`.
   Run21 cases and twelve Tri-Towers cases, including both finish orders,
   both lobby destinations, sole Play/Skip and required-bonus finish orders.
   The final diff check passed. Remote main was rechecked and still matched
-  the baseline above; nothing was pushed or published.
+  the baseline above; nothing was pushed or published during local qualification.
 
 Browser evidence uses the real route components with isolated local HTTP
 responses matching the deployed authority contract. It does not represent
@@ -74,7 +75,30 @@ hosted human gameplay or physical iPhone/PWA smoke. No production records,
 review acknowledgments, notifications, rules or financial state are changed.
 Local artifacts are in ignored `qualification.local/final-flow/`.
 
-Owner acceptance after a separately authorized publication: repeat both Run21
+## Publication — December 2, 2026
+
+Before integration, a fresh fetch confirmed local and remote main still at
+`c269a3e6c`. The clean Async branch was one commit ahead with no divergence.
+Commit `844199ac4feaacc64221eb17f1804a1c373b23e7` was tagged
+`async-final-flow-20261202`, fast-forwarded into main and pushed through the
+approved helper. The automatic duplicate branch preview was canceled to free
+the build slot; the production deployment ran the full validation unchanged.
+
+Production deployment `dpl_JAfPWfKRJGb4dLWjg38cJfmBLFhG` reached Ready and
+assigned both public aliases. Both live manifests identify the exact release
+commit. Sixteen public resource/route checks passed across `holm357.com` and
+`ptown-poker.vercel.app`, including the index, auth and Async shells, main/CSS
+bundles, the separately loaded Async bundle and the expected unauthenticated
+method guards on both Async APIs. The Async bundle contains the new Return to
+Lobby and Play Bonus Round labels. A fresh 390 px native Edge visit to
+`/delayed` reached sign-in with no browser exceptions. The deployment-scoped
+15-minute error/fatal runtime-log scan returned no entries. These checks did
+not create a session, submit gameplay or change production data.
+
+Evidence: [publication receipt](evidence/async-final-flow-publication-20261202.json).
+Authenticated gameplay and physical-device acceptance remain owner smoke.
+
+Owner acceptance after publication: repeat both Run21
 finishing orders, all Tri-Towers branches and both lobby destinations; open a
 shared match from each account and confirm each viewer is left with their own
 stats. Final same-round playback must finish before the finale, including a

@@ -1,4 +1,4 @@
-# Final Async round flow and viewer-first cards — December 2, 2026 — local, publication held
+# Final Async round flow and viewer-first cards — December 2, 2026 — published, owner smoke pending
 
 The approved final flow automatically reveals paired opponent results after
 submission, including Run21's winning final round. A regular successor still
@@ -9,10 +9,16 @@ Game-card player panels put the signed-in viewer first with all their stats.
 
 This supersedes the post-round choice below and the abandoned terminal-result
 skip proposal. Shared rules, embargoes, review ACKs, notifications and settlement
-are preserved; no migration is required. Work is isolated on
-`codex/async-final-flow`, based on latest main `c269a3e6c`.
+are preserved; no migration is required. Jeremy authorized publication.
+Main was rechecked at `c269a3e6c`; `codex/async-final-flow` fast-forwarded cleanly
+and commit `844199ac4` was pushed through the approved main helper.
 Validation and owner acceptance are tracked in
-[final flow qualification](ASYNC_FINAL_ROUND_FLOW.md). Publication remains held.
+[final flow qualification](ASYNC_FINAL_ROUND_FLOW.md). Production deployment
+`dpl_JAfPWfKRJGb4dLWjg38cJfmBLFhG` is Ready. Both `holm357.com` and
+`ptown-poker.vercel.app` serve `844199ac4feaacc64221eb17f1804a1c373b23e7`.
+Live bundle, Async endpoint and unauthenticated route checks passed; the
+deployment-scoped error/fatal scan returned no entries. Checkpoint:
+`async-final-flow-20261202`. Owner gameplay smoke remains pending.
 
 ---
 

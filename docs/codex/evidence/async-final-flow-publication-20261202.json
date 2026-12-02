@@ -1,0 +1,124 @@
+{
+  "date": "2026-12-02",
+  "commit": "844199ac4feaacc64221eb17f1804a1c373b23e7",
+  "baseline": "c269a3e6c5d6b755e7be55aadaa7df08b12ea3ac",
+  "checkpoint": "async-final-flow-20261202",
+  "integration": "Clean fast-forward after fresh origin/main fetch; approved main push helper",
+  "deployment": {
+    "id": "dpl_JAfPWfKRJGb4dLWjg38cJfmBLFhG",
+    "project": "prj_ZvtOJ7ybERSObtP2WuhackqaS8Ds",
+    "team": "team_nQciG8fmHnUCogRJ7jaWawHq",
+    "state": "READY",
+    "target": "production",
+    "framework": "vite",
+    "url": "https://ptown-poker-ltov7mq68-jeremy-8e2b.vercel.app",
+    "buildingAt": 1796246962387,
+    "readyAt": 1796247656649,
+    "aliasError": null
+  },
+  "health": {
+    "passed": true,
+    "results": [
+      {
+        "origin": "https://holm357.com",
+        "buildId": "844199ac4feaacc64221eb17f1804a1c373b23e7",
+        "resources": [
+          {
+            "path": "/",
+            "status": 200
+          },
+          {
+            "path": "/assets/index-BemKGbYN.js",
+            "status": 200,
+            "sha256": "92b039b561bf68f47c358bb0deacfab8cb76ff5412587f57718fde5fcafe59c9"
+          },
+          {
+            "path": "/assets/Delayed-DzTDBijO.js",
+            "status": 200,
+            "sha256": "1286a77c95e05e7f5a89dd22fc9910a5815134e51ef71d747c933b69ebf79e8c"
+          },
+          {
+            "path": "/assets/index-BkxEC8uO.css",
+            "status": 200,
+            "sha256": "2f20e822128f586d3a44be2c69e022fb6a63418b0c6b3d6fb6b1895562477e5c"
+          },
+          {
+            "path": "/auth",
+            "status": 200
+          },
+          {
+            "path": "/delayed",
+            "status": 200
+          },
+          {
+            "path": "/api/delayed",
+            "status": 405
+          },
+          {
+            "path": "/api/delayed-run21",
+            "status": 405
+          }
+        ]
+      },
+      {
+        "origin": "https://ptown-poker.vercel.app",
+        "buildId": "844199ac4feaacc64221eb17f1804a1c373b23e7",
+        "resources": [
+          {
+            "path": "/",
+            "status": 200
+          },
+          {
+            "path": "/assets/index-BemKGbYN.js",
+            "status": 200,
+            "sha256": "92b039b561bf68f47c358bb0deacfab8cb76ff5412587f57718fde5fcafe59c9"
+          },
+          {
+            "path": "/assets/Delayed-DzTDBijO.js",
+            "status": 200,
+            "sha256": "1286a77c95e05e7f5a89dd22fc9910a5815134e51ef71d747c933b69ebf79e8c"
+          },
+          {
+            "path": "/assets/index-BkxEC8uO.css",
+            "status": 200,
+            "sha256": "2f20e822128f586d3a44be2c69e022fb6a63418b0c6b3d6fb6b1895562477e5c"
+          },
+          {
+            "path": "/auth",
+            "status": 200
+          },
+          {
+            "path": "/delayed",
+            "status": 200
+          },
+          {
+            "path": "/api/delayed",
+            "status": 405
+          },
+          {
+            "path": "/api/delayed-run21",
+            "status": 405
+          }
+        ]
+      }
+    ],
+    "scope": "Public GET only; no authenticated game or data writes."
+  },
+  "browser": {
+    "passed": true,
+    "url": "https://ptown-poker.vercel.app/auth",
+    "errors": [],
+    "scope": "Unauthenticated Async route reaches the sign-in screen; no account or gameplay writes."
+  },
+  "runtimeLogScan": {
+    "deployment": "dpl_JAfPWfKRJGb4dLWjg38cJfmBLFhG",
+    "levels": [
+      "error",
+      "fatal"
+    ],
+    "from": "2026-12-02T21:26:27.935Z",
+    "to": "2026-12-02T21:41:27.935Z",
+    "returnedEntries": 0
+  },
+  "ownerGameplaySmoke": "Pending"
+}
