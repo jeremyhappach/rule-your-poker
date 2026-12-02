@@ -1,9 +1,11 @@
-# Async required bonus entry — December 2, 2026 — local only
+# Async required bonus entry — December 2, 2026 — publication approved
 
-Jeremy approved this correction and explicitly prohibited publication while
-Charlie's game is being worked on separately. Work is isolated on
-`codex/async-required-bonus-entry`, based on main `6d5870912`. Do not integrate,
-push, deploy or apply production changes without subsequent authorization.
+Jeremy initially approved local implementation while Charlie's game was being
+worked on separately. He subsequently authorized publication of this fix while
+Charlie's artwork work continues. Implementation commit `ac4c196c1` is isolated
+on `codex/async-required-bonus-entry`, based on main `6d5870912`. A fresh fetch
+confirmed local and remote main still match that base. Release uses fast-forward
+integration and the approved main push helper; Charlie's worktree remains separate.
 
 ## Cause and correction
 
@@ -70,8 +72,9 @@ tooling tests. TypeScript and the Vite production build passed; static output is
 and whitespace review passed. Validation's unrelated line-ending-only cribbage
 snapshot rewrite was restored and is excluded from the commit.
 
-All changes remain local. No branch integration, push, deployment, migration or
-historical-data mutation was performed. Charlie's worktree was not modified.
+Local qualification did not integrate, push or deploy. Publication is now
+authorized; no migration or historical-data mutation is part of this release.
+Charlie's worktree was not modified.
 
 `dev/async-combined/round-flow-browser.mjs` extends the existing actual-route
 HTTP fixture with the opponent-first Quintzee sequence, both-qualified bonuses,
