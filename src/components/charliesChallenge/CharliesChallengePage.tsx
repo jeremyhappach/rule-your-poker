@@ -13,9 +13,13 @@ import {keyIntent} from '@/lib/charliesChallenge/gestures';
 import {useGameplayGestures} from './useGameplayGestures';
 import {VerticalGameplay,ForwardWorld} from './VerticalGameplay';
 import {preloadGameplayArt} from './GameplayArt';
+import {BUILD_IDENTITY} from '@/lib/buildIdentity';
+import {fetchPublishedBuildManifest} from '@/lib/releaseVersion/releaseManifest';
+import {isBuildCurrent} from '@/lib/releaseVersion/releasePublication';
 import './charliesChallenge.css';
 
 type Board={admission:boolean;activeRun:string|null;personalBest:number|null;self:{rank:number;score:number}|null;rows:{runId:string;name:string;rank:number;score:number;completedAt:string}[]};
+async function needsGameRefresh(){return import.meta.env.PROD&&!isBuildCurrent(BUILD_IDENTITY.buildSha,(await fetchPublishedBuildManifest()).buildId);}
 type Request=<T>(body:object)=>Promise<T>;
 const defaultRequest:Request=body=>arcadeRequest({...body,game:'charlies-challenge'});
 const art='/charlies-challenge/';
@@ -23,6 +27,7 @@ function HeroArt({hero}:{hero:Hero}){const x={blue:1120,red:420,purple:55,orange
 export function CharliesChallengePage({userId,runId,request=defaultRequest,basePath='/arcade',restricted=false}:{userId:string;runId?:string;request?:Request;basePath?:string;restricted?:boolean}){
  const navigate=useNavigate(),[hero,setHero]=useState<Hero>('blue'),[difficulty,setDifficulty]=useState<Difficulty>('simple'),[period,setPeriod]=useState<'30'|'all'>('30'),[board,setBoard]=useState<Board|null>(null),[view,setView]=useState<View|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[now,setNow]=useState(0),[confirm,setConfirm]=useState(false),[pose,setPose]=useState(''),[boardVersion,setBoardVersion]=useState<Ruleset>(VERSION),[admission,setAdmission]=useState(false),[localDodge,setLocalDodge]=useState<{id:string;phaseAt:number;cycle:number;direction:Direction;at:number}|null>(null);
  const current=useRef<View|null>(null),alive=useRef(true),busyRef=useRef(false),generation=useRef(0),anchor=useRef({server:0,local:0}),startId=useRef<string|null>(null),lastEvent=useRef<number|null>(null),audioStops=useRef(new Set<()=>void>());
+ const [updateRequired,setUpdateRequired]=useState(false);
  const accept=useCallback((next:View,recovery=false)=>{
   if(!alive.current||next.owner!==userId||!isRuleset(next.ruleset)||runId&&next.id!==runId)return;
   const previous=current.current;if(previous?.id===next.id&&next.revision<previous.revision)return;
@@ -34,7 +39,17 @@ export function CharliesChallengePage({userId,runId,request=defaultRequest,baseP
  const refresh=useCallback(async(recovery=false)=>{if(!runId||busyRef.current)return;const epoch=generation.current;try{const v=await request<View>({op:'state',runId});if(epoch===generation.current){if(!current.current&&v.status!=='active'){navigate(basePath+'/charlies-challenge',{replace:true});return;}accept(v,recovery);}}catch(e){if(alive.current)setError(e instanceof Error?e.message:'Connection interrupted.');}},[runId,request,accept,navigate,basePath]);
  useEffect(()=>{alive.current=true;const release=platformAudio.acquireGameplay();return()=>{alive.current=false;generation.current++;release();audioStops.current.forEach(stop=>stop());};},[]);
  useEffect(()=>{generation.current++;current.current=null;setView(null);setPose('');setLocalDodge(null);lastEvent.current=null;setError('');if(runId)void refresh();},[runId,refresh]);
- useEffect(()=>{if(runId)return;let active=true;setBoard(null);void request<Board>({op:'leaderboard',difficulty,window:period,version:boardVersion}).then(b=>{if(active){setBoard(b);if(boardVersion===VERSION)setAdmission(b.admission);}}).catch(e=>{if(active)setError(String(e.message));});return()=>{active=false;};},[runId,difficulty,period,boardVersion,request]);
+ useEffect(()=>{
+  if(runId)return;let active=true,sequence=0;setBoard(null);
+  const load=async()=>{const ticket=++sequence;try{
+   const b=await request<Board>({op:'leaderboard',difficulty,window:period,version:boardVersion});
+   const update=boardVersion===VERSION&&!b.admission?await needsGameRefresh().catch(()=>false):false;
+   if(active&&ticket===sequence){setBoard(b);if(boardVersion===VERSION){setAdmission(b.admission);setUpdateRequired(update);}setError('');}
+  }catch(e){if(active&&ticket===sequence)setError(e instanceof Error?e.message:'Could not check availability. Try again.');}};
+  const resume=()=>{if(!document.hidden)void load();};void load();
+  window.addEventListener('focus',resume);window.addEventListener('online',resume);window.addEventListener('app:page-resumed',resume);document.addEventListener('visibilitychange',resume);
+  return()=>{active=false;window.removeEventListener('focus',resume);window.removeEventListener('online',resume);window.removeEventListener('app:page-resumed',resume);document.removeEventListener('visibilitychange',resume);};
+ },[runId,difficulty,period,boardVersion,request]);
  useEffect(()=>{if(!runId)return;let frame=0;const tick=()=>{setNow(anchor.current.server+performance.now()-anchor.current.local);frame=requestAnimationFrame(tick);};frame=requestAnimationFrame(tick);const recover=()=>{audioStops.current.forEach(stop=>stop());audioStops.current.clear();if(!document.hidden)void refresh(true);};window.addEventListener('online',recover);window.addEventListener('focus',recover);document.addEventListener('visibilitychange',recover);
  const channel=request===defaultRequest?supabase.channel('charlie:'+runId+':'+crypto.randomUUID()).on('postgres_changes',{event:'UPDATE',schema:'public',table:'arcade_revisions',filter:'run_id=eq.'+runId},()=>{void refresh();}).subscribe():null;
  return()=>{cancelAnimationFrame(frame);window.removeEventListener('online',recover);window.removeEventListener('focus',recover);document.removeEventListener('visibilitychange',recover);if(channel)void supabase.removeChannel(channel);};},[runId,refresh,request]);
@@ -52,7 +67,18 @@ export function CharliesChallengePage({userId,runId,request=defaultRequest,baseP
  },[accept,request,navigate,basePath]);
  useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.repeat||confirm||e.target instanceof Element&&e.target.closest('input,select,button,a,[role="dialog"],[contenteditable="true"]'))return;const v=current.current;if(!v)return;const intent=keyIntent(v,e.code);if(intent){e.preventDefault();void act(intent);}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[act,confirm]);
  const gestures=useGameplayGestures(view,intent=>{void act(intent);},!busy&&!error&&!confirm);
- async function start(){if(busyRef.current)return;busyRef.current=true;setBusy(true);platformAudio.unlock();try{await preloadGameplayArt(hero);startId.current??=crypto.randomUUID();const v=await request<View>({op:'start',requestId:startId.current,hero,difficulty,version:VERSION});navigate(basePath+'/charlies-challenge/run/'+v.id);}catch(e){setError(e instanceof Error?e.message:'Unable to start.');}finally{busyRef.current=false;setBusy(false);}}
+ async function start(){
+  if(busyRef.current)return;busyRef.current=true;setBusy(true);setError('');platformAudio.unlock();
+  try{
+   // Admission from a previously loaded leaderboard cannot permanently block entry.
+   const fresh=await request<Board>({op:'leaderboard',difficulty,window:period,version:VERSION});
+   setAdmission(fresh.admission);
+   if(fresh.activeRun){navigate(basePath+'/charlies-challenge/run/'+fresh.activeRun);return;}
+   if(!fresh.admission){const update=await needsGameRefresh();setUpdateRequired(update);if(!update)setError('New adventures are temporarily unavailable. Try checking again.');return;}
+   setUpdateRequired(false);await preloadGameplayArt(hero);startId.current??=crypto.randomUUID();
+   const v=await request<View>({op:'start',requestId:startId.current,hero,difficulty,version:VERSION});navigate(basePath+'/charlies-challenge/run/'+v.id);
+  }catch(e){setError(e instanceof Error?e.message:'Unable to start.');}finally{busyRef.current=false;setBusy(false);}
+ }
  const back=()=>navigate(basePath+'/charlies-challenge');
  const stage=view?STAGES[view.stage]:STAGES[0];
  const authoritativePose=view?.posture==='dodge'?'dodge-'+(view.lane??(localDodge?.id===view.id&&localDodge.phaseAt===view.phaseAt&&localDodge.cycle===view.cycle?localDodge.direction:'left')):view?.posture;
@@ -66,7 +92,7 @@ export function CharliesChallengePage({userId,runId,request=defaultRequest,baseP
    <header><span className="cc-kicker">ONE CITY. FOUR HEROES. YOUR CHALLENGE.</span><h1>Charlie’s<br/><em>Challenge</em></h1><p>A sharp mind opens the way. A brave heart finishes the journey.</p></header>
    <div className="cc-selection-label"><h2>Choose your hero</h2><label>Difficulty <select value={difficulty} onChange={e=>{setDifficulty(e.target.value as Difficulty);startId.current=null;}} disabled={busy}>{Object.entries(DIFFICULTIES).map(([id,d])=><option key={id} value={id}>{d.label}</option>)}</select></label></div>
    <div className="cc-heroes">{HEROES.map(h=><button key={h.id} className="cc-hero-choice" aria-pressed={hero===h.id} onClick={()=>{setHero(h.id);startId.current=null;}} style={{'--hero-color':h.color} as CSSProperties}><HeroArt hero={h.id}/><span><strong>{h.name}</strong><small>{h.gear}</small></span></button>)}</div>
-   <div className="cc-launch"><p>100% energy · 3 lives · No timer on questions</p>{board?.activeRun?<button className="cc-primary" onClick={()=>navigate(basePath+'/charlies-challenge/run/'+board.activeRun)}>Resume your adventure →</button>:<button className="cc-primary" disabled={busy||!admission} onClick={()=>void start()}>{busy?'Opening the city…':board&&!admission?'Coming soon':'Begin the challenge →'}</button>}</div>
+   <div className="cc-launch"><p>100% energy · 3 lives · No timer on questions</p>{updateRequired&&<p role="status">An update is ready. Refresh to start a new adventure.</p>}{board?.activeRun?<button className="cc-primary" onClick={()=>navigate(basePath+'/charlies-challenge/run/'+board.activeRun)}>Resume your adventure →</button>:<button className="cc-primary" disabled={busy} onClick={()=>updateRequired?window.location.reload():void start()}>{busy?'Opening the city…':updateRequired?'Refresh game':board&&!admission?'Check availability':'Begin the challenge →'}</button>}</div>
    <details className="cc-leaderboard"><summary>Hall of heroes · {DIFFICULTIES[difficulty].label}{board?.personalBest!=null?` · Personal best ${board.personalBest.toLocaleString()}`:''}</summary><div className="cc-periods"><label>Records <select aria-label="Record version" value={boardVersion} onChange={e=>setBoardVersion(e.target.value as Ruleset)}><option value={VERSION}>Current</option><option value={VERTICAL_VERSION}>Previous routes</option><option value={LEGACY_VERSION}>Legacy</option></select></label>{(['30','all'] as const).map(p=><button key={p} aria-pressed={p===period} onClick={()=>setPeriod(p)}>{p==='30'?'Last 30 days':'All time'}</button>)}</div>{!board?<p>Loading…</p>:board.rows.length?<table><thead><tr><th>Rank</th><th>Hero</th><th>Score</th></tr></thead><tbody>{board.rows.map(r=><tr key={r.runId}><td>{r.rank}</td><td>{r.name}</td><td>{r.score.toLocaleString()}</td></tr>)}</tbody></table>:<p>Be the first to save the city.</p>}{board?.self&&<p>Your best entry: #{board.self.rank} · {board.self.score.toLocaleString()}</p>}<p>Victories only. Each difficulty has its own leaderboard.</p></details>
   </section>:!view?<div className="cc-loading" role="status">Lighting up the city…</div>:<section className="cc-game" data-phase={view.phase} data-layout={vertical?"vertical":"legacy"}>
    <div className="cc-hud"><div><span>ENERGY</span><meter min={0} max={100} value={view.energy} aria-label="Energy"/><strong>{view.energy}%</strong></div><div><span>LIVES</span><strong aria-label={`${view.lives} lives`}>{'♥'.repeat(view.lives)}<i>{'♡'.repeat(3-view.lives)}</i></strong></div><div><span>BOSSES</span><strong>{view.bosses} / 3</strong></div><div><span>SCORE</span><strong>{view.score.toLocaleString()}</strong></div></div>

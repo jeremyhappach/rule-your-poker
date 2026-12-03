@@ -1,3 +1,11 @@
+# Charlie’s Challenge entry recovery — December 2, 2026 — local smoke passed
+
+Native 390x844 touch smoke recovered a retained closed admission response,
+selected Purple and opened the real first question with 100 energy/three lives.
+The five new component regressions cover retry, resume refresh, server closure,
+superseded build and existing-run isolation; all 45 gameplay tests still pass.
+Rules, worker, database and Kids restrictions are unchanged. Publication pending.
+
 # Charlie’s Challenge chase clarity — December 2, 2026 — published entry and local gameplay smoke passed
 
 Native 390x844 touch/audio smoke passed first route then Bazooka and all three

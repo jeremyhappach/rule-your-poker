@@ -1,3 +1,24 @@
+# Charlie’s Challenge entry recovery — December 2, 2026 — local smoke passed
+
+The hero selection screen retained a closed admission response and disabled its
+only start action as “Coming soon.” A fresh production load was enabled; local
+reproduction confirmed that selecting a turtle or refocusing did not refresh the
+closed response. Restricted Kids Arcade also bypasses the normal release gate.
+
+Charlie selection now refreshes admission on resume/focus/reconnect and checks
+current admission before starting. A closed response offers a working retry; a
+superseded build offers Refresh game. Existing runs resume without a release
+prompt. No rules, database, worker, saved results or Kids permission changes.
+
+All 50 Charlie tests pass, including the original nine and five entry regressions.
+A native 390x844 touch smoke recovers from a stale closed response, selects Purple
+and opens the real first question with 100 energy/three lives. The disposable
+local run was ended; production validation uses read-only entry/leaderboard checks.
+The full build passes: TypeScript, 4697 app tests, 241 harness tests, release
+tooling, Vite and the size limit. Publication verification is pending.
+
+---
+
 # Charlie’s Challenge chase clarity — December 2, 2026 — published, owner smoke pending
 
 Rules /3 doubles travel to 16/16/18 seconds and separates the final obstacle from
