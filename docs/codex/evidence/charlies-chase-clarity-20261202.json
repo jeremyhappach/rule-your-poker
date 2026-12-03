@@ -117,5 +117,20 @@
       "count": 5
     }
   },
-  "publication": "pending"
+  "publication": {
+    "sha": "00069e42b18ca16243a06b7102028e96bb11d4c1",
+    "deployment": "dpl_8BTjQBEaeXpExW3i85NknaeANMBV",
+    "state": "READY",
+    "tag": "charlies-chase-clarity-20261202",
+    "matchingAliases": ["https://holm357.com", "https://ptown-poker.vercel.app"],
+    "authenticatedPhoneEntry": "pass",
+    "threeVersionBoardsAndAdmission": "pass",
+    "unauthenticatedDenial": "pass",
+    "gameplayWrites": 0,
+    "runtimeErrorFatalEntries": 0,
+    "recoveryHealthy": true,
+    "originalRunsAndResultsUnchanged": true,
+    "originalCount": 5,
+    "additionalCompletedV2RunsDuringWork": 3
+  }
 }

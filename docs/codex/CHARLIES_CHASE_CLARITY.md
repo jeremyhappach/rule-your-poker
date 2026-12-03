@@ -44,8 +44,8 @@ Recovery worker v26 preserves installed v25 non-Charlie source and bundles the
 shared service/rules. Its actual bundled handler passed authorization, zero-client
 recovery of all three versions, one result each and repeat dispatch no-op.
 The service proof passed independent-connection races, one receipt and preserved
-direction/cycle fingerprints. Production /3 admission remains disabled until
-the matching client is Ready.
+direction/cycle fingerprints. Production /3 admission was held disabled until
+the matching client was Ready.
 
 45 Charlie tests pass, including the original nine /1 tests and 14 frozen /2
 tests. The new tests cover doubled durations without combat changes, visible
@@ -66,9 +66,24 @@ run finished with 100 energy, three lives and 3900 points. No page/API errors or
 page scrolling occurred. Evidence summary:
 `evidence/charlies-chase-clarity-20261202.json`.
 
-Production verification follows the main push. Scripts:
+Production verification passed after the main push. Scripts:
 `chase-proof.mjs`, `chase-service-proof.mjs`, `chase-worker.mjs`,
 `chase-worker-proof.mjs` and `chase-smoke.mjs` under `dev/charlies-challenge`.
 The baseline, generated rollback SQL, captures, audio samples and raw receipts
 are in that folder’s ignored evidence directory. Physical phone/PWA feel and
 speaker acceptance remain with Jeremy.
+
+## Publication checkpoint
+
+Main `00069e42b18ca16243a06b7102028e96bb11d4c1` is pushed and tagged
+`charlies-chase-clarity-20261202`. Production deployment
+`dpl_8BTjQBEaeXpExW3i85NknaeANMBV` is Ready, and both production aliases serve
+that commit. /3 is enabled for new adventures; /1 and /2 remain available for
+existing runs and record viewing. The final fresh-server phone
+smoke also passed and confirmed the readable PIZZA AHEAD cue while the slice was
+still distant. Authenticated production phone entry, six current difficulty/date
+boards, all three version admission states, static gameplay assets, rules help
+and unauthenticated denial pass without synthetic gameplay writes. The runtime
+error/fatal scan is empty and recovery is healthy. The original five run/result
+hashes match the pre-change baseline exactly. Three additional completed /2 runs
+created during the work explain the increase to eight records and remain intact.

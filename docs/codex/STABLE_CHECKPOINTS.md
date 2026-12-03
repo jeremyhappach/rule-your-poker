@@ -1,9 +1,12 @@
-# Charlie’s Challenge chase clarity — December 2, 2026 — local phone smoke passed
+# Charlie’s Challenge chase clarity — December 2, 2026 — published entry and local gameplay smoke passed
 
 Native 390x844 touch/audio smoke passed first route then Bazooka and all three
 bosses, six visible obstacle crossings, three early pizza approaches and victory
 with 100 energy/three lives. Frozen /1 and /2 tests and all three-version authority
-and recovery proofs pass. Physical phone/PWA acceptance remains pending. See
+and recovery proofs pass. Runtime `00069e42b`, tag
+`charlies-chase-clarity-20261202`, migration 20261203020333 and worker v26 are live.
+Both aliases, authenticated phone entry and all record versions pass; historical
+hashes match and the runtime error scan is empty. Physical phone/PWA acceptance remains pending. See
 [qualification](CHARLIES_CHASE_CLARITY.md).
 
 # Charlie’s Challenge follow-up — December 2, 2026 — published entry and local gameplay smoke passed
