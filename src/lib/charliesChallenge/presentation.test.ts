@@ -1,6 +1,7 @@
 import {it,expect} from 'vitest';
 import {createRun,project} from './core';import {displayLane,travelProgress} from './presentation';import {charlieSound,charlieCue} from './audio';
 const view=()=>({...project(createRun('r','u','blue','simple',0,()=>0),0,0),phase:'battle' as const,lane:'left' as const,cueAt:2400,deadline:5000});
+it('retains the legacy dodge pose after remount without a persisted lane',()=>{const s={...project(createRun('r','u','blue','simple',0,()=>0,'charlies-challenge/1'),0,0),phase:'battle' as const,posture:'dodge' as const,postureUntil:1900};expect(displayLane(s,1000)).toBe('left');});
 it('never visually recenters through an unresolved center attack',()=>{const s=view();expect(displayLane(s,2200,'left',0)).toBe('left');expect(displayLane(s,9999,'left',0)).toBe('left');expect(displayLane({...s,cue:'open'},2849,'left',0)).toBe('left');expect(displayLane({...s,cue:'open'},2850,'left',0)).toBeNull();});
 it('holds a late dodge for a second and resets on the next identity',()=>{const s={...view(),cue:'open' as const};expect(displayLane(s,3299,'left',2300)).toBe('left');expect(displayLane(s,3300,'left',2300)).toBeNull();expect(displayLane({...s,phase:'defeat'},2600,'left',2300)).toBeNull();});
 it('anchors world travel to the route and holds its finish in combat',()=>{const s={...view(),phase:'chase' as const};expect(travelProgress(s,0)).toBe(0);expect(travelProgress(s,4000)).toBe(.5);expect(travelProgress(view(),9000)).toBe(1);expect(travelProgress({...view(),opponent:'bazooka'},9000)).toBe(0);});
