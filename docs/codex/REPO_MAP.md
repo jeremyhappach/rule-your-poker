@@ -21,6 +21,12 @@ proofs are in `dev/charlies-challenge/`. The scoped recovery bundle preserves
 installed v23 and adds only Charlie dispatch. See
 [qualification](CHARLIES_CHALLENGE.md) before deployment.
 
+`presentation.ts` in the rule-library directory projects forward travel and the
+safe visual dodge-return lane without changing gameplay state. `audio.ts` selects
+semantic sounds from confirmed snapshots; the existing shared audio engine owns
+playback. `VerticalGameplay.tsx` owns the scrolling world and lane rendering. See
+[follow-up qualification](CHARLIES_SMOKE_FOLLOWUP.md).
+
 # Async activity and folded-card continuity
 
 `supabase/delayed/sealed-board-step.sql` batches sealed Tri-Towers, Quintzee and

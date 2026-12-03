@@ -48,11 +48,27 @@ and unclipped. The test harness now installs the same trusted-gesture audio
 listeners used by src/main.tsx; its initial omission explained the failed audio
 capture, without requiring a shared-engine change.
 
-38 Charlie checks pass, including all nine original rules tests. TypeScript and
+39 Charlie checks pass, including all nine original rules tests and the legacy
+resume fallback added during final review. TypeScript and
 the complete release build pass: 4685 app tests, 241 harness tests, 46 tooling
 checks and a 93,683,956-byte static build. React review covered derived visual
 state, identity boundaries, gesture ownership and unchanged shared audio ownership.
 Evidence: followup-smoke.mjs and audio-proof.mjs under dev/charlies-challenge,
-and evidence/charlies-smoke-followup-20261202.json. Production verification follows
-the main push; physical phone/PWA movement, feel and speaker acceptance remain
-with Jeremy.
+and evidence/charlies-smoke-followup-20261202.json. Physical phone/PWA movement,
+feel and speaker acceptance remain with Jeremy.
+
+Final review preserved the existing default dodge direction for resumed /1 runs,
+which have a dodge posture but no persisted direction. This is a renderer fallback;
+the legacy receipt and rules remain unchanged.
+
+## Publication
+
+Runtime `979e3756e654e960b6261c529ecd577fcdface15` is Ready as deployment
+`dpl_4TFw79D15RvT6CohniLUmueWGx2E`, tagged
+`charlies-smoke-followup-resume-20261202`. Both holm357.com and
+ptown-poker.vercel.app serve that build. Read-only authenticated native phone
+smoke passed entry, four heroes, Simple default, updated swipe-up rules help,
+all difficulty/date boards and both rules-version admission states. Unauthenticated
+access remains denied; gameplay assets load and there are no page errors.
+No synthetic production gameplay writes were made. The deployment error/fatal
+scan returned no entries. The production build completed successfully.

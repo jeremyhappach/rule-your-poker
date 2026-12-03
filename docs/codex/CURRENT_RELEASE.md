@@ -1,4 +1,4 @@
-# Charlie’s Challenge smoke follow-up — December 2, 2026 — qualified for publication
+# Charlie’s Challenge smoke follow-up — December 2, 2026 — published, owner smoke pending
 
 Forward scenery now scrolls downward with subtle parallax. Combat uses up-swipe
 on the green attack prompt, with no Attack button; side swipes dodge only during
@@ -6,8 +6,14 @@ warnings. Visual recentering waits for the center threat to clear and at least
 one second after the dodge. Distinct dodge, attack, correct-answer and foe-victory
 sounds use the existing audio owner and a duration-aware playback window.
 
-The full native phone touch/audio smoke and 4685 app tests pass. Rules, server,
-worker, Kids restrictions and saved runs/scores are unchanged; no migration.
+The full native phone touch/audio smoke and initial 4685-test app build pass.
+Final focused qualification passes 39 Charlie checks, including all nine original
+rules tests and legacy-resume presentation. Runtime `979e3756e` is Ready on both
+production aliases, tagged `charlies-smoke-followup-resume-20261202`.
+Authenticated phone entry, updated rules help and both leaderboard versions pass;
+the deployment error scan is empty. Rules, server, worker, Kids restrictions and
+saved runs/scores are unchanged; no migration. Physical phone/PWA acceptance
+remains with Jeremy.
 See [correction and evidence](CHARLIES_SMOKE_FOLLOWUP.md).
 
 ---

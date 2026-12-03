@@ -77,6 +77,26 @@
     "score": 3900,
     "bosses": 3
   },
+  "production": {
+    "sha": "979e3756e654e960b6261c529ecd577fcdface15",
+    "deployment": "dpl_4TFw79D15RvT6CohniLUmueWGx2E",
+    "state": "READY",
+    "tag": "charlies-smoke-followup-resume-20261202",
+    "matchingAliases": ["https://holm357.com", "https://ptown-poker.vercel.app"],
+    "authenticatedPhoneEntry": "pass",
+    "updatedSwipeAttackHelp": "pass",
+    "difficultyDateBoardsAndVersionAdmission": "pass",
+    "unauthenticatedDenial": "pass",
+    "pageErrors": [],
+    "runtimeErrorFatalEntries": 0,
+    "gameplayWrites": 0,
+    "build": "pass"
+  },
+  "finalFocusedQualification": {
+    "charlie": 39,
+    "original": 9,
+    "legacyResumeFallback": "pass"
+  },
   "qualification": {
     "charlie": 38,
     "original": 9,

@@ -1,7 +1,10 @@
-# Charlie’s Challenge follow-up — December 2, 2026 — local phone smoke passed
+# Charlie’s Challenge follow-up — December 2, 2026 — published entry and local gameplay smoke passed
 
 Native touch/audio smoke passes scrolling, parallax, swipe-only combat, safe
 recentering, Bazooka and all three bosses. All nine original rules tests pass.
+Runtime `979e3756e`, tag `charlies-smoke-followup-resume-20261202`, is Ready.
+Both production manifests, authenticated phone entry, updated rules help and
+leaderboard admission pass without gameplay writes; the error scan is empty.
 Physical phone/PWA acceptance remains pending. See [evidence](CHARLIES_SMOKE_FOLLOWUP.md).
 
 # Charlie’s Challenge vertical polish — December 2, 2026 — published entry and local gameplay smoke passed

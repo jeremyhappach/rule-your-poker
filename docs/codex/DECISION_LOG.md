@@ -1,3 +1,12 @@
+## 2026-12-02 — Charlie visual return preserves the authoritative defense lane
+
+Forward scenery and the return-to-center animation project the confirmed chase
+clock and battle threat. They do not advance gameplay or change stored dodge
+receipts. The turtle remains safely aside through unresolved windup and impact,
+then returns after at least one second. Swipe-up attack uses the existing legal
+attack intent and confirmed snapshots select audio. These presentation changes
+serve both frozen rules versions without a new rules, database or worker version.
+
 ## 2026-12-02 — Charlie forward gameplay is rules /2
 
 Timing and directional hazards require a frozen new rules version. Existing /1
