@@ -1,3 +1,11 @@
+# Charlie’s Challenge chase clarity — December 2, 2026 — local phone smoke passed
+
+Native 390x844 touch/audio smoke passed first route then Bazooka and all three
+bosses, six visible obstacle crossings, three early pizza approaches and victory
+with 100 energy/three lives. Frozen /1 and /2 tests and all three-version authority
+and recovery proofs pass. Physical phone/PWA acceptance remains pending. See
+[qualification](CHARLIES_CHASE_CLARITY.md).
+
 # Charlie’s Challenge follow-up — December 2, 2026 — published entry and local gameplay smoke passed
 
 Native touch/audio smoke passes scrolling, parallax, swipe-only combat, safe

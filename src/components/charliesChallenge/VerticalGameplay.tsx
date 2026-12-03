@@ -1,11 +1,13 @@
 import type {CSSProperties} from 'react';
-import {obstacleAt,obstacleKind,type Direction,type View} from '@/lib/charliesChallenge/core';
+import {type Direction,type View} from '@/lib/charliesChallenge/core';
 import {HEROES,STAGES} from '@/lib/charliesChallenge/rules';
 import {HeroSprite,EnemySprite,PropSprite,SpriteAlpha,sceneArt} from './GameplayArt';
 import {centerThreat,displayLane,impactAt,IMPACT_MS,travelProgress} from '@/lib/charliesChallenge/presentation';
+import {chaseObstacles,chasePosture,chasePizza} from '@/lib/charliesChallenge/chasePresentation';
+import {VERSION} from '@/lib/charliesChallenge/rules';
 
 export function ForwardWorld({view,now}:{view:View;now:number}){
- const progress=travelProgress(view,now);
+ const progress=travelProgress(view,now)*(view.ruleset===VERSION?2:1);
  return <div className="cc-world" aria-hidden="true" style={{'--cc-travel':progress} as CSSProperties}>
   <div className="cc-world-ground" style={{backgroundImage:`url(${sceneArt(view.stage)})`}}/>
   <div className="cc-world-haze"/>
@@ -17,10 +19,11 @@ export function VerticalGameplay({view:s,now,pose,direction,dodgedAt}:{view:View
  const chase=s.phase==='chase',enemy=s.opponent==='bazooka'?'Big Bazooka Man':STAGES[s.stage].boss;
  const lane=displayLane(s,now,direction,dodgedAt);
  const action=pose.startsWith('dodge')?(lane?'dodge-'+lane:'ready'):pose||'ready';
- const heroPose=chase&&!pose?'walk':action;
- const hasObstacle=chase&&s.obstacle<s.config.rules.obstacles;
- const remaining=hasObstacle?obstacleAt(s as never)-now:0;
- const approach=1-Math.max(0,Math.min(1,remaining/1800));
+ const motion=chasePosture(s,now),heroPose=motion?.pose??(chase&&!pose?'walk':action);
+ const obstacles=chaseObstacles(s,now),pizza=chasePizza(s,now);
+ const approaching=obstacles.find(o=>!o.passed&&o.progress<1);
+ const routeHint=approaching?(approaching.kind==='jump'?'↑ SWIPE UP · JUMP THE BARRIER':'↓ SWIPE DOWN · DUCK UNDER THE BEAM'):pizza&&!pizza.collected?'PIZZA AHEAD · KEEP MOVING':'Swipe ↑ to jump · Swipe ↓ to duck';
+ const feedback=chase&&['clear','hit'].includes(s.event)&&now-s.updatedAt<850?s.event:null;
  const tellElapsed=now-(s.cueAt??(s.deadline??now)-(s.cue==='windup'?s.config.rules.warningMs:s.config.rules.openMs)),impact=s.cue==='open'&&tellElapsed<400;
  const foeFrame=s.cue==='windup'?Math.min(3,Math.floor(tellElapsed/s.config.rules.warningMs*4)):impact?3:Math.floor(now/500)%2;
  const blocked=centerThreat(s,now)&&s.blockedSide;
@@ -28,17 +31,19 @@ export function VerticalGameplay({view:s,now,pose,direction,dodgedAt}:{view:View
  const cue=s.cue==='recovery'?'BREATHE · GET READY':s.cue==='open'?(s.attackedCycle===s.cycle?'GOOD HIT!':'SWIPE UP ↑ TO ATTACK'):blocked?`SWIPE ${blocked==='left'?'RIGHT →':'← LEFT'}`:'← SWIPE TO DODGE →';
  return <>
   <SpriteAlpha/>
-  {chase&&<><div className="cc-forward-motion"/><div className="cc-route-track"><span style={{width:`${Math.min(100,(now-s.phaseAt)/s.config.rules.chaseMs*100)}%`}}/></div><p className="cc-route-hint">Swipe ↑ to jump · Swipe ↓ to duck</p></>}
+  {chase&&<><div className="cc-forward-motion"/><div className="cc-route-track"><span style={{width:`${Math.min(100,(now-s.phaseAt)/s.config.rules.chaseMs*100)}%`}}/></div><p className="cc-route-hint">{routeHint}</p></>}
   {s.phase==='battle'&&<div className="cc-lane-guides" aria-hidden="true"><i className={blocked==='left'?'is-blocked':''}/><i/><i className={blocked==='right'?'is-blocked':''}/></div>}
-  {hasObstacle&&<div className={'cc-incoming cc-incoming-'+obstacleKind(s.obstacle)} data-obstacle={obstacleKind(s.obstacle)} style={{top:`${30+approach*52}%`,transform:`translate(-50%,-50%) scale(${.25+approach*.75})`} as CSSProperties}>
-   <strong>{obstacleKind(s.obstacle)==='jump'?'↑ JUMP':'↓ DUCK'}</strong>
-   {obstacleKind(s.obstacle)==='jump'?<PropSprite frame={1}/>:<div className="cc-overhead-pipe"><span/></div>}
-  </div>}
+  {obstacles.map(o=><div key={`${s.id}:${s.phaseAt}:${o.index}`} className={'cc-crossing cc-crossing-'+o.kind} data-obstacle={o.kind} data-obstacle-index={o.index} data-passed={o.passed} style={{top:`${30+o.progress*60}%`,zIndex:o.kind==='duck'&&o.progress>.78||o.progress>1.04?5:3,transform:`translate(-50%,-75%) scale(${.35+o.progress*.65})`} as CSSProperties}>
+   {o.progress<1&&<strong>{o.kind==='jump'?'↑ JUMP OVER':'↓ DUCK UNDER'}</strong>}
+   <span className="cc-obstacle-shadow"/>
+   {o.kind==='jump'?<PropSprite frame={1}/>:<div className="cc-overhead-beam"><i/><span/><b/></div>}
+  </div>)}
   {blocked&&<div className={'cc-side-hazard cc-hazard-'+blocked} data-blocked-side={blocked} style={{top:`${36+hazardProgress*47}%`,transform:`translate(-50%,-50%) scale(${.4+hazardProgress*.6})`}}><strong>{blocked.toUpperCase()} BLOCKED</strong><PropSprite frame={3}/></div>}
-  {chase&&s.obstacle===s.config.rules.obstacles&&<div className="cc-route-pizza"><PropSprite frame={0}/><strong>Pizza · +10 energy</strong></div>}
+  {pizza&&<div className={'cc-pizza-approach'+(pizza.collected?' cc-pizza-collected':'')} data-collected={pizza.collected} style={{top:`${30+pizza.progress*60}%`,transform:`translate(-50%,-75%) scale(${.35+pizza.progress*.65})`} as CSSProperties}><PropSprite frame={0}/><strong>{pizza.collected?'Pizza collected!':'Pizza ahead · +10 energy'}</strong></div>}
+  {feedback&&<div key={s.eventId} className={'cc-crossing-result cc-result-'+feedback} role="status">{feedback==='clear'?'CLEAR!':'HIT · −10 ENERGY'}</div>}
   {!chase&&<div className={'cc-foe '+(s.phase==='defeat'?'cc-foe-defeated':'')+(impact?' cc-foe-striking':'')}><span className="cc-contact-shadow"/><EnemySprite stage={s.stage} bazooka={s.opponent==='bazooka'} frame={foeFrame}/></div>}
   <div className={'cc-avatar cc-action-'+heroPose} data-hero={s.config.hero} data-lane={lane??'center'} data-action={heroPose} style={{left:lane==='left'?'28%':lane==='right'?'72%':'50%'}}>
-   <span className="cc-contact-shadow"/><div className="cc-body" key={heroPose==='attack'?`${s.id}:${s.eventId}`:heroPose}><HeroSprite hero={s.config.hero} pose={heroPose} frame={Math.floor((now-s.phaseAt)/170)%4}/></div>
+   <span className="cc-contact-shadow"/><div className="cc-body" style={motion?{animation:'none',transform:motion.pose==='jump'?`translateY(${-45*motion.lift}%)`:undefined}:undefined} key={heroPose==='attack'?`${s.id}:${s.eventId}`:heroPose}><HeroSprite hero={s.config.hero} pose={heroPose} frame={Math.floor((now-s.phaseAt)/170)%4}/></div>
   </div>
   {s.phase==='entrance'&&<div className="cc-encounter-intro"><span className="cc-kicker">{s.opponent==='bazooka'?'SURPRISE CHALLENGE':'THE WAY IS GUARDED'}</span><h2>{enemy}</h2><p>Swipe left or right to dodge. Swipe up on the green attack prompt.</p></div>}
   {s.phase==='battle'&&<div className={'cc-fight-signal cc-signal-'+s.cue} role="status" aria-live="polite"><span>{enemy} · {'●'.repeat(s.hp)}{'○'.repeat(s.maxHp-s.hp)}</span><strong>{cue}</strong>{blocked&&<small>{blocked==='left'?'Left lane blocked · right lane clear':'Right lane blocked · left lane clear'}</small>}<progress max={s.cue==='windup'?s.config.rules.warningMs:s.cue==='open'?s.config.rules.openMs:s.config.rules.recoveryMs} value={Math.max(0,(s.deadline??now)-now)} aria-label={s.cue==='windup'?'Time to dodge':s.cue==='open'?'Time to attack':'Recovery'}/></div>}

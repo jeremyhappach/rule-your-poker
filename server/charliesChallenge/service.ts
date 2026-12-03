@@ -1,5 +1,5 @@
 import {createRun,advance,applyIntent,project,type Run,type Intent} from '../../src/lib/charliesChallenge/core.js';
-import {GAME,VERSION,LEGACY_VERSION,isRuleset,configuration} from '../../src/lib/charliesChallenge/rules.js';
+import {GAME,VERSION,LEGACY_VERSION,isVerticalRuleset,isRuleset,configuration} from '../../src/lib/charliesChallenge/rules.js';
 type Rpc=(name:string,args:Record<string,unknown>)=>Promise<any>;
 const uuid=(v:unknown)=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
 function valid(row:any){if(row.game!==GAME||!isRuleset(row.ruleset)||row.config.version!==row.ruleset)throw Error('arcade:wrong_game');}
@@ -20,7 +20,7 @@ export async function synchronizeCharlie(rpc:Rpc,input:any,actor:string|null,tok
 export async function charlieOperation(rpc:Rpc,actor:string,body:Record<string,any>){
  if(body.op==='leaderboard'){
   const version=body.version??LEGACY_VERSION;if(!isRuleset(version))throw Error('arcade:invalid_ruleset');
-  return rpc(version===LEGACY_VERSION?'arcade_charlie_board':'arcade_charlie_board_v2',{p_actor:actor,p_difficulty:body.difficulty??'simple',p_window:body.window??'30'});
+  return rpc(version===LEGACY_VERSION?'arcade_charlie_board':version===VERSION?'arcade_charlie_board_v3':'arcade_charlie_board_v2',{p_actor:actor,p_difficulty:body.difficulty??'simple',p_window:body.window??'30'});
  }
  if(!['start','state','action'].includes(body.op))throw Error('arcade:invalid_operation');
  const requestedVersion=body.version??LEGACY_VERSION;
@@ -30,7 +30,7 @@ export async function charlieOperation(rpc:Rpc,actor:string,body:Record<string,a
  let row=body.op==='start'?await rpc('arcade_charlie_start',{p_actor:actor,p_request:body.requestId,p_config:configuration(body.hero,body.difficulty,requestedVersion)}):await rpc('arcade_load',{p_actor:actor,p_run:body.runId,p_request:body.op==='action'?body.requestId:null});
  valid(row);if(body.op!=='action')return view(await synchronizeCharlie(rpc,row,actor));
  if(!body.intent||!['answer','jump','duck','dodge','attack','abandon'].includes(body.intent.type))throw Error('arcade:invalid_action');
- const intent:Intent=body.intent.type==='answer'?{type:'answer',value:body.intent.value,questionId:body.intent.questionId}:row.ruleset===VERSION&&body.intent.type==='dodge'?{type:'dodge',direction:body.intent.direction,cycle:body.intent.cycle}:row.ruleset===VERSION&&body.intent.type==='attack'?{type:'attack',cycle:body.intent.cycle}:{type:body.intent.type};
+ const intent:Intent=body.intent.type==='answer'?{type:'answer',value:body.intent.value,questionId:body.intent.questionId}:isVerticalRuleset(row.ruleset)&&body.intent.type==='dodge'?{type:'dodge',direction:body.intent.direction,cycle:body.intent.cycle}:isVerticalRuleset(row.ruleset)&&body.intent.type==='attack'?{type:'attack',cycle:body.intent.cycle}:{type:body.intent.type};
  const fingerprint=JSON.stringify([row.id,body.revision,body.phaseKey,intent]);
  if(row.receipt){if(row.receipt.run_id!==row.id||row.receipt.fingerprint!==fingerprint)throw Error('arcade:request_conflict');return view(await synchronizeCharlie(rpc,row,actor));}
  if(row.revision!==body.revision||body.phaseKey!==`${row.state?.phase}:${row.state?.phaseAt}`)throw Error('arcade:stale_action');

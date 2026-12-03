@@ -1,3 +1,17 @@
+# Charlie’s Challenge chase clarity — December 2, 2026 — qualified for publication
+
+Rules /3 doubles travel to 16/16/18 seconds and separates the final obstacle from
+pizza collection. Visible crossings, ground shadows, overhead depth, explicit
+clear/hit feedback and a 2.4-second pizza approach improve readability. Attack
+uses a dry impact; dodge uses an airy swish. /1 and /2 runs/scores and Kids guards
+are preserved. Migration 20261203020333 and worker v26 are installed; /3 admission
+is held closed until the matching client is Ready. First-route and full-game phone
+smokes pass, along with 45 Charlie tests (including all nine original rules tests)
+and the complete 4692-test app build. See
+[qualification](CHARLIES_CHASE_CLARITY.md).
+
+---
+
 # Charlie’s Challenge smoke follow-up — December 2, 2026 — published, owner smoke pending
 
 Forward scenery now scrolls downward with subtle parallax. Combat uses up-swipe

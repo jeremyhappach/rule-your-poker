@@ -1,8 +1,8 @@
 import {describe,it,expect} from 'vitest';
 import {advance,applyIntent,blockedSide,createRun,obstacleAt,obstacleKind,type Run,type Direction} from './core';
-import {DIFFICULTIES,LEGACY_VERSION,VERSION,type Difficulty} from './rules';
+import {V2_DIFFICULTIES as DIFFICULTIES,LEGACY_VERSION,VERTICAL_VERSION as VERSION,type Difficulty} from './rules';
 const rng=(n:number)=>Math.floor(n/2);
-const initial=(difficulty:Difficulty='simple')=>createRun('run','owner','blue',difficulty,1000,rng);
+const initial=(difficulty:Difficulty='simple')=>createRun('run','owner','blue',difficulty,1000,rng,VERSION);
 function fightInput(difficulty:Difficulty='simple'){
  let s=initial(difficulty);
  s=applyIntent(s,{type:'answer',questionId:s.question.id,value:s.question.choices.find(x=>x!==s.question.answer)!},1001,rng);

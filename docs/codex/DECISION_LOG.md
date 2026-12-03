@@ -1,3 +1,12 @@
+## 2026-12-02 — Charlie longer routes use frozen rules /3
+
+Doubling chase duration and separating the final obstacle from pizza collection
+change authoritative timing, so new runs use /3. /1 and /2 keep their exact
+configuration, behavior and scoreboards. Both vertical versions use the same
+combat implementation. Crossing/collection animations project server clocks and
+receipts; they cannot award avoidance or recovery. The same reducer is bundled
+into the API and recovery worker.
+
 ## 2026-12-02 — Charlie visual return preserves the authoritative defense lane
 
 Forward scenery and the return-to-center animation project the confirmed chase

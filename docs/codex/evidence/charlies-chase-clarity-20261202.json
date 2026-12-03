@@ -1,0 +1,121 @@
+{
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "rules": "charlies-challenge/3",
+  "routesMs": [
+    16000,
+    16000,
+    18000
+  ],
+  "firstRoute": {
+    "bosses": 1,
+    "energy": 100,
+    "lives": 3
+  },
+  "full": {
+    "phase": "victory",
+    "bosses": 3,
+    "energy": 100,
+    "lives": 3,
+    "score": 3900,
+    "crossings": 6,
+    "pizzaLeads": [
+      2225,
+      2279,
+      2235
+    ],
+    "safeReturns": 15
+  },
+  "scrolling": [
+    {
+      "ground": 12.292083740234375,
+      "haze": 3.7955780029296875
+    }
+  ],
+  "audio": [
+    {
+      "event": "dodge",
+      "duration": 240,
+      "rms": 0.02333728440109231,
+      "peak": 0.17809200286865234,
+      "crossings": 1595
+    },
+    {
+      "event": "attack",
+      "duration": 280,
+      "rms": 0.052219979117987085,
+      "peak": 0.6341056823730469,
+      "crossings": 420
+    },
+    {
+      "event": "correct",
+      "duration": 640,
+      "rms": 0.02694130682275241,
+      "peak": 0.10135868936777115,
+      "crossings": 1139
+    },
+    {
+      "event": "defeat",
+      "duration": 780,
+      "rms": 0.03930148749499172,
+      "peak": 0.1394571214914322,
+      "crossings": 971
+    },
+    {
+      "event": "victory",
+      "duration": 1200,
+      "rms": 0.04190474373545871,
+      "peak": 0.1416076421737671,
+      "crossings": 1534
+    }
+  ],
+  "errors": [],
+  "qualification": {
+    "charlie": 45,
+    "original": 9,
+    "frozenV2": 14,
+    "app": 4692,
+    "harness": 241,
+    "tooling": 46,
+    "bytes": 93688634,
+    "typecheck": "pass",
+    "hostedCandidateRollback": "pass",
+    "hostedInstalledRollback": "pass",
+    "service": {
+      "races": [
+        "fulfilled",
+        "fulfilled"
+      ],
+      "phase": "game_over",
+      "results": 1
+    },
+    "worker": {
+      "versions": [
+        "charlies-challenge/1",
+        "charlies-challenge/2",
+        "charlies-challenge/3"
+      ],
+      "processed": [
+        3,
+        0
+      ],
+      "results": 3,
+      "rolledBack": true
+    }
+  },
+  "migration": "20261203020333",
+  "worker": 26,
+  "baseline": {
+    "history": {
+      "hash": "da09a069e520638c877133d085e643e6",
+      "runs": 5
+    },
+    "results": {
+      "hash": "b87353811f63738558157416ea92fa9b",
+      "count": 5
+    }
+  },
+  "publication": "pending"
+}

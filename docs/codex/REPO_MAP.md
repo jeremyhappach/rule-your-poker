@@ -27,6 +27,11 @@ semantic sounds from confirmed snapshots; the existing shared audio engine owns
 playback. `VerticalGameplay.tsx` owns the scrolling world and lane rendering. See
 [follow-up qualification](CHARLIES_SMOKE_FOLLOWUP.md).
 
+`chasePresentation.ts` projects obstacle crossings, accepted jump/duck clearance
+and pizza approach/collection from confirmed state. Rules /3 qualification and
+the additive migration/worker ownership are in
+[chase clarity](CHARLIES_CHASE_CLARITY.md).
+
 # Async activity and folded-card continuity
 
 `supabase/delayed/sealed-board-step.sql` batches sealed Tri-Towers, Quintzee and

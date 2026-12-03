@@ -1,4 +1,4 @@
-import {VERSION} from './rules';
+import {isVerticalRuleset} from './rules';
 import type {Intent,View} from './core';
 
 export const gestureKey=(s:View)=>[s.id,s.phase,s.phaseAt,s.cycle,s.cue,s.obstacle].join(':');
@@ -9,10 +9,10 @@ export function swipeIntent(s:View,dx:number,dy:number,threshold=28):Intent|null
  const x=Math.abs(dx),y=Math.abs(dy);
  if(s.phase==='chase'&&y>=threshold&&y>x*1.25)return {type:dy<0?'jump':'duck'};
  if(s.phase==='battle'&&s.cue==='open'&&s.attackedCycle!==s.cycle&&dy<=-threshold&&y>x*1.25){
-  return s.ruleset===VERSION?{type:'attack',cycle:s.cycle}:{type:'attack'};
+  return isVerticalRuleset(s.ruleset)?{type:'attack',cycle:s.cycle}:{type:'attack'};
  }
  if(s.phase==='battle'&&s.cue==='windup'&&x>=threshold&&x>y*1.25){
-  return s.ruleset===VERSION?{type:'dodge',direction:dx<0?'left':'right',cycle:s.cycle}:{type:'dodge',direction:dx<0?'left':'right'};
+  return isVerticalRuleset(s.ruleset)?{type:'dodge',direction:dx<0?'left':'right',cycle:s.cycle}:{type:'dodge',direction:dx<0?'left':'right'};
  }
  return null;
 }
