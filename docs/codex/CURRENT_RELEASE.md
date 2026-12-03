@@ -1,4 +1,4 @@
-# Charlie’s Challenge vertical polish — December 2, 2026 — qualified for publication
+# Charlie’s Challenge vertical polish — December 2, 2026 — published, owner smoke pending
 
 Dedicated transparent gameplay sprites, forward vertical routes, phase-specific
 swipes and lane dodges replace portrait cutouts and rocking movement. Rules /2
@@ -9,7 +9,11 @@ their rules and Legacy leaderboard; Kids restrictions remain intact.
 First-route and full-game phone smoke pass, including Bazooka, all bosses,
 energy/pizza/lives, four heroes and gesture boundaries. All nine original tests
 and the full 4680-test app suite pass. Migration 20261202235410 and recovery worker
-v25 are installed; /2 admission awaits matching site publication. See
+v25 are installed; /2 is enabled for new runs. Production commit 37081960f is
+Ready on both aliases, tagged charlies-vertical-polish-20261202. Authenticated
+entry, both leaderboard versions, static assets and rules help pass; historical
+run/result hashes match and the deployment error scan is empty. Owner physical
+phone/PWA acceptance remains pending. See
 [implementation, evidence and acceptance](CHARLIES_VERTICAL_POLISH.md).
 
 ---

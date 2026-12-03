@@ -1,0 +1,65 @@
+{
+  "sha": "37081960fe494e500d806839d7409f0e4bc573c0",
+  "manifests": [
+    {
+      "host": "https://holm357.com",
+      "sha": "37081960fe494e500d806839d7409f0e4bc573c0"
+    },
+    {
+      "host": "https://ptown-poker.vercel.app",
+      "sha": "37081960fe494e500d806839d7409f0e4bc573c0"
+    }
+  ],
+  "boards": [
+    {
+      "window": "30",
+      "difficulty": "simple",
+      "count": 0
+    },
+    {
+      "window": "all",
+      "difficulty": "simple",
+      "count": 0
+    },
+    {
+      "window": "30",
+      "difficulty": "standard",
+      "count": 0
+    },
+    {
+      "window": "all",
+      "difficulty": "standard",
+      "count": 0
+    },
+    {
+      "window": "30",
+      "difficulty": "challenge",
+      "count": 0
+    },
+    {
+      "window": "all",
+      "difficulty": "challenge",
+      "count": 0
+    }
+  ],
+  "errors": [],
+  "gameplayWrites": 0,
+  "deployment": "dpl_Hd6cGEJ4PPa4JDzafjn4VfSvrL2K",
+  "preview": "dpl_AxTuFA5NGj4x3gZpBzLUCXXBsY6J",
+  "checkpoint": "charlies-vertical-polish-20261202",
+  "migration": "20261202235410",
+  "worker": 25,
+  "newAdmission": "charlies-challenge/2",
+  "legacyAdmission": false,
+  "legacyRunsSupported": true,
+  "kidGuardsPresent": true,
+  "recoveryHealthy": true,
+  "runtimeErrors": 0,
+  "unchangedHistory": {
+    "runs": 2,
+    "runsHash": "af337732a6db472d2ff0e36bb67e1874",
+    "results": 2,
+    "resultsHash": "e855e32e20b50b1c425e242705dcc6af"
+  },
+  "ownerPhoneAcceptance": "pending"
+}

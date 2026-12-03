@@ -60,8 +60,18 @@ rewritten. Kids navigation and server/database guards remain in force.
 Migration 20261202235410 installed /2 disabled, extended start and added a /2 board;
 its installed hosted rollback proof passed. Recovery worker v25 preserves the
 installed v24 non-Charlie source byte-for-byte before bundling and retains its
-existing dispatcher authentication. Site publication and new-admission activation
-follow the qualified commit. Owner physical-phone/PWA acceptance remains pending.
+existing dispatcher authentication. Commit 37081960fe494e500d806839d7409f0e4bc573c0 fast-forwarded into main and
+published through the approved push helper. Checkpoint:
+charlies-vertical-polish-20261202. Preview and production builds passed. Production
+dpl_Hd6cGEJ4PPa4JDzafjn4VfSvrL2K is Ready; both holm357.com and
+ptown-poker.vercel.app serve that commit. New admission is /2; /1 is closed only
+for new starts. Authenticated phone entry, six current difficulty/date boards,
+legacy board, unauthenticated denial, gameplay assets and rules help pass.
+Historical run/result hashes match before and after release; recovery is healthy
+and the deployment-scoped error/fatal scan is empty. Preview content was blocked
+by Vercel Authentication in the connector; live verification used public production
+with the existing authorized test accounts and zero gameplay writes.
+Owner physical-phone/PWA acceptance remains pending.
 
 Evidence scripts: vertical-browser.mjs, vertical-input.mjs, vertical-proof.mjs,
 vertical-service-proof.mjs, vertical-worker.mjs and vertical-worker-proof.mjs in
