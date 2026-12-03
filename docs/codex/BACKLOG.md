@@ -1,3 +1,17 @@
+## Queued — River City Run choppy on iPad Chrome — December 2, 2026
+
+Jeremy reports River City Run is “very very choppy” on a tablet and clarifies
+that he is using Chrome in a browser on an iPad, not a home-screen app. Expected:
+smooth forward motion and responsive controls throughout the run. The iPad
+model, iPadOS version, exact gameplay phase and running build are not yet captured.
+
+Provenance: direct smoke report in the Charlie’s Challenge chat while Jeremy
+begins testing the published Charlie entry recovery. No duplicate backlog entry
+found. Keep this separate from Charlie acceptance; no River City code changes or
+runtime investigation performed. Next action when selected: reproduce/profile
+the reported browser flow and trace the rendering/input owner before proposing
+a scoped correction. Preserve existing runs, scores, rules and Kids restrictions.
+
 ## Implemented — Canonical async lifecycle correction — November 24, 2026
 
 Jeremy approved the complete correction, including completed-only result obligations, latest-only Take Turn reveal, direct playable handoff, correct score disclosure and historical snapshots. This supersedes the earlier narrow false-tie follow-up and the rejected active-result queue behavior. Implementation and qualification are recorded in [CURRENT_RELEASE.md](CURRENT_RELEASE.md) and [the evidence receipt](evidence/async-canonical-lifecycle-20261124.json). Commit `d560f4933` is published; exact-SHA deployment and authenticated read-only production lobby/card checks passed November 24. Jeremy gameplay smoke remains pending, not a request for another product approval.
