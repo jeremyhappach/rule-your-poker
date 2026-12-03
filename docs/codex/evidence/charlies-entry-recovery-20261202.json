@@ -1,0 +1,30 @@
+{
+  "sha": "66cf6bc7d9829c10cd19d30fec83e12f342ff385",
+  "manifests": [
+    {
+      "host": "https://holm357.com",
+      "sha": "66cf6bc7d9829c10cd19d30fec83e12f342ff385"
+    },
+    {
+      "host": "https://ptown-poker.vercel.app",
+      "sha": "66cf6bc7d9829c10cd19d30fec83e12f342ff385"
+    }
+  ],
+  "viewport": "390x844",
+  "surfaces": [
+    {
+      "basePath": "/arcade",
+      "reads": 2,
+      "staleRecovery": true,
+      "selectedHero": "purple"
+    },
+    {
+      "basePath": "/kids",
+      "reads": 2,
+      "staleRecovery": true,
+      "selectedHero": "purple"
+    }
+  ],
+  "errors": [],
+  "gameplayWrites": 0
+}

@@ -1,10 +1,15 @@
-# Charlie’s Challenge entry recovery — December 2, 2026 — local smoke passed
+# Charlie’s Challenge entry recovery — December 2, 2026 — published entry smoke passed
 
 Native 390x844 touch smoke recovered a retained closed admission response,
 selected Purple and opened the real first question with 100 energy/three lives.
 The five new component regressions cover retry, resume refresh, server closure,
 superseded build and existing-run isolation; all 45 gameplay tests still pass.
-Rules, worker, database and Kids restrictions are unchanged. Publication pending.
+Rules, worker, database and Kids restrictions are unchanged. Runtime `66cf6bc7d`,
+tag `charlies-entry-recovery-20261202`, is Ready on both production aliases.
+Published Arcade and Kids Arcade recover from an injected stale admission read
+on a native 390x844 viewport, with zero gameplay writes or page errors. Physical
+phone/PWA acceptance remains pending. See
+[production evidence](evidence/charlies-entry-recovery-20261202.json).
 
 # Charlie’s Challenge chase clarity — December 2, 2026 — published entry and local gameplay smoke passed
 

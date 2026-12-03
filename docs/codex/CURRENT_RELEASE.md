@@ -1,4 +1,4 @@
-# Charlie’s Challenge entry recovery — December 2, 2026 — local smoke passed
+# Charlie’s Challenge entry recovery — December 2, 2026 — published, owner smoke pending
 
 The hero selection screen retained a closed admission response and disabled its
 only start action as “Coming soon.” A fresh production load was enabled; local
@@ -15,7 +15,13 @@ A native 390x844 touch smoke recovers from a stale closed response, selects Purp
 and opens the real first question with 100 energy/three lives. The disposable
 local run was ended; production validation uses read-only entry/leaderboard checks.
 The full build passes: TypeScript, 4697 app tests, 241 harness tests, release
-tooling, Vite and the size limit. Publication verification is pending.
+tooling, Vite and the size limit. Runtime `66cf6bc7d` is Ready on both aliases,
+tagged `charlies-entry-recovery-20261202`. Published native 390x844 checks pass
+on both Arcade and Kids Arcade: injecting one stale closed read, selecting Purple
+and resuming the page restores Begin the challenge with fresh server admission.
+No production gameplay writes or page errors; deployment error scan is empty.
+Physical phone/PWA acceptance remains with Jeremy. See
+[production evidence](evidence/charlies-entry-recovery-20261202.json).
 
 ---
 
