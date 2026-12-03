@@ -8,6 +8,9 @@ export function swipeIntent(s:View,dx:number,dy:number,threshold=28):Intent|null
  if(s.status!=='active')return null;
  const x=Math.abs(dx),y=Math.abs(dy);
  if(s.phase==='chase'&&y>=threshold&&y>x*1.25)return {type:dy<0?'jump':'duck'};
+ if(s.phase==='battle'&&s.cue==='open'&&s.attackedCycle!==s.cycle&&dy<=-threshold&&y>x*1.25){
+  return s.ruleset===VERSION?{type:'attack',cycle:s.cycle}:{type:'attack'};
+ }
  if(s.phase==='battle'&&s.cue==='windup'&&x>=threshold&&x>y*1.25){
   return s.ruleset===VERSION?{type:'dodge',direction:dx<0?'left':'right',cycle:s.cycle}:{type:'dodge',direction:dx<0?'left':'right'};
  }
@@ -21,7 +24,7 @@ export function keyIntent(s:View,code:string):Intent|null {
  }
  if(s.phase==='battle'){
   if(code==='ArrowLeft'||code==='ArrowRight')return swipeIntent(s,code==='ArrowLeft'?-100:100,0);
-  if(code==='KeyA'&&s.cue==='open'&&s.attackedCycle!==s.cycle)return s.ruleset===VERSION?{type:'attack',cycle:s.cycle}:{type:'attack'};
+  if(code==='KeyA'||code==='ArrowUp')return swipeIntent(s,0,-100);
  }
  return null;
 }

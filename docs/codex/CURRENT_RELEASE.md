@@ -1,3 +1,17 @@
+# Charlie’s Challenge smoke follow-up — December 2, 2026 — qualified for publication
+
+Forward scenery now scrolls downward with subtle parallax. Combat uses up-swipe
+on the green attack prompt, with no Attack button; side swipes dodge only during
+warnings. Visual recentering waits for the center threat to clear and at least
+one second after the dodge. Distinct dodge, attack, correct-answer and foe-victory
+sounds use the existing audio owner and a duration-aware playback window.
+
+The full native phone touch/audio smoke and 4685 app tests pass. Rules, server,
+worker, Kids restrictions and saved runs/scores are unchanged; no migration.
+See [correction and evidence](CHARLIES_SMOKE_FOLLOWUP.md).
+
+---
+
 # Charlie’s Challenge vertical polish — December 2, 2026 — published, owner smoke pending
 
 Dedicated transparent gameplay sprites, forward vertical routes, phase-specific

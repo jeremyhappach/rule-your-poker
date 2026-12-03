@@ -14,6 +14,11 @@ describe('phase-specific Charlie gestures',()=>{
  it.each(['question','entrance','defeat','retry','victory','game_over'] as Phase[])('ignores swipes in %s',phase=>{
   expect(swipeIntent(view(phase),80,0)).toBeNull();expect(swipeIntent(view(phase),0,-80)).toBeNull();
  });
+ it('attacks only on an unused green opening, with a deliberate upward swipe',()=>{
+  const s={...view('battle'),cue:'open' as const};expect(swipeIntent(s,0,-80)).toEqual({type:'attack',cycle:0});
+  for(const bad of [{...s,cue:'windup' as const},{...s,cue:'recovery' as const},{...s,attackedCycle:0},{...s,status:'completed' as const}])expect(swipeIntent(bad,0,-80)).toBeNull();
+  expect(swipeIntent(s,0,80)).toBeNull();expect(swipeIntent(s,80,0)).toBeNull();expect(keyIntent(s,'ArrowUp')).toEqual({type:'attack',cycle:0});
+ });
  it('invalidates a gesture across run, phase, cue, cycle or obstacle boundaries',()=>{
   const s=view('battle');for(const delta of [{id:'next'},{phaseAt:1},{phase:'chase' as const},{cue:'open' as const},{cycle:1},{obstacle:1}])expect(gestureKey({...s,...delta})).not.toBe(gestureKey(s));
  });

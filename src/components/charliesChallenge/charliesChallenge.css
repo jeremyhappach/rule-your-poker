@@ -57,3 +57,10 @@
 @keyframes cc-collapse{to{opacity:0;transform:translate(-50%,12%) scale(.85)}}
 @keyframes cc-road-flow{to{background-position-y:12cqh}}
 @media(prefers-reduced-motion:reduce){.cc-avatar{transition:none}.cc-game[data-layout=vertical] *{animation:none!important}.cc-action-jump .cc-body{transform:translateY(-20%)}}
+
+/* Travel is anchored to the existing authoritative chase clock. */
+.cc-world{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.cc-world-ground{position:absolute;inset:-32% 0 0;background-size:cover;background-position:center bottom;transform:translateY(calc(var(--cc-travel) * 32cqh));will-change:transform}
+.cc-world-haze{position:absolute;inset:-12% 0 0;background:linear-gradient(transparent 28%,#b5dbd31c 42%,transparent 60%);transform:translateY(calc(var(--cc-travel) * 9cqh));pointer-events:none}
+.cc-roadside{position:absolute;width:18%;height:24%;transform-origin:center bottom;filter:brightness(.75)}
+@media(prefers-reduced-motion:reduce){.cc-world-ground{transform:translateY(calc(var(--cc-travel) * 8cqh))}.cc-world-haze,.cc-roadside{display:none}}

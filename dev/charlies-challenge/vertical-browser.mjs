@@ -45,7 +45,7 @@ try{
     const before=await page.locator('.cc-avatar').boundingBox();await swipe(s.blockedSide==='left'?'right':'left');await page.waitForTimeout(240);
     const after=await page.locator('.cc-avatar').boundingBox();if(before&&after)xPositions.push(Math.abs(after.x-before.x));
     if(!dodgeCaptured||s.stage===2){dodgeCaptured=true;await page.screenshot({path:folder+`/vertical-dodge-${s.stage}-${s.cycle}-${hero}.png`});}
-   }else if(s.cue==='open'&&key!==lastAction){lastAction=key;await page.getByRole('button',{name:'Attack',exact:true}).click();if(!attackCaptured){attackCaptured=true;await page.waitForTimeout(100);await page.screenshot({path:folder+'/vertical-attack-'+hero+'.png'});}}
+   }else if(s.cue==='open'&&key!==lastAction){lastAction=key;await swipe('up');if(!attackCaptured){attackCaptured=true;await page.waitForTimeout(100);await page.screenshot({path:folder+'/vertical-attack-'+hero+'.png'});}}
   }
   await page.waitForTimeout(60);
  }

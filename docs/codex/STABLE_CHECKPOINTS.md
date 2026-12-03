@@ -1,3 +1,9 @@
+# Charlie’s Challenge follow-up — December 2, 2026 — local phone smoke passed
+
+Native touch/audio smoke passes scrolling, parallax, swipe-only combat, safe
+recentering, Bazooka and all three bosses. All nine original rules tests pass.
+Physical phone/PWA acceptance remains pending. See [evidence](CHARLIES_SMOKE_FOLLOWUP.md).
+
 # Charlie’s Challenge vertical polish — December 2, 2026 — published entry and local gameplay smoke passed
 
 First-route phone smoke preceded full-game rollout. Native Edge touch validation

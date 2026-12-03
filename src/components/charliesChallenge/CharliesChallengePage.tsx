@@ -5,14 +5,14 @@ import {supabase} from '@/integrations/supabase/client';
 import {GameplaySoundButton} from '@/components/GameplaySoundButton';
 import {ArcadeInfo} from '@/components/arcade/ArcadeInfo';
 import {platformAudio} from '@/lib/audio/platformAudio';
-import {charlieCue} from '@/lib/charliesChallenge/audio';
+import {charlieCue,charlieSound} from '@/lib/charliesChallenge/audio';
 import {HEROES,DIFFICULTIES,STAGES,type Hero,type Difficulty} from '@/lib/charliesChallenge/rules';
-import {type View,type Intent} from '@/lib/charliesChallenge/core';
+import {type View,type Intent,type Direction} from '@/lib/charliesChallenge/core';
 import {VERSION,LEGACY_VERSION,isRuleset,type Ruleset} from '@/lib/charliesChallenge/rules';
 import {keyIntent} from '@/lib/charliesChallenge/gestures';
 import {useGameplayGestures} from './useGameplayGestures';
-import {VerticalGameplay} from './VerticalGameplay';
-import {preloadGameplayArt,sceneArt} from './GameplayArt';
+import {VerticalGameplay,ForwardWorld} from './VerticalGameplay';
+import {preloadGameplayArt} from './GameplayArt';
 import './charliesChallenge.css';
 
 type Board={admission:boolean;activeRun:string|null;personalBest:number|null;self:{rank:number;score:number}|null;rows:{runId:string;name:string;rank:number;score:number;completedAt:string}[]};
@@ -21,14 +21,14 @@ const defaultRequest:Request=body=>arcadeRequest({...body,game:'charlies-challen
 const art='/charlies-challenge/';
 function HeroArt({hero}:{hero:Hero}){const x={blue:1120,red:420,purple:55,orange:820}[hero];return <svg className="cc-hero-art" viewBox={`${x} 0 500 941`} aria-hidden="true"><image href={art+'Turtle_Hero_Lineup.jpg'} width="1672" height="941"/></svg>;}
 export function CharliesChallengePage({userId,runId,request=defaultRequest,basePath='/arcade',restricted=false}:{userId:string;runId?:string;request?:Request;basePath?:string;restricted?:boolean}){
- const navigate=useNavigate(),[hero,setHero]=useState<Hero>('blue'),[difficulty,setDifficulty]=useState<Difficulty>('simple'),[period,setPeriod]=useState<'30'|'all'>('30'),[board,setBoard]=useState<Board|null>(null),[view,setView]=useState<View|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[now,setNow]=useState(0),[confirm,setConfirm]=useState(false),[pose,setPose]=useState(''),[boardVersion,setBoardVersion]=useState<Ruleset>(VERSION),[admission,setAdmission]=useState(false),[localDodge,setLocalDodge]=useState<{id:string;phaseAt:number;cycle:number;direction:string}|null>(null);
+ const navigate=useNavigate(),[hero,setHero]=useState<Hero>('blue'),[difficulty,setDifficulty]=useState<Difficulty>('simple'),[period,setPeriod]=useState<'30'|'all'>('30'),[board,setBoard]=useState<Board|null>(null),[view,setView]=useState<View|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[now,setNow]=useState(0),[confirm,setConfirm]=useState(false),[pose,setPose]=useState(''),[boardVersion,setBoardVersion]=useState<Ruleset>(VERSION),[admission,setAdmission]=useState(false),[localDodge,setLocalDodge]=useState<{id:string;phaseAt:number;cycle:number;direction:Direction;at:number}|null>(null);
  const current=useRef<View|null>(null),alive=useRef(true),busyRef=useRef(false),generation=useRef(0),anchor=useRef({server:0,local:0}),startId=useRef<string|null>(null),lastEvent=useRef<number|null>(null),audioStops=useRef(new Set<()=>void>());
  const accept=useCallback((next:View,recovery=false)=>{
   if(!alive.current||next.owner!==userId||!isRuleset(next.ruleset)||runId&&next.id!==runId)return;
   const previous=current.current;if(previous?.id===next.id&&next.revision<previous.revision)return;
   if(previous?.id===next.id&&next.revision===previous.revision){const {serverAt:a,...old}=previous,{serverAt:b,...fresh}=next;if(JSON.stringify(old)!==JSON.stringify(fresh)){setError('State changed unexpectedly. Reconnect to recover.');return;}}
   anchor.current={server:next.serverAt,local:performance.now()};current.current=next;setView(next);setNow(next.serverAt);setError('');
-  if(!recovery&&lastEvent.current!==null&&next.eventId!==lastEvent.current&&!document.hidden){const stop=platformAudio.request({userId,id:`charlie:${next.id}:${next.eventId}`,expiresAt:performance.now()+1000,cue:charlieCue(next.event)});audioStops.current.add(stop);}
+  if(!recovery&&lastEvent.current!==null&&next.eventId!==lastEvent.current&&!document.hidden){const sound=charlieSound(previous,next);if(sound){const cue=charlieCue(sound),stop=platformAudio.request({userId,id:`charlie:${next.id}:${next.eventId}`,expiresAt:performance.now()+cue.durationMs+250,cue});audioStops.current.add(stop);}}
   lastEvent.current=next.eventId;
  },[userId,runId]);
  const refresh=useCallback(async(recovery=false)=>{if(!runId||busyRef.current)return;const epoch=generation.current;try{const v=await request<View>({op:'state',runId});if(epoch===generation.current){if(!current.current&&v.status!=='active'){navigate(basePath+'/charlies-challenge',{replace:true});return;}accept(v,recovery);}}catch(e){if(alive.current)setError(e instanceof Error?e.message:'Connection interrupted.');}},[runId,request,accept,navigate,basePath]);
@@ -43,7 +43,7 @@ export function CharliesChallengePage({userId,runId,request=defaultRequest,baseP
   const previous=current.current;if(!previous||busyRef.current||document.hidden||!navigator.onLine)return;
   if(intent.type==='attack'&&(previous.cue!=='open'||previous.attackedCycle===previous.cycle))return;
   busyRef.current=true;setBusy(true);const epoch=generation.current;platformAudio.unlock();
-  if(intent.type==='dodge'&&intent.direction)setLocalDodge({id:previous.id,phaseAt:previous.phaseAt,cycle:previous.cycle,direction:intent.direction});
+  if(intent.type==='dodge'&&intent.direction)setLocalDodge({id:previous.id,phaseAt:previous.phaseAt,cycle:previous.cycle,direction:intent.direction,at:anchor.current.server+performance.now()-anchor.current.local});
   if(['jump','duck','dodge','attack'].includes(intent.type))setPose(intent.type==='dodge'&&intent.direction?'dodge-'+intent.direction:intent.type);
   const body={op:'action',runId:previous.id,requestId:crypto.randomUUID(),revision:previous.revision,phaseKey:previous.phase+':'+previous.phaseAt,intent};
   try{const next=await request<View>(body);if(epoch===generation.current){accept(next);if(next.status==='abandoned')navigate(basePath+'/charlies-challenge');}}
@@ -58,6 +58,7 @@ export function CharliesChallengePage({userId,runId,request=defaultRequest,baseP
  const authoritativePose=view?.posture==='dodge'?'dodge-'+(view.lane??(localDodge?.id===view.id&&localDodge.phaseAt===view.phaseAt&&localDodge.cycle===view.cycle?localDodge.direction:'left')):view?.posture;
  const livePose=pose||(view?.event==='attack'&&now<view.updatedAt+400?'attack':view&&now<view.postureUntil?authoritativePose:'')||'';
  const vertical=!!view;
+ const dodge=view&&localDodge?.id===view.id&&localDodge.phaseAt===view.phaseAt&&localDodge.cycle===view.cycle?localDodge:null;
  return <main className="cc-app" style={{'--cc-accent':HEROES.find(h=>h.id===(view?.config.hero??hero))!.color} as CSSProperties}>
   <nav className="cc-nav"><Link to={basePath}>← {basePath==='/kids'?'Kids Arcade':'Arcade'}</Link><span>CHARLIE’S CHALLENGE</span><div><ArcadeInfo game="charlies-challenge" name="Charlie’s Challenge"/>{!restricted&&<GameplaySoundButton/>}{view?.status==='active'&&<button onClick={()=>setConfirm(true)}>Exit</button>}</div></nav>
   {error&&<div className="cc-error" role="alert">{error} <button onClick={()=>runId?void refresh():back()}>Reconnect</button></div>}
@@ -69,14 +70,14 @@ export function CharliesChallengePage({userId,runId,request=defaultRequest,baseP
    <details className="cc-leaderboard"><summary>Hall of heroes · {DIFFICULTIES[difficulty].label}{board?.personalBest!=null?` · Personal best ${board.personalBest.toLocaleString()}`:''}</summary><div className="cc-periods"><label>Records <select aria-label="Record version" value={boardVersion} onChange={e=>setBoardVersion(e.target.value as Ruleset)}><option value={VERSION}>Current</option><option value={LEGACY_VERSION}>Legacy</option></select></label>{(['30','all'] as const).map(p=><button key={p} aria-pressed={p===period} onClick={()=>setPeriod(p)}>{p==='30'?'Last 30 days':'All time'}</button>)}</div>{!board?<p>Loading…</p>:board.rows.length?<table><thead><tr><th>Rank</th><th>Hero</th><th>Score</th></tr></thead><tbody>{board.rows.map(r=><tr key={r.runId}><td>{r.rank}</td><td>{r.name}</td><td>{r.score.toLocaleString()}</td></tr>)}</tbody></table>:<p>Be the first to save the city.</p>}{board?.self&&<p>Your best entry: #{board.self.rank} · {board.self.score.toLocaleString()}</p>}<p>Victories only. Each difficulty has its own leaderboard.</p></details>
   </section>:!view?<div className="cc-loading" role="status">Lighting up the city…</div>:<section className="cc-game" data-phase={view.phase} data-layout={vertical?"vertical":"legacy"}>
    <div className="cc-hud"><div><span>ENERGY</span><meter min={0} max={100} value={view.energy} aria-label="Energy"/><strong>{view.energy}%</strong></div><div><span>LIVES</span><strong aria-label={`${view.lives} lives`}>{'♥'.repeat(view.lives)}<i>{'♡'.repeat(3-view.lives)}</i></strong></div><div><span>BOSSES</span><strong>{view.bosses} / 3</strong></div><div><span>SCORE</span><strong>{view.score.toLocaleString()}</strong></div></div>
-   <div {...gestures} className={'cc-scene cc-location-'+view.stage} data-canonical-felt-interaction-layer data-pose={livePose} data-gesture-phase={view.phase} style={{'--route-offset':view.phase==='chase'?`${-(now-view.phaseAt)/50}px`:'0px',...(vertical?{backgroundImage:`url(${sceneArt(view.stage)})`}:{})} as CSSProperties}>
-    <div className="cc-atmosphere"/><div className="cc-location"><span>{DIFFICULTIES[view.config.difficulty].label}</span><strong>{stage.name}</strong></div>
+   <div {...gestures} className={'cc-scene cc-location-'+view.stage} data-canonical-felt-interaction-layer data-pose={livePose} data-gesture-phase={view.phase} style={{isolation:'isolate'}}>
+    <ForwardWorld view={view} now={now}/><div className="cc-atmosphere"/><div className="cc-location"><span>{DIFFICULTIES[view.config.difficulty].label}</span><strong>{stage.name}</strong></div>
     {view.phase==='question'?<div className="cc-question" key={view.question.id}><span className="cc-kicker">{view.mistakes?'A FRESH QUESTION. YOU’VE GOT THIS.':'UNLOCK THE WAY'}</span><h2>{view.question.text} = ?</h2><p>Answer to reach {stage.boss}.</p><div className="cc-answers">{view.question.choices.map(n=><button key={n} disabled={busy} onClick={()=>void act({type:'answer',value:n,questionId:view.question.id})}>{n}</button>)}</div><small>Take your time. There’s no rush.</small></div>:null}
-    {vertical&&['chase','entrance','battle','defeat'].includes(view.phase)&&<VerticalGameplay view={view} now={now} pose={livePose}/>}
+    {vertical&&['chase','entrance','battle','defeat'].includes(view.phase)&&<VerticalGameplay view={view} now={now} pose={livePose} direction={dodge?.direction} dodgedAt={dodge?.at}/>}
     {view.phase==='retry'&&<div className="cc-message"><span className="cc-kicker">GET BACK UP</span><h2>Another chance.</h2><p>Energy restored. {view.lives} {view.lives===1?'life':'lives'} left.</p><p>Your defeated bosses stay defeated.</p></div>}
     {['victory','game_over'].includes(view.phase)&&<div className={'cc-message cc-finale '+(view.phase==='victory'?'cc-victory':'')}><span className="cc-kicker">{view.phase==='victory'?'THREE BOSSES. ONE INCREDIBLE HERO.':'EVERY HERO STARTS SOMEWHERE'}</span><h2>{view.phase==='victory'?'City saved.':'Try again, hero.'}</h2><p>{view.phase==='victory'?'Charlie’s Challenge · COMPLETE':'Your next adventure starts with a fresh question.'}</p><strong className="cc-final-score">{view.score.toLocaleString()}</strong><p>{view.phase==='victory'?'You outsmarted the gates and stood up to Jack.':'You cleared '+view.bosses+' of 3 bosses.'}</p><button className="cc-primary" onClick={back}>{view.phase==='victory'?'Hall of heroes & play again':'Restart from the beginning'}</button></div>}
    </div>
-   <div className="cc-controls" aria-label="Game controls">{view.phase==='chase'?<p>Swipe <b>↑ Jump</b> · Swipe <b>↓ Duck</b><small>Keyboard: ↑ / Space to jump · ↓ to duck</small></p>:view.phase==='battle'?<><p>Swipe <b>← / →</b> to dodge<small>Keyboard: ← / → · A to attack</small></p><button className="cc-attack" disabled={busy||!!error||view.cue!=='open'||view.attackedCycle===view.cycle} onClick={()=>void act(view.ruleset===VERSION?{type:'attack',cycle:view.cycle}:{type:'attack'})}>Attack</button></>:<p role="status">{view.phase==='question'?'Think first. Then make your move.':view.phase==='entrance'?'Watch the warning. Swipe to dodge, then Attack.':view.phase==='defeat'?'Victory looks good on you.':'Charlie’s Challenge'}</p>}</div>
+   <div className="cc-controls" aria-label="Game controls">{view.phase==='chase'?<p>Swipe <b>↑ Jump</b> · Swipe <b>↓ Duck</b><small>Keyboard: ↑ / Space to jump · ↓ to duck</small></p>:view.phase==='battle'?<p>Swipe <b>← / → Dodge</b> · <b>↑ Attack on green</b><small>Follow the current prompt · Keyboard: arrows / A</small></p>:<p role="status">{view.phase==='question'?'Think first. Then make your move.':view.phase==='entrance'?'Swipe to dodge the warning. Swipe up on the attack prompt.':view.phase==='defeat'?'Victory looks good on you.':'Charlie’s Challenge'}</p>}</div>
   </section>}
   {confirm&&<div className="cc-confirm" role="alertdialog" aria-modal="true" aria-labelledby="cc-exit-title"><div><h2 id="cc-exit-title">Leave this adventure?</h2><p>This ends your run without a leaderboard score.</p><button onClick={()=>setConfirm(false)}>Keep playing</button><button onClick={()=>{setConfirm(false);void act({type:'abandon'});}}>End run</button></div></div>}
  </main>;
