@@ -24,7 +24,9 @@ installed v23 and adds only Charlie dispatch. See
 `presentation.ts` in the rule-library directory projects forward travel and the
 safe visual dodge-return lane without changing gameplay state. `audio.ts` selects
 semantic sounds from confirmed snapshots; the existing shared audio engine owns
-playback. `VerticalGameplay.tsx` owns the scrolling world and lane rendering. See
+playback. `VerticalGameplay.tsx` owns the world/lane markup; `AnimatedGameplay.tsx`
+owns continuous transforms, discrete visual updates and visibility cleanup,
+without driving page state or gameplay. See
 [follow-up qualification](CHARLIES_SMOKE_FOLLOWUP.md).
 
 `chasePresentation.ts` projects obstacle crossings, accepted jump/duck clearance

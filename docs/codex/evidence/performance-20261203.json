@@ -1,0 +1,1268 @@
+{
+  "date": "2026-12-03",
+  "baseline": "71bca8ce054850960e6f68de8945b664038aace7",
+  "environment": "Windows Edge headless, touch viewport emulation, synthetic state and response delay; no physical iPad or iPhone PWA",
+  "published": false,
+  "overallComplete": false,
+  "retainedProductionRun21Captures": 0,
+  "checks": {
+    "appTests": 4702,
+    "harnessTests": 241,
+    "releaseToolingTests": 46,
+    "riverAuthorityTests": 16,
+    "typecheck": true,
+    "viteBuild": true,
+    "sizeGate": true,
+    "riverLifecycleBothSizes": true
+  },
+  "measurements": {
+    "sceneBefore": {
+      "environment": "Windows Edge headless, actual dev components, synthetic local state, no real iOS hardware or network timing",
+      "results": [
+        {
+          "size": "phone",
+          "game": "charlie",
+          "phase": "question",
+          "variant": "baseline",
+          "frames": {
+            "n": 151,
+            "p50": 16.699999999999818,
+            "p95": 17,
+            "max": 17.100000000000364
+          },
+          "raf": 151,
+          "mutations": 0,
+          "fills": 0,
+          "commits": 151,
+          "reactMs": {
+            "n": 151,
+            "p50": 0.800000011920929,
+            "p95": 1.5,
+            "max": 1.800000011920929
+          },
+          "canvas": null,
+          "metrics": {
+            "TaskDuration": 0.27042900000000003,
+            "ScriptDuration": 0.18519699999999997,
+            "LayoutDuration": 0,
+            "RecalcStyleDuration": 0.018957,
+            "LayoutCount": 0
+          },
+          "errors": []
+        },
+        {
+          "size": "phone",
+          "game": "charlie",
+          "phase": "chase",
+          "variant": "baseline",
+          "frames": {
+            "n": 151,
+            "p50": 16.699999999999818,
+            "p95": 16.90000000000009,
+            "max": 17.09999999999991
+          },
+          "raf": 151,
+          "mutations": 1298,
+          "fills": 0,
+          "commits": 152,
+          "reactMs": {
+            "n": 152,
+            "p50": 0.6000000089406967,
+            "p95": 1,
+            "max": 1.2999999970197678
+          },
+          "canvas": null,
+          "metrics": {
+            "TaskDuration": 0.35651999999999995,
+            "ScriptDuration": 0.14993499999999998,
+            "LayoutDuration": 0.017758000000000003,
+            "RecalcStyleDuration": 0.08655399999999999,
+            "LayoutCount": 151
+          },
+          "errors": []
+        },
+        {
+          "size": "phone",
+          "game": "charlie",
+          "phase": "chase",
+          "variant": "no-sprite-filter",
+          "frames": {
+            "n": 152,
+            "p50": 16.699999999999818,
+            "p95": 16.899999999999636,
+            "max": 17
+          },
+          "raf": 152,
+          "mutations": 994,
+          "fills": 0,
+          "commits": 152,
+          "reactMs": {
+            "n": 152,
+            "p50": 0.6000000089406967,
+            "p95": 0.9000000059604645,
+            "max": 1.4000000059604645
+          },
+          "canvas": null,
+          "metrics": {
+            "TaskDuration": 0.327962,
+            "ScriptDuration": 0.13932100000000003,
+            "LayoutDuration": 0.015678000000000004,
+            "RecalcStyleDuration": 0.079711,
+            "LayoutCount": 151
+          },
+          "errors": []
+        },
+        {
+          "size": "phone",
+          "game": "river",
+          "phase": "running",
+          "variant": "baseline",
+          "frames": {
+            "n": 0
+          },
+          "raf": 151,
+          "mutations": 0,
+          "fills": 404805,
+          "commits": 0,
+          "reactMs": {
+            "n": 0
+          },
+          "canvas": {
+            "w": 780,
+            "h": 1576
+          },
+          "metrics": {
+            "TaskDuration": 0.6681640000000001,
+            "ScriptDuration": 0.47141900000000003,
+            "LayoutDuration": 0.018295,
+            "RecalcStyleDuration": 0.008051999999999998,
+            "LayoutCount": 150
+          },
+          "errors": []
+        },
+        {
+          "size": "phone",
+          "game": "river",
+          "phase": "casino",
+          "variant": "baseline",
+          "frames": {
+            "n": 0
+          },
+          "raf": 150,
+          "mutations": 0,
+          "fills": 0,
+          "commits": 0,
+          "reactMs": {
+            "n": 0
+          },
+          "canvas": {
+            "w": 780,
+            "h": 1576
+          },
+          "metrics": {
+            "TaskDuration": 0.19350300000000004,
+            "ScriptDuration": 0.05059000000000001,
+            "LayoutDuration": 0.02917,
+            "RecalcStyleDuration": 0.009658000000000002,
+            "LayoutCount": 150
+          },
+          "errors": []
+        },
+        {
+          "size": "tablet",
+          "game": "charlie",
+          "phase": "question",
+          "variant": "baseline",
+          "frames": {
+            "n": 150,
+            "p50": 16.699999999999818,
+            "p95": 17.09999999999991,
+            "max": 17.200000000000273
+          },
+          "raf": 150,
+          "mutations": 0,
+          "fills": 0,
+          "commits": 150,
+          "reactMs": {
+            "n": 150,
+            "p50": 1.2000000029802322,
+            "p95": 1.699999988079071,
+            "max": 2
+          },
+          "canvas": null,
+          "metrics": {
+            "TaskDuration": 0.31586800000000004,
+            "ScriptDuration": 0.22812000000000002,
+            "LayoutDuration": 0,
+            "RecalcStyleDuration": 0.019047,
+            "LayoutCount": 0
+          },
+          "errors": []
+        },
+        {
+          "size": "tablet",
+          "game": "charlie",
+          "phase": "chase",
+          "variant": "baseline",
+          "frames": {
+            "n": 151,
+            "p50": 16.699999999999818,
+            "p95": 16.90000000000009,
+            "max": 17
+          },
+          "raf": 151,
+          "mutations": 1291,
+          "fills": 0,
+          "commits": 151,
+          "reactMs": {
+            "n": 151,
+            "p50": 0.7000000029802322,
+            "p95": 1.0999999940395355,
+            "max": 2.2999999970197678
+          },
+          "canvas": null,
+          "metrics": {
+            "TaskDuration": 0.44514800000000004,
+            "ScriptDuration": 0.16445,
+            "LayoutDuration": 0.026289999999999997,
+            "RecalcStyleDuration": 0.11821399999999999,
+            "LayoutCount": 151
+          },
+          "errors": []
+        },
+        {
+          "size": "tablet",
+          "game": "charlie",
+          "phase": "chase",
+          "variant": "no-sprite-filter",
+          "frames": {
+            "n": 152,
+            "p50": 16.699999999999818,
+            "p95": 16.900000000000546,
+            "max": 17.100000000000364
+          },
+          "raf": 152,
+          "mutations": 994,
+          "fills": 0,
+          "commits": 152,
+          "reactMs": {
+            "n": 152,
+            "p50": 0.6000000089406967,
+            "p95": 0.9000000059604645,
+            "max": 1.2999999970197678
+          },
+          "canvas": null,
+          "metrics": {
+            "TaskDuration": 0.37397499999999995,
+            "ScriptDuration": 0.13929799999999998,
+            "LayoutDuration": 0.021442000000000003,
+            "RecalcStyleDuration": 0.097546,
+            "LayoutCount": 152
+          },
+          "errors": []
+        },
+        {
+          "size": "tablet",
+          "game": "river",
+          "phase": "running",
+          "variant": "baseline",
+          "frames": {
+            "n": 0
+          },
+          "raf": 151,
+          "mutations": 0,
+          "fills": 404434,
+          "commits": 0,
+          "reactMs": {
+            "n": 0
+          },
+          "canvas": {
+            "w": 1080,
+            "h": 2248
+          },
+          "metrics": {
+            "TaskDuration": 0.693621,
+            "ScriptDuration": 0.47933300000000006,
+            "LayoutDuration": 0.01922,
+            "RecalcStyleDuration": 0.008306999999999998,
+            "LayoutCount": 150
+          },
+          "errors": []
+        },
+        {
+          "size": "tablet",
+          "game": "river",
+          "phase": "casino",
+          "variant": "baseline",
+          "frames": {
+            "n": 0
+          },
+          "raf": 150,
+          "mutations": 0,
+          "fills": 0,
+          "commits": 0,
+          "reactMs": {
+            "n": 0
+          },
+          "canvas": {
+            "w": 1080,
+            "h": 2248
+          },
+          "metrics": {
+            "TaskDuration": 0.28910699999999995,
+            "ScriptDuration": 0.070716,
+            "LayoutDuration": 0.036934999999999996,
+            "RecalcStyleDuration": 0.010948,
+            "LayoutCount": 150
+          },
+          "errors": []
+        }
+      ]
+    },
+    "sceneAfter": {
+      "environment": "Windows Edge headless, actual dev components, synthetic local state, no real iOS hardware or network timing",
+      "results": [
+        {
+          "size": "phone",
+          "game": "charlie",
+          "phase": "question",
+          "variant": "baseline",
+          "frames": {
+            "n": 151,
+            "p50": 16.699999999999818,
+            "p95": 16.800000000000182,
+            "max": 16.900000000000546
+          },
+          "raf": 0,
+          "mutations": 0,
+          "fills": 0,
+          "commits": 0,
+          "reactMs": {
+            "n": 0
+          },
+          "canvas": null,
+          "metrics": {
+            "TaskDuration": 0.02910299999999999,
+            "ScriptDuration": 0.0037900000000000017,
+            "LayoutDuration": 0,
+            "RecalcStyleDuration": 0,
+            "LayoutCount": 0
+          },
+          "errors": []
+        },
+        {
+          "size": "phone",
+          "game": "charlie",
+          "phase": "chase",
+          "variant": "baseline",
+          "frames": {
+            "n": 150,
+            "p50": 16.699999999999818,
+            "p95": 17,
+            "max": 17
+          },
+          "raf": 150,
+          "mutations": 1121,
+          "fills": 0,
+          "commits": 18,
+          "reactMs": {
+            "n": 18,
+            "p50": 0.4000000059604645,
+            "p95": 1,
+            "max": 1
+          },
+          "canvas": null,
+          "metrics": {
+            "TaskDuration": 0.255043,
+            "ScriptDuration": 0.06821900000000002,
+            "LayoutDuration": 0.0053929999999999985,
+            "RecalcStyleDuration": 0.049841,
+            "LayoutCount": 17
+          },
+          "errors": []
+        },
+        {
+          "size": "phone",
+          "game": "charlie",
+          "phase": "chase",
+          "variant": "no-sprite-filter",
+          "frames": {
+            "n": 151,
+            "p50": 16.699999999999818,
+            "p95": 16.899999999999636,
+            "max": 17.300000000000182
+          },
+          "raf": 151,
+          "mutations": 938,
+          "fills": 0,
+          "commits": 16,
+          "reactMs": {
+            "n": 16,
+            "p50": 0.30000001192092896,
+            "p95": 0.6000000089406967,
+            "max": 0.6000000089406967
+          },
+          "canvas": null,
+          "metrics": {
+            "TaskDuration": 0.18591000000000002,
+            "ScriptDuration": 0.044104000000000004,
+            "LayoutDuration": 0.002145000000000001,
+            "RecalcStyleDuration": 0.034499,
+            "LayoutCount": 15
+          },
+          "errors": []
+        },
+        {
+          "size": "phone",
+          "game": "river",
+          "phase": "running",
+          "variant": "baseline",
+          "frames": {
+            "n": 0
+          },
+          "raf": 151,
+          "mutations": 0,
+          "fills": 404588,
+          "commits": 0,
+          "reactMs": {
+            "n": 0
+          },
+          "canvas": {
+            "w": 780,
+            "h": 1576
+          },
+          "metrics": {
+            "TaskDuration": 0.533095,
+            "ScriptDuration": 0.39012300000000005,
+            "LayoutDuration": 0.004820999999999999,
+            "RecalcStyleDuration": 0.007575000000000001,
+            "LayoutCount": 62
+          },
+          "errors": []
+        },
+        {
+          "size": "phone",
+          "game": "river",
+          "phase": "casino",
+          "variant": "baseline",
+          "frames": {
+            "n": 0
+          },
+          "raf": 0,
+          "mutations": 0,
+          "fills": 0,
+          "commits": 0,
+          "reactMs": {
+            "n": 0
+          },
+          "canvas": {
+            "w": 780,
+            "h": 1576
+          },
+          "metrics": {
+            "TaskDuration": 0.031293000000000015,
+            "ScriptDuration": 0.003808000000000006,
+            "LayoutDuration": 0,
+            "RecalcStyleDuration": 0,
+            "LayoutCount": 0
+          },
+          "errors": []
+        },
+        {
+          "size": "tablet",
+          "game": "charlie",
+          "phase": "question",
+          "variant": "baseline",
+          "frames": {
+            "n": 150,
+            "p50": 16.699999999999818,
+            "p95": 16.800000000000182,
+            "max": 16.90000000000009
+          },
+          "raf": 0,
+          "mutations": 0,
+          "fills": 0,
+          "commits": 0,
+          "reactMs": {
+            "n": 0
+          },
+          "canvas": null,
+          "metrics": {
+            "TaskDuration": 0.028633999999999993,
+            "ScriptDuration": 0.003694000000000003,
+            "LayoutDuration": 0,
+            "RecalcStyleDuration": 0,
+            "LayoutCount": 0
+          },
+          "errors": []
+        },
+        {
+          "size": "tablet",
+          "game": "charlie",
+          "phase": "chase",
+          "variant": "baseline",
+          "frames": {
+            "n": 151,
+            "p50": 16.699999999999818,
+            "p95": 16.800000000000182,
+            "max": 16.90000000000009
+          },
+          "raf": 151,
+          "mutations": 1134,
+          "fills": 0,
+          "commits": 19,
+          "reactMs": {
+            "n": 19,
+            "p50": 0.5999999940395355,
+            "p95": 0.9000000059604645,
+            "max": 0.9000000059604645
+          },
+          "canvas": null,
+          "metrics": {
+            "TaskDuration": 0.175149,
+            "ScriptDuration": 0.045713000000000004,
+            "LayoutDuration": 0.003863000000000002,
+            "RecalcStyleDuration": 0.027141,
+            "LayoutCount": 18
+          },
+          "errors": []
+        },
+        {
+          "size": "tablet",
+          "game": "charlie",
+          "phase": "chase",
+          "variant": "no-sprite-filter",
+          "frames": {
+            "n": 151,
+            "p50": 16.699999999999818,
+            "p95": 16.800000000000182,
+            "max": 16.900000000000546
+          },
+          "raf": 151,
+          "mutations": 938,
+          "fills": 0,
+          "commits": 16,
+          "reactMs": {
+            "n": 16,
+            "p50": 0.4000000059604645,
+            "p95": 0.7999999970197678,
+            "max": 0.7999999970197678
+          },
+          "canvas": null,
+          "metrics": {
+            "TaskDuration": 0.153964,
+            "ScriptDuration": 0.03251599999999999,
+            "LayoutDuration": 0.002182,
+            "RecalcStyleDuration": 0.027528000000000004,
+            "LayoutCount": 17
+          },
+          "errors": []
+        },
+        {
+          "size": "tablet",
+          "game": "river",
+          "phase": "running",
+          "variant": "baseline",
+          "frames": {
+            "n": 0
+          },
+          "raf": 151,
+          "mutations": 0,
+          "fills": 404880,
+          "commits": 0,
+          "reactMs": {
+            "n": 0
+          },
+          "canvas": {
+            "w": 1080,
+            "h": 2248
+          },
+          "metrics": {
+            "TaskDuration": 0.5373110000000001,
+            "ScriptDuration": 0.38756500000000005,
+            "LayoutDuration": 0.004678999999999996,
+            "RecalcStyleDuration": 0.007358999999999999,
+            "LayoutCount": 63
+          },
+          "errors": []
+        },
+        {
+          "size": "tablet",
+          "game": "river",
+          "phase": "casino",
+          "variant": "baseline",
+          "frames": {
+            "n": 0
+          },
+          "raf": 0,
+          "mutations": 0,
+          "fills": 0,
+          "commits": 0,
+          "reactMs": {
+            "n": 0
+          },
+          "canvas": {
+            "w": 1080,
+            "h": 2248
+          },
+          "metrics": {
+            "TaskDuration": 0.023433000000000037,
+            "ScriptDuration": 0.002922999999999995,
+            "LayoutDuration": 0,
+            "RecalcStyleDuration": 0,
+            "LayoutCount": 0
+          },
+          "errors": []
+        }
+      ]
+    },
+    "cpu4Before": {
+      "environment": "Windows Edge headless, actual dev components, synthetic local state, no real iOS hardware or network timing",
+      "results": [
+        {
+          "size": "phone",
+          "game": "charlie",
+          "phase": "chase",
+          "variant": "baseline",
+          "frames": {
+            "n": 151,
+            "p50": 16.69999999999891,
+            "p95": 16.700000000000728,
+            "max": 16.80000000000109
+          },
+          "raf": 151,
+          "mutations": 1254,
+          "fills": 0,
+          "commits": 152,
+          "reactMs": {
+            "n": 152,
+            "p50": 4.5999999940395355,
+            "p95": 6.899999991059303,
+            "max": 8.699999988079071
+          },
+          "canvas": null,
+          "metrics": {
+            "TaskDuration": 1.6940049999999998,
+            "ScriptDuration": 0.914593,
+            "LayoutDuration": 0.06395600000000001,
+            "RecalcStyleDuration": 0.285206,
+            "LayoutCount": 150
+          },
+          "errors": []
+        },
+        {
+          "size": "phone",
+          "game": "river",
+          "phase": "running",
+          "variant": "baseline",
+          "frames": {
+            "n": 0
+          },
+          "raf": 102,
+          "mutations": 0,
+          "fills": 274316,
+          "commits": 0,
+          "reactMs": {
+            "n": 0
+          },
+          "canvas": {
+            "w": 780,
+            "h": 1576
+          },
+          "metrics": {
+            "TaskDuration": 2.49345,
+            "ScriptDuration": 1.801015,
+            "LayoutDuration": 0.08983400000000002,
+            "RecalcStyleDuration": 0.033954,
+            "LayoutCount": 101
+          },
+          "errors": []
+        },
+        {
+          "size": "tablet",
+          "game": "charlie",
+          "phase": "chase",
+          "variant": "baseline",
+          "frames": {
+            "n": 151,
+            "p50": 16.699999999999818,
+            "p95": 16.800000000000182,
+            "max": 16.800000000000182
+          },
+          "raf": 151,
+          "mutations": 1244,
+          "fills": 0,
+          "commits": 151,
+          "reactMs": {
+            "n": 151,
+            "p50": 4.000000014901161,
+            "p95": 7.199999988079071,
+            "max": 11.900000005960464
+          },
+          "canvas": null,
+          "metrics": {
+            "TaskDuration": 1.723967,
+            "ScriptDuration": 0.8627500000000001,
+            "LayoutDuration": 0.07481299999999999,
+            "RecalcStyleDuration": 0.31940799999999997,
+            "LayoutCount": 151
+          },
+          "errors": []
+        },
+        {
+          "size": "tablet",
+          "game": "river",
+          "phase": "running",
+          "variant": "baseline",
+          "frames": {
+            "n": 0
+          },
+          "raf": 105,
+          "mutations": 0,
+          "fills": 282491,
+          "commits": 0,
+          "reactMs": {
+            "n": 0
+          },
+          "canvas": {
+            "w": 1080,
+            "h": 2248
+          },
+          "metrics": {
+            "TaskDuration": 2.490369,
+            "ScriptDuration": 1.789239,
+            "LayoutDuration": 0.08599699999999999,
+            "RecalcStyleDuration": 0.034604,
+            "LayoutCount": 104
+          },
+          "errors": []
+        }
+      ]
+    },
+    "cpu4After": {
+      "environment": "Windows Edge headless, actual dev components, synthetic local state, no real iOS hardware or network timing",
+      "results": [
+        {
+          "size": "phone",
+          "game": "charlie",
+          "phase": "chase",
+          "variant": "baseline",
+          "frames": {
+            "n": 151,
+            "p50": 16.699999999999818,
+            "p95": 16.800000000000182,
+            "max": 17
+          },
+          "raf": 151,
+          "mutations": 1110,
+          "fills": 0,
+          "commits": 19,
+          "reactMs": {
+            "n": 19,
+            "p50": 1.6000000089406967,
+            "p95": 4.800000011920929,
+            "max": 4.800000011920929
+          },
+          "canvas": null,
+          "metrics": {
+            "TaskDuration": 0.671991,
+            "ScriptDuration": 0.19498399999999994,
+            "LayoutDuration": 0.01369200000000001,
+            "RecalcStyleDuration": 0.10946700000000001,
+            "LayoutCount": 18
+          },
+          "errors": []
+        },
+        {
+          "size": "phone",
+          "game": "river",
+          "phase": "running",
+          "variant": "baseline",
+          "frames": {
+            "n": 0
+          },
+          "raf": 151,
+          "mutations": 0,
+          "fills": 406239,
+          "commits": 0,
+          "reactMs": {
+            "n": 0
+          },
+          "canvas": {
+            "w": 780,
+            "h": 1576
+          },
+          "metrics": {
+            "TaskDuration": 2.292911,
+            "ScriptDuration": 1.664668,
+            "LayoutDuration": 0.020880999999999983,
+            "RecalcStyleDuration": 0.036072,
+            "LayoutCount": 63
+          },
+          "errors": []
+        },
+        {
+          "size": "tablet",
+          "game": "charlie",
+          "phase": "chase",
+          "variant": "baseline",
+          "frames": {
+            "n": 151,
+            "p50": 16.699999999999818,
+            "p95": 16.899999999999636,
+            "max": 16.90000000000009
+          },
+          "raf": 151,
+          "mutations": 1107,
+          "fills": 0,
+          "commits": 18,
+          "reactMs": {
+            "n": 18,
+            "p50": 2,
+            "p95": 5,
+            "max": 5
+          },
+          "canvas": null,
+          "metrics": {
+            "TaskDuration": 0.659908,
+            "ScriptDuration": 0.19542500000000002,
+            "LayoutDuration": 0.01292900000000001,
+            "RecalcStyleDuration": 0.10206100000000001,
+            "LayoutCount": 17
+          },
+          "errors": []
+        },
+        {
+          "size": "tablet",
+          "game": "river",
+          "phase": "running",
+          "variant": "baseline",
+          "frames": {
+            "n": 0
+          },
+          "raf": 135,
+          "mutations": 0,
+          "fills": 362712,
+          "commits": 0,
+          "reactMs": {
+            "n": 0
+          },
+          "canvas": {
+            "w": 1080,
+            "h": 2248
+          },
+          "metrics": {
+            "TaskDuration": 2.259044,
+            "ScriptDuration": 1.6766699999999999,
+            "LayoutDuration": 0.023078000000000015,
+            "RecalcStyleDuration": 0.03084900000000001,
+            "LayoutCount": 61
+          },
+          "errors": []
+        }
+      ]
+    },
+    "asyncBefore": [
+      {
+        "game": "run21",
+        "mode": "turn",
+        "stateRequests": 0,
+        "subscriptions": 0,
+        "commits": 73,
+        "frameP95": 16.900000000000546,
+        "taskMs": 331.68500000000006,
+        "scriptMs": 260.397,
+        "errors": []
+      },
+      {
+        "game": "quintzee",
+        "mode": "turn",
+        "stateRequests": 0,
+        "subscriptions": 0,
+        "commits": 73,
+        "frameP95": 16.90000000000009,
+        "taskMs": 296.928,
+        "scriptMs": 206.297,
+        "errors": []
+      },
+      {
+        "game": "tri-towers",
+        "mode": "turn",
+        "stateRequests": 2,
+        "subscriptions": 1,
+        "commits": 78,
+        "frameP95": 16.90000000000009,
+        "taskMs": 335.09799999999996,
+        "scriptMs": 257.6499999999999,
+        "errors": []
+      },
+      {
+        "game": "quintzee",
+        "mode": "child",
+        "stateRequests": 122,
+        "subscriptions": 61,
+        "commits": 75,
+        "frameP95": 17,
+        "taskMs": 226.14800000000002,
+        "scriptMs": 140.46499999999997,
+        "errors": [],
+        "late": {
+          "requests": 0,
+          "channels": 0,
+          "board": true
+        }
+      },
+      {
+        "game": "tri-towers",
+        "mode": "child",
+        "stateRequests": 122,
+        "subscriptions": 61,
+        "commits": 85,
+        "frameP95": 16.90000000000009,
+        "taskMs": 248.86900000000006,
+        "scriptMs": 160.95499999999998,
+        "errors": [],
+        "late": {
+          "requests": 0,
+          "channels": 0,
+          "board": true
+        }
+      }
+    ],
+    "asyncAfter": [
+      {
+        "game": "run21",
+        "mode": "turn",
+        "stateRequests": 0,
+        "subscriptions": 0,
+        "commits": 35,
+        "frameP95": 16.899999999999636,
+        "taskMs": 235.80700000000004,
+        "scriptMs": 176.71499999999997,
+        "errors": []
+      },
+      {
+        "game": "quintzee",
+        "mode": "turn",
+        "stateRequests": 0,
+        "subscriptions": 0,
+        "commits": 33,
+        "frameP95": 16.800000000000182,
+        "taskMs": 151.94399999999996,
+        "scriptMs": 81.642,
+        "errors": []
+      },
+      {
+        "game": "tri-towers",
+        "mode": "turn",
+        "stateRequests": 0,
+        "subscriptions": 0,
+        "commits": 34,
+        "frameP95": 16.899999999999636,
+        "taskMs": 185.349,
+        "scriptMs": 117.11899999999997,
+        "errors": []
+      },
+      {
+        "game": "quintzee",
+        "mode": "child",
+        "stateRequests": 0,
+        "subscriptions": 0,
+        "commits": 33,
+        "frameP95": 16.90000000000009,
+        "taskMs": 159.972,
+        "scriptMs": 85.256,
+        "errors": [],
+        "late": {
+          "requests": 0,
+          "channels": 0,
+          "board": true
+        }
+      },
+      {
+        "game": "tri-towers",
+        "mode": "child",
+        "stateRequests": 0,
+        "subscriptions": 0,
+        "commits": 34,
+        "frameP95": 16.899999999999864,
+        "taskMs": 188.209,
+        "scriptMs": 119.784,
+        "errors": [],
+        "late": {
+          "requests": 0,
+          "channels": 0,
+          "board": true
+        }
+      }
+    ],
+    "riverParity": [
+      {
+        "size": {
+          "width": 390,
+          "height": 844
+        },
+        "equal": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "size": {
+          "width": 820,
+          "height": 1180
+        },
+        "equal": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    ],
+    "run21Before": [
+      {
+        "size": "phone",
+        "delay": 100,
+        "cpu": 4,
+        "placements": 24,
+        "tentativeMs": {
+          "n": 24,
+          "p50": 30,
+          "p95": 41.599999994039536,
+          "max": 42.29999999701977
+        },
+        "responseMs": {
+          "n": 24,
+          "p50": 142.19999998807907,
+          "p95": 147.20000000298023,
+          "max": 157
+        },
+        "frameMs": {
+          "n": 869,
+          "p50": 16.69999999999891,
+          "p95": 16.80000000000109,
+          "max": 33.5
+        },
+        "commits": 215,
+        "stateReads": 2,
+        "subscriptions": 1,
+        "taskMs": 4319.056999999999,
+        "errors": []
+      },
+      {
+        "size": "phone",
+        "delay": 400,
+        "cpu": 4,
+        "placements": 24,
+        "tentativeMs": {
+          "n": 24,
+          "p50": 29,
+          "p95": 36.70000000298023,
+          "max": 62.29999999701977
+        },
+        "responseMs": {
+          "n": 24,
+          "p50": 438.40000000596046,
+          "p95": 451.40000000596046,
+          "max": 470.29999999701977
+        },
+        "frameMs": {
+          "n": 1293,
+          "p50": 16.69999999999891,
+          "p95": 16.80000000000291,
+          "max": 49.900000000000546
+        },
+        "commits": 290,
+        "stateReads": 2,
+        "subscriptions": 1,
+        "taskMs": 5299.330999999999,
+        "errors": []
+      },
+      {
+        "size": "tablet",
+        "delay": 100,
+        "cpu": 4,
+        "placements": 24,
+        "tentativeMs": {
+          "n": 24,
+          "p50": 28.5,
+          "p95": 40.1000000089407,
+          "max": 48.20000000298023
+        },
+        "responseMs": {
+          "n": 24,
+          "p50": 135.79999999701977,
+          "p95": 152.1000000089407,
+          "max": 152.69999998807907
+        },
+        "frameMs": {
+          "n": 867,
+          "p50": 16.69999999999891,
+          "p95": 16.899999999997817,
+          "max": 33.400000000001455
+        },
+        "commits": 217,
+        "stateReads": 2,
+        "subscriptions": 1,
+        "taskMs": 4142.464,
+        "errors": []
+      },
+      {
+        "size": "tablet",
+        "delay": 400,
+        "cpu": 4,
+        "placements": 24,
+        "tentativeMs": {
+          "n": 24,
+          "p50": 29.69999998807907,
+          "p95": 35.099999994039536,
+          "max": 54.29999999701977
+        },
+        "responseMs": {
+          "n": 24,
+          "p50": 441.40000000596046,
+          "p95": 450.8999999910593,
+          "max": 452.20000000298023
+        },
+        "frameMs": {
+          "n": 1301,
+          "p50": 16.69999999999709,
+          "p95": 16.80000000000291,
+          "max": 50
+        },
+        "commits": 291,
+        "stateReads": 2,
+        "subscriptions": 1,
+        "taskMs": 5294.176,
+        "errors": []
+      }
+    ],
+    "run21After": [
+      {
+        "size": "phone",
+        "delay": 100,
+        "cpu": 4,
+        "placements": 24,
+        "tentativeMs": {
+          "n": 24,
+          "p50": 29,
+          "p95": 37,
+          "max": 39.099999994039536
+        },
+        "responseMs": {
+          "n": 24,
+          "p50": 136.90000000596046,
+          "p95": 145.5,
+          "max": 152.59999999403954
+        },
+        "frameMs": {
+          "n": 861,
+          "p50": 16.69999999999709,
+          "p95": 16.80000000000291,
+          "max": 33.5
+        },
+        "commits": 214,
+        "stateReads": 2,
+        "subscriptions": 1,
+        "taskMs": 4197.134,
+        "errors": []
+      },
+      {
+        "size": "phone",
+        "delay": 400,
+        "cpu": 4,
+        "placements": 24,
+        "tentativeMs": {
+          "n": 24,
+          "p50": 28.599999994039536,
+          "p95": 48.5,
+          "max": 51.3999999910593
+        },
+        "responseMs": {
+          "n": 24,
+          "p50": 439,
+          "p95": 449.79999999701977,
+          "max": 450.70000000298023
+        },
+        "frameMs": {
+          "n": 1297,
+          "p50": 16.69999999999891,
+          "p95": 16.80000000000109,
+          "max": 50.099999999999454
+        },
+        "commits": 290,
+        "stateReads": 2,
+        "subscriptions": 1,
+        "taskMs": 5396.246,
+        "errors": []
+      },
+      {
+        "size": "tablet",
+        "delay": 100,
+        "cpu": 4,
+        "placements": 24,
+        "tentativeMs": {
+          "n": 24,
+          "p50": 32.79999999701977,
+          "p95": 53.8999999910593,
+          "max": 56.79999999701977
+        },
+        "responseMs": {
+          "n": 24,
+          "p50": 143,
+          "p95": 158.20000000298023,
+          "max": 159.90000000596046
+        },
+        "frameMs": {
+          "n": 863,
+          "p50": 16.69999999999891,
+          "p95": 16.80000000000109,
+          "max": 50
+        },
+        "commits": 217,
+        "stateReads": 2,
+        "subscriptions": 1,
+        "taskMs": 4408.899,
+        "errors": []
+      },
+      {
+        "size": "tablet",
+        "delay": 400,
+        "cpu": 4,
+        "placements": 24,
+        "tentativeMs": {
+          "n": 24,
+          "p50": 30.100000008940697,
+          "p95": 55.6000000089407,
+          "max": 57.400000005960464
+        },
+        "responseMs": {
+          "n": 24,
+          "p50": 439,
+          "p95": 465.3999999910593,
+          "max": 471.69999998807907
+        },
+        "frameMs": {
+          "n": 1296,
+          "p50": 16.69999999999891,
+          "p95": 16.80000000000291,
+          "max": 50.100000000000364
+        },
+        "commits": 291,
+        "stateReads": 2,
+        "subscriptions": 1,
+        "taskMs": 5786.491,
+        "errors": []
+      }
+    ]
+  }
+}

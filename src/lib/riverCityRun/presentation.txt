@@ -291,6 +291,7 @@ import { obstacleZ, gatePose, gateCollision, distanceAt, scoreFor, collectPickup
 let state=freshState();
 let casino=null,lastCasinoView='',lastSceneView='';
 const animatedCardEvents=new Set();
+function setText(el,value){if(el.textContent!==value)el.textContent=value;}
 // Count animation is presentation only. Draft chips reserve the visible stack;
 // Deal commits the same wager once, without a second visual deduction.
 const chipCountViews=new WeakMap();
@@ -302,44 +303,56 @@ function chipCountAt(c,now){
  if(target!==v.to){v.from=v.value;v.to=target;v.start=now;}
  return money(v.value);
 }
-function renderAvailableChips(c){const el=document.getElementById('availableChips'),value=chipCountAt(c,lastFrame??0),v=chipCountViews.get(c),done=Math.abs(value-v.to)<.01;el.textContent=points(done?v.to:Math.round(value));el.dataset.direction=done?'':v.to>v.from?'up':'down';}
+function renderAvailableChips(c){const el=document.getElementById('availableChips'),value=chipCountAt(c,performance.now()),v=chipCountViews.get(c),done=Math.abs(value-v.to)<.01;setText(el,points(done?v.to:Math.round(value)));el.dataset.direction=done?'':v.to>v.from?'up':'down';}
 function bankRun(){command({type:'bank'});}
 function enterCasino(){command({type:'inside'});}
 function setBet(n){if(casino?.phase!=='betting')return;const bet=money(Math.max(0,Math.min(casino.balance,n))),changed=bet!==casino.draftBet;casino.draftBet=bet;document.getElementById('betAmount').value=String(bet);casino.notice='';if(changed)event(casino,'chip');unlockAudio();render();}
 function cardsHTML(cards,hideHole=false,target='',fx=null){return cards.map((c,i)=>{const anim=fx?.target===target+':'+i?(fx.type==='reveal'?' flip':' enter'):'';return hideHole&&i===1?'<span class="card back'+anim+'" style="--card-index:'+i+'" aria-label="Face-down card">◆</span>':'<span class="card '+(['♥','♦'].includes(c.suit)?'red':'')+anim+'" style="--card-index:'+i+'" aria-label="'+c.rank+' '+c.suit+'"><b class="corner">'+c.rank+'<small>'+c.suit+'</small></b><span>'+c.suit+'</span></span>';}).join('');}
 function chipHTML(value){const colors=['gold','blue','red'];return Array.from({length:value>0?Math.min(7,Math.max(1,Math.ceil(value/250))):0},(_,i)=>'<i class="table-chip '+colors[i%3]+'" style="--i:'+i+'">◆</i>').join('');}
+let chipMotionView=null;
+function renderChipMotion(c){
+ const host=document.getElementById('chipMotion');
+ if(c.phase!=='payout'){if(chipMotionView){host.replaceChildren();chipMotionView=null;}return;}
+ const h=c.hands[c.payoutIndex],key=[c.deals,c.payoutIndex,h.bet,h.payout,width,height].join(':');
+ if(chipMotionView?.key!==key){
+  const felt=document.querySelector('.felt').getBoundingClientRect(),wager=document.getElementById('wagerChips').getBoundingClientRect();
+  const seatY=(wager.top+wager.height/2-felt.top-9)/(felt.height-18)*100,win=h.payout>h.bet,push=h.payout===h.bet;
+  const fromX=50,fromY=win?23.5:seatY;
+  let toX=50,toY=win?seatY:push?110:23.5;
+  if(push){const bank=document.getElementById('playerBank').getBoundingClientRect();toX=(bank.left+bank.width/2-felt.left-9)/(felt.width-18)*100;toY=(bank.top+bank.height/2-felt.top-9)/(felt.height-18)*100;}
+  host.innerHTML='<div class="moving-chips" data-destination="'+(win?'betting-square':push?'player-stack':'dealer-tray')+'">'+chipHTML(win?h.payout:h.bet)+'</div>';
+  const node=host.firstElementChild;node.style.left=fromX+'%';node.style.top=fromY+'%';
+  chipMotionView={key,node,dx:(toX-fromX)*host.clientWidth/100,dy:(toY-fromY)*host.clientHeight/100};
+ }
+ const p=Math.min(1,Math.max(0,1-c.wait/.85)),e=p*p*(3-2*p),v=chipMotionView;
+ v.node.style.transform='translate(-50%,-50%) translate('+v.dx*e+'px,'+v.dy*e+'px)';
+}
 function renderCasino(){
  if(!casino)return;const c=casino;document.querySelector('.felt').dataset.phase=c.phase;renderAvailableChips(c);
  while(c.soundCursor<c.events.length)tableSound(c.events[c.soundCursor++].type);
  if(c.phase==='closed'&&state.phase==='casino'){state.finalScore=c.balance;state.phase='complete';}
- const key=JSON.stringify([c.phase,c.balance,c.deals,c.hands,c.dealer,c.active,c.notice,c.lastMessage,c.holeRevealed,c.fx,c.banner,c.draftBet,c.actionDelay>0,c.payoutIndex,c.phase==='payout'?Math.round(c.wait*100):0]);if(key===lastCasinoView)return;lastCasinoView=key;
+ const key=JSON.stringify([c.phase,c.balance,c.deals,c.hands,c.dealer,c.active,c.notice,c.lastMessage,c.holeRevealed,c.fx,c.banner,c.draftBet,c.actionDelay>0,c.payoutIndex,pending]);if(key===lastCasinoView){renderChipMotion(c);return;}lastCasinoView=key;
  // Rebuilding card DOM for a control/phase update must not replay an old deal.
  const cardFx=c.fx&&!animatedCardEvents.has(c.fx.id)?c.fx:null;
  if(cardFx)animatedCardEvents.add(cardFx.id);
  const el=id=>document.getElementById(id),playing=c.phase==='playing',settled=['payout','settled','closed'].includes(c.phase),wager=c.phase==='betting'?c.draftBet:c.hands.reduce((n,h)=>n+h.bet,0);
  const showCards=!['betting','settled','closed'].includes(c.phase);
- el('dealNumber').textContent='Deal '+(c.phase==='betting'?c.deals+1:c.deals)+' of 3';el('sampleBadge').hidden=true;
- el('dealerCards').innerHTML=showCards?cardsHTML(c.dealer,!c.holeRevealed,'d',cardFx):'';el('dealerTotal').textContent=showCards&&c.holeRevealed?String(handValue(c.dealer)):'';
+ setText(el('dealNumber'),'Deal '+(c.phase==='betting'?c.deals+1:c.deals)+' of 3');el('sampleBadge').hidden=true;
+ el('dealerCards').innerHTML=showCards?cardsHTML(c.dealer,!c.holeRevealed,'d',cardFx):'';setText(el('dealerTotal'),showCards&&c.holeRevealed?String(handValue(c.dealer)):'');
  el('playerHands').innerHTML=showCards?c.hands.map(h=>'<div class="player-hand" style="--count:'+h.cards.length+'"><div class="hand-label"><b>'+handValue(h.cards)+'</b></div><div class="cards">'+cardsHTML(h.cards,false,'p0',cardFx)+'</div></div>').join(''):'';
- el('tableMessage').textContent=c.notice;el('tableMessage').hidden=!c.notice;
+ setText(el('tableMessage'),c.notice);el('tableMessage').hidden=!c.notice;
  const outcomeHand=c.phase==='payout'?c.hands[c.payoutIndex]:null;
  const outcomeTone=outcomeHand?(outcomeHand.result==='Blackjack'?'blackjack':outcomeHand.result==='Bust'?'bust':outcomeHand.result==='Push'?'push':outcomeHand.result==='Win'?'win':'loss'):(c.banner==='BLACKJACK'?'blackjack':c.banner==='BUST'?'bust':c.lastNet>0?'win':c.lastNet<0?'loss':'push');
- el('outcomeBanner').textContent=c.banner;el('outcomeBanner').className='outcome '+outcomeTone;
+ setText(el('outcomeBanner'),c.banner);el('outcomeBanner').className='outcome '+outcomeTone;
  el('settlementLedger').hidden=!['settled','closed'].includes(c.phase);el('settlementLedger').innerHTML='Before <b>'+points(c.openingBalance||0)+'</b> − wager <b>'+points(c.committed||0)+'</b><br>+ returned <b>'+points(c.returned||0)+'</b> = <b>'+points(c.balance)+' points</b><span>'+(c.lastNet>=0?'+':'')+points(c.lastNet)+' net</span>';
  const payout=c.phase==='payout',cleared=['settled','closed'].includes(c.phase);
  el('playerBank').innerHTML=chipHTML(availableChips(c));
  el('wagerChips').className='chip-stack';el('wagerChips').innerHTML=cleared||payout?'':chipHTML(wager);
- el('wagerReadout').textContent=cleared?'':points(wager);
- if(payout){const h=c.hands[c.payoutIndex],p=Math.min(1,Math.max(0,1-c.wait/.85)),e=p*p*(3-2*p),seat=50,win=h.payout>h.bet,push=h.payout===h.bet;
-  let seatY=85;const feltBox=document.querySelector('.felt'),wagerBox=el('wagerChips');if(feltBox.getBoundingClientRect&&wagerBox.getBoundingClientRect){const f=feltBox.getBoundingClientRect(),w=wagerBox.getBoundingClientRect();seatY=(w.top+w.height/2-f.top-9)/(f.height-18)*100;}
-  const fromX=win?50:seat,fromY=win?23.5:seatY;let toX=win?seat:50,toY=win?seatY:push?110:23.5;
-  if(push){const felt=document.querySelector('.felt'),bank=el('playerBank');if(felt.getBoundingClientRect&&bank.getBoundingClientRect){const f=felt.getBoundingClientRect(),b=bank.getBoundingClientRect();toX=(b.left+b.width/2-f.left-9)/(f.width-18)*100;toY=(b.top+b.height/2-f.top-9)/(f.height-18)*100;}}
-  el('chipMotion').innerHTML='<div class="moving-chips" data-destination="'+(win?'betting-square':push?'player-stack':'dealer-tray')+'" style="left:'+(fromX+(toX-fromX)*e)+'%;top:'+(fromY+(toY-fromY)*e)+'%">'+chipHTML(win?h.payout:h.bet)+'</div>';
- }else el('chipMotion').innerHTML='';
+ setText(el('wagerReadout'),cleared?'':points(wager));
  el('betControls').hidden=c.phase!=='betting';el('playControls').hidden=['betting','settled','closed'].includes(c.phase);el('settledControls').hidden=c.phase!=='settled';
  const actions=blackjackActions(c);for(const name of ['hit','stand','double'])el(name+'Button').disabled=!actions[name]||pending;
  el('dealButton').disabled=pending||!(c.draftBet>=.01&&c.draftBet<=c.balance);
- el('leaveButton').textContent=el('leaveBefore').textContent='Leave With '+points(c.balance)+' points';
+ setText(el('leaveButton'),'Leave With '+points(c.balance)+' points');setText(el('leaveBefore'),'Leave With '+points(c.balance)+' points');renderChipMotion(c);
 }
 
 const game = document.querySelector('#game'), canvas = document.querySelector('#scene');
@@ -418,7 +431,7 @@ function resize() {
   focal = Math.min(width, height * .9);
   bakeNightScenery(dpr);
 }
-new ResizeObserver(resize).observe(game);
+const resizeObserver=new ResizeObserver(()=>{resize();render();});resizeObserver.observe(game);
 let soundedHits=0;
 function unlockAudio(){send({kind:'unlock'});}
 function tableSound(type){send({kind:'sound',type});}
@@ -455,7 +468,7 @@ document.addEventListener('keydown', event => {
   event.preventDefault();
   if (!event.repeat) roadInput(keys[event.key]);
 });
-document.addEventListener('visibilitychange', () => { lastFrame = null; pointer = null; });
+document.addEventListener('visibilitychange', () => { lastFrame=null;pointer=null;cancelAnimationFrame(frameId);frameId=0;if(!document.hidden)render(); });
 window.addEventListener('blur', () => { pointer = null; });
 
 document.getElementById('bankButton').addEventListener('click',bankRun);
@@ -473,19 +486,33 @@ document.getElementById('againButton').addEventListener('click',()=>{if(casino)c
 const SIN = Math.sin(.13), COS = Math.cos(.13);
 let vehicleYaw=0;
 function camera([x,y,z]) { if(vehicleYaw){const dx=x-state.x,cs=Math.cos(vehicleYaw),sn=Math.sin(vehicleYaw);x=state.x+dx*cs+z*sn;z=z*cs-dx*sn;}const yy = y - 8, zz = z + 7; return [x, yy * COS + zz * SIN, zz * COS - yy * SIN]; }
+// Reuse projection storage; the detailed course used to allocate and map three
+// nested vertex arrays for every face on every frame.
+let facePool=[],faceCursor=0;
+const cameraVertices=[],clippedVertices=[];
 function polygon(points, color, layer = 1) {
-  let vertices = points.map(camera), clipped = [];
-  for (let i = 0; i < vertices.length; i++) {
-    const a = vertices[i], b = vertices[(i + 1) % vertices.length];
-    if (a[2] >= .5) clipped.push(a);
-    if ((a[2] >= .5) !== (b[2] >= .5)) {
-      const t = (.5 - a[2]) / (b[2] - a[2]);
-      clipped.push(a.map((v,j) => v + (b[j] - v) * t));
+  const count=points.length,cs=Math.cos(vehicleYaw),sn=Math.sin(vehicleYaw);
+  for(let i=0;i<count;i++){
+    let [x,y,z]=points[i];
+    if(vehicleYaw){const dx=x-state.x;x=state.x+dx*cs+z*sn;z=z*cs-dx*sn;}
+    const yy=y-8,zz=z+7,p=cameraVertices[i]??(cameraVertices[i]=[0,0,0]);
+    p[0]=x;p[1]=yy*COS+zz*SIN;p[2]=zz*COS-yy*SIN;
+  }
+  let length=0,depth=0;
+  for(let i=0;i<count;i++){
+    const a=cameraVertices[i],b=cameraVertices[(i+1)%count];
+    if(a[2]>=.5){const p=clippedVertices[length]??(clippedVertices[length]=[0,0,0]);p[0]=a[0];p[1]=a[1];p[2]=a[2];depth+=p[2];length++;}
+    if((a[2]>=.5)!==(b[2]>=.5)){
+      const t=(.5-a[2])/(b[2]-a[2]),p=clippedVertices[length]??(clippedVertices[length]=[0,0,0]);
+      for(let j=0;j<3;j++)p[j]=a[j]+(b[j]-a[j])*t;
+      depth+=p[2];length++;
     }
   }
-  if (clipped.length < 3) return;
-  faces.push({ depth: clipped.reduce((sum,p) => sum + p[2],0) / clipped.length, color, layer,
-    points: clipped.map(([x,y,z]) => [width / 2 + x * focal / z, height * .36 - y * focal / z]) });
+  if(length<3)return;
+  const face=facePool[faceCursor]??(facePool[faceCursor]={points:[]});faceCursor++;
+  face.depth=depth/length;face.color=color;face.layer=layer;face.points.length=length;
+  for(let i=0;i<length;i++){const [x,y,z]=clippedVertices[i],p=face.points[i]??(face.points[i]=[0,0]);p[0]=width/2+x*focal/z;p[1]=height*.36-y*focal/z;}
+  faces.push(face);
 }
 function plane(x1,x2,z1,z2,y,color,layer=0) { polygon([[x1,y,z1],[x2,y,z1],[x2,y,z2],[x1,y,z2]],color,layer); }
 function box(x,y,z,w,h,d,colors,layer=1) {
@@ -790,6 +817,18 @@ function drawDivider(x,z,length){
   if(Math.floor(p/4)%3===0)workLamp(x,4.75,p+.1);
  }
 }
+let cartKey='',cartFaces=[],cartPool=[];
+function cachedMaintenanceCart(x,y,duck,hit){
+ const key=[x,y,duck,hit,vehicleYaw,width,height].join(':');
+ if(key!==cartKey){
+  const sceneFaces=faces,scenePool=facePool,cursor=faceCursor;
+  faces=[];facePool=cartPool;faceCursor=0;drawMaintenanceCart(x,y,duck,hit);
+  cartFaces=faces;cartKey=key;
+  for(const face of cartFaces)if(face.points){const path=new Path2D();face.points.forEach(([x,y],i)=>i?path.lineTo(x,y):path.moveTo(x,y));path.closePath();face.path=path;}
+  faces=sceneFaces;facePool=scenePool;faceCursor=cursor;
+ }
+ faces.push(...cartFaces);
+}
 function drawScene() {
   const night=visualMode==='night';
   if(night) ctx.drawImage(nightBackdrop,0,0,width,height);
@@ -801,7 +840,7 @@ function drawScene() {
     ctx.fillStyle='#1a292e';
     for (let i=0;i<18;i++) { const h=9+(i*17%39); ctx.fillRect(i*width/17,horizon-h,width/22,h+10); }
   }
-  faces=[];
+  faces.length=0;faceCursor=0;
   const distance = state.distance;
   // Segments keep distant geometry correctly sorted behind near objects.
   for (let worldZ = Math.floor((distance-8)/4)*4; worldZ < Math.min(distance+205,867+LANDMARK_OFFSET); worldZ+=4) {
@@ -864,7 +903,7 @@ function drawScene() {
   const x=state.x, jump=jumpHeight(state), duck=isDucking(state) ? 1 : 0;
   plane(x-.66,x+.66,-1.1,1.1,state.groundHeight+.04,'#080e13aa',.5);
   const hit=state.t<state.feedbackUntil;
-  if(night){const skid=state.t<state.skidUntil&&!state.airborne;vehicleYaw=skid?Math.sin((state.t-state.skidStart)*17)*.13*(state.skidUntil-state.t)/1.1:0;drawMaintenanceCart(x,jump,duck,hit);vehicleYaw=0;
+  if(night){const skid=state.t<state.skidUntil&&!state.airborne;vehicleYaw=skid?Math.sin((state.t-state.skidStart)*17)*.13*(state.skidUntil-state.t)/1.1:0;cachedMaintenanceCart(x,jump,duck,hit);vehicleYaw=0;
    if(skid)for(const side of [-1,1])for(let j=0;j<5;j++)plane(x+side*.55-.07,x+side*.55+.07,-1.1-j*.35,-1.24-j*.35,.025,'#b0d9dc88',.6);
   }
   else {
@@ -887,6 +926,7 @@ function drawScene() {
       ctx.globalAlpha=alpha; ctx.drawImage(lampHalo,x-r,y-r,r*2,r*2); ctx.globalAlpha=1;
       continue;
     }
+    if(face.path){ctx.fillStyle=face.color;ctx.fill(face.path);continue;}
     ctx.beginPath(); face.points.forEach(([x,y],i)=> i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
     ctx.closePath(); ctx.fillStyle=face.color; ctx.fill();
   }
@@ -894,34 +934,35 @@ function drawScene() {
 function render() {
   const sceneKey=[state.t,state.phase,state.resultKind,visualMode,width,height].join(':');
   if(sceneKey!==lastSceneView&&state.phase!=='casino'){drawScene();lastSceneView=sceneKey;}
-  if(state.phase==='casino')renderCasino();
+  if(state.phase==='casino'){ui.casino.hidden=false;renderCasino();}
   const running=state.phase==='running';
   game.style.touchAction=['running','approach','arrival'].includes(state.phase)?'none':'pan-y';
-  ui.pickup.hidden=state.phase==='ready'||state.phase==='casino';ui.pickup.textContent=points(state.finalScore!==null?state.finalScore:scoreFor(state).total)+' points';
-  ui.collection.hidden=!running||state.t>=state.collectUntil;ui.collection.textContent=state.collectLabel;
+  ui.pickup.hidden=state.phase==='ready'||state.phase==='casino';setText(ui.pickup,points(state.finalScore!==null?state.finalScore:scoreFor(state).total)+' points');
+  ui.collection.hidden=!running||state.t>=state.collectUntil;setText(ui.collection,state.collectLabel);
   ui.feedback.classList.toggle('critical',running&&state.markers===0);
   ui.feedback.classList.toggle('visible',state.phase==='crashed'?state.resultTime<.23:running&&state.t<state.feedbackUntil);
   if(state.hitCount>soundedHits){metalImpact();soundedHits=state.hitCount;}
   ui.marker1.classList.toggle('spent',state.markers<2);ui.marker2.classList.toggle('spent',state.markers<1);
-  ui.hitStatus.textContent=state.phase==='crashed'?'Run ended':state.markers===0?'Next hit ends run':state.markers+' hit'+(state.markers===1?'':'s')+' to spare';
-  ui.wrenchStatus.textContent='🔧 '+state.wrenches+'/4'+(state.repairReserve?' · REPAIR READY':'');
-  ui.time.textContent=state.phase==='ready'?('3:00'):state.phase==='crashed'?'CRASHED':state.t>=ARRIVAL_SECONDS?'ARRIVED':Math.max(0,RUN_SECONDS-state.t).toFixed(1)+' s';
+  setText(ui.hitStatus,state.phase==='crashed'?'Run ended':state.markers===0?'Next hit ends run':state.markers+' hit'+(state.markers===1?'':'s')+' to spare');
+  setText(ui.wrenchStatus,'🔧 '+state.wrenches+'/4'+(state.repairReserve?' · REPAIR READY':''));
+  setText(ui.time,state.phase==='ready'?('3:00'):state.phase==='crashed'?'CRASHED':state.t>=ARRIVAL_SECONDS?'ARRIVED':Math.max(0,RUN_SECONDS-state.t).toFixed(1)+' s');
   ui.progress.style.transform='scaleX('+(state.distance/distanceAt(RUN_SECONDS))+')';ui.arrival.hidden=state.phase!=='arrival';
   const decision=state.phase==='finished'&&state.resultKind==='arrival';ui.finish.hidden=!decision;ui.casino.hidden=state.phase!=='casino';
   const final=authorizedTerminal&&(state.phase==='complete'||state.phase==='crashed'&&state.resultTime>=.45);ui.official.hidden=!final;
   if(decision){
     const score=scoreFor(state),p=Math.min(1,state.resultTime/1.1);
-    ui.resultLabel.textContent='Par-A-Dice · arrival';
-    ui.moneyLabel.textContent='Moneybag points';
-    for(const [key,id] of [['distance','distanceScore'],['money','pickupScore'],['clean','cleanScore'],['total','totalScore']])ui[id].textContent=points(Math.floor(score[key]*p));
+    setText(ui.resultLabel,'Par-A-Dice · arrival');
+    setText(ui.moneyLabel,'Moneybag points');
+    for(const [key,id] of [['distance','distanceScore'],['money','pickupScore'],['clean','cleanScore'],['total','totalScore']])setText(ui[id],points(Math.floor(score[key]*p)));
     document.getElementById('bankButton').disabled=document.getElementById('insideButton').disabled=p<1||!authorizedDecision||pending;
   }
   if(final){
-    const crash=state.resultKind==='crash';ui.officialLabel.textContent=crash?'Run ended':casino?'Par-A-Dice · visit complete':'Par-A-Dice · banked';
-    ui.officialTitle.textContent=crash?'End of this shift.':state.finalScore===0?'All played out.':'Points banked.';
-    ui.finalScore.textContent=points(state.finalScore);ui.finalSample.hidden=true;
-    ui.officialDetail.textContent=crash?'Road points finalized. The casino stays closed.':casino?(casino.deals?'Deal '+casino.deals+' · '+casino.lastMessage+' · '+(casino.lastNet>0?'+':'')+points(casino.lastNet)+' points.':'No deal played. Your full balance is banked.'):'Your full arrival balance is your final score.';
+    const crash=state.resultKind==='crash';setText(ui.officialLabel,crash?'Run ended':casino?'Par-A-Dice · visit complete':'Par-A-Dice · banked');
+    setText(ui.officialTitle,crash?'End of this shift.':state.finalScore===0?'All played out.':'Points banked.');
+    setText(ui.finalScore,points(state.finalScore));ui.finalSample.hidden=true;
+    setText(ui.officialDetail,crash?'Road points finalized. The casino stays closed.':casino?(casino.deals?'Deal '+casino.deals+' · '+casino.lastMessage+' · '+(casino.lastNet>0?'+':'')+points(casino.lastNet)+' points.':'No deal played. Your full balance is banked.'):'Your full arrival balance is your final score.');
   }
+  scheduleFrame();
 }
 
 let startedAt=null,receivedAt=0,serverAt=0,pending=false,authorizedDecision=false,authorizedTerminal=false,endRequested=false,payoutView=null;
@@ -931,7 +972,7 @@ function roadInput(direction){if(act(state,direction))send({kind:'intent',intent
 window.addEventListener('message',e=>{
  if(e.source!==parent||e.origin!==parent.location.origin||!e.data.river)return;
  const data=e.data;
- if(data.kind==='busy'){pending=data.value;return;}
+ if(data.kind==='busy'){pending=data.value;render();return;}
  if(data.kind!=='snapshot')return;
  const v=data.view,first=startedAt===null;pending=false;receivedAt=performance.now();serverAt=v.serverAt;startedAt=v.startedAt;
  if(first||data.reconcile||v.casino||!['running','approach','arrival'].includes(v.road.phase)){
@@ -952,7 +993,20 @@ window.addEventListener('message',e=>{
  if(v.status==='abandoned')send({kind:'exit'});
  state.resultTime=Math.max(state.resultTime,authorizedDecision?2:0);lastSceneView='';render();
 });
+let frameId=0,pageActive=true,inView=true;
+function needsFrame(){
+ if(startedAt===null)return false;
+ if(['running','approach','arrival'].includes(state.phase))return true;
+ if(['finished','crashed'].includes(state.phase)&&(!endRequested||state.resultTime<1.1))return true;
+ const count=casino&&chipCountViews.get(casino);
+ return state.phase==='casino'&&(casino?.phase==='payout'&&casino.wait>0||count&&count.from!==count.to&&performance.now()<count.start+420);
+}
+function scheduleFrame(){if(!frameId&&pageActive&&inView&&!document.hidden&&needsFrame())frameId=requestAnimationFrame(frame);}
+const sceneObserver=new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;cancelAnimationFrame(frameId);frameId=0;if(inView)render();});sceneObserver.observe(game);
+window.addEventListener('pagehide',()=>{pageActive=false;cancelAnimationFrame(frameId);frameId=0;resizeObserver.disconnect();sceneObserver.disconnect();});
+window.addEventListener('pageshow',()=>{pageActive=true;lastFrame=null;resizeObserver.observe(game);sceneObserver.observe(game);render();});
 function frame(now){
+ frameId=0;
  if(startedAt!==null&&!document.hidden){
   if(['running','approach','arrival'].includes(state.phase)){
    const target=Math.min(186,(serverAt+(now-receivedAt)-startedAt)/1000);
@@ -962,7 +1016,7 @@ function frame(now){
   if(['finished','crashed'].includes(state.phase)){state.resultTime+=lastFrame===null?0:Math.min(.1,(now-lastFrame)/1000);if(!endRequested){endRequested=true;send({kind:'state'});}}
   if(casino?.phase==='payout'&&payoutView)casino.wait=Math.max(0,payoutView.wait-(now-payoutView.at)/1000);
  }
- lastFrame=now;render();requestAnimationFrame(frame);
+ lastFrame=now;render();
 }
-resize();send({kind:'ready'});requestAnimationFrame(frame);
+resize();send({kind:'ready'});render();
 </script></body></html>

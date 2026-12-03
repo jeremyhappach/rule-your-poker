@@ -77,3 +77,5 @@
 .cc-result-clear{color:#d2ffcf;background:#153d2be8;border:1px solid #9edc9e}.cc-result-hit{color:#ffe0d5;background:#662c24ef;border:1px solid #ffab85}
 @keyframes cc-pizza-pickup{to{top:2%;left:15%;opacity:0;transform:translate(-50%,-75%) scale(.3)}}
 @media(prefers-reduced-motion:reduce){.cc-world-ground{transform:translateY(calc(var(--cc-travel) * 8cqh))}.cc-world-haze,.cc-roadside{display:none}}
+/* Pause decorative effects with the presentation clock, including idle overlays. */
+.cc-scene[data-animation-paused=true] *{animation-play-state:paused!important}

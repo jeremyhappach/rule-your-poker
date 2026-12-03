@@ -70,12 +70,16 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
  const retireMedal=useCallback(()=>setMedal(null),[]);
  const navigate=useNavigate(),latest=useRef<Snapshot|null>(null);
  const returned=useRef(false);
+ // Completion is a route destination, not a transport identity. Parent render
+ // callbacks must not replace the subscription or invalidate an in-flight read.
+ const completion=useRef(onComplete);completion.current=onComplete;
+ const hasCompletion=!!onComplete;
  const finish=useCallback((value:Snapshot,finished=true)=>{
   if(returned.current)return;returned.current=true;
-  if(onComplete){void onComplete();return;}
+  if(completion.current){void completion.current();return;}
   const completed=finished&&initialRound.current!==null&&value.ownResults.some(r=>r.round===initialRound.current);
   navigate(value.flowVersion&&completed?postRoundPath(matchId,childId,initialRound.current!):'/delayed/'+matchId+(!value.flowVersion&&value.terminal&&!value.bonusAvailable?'?review='+childId+(finished?'&finished=1':''):''),{replace:true});
- },[onComplete,matchId,childId,navigate]);
+ },[matchId,childId,navigate]);
  const accept=useCallback((value:Snapshot,command?:Record<string,unknown>|null)=>{
   if(value.id!==childId||value.matchId!==matchId)throw Error('Turn identity changed. Return to the match.');
   if(initialRound.current===null&&value.flowVersion&&expectedRound!==undefined&&value.round!==expectedRound){finish(value);return;}
@@ -102,12 +106,12 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
    // Review has released this continuation. Announce an unstarted competitive
    // bonus before issuing Start, so neither network speed nor a running clock
    // can consume the readable transition. Optional choices retain their owner.
-   if(onComplete&&autoStart&&value.flowVersion&&value.game==='tri-towers'&&!value.terminal&&value.actor===userId&&!value.board&&!request.current&&
+   if(hasCompletion&&autoStart&&value.flowVersion&&value.game==='tri-towers'&&!value.terminal&&value.actor===userId&&!value.board&&!request.current&&
     !value.optionalBonus&&'stages' in value.config&&value.round===Number(value.config.stages)+1&&Number(value.config.roundIntroMs)>0)
     setBonusIntro({key:[matchId,childId,value.segment,value.round].join(':'),duration:Number(value.config.roundIntroMs),done:false});
    if(value.terminal&&!value.bonusAvailable||value.actor!==userId)finish(value,false);
   }else if(value.board)setBonusIntro(current=>current&&!current.done?null:current);
- },[childId,matchId,userId,expectedRound,finish,onComplete,autoStart]);
+ },[childId,matchId,userId,expectedRound,finish,hasCompletion,autoStart]);
  const triInput=useAsyncTriInput({childId,userId,read:()=>latest.current,accept,
   available:!pending&&!request.current&&!error&&tab==='cards',now:()=>clock.current.at+performance.now()-clock.current.received,
   enabled:snapshot?.game==='tri-towers',interruptAudio});

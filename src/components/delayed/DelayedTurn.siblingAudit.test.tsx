@@ -11,11 +11,13 @@ import {TooltipProvider} from '@/components/ui/tooltip';
 import {ResponsiveGeometryProvider} from '@/lib/canonicalShell/ResponsiveGeometryProvider';
 import {RUN21_RULES} from '@/lib/run21/rulesets';
 import {DelayedTurn} from './DelayedTurn';
+import {ChildResults} from './ResultReview';
+import triRules from '@/lib/triTowers/rules-v2.json';
 import {WordsTurn} from './WordsTurn';
-const mock=vi.hoisted(()=>({snapshot:null as any,change:null as any,request:vi.fn(),words:vi.fn(),audio:vi.fn(()=>vi.fn())}));
-vi.mock('@/lib/delayed/client',()=>({delayedRequest:mock.request,delayedRpc:vi.fn(),DelayedRequestError:class extends Error{},gameName:(s:string)=>s,signed:String}));
+const mock=vi.hoisted(()=>({snapshot:null as any,change:null as any,request:vi.fn(),rpc:vi.fn(),channel:vi.fn(),remove:vi.fn(),words:vi.fn(),audio:vi.fn(()=>vi.fn())}));
+vi.mock('@/lib/delayed/client',()=>({delayedRequest:mock.request,delayedRpc:mock.rpc,DelayedRequestError:class extends Error{},gameName:(s:string)=>s,signed:String}));
 vi.mock('@/lib/ptownWords/client',()=>({wordsRpc:mock.words}));
-vi.mock('@/integrations/supabase/client',()=>({supabase:{channel:()=>{const c={on:(_e:any,_f:any,cb:any)=>{mock.change=cb;return c;},subscribe:(cb:any)=>{cb?.('SUBSCRIBED');return c;}};return c;},removeChannel:vi.fn()}}));
+vi.mock('@/integrations/supabase/client',()=>({supabase:{channel:(name:string)=>{mock.channel(name);const c={on:(_e:any,_f:any,cb:any)=>{mock.change=cb;return c;},subscribe:(cb:any)=>{cb?.('SUBSCRIBED');return c;}};return c;},removeChannel:mock.remove}}));
 vi.mock('@/lib/audio/platformAudio',()=>({platformAudio:{follow:mock.audio,request:mock.audio,present:vi.fn(),getSnapshot:()=>({userId:'user',enabled:true})}}));
 const quintRules={version:'quintzee/3',durationMs:180000,resultMs:5000,clearBonus:35,upperThreshold:63,upperBonus:35,bonusThreshold:80000,rounds:2,maxRounds:3,introMs:2500,speedMin:100,speedRange:200};
 function board(game:string):any{
@@ -42,6 +44,21 @@ beforeEach(()=>{vi.useFakeTimers({toFake:['setInterval','clearInterval','setTime
  Object.defineProperty(window,'matchMedia',{configurable:true,value:()=>({matches:false,addListener(){},removeListener(){},addEventListener(){},removeEventListener(){}})});
  mock.request.mockImplementation(async()=>structuredClone(mock.snapshot));mock.words.mockImplementation(async()=>structuredClone(mock.snapshot));});
 afterEach(()=>{cleanup();vi.useRealTimers();vi.unstubAllGlobals();});
+it.each(['quintzee','tri-towers'])('%s continuation retains one transport while a delayed state read completes',async game=>{
+ const rules={...triRules,version:'tri-towers/5',roundIntroMs:2500,clearCelebrationMs:3000};
+ mock.snapshot={...initial('quintzee'),game,round:3,flowVersion:'delayed/sealed/1'};
+ if(game==='tri-towers'){mock.snapshot.config=rules;mock.snapshot.board={rules,phase:'playing',cards:Array.from({length:28},(_,i)=>i<18?null:i%13),removed:[],waste:4,stockRemaining:24,run:0,highRun:0,score:0,deadline:120000,result:null};}
+ const home={id:'match',status:'active',policyVersion:'delayed/sealed/1',organizer:'me',opponent:'other',players:[{id:'me',name:'Viewer'},{id:'other',name:'Opponent'}],realMoney:false,held:false,lineup:[{id:'child',game,ordinal:1,stake:1,flowVersion:'delayed/sealed/1',segment:1,round:3,regularRounds:2,regularComplete:true,terminal:false,bonusAvailable:false,playable:true,actor:'me',completedRounds:{me:2,other:2},config:mock.snapshot.config}]};
+ mock.rpc.mockImplementation(async(name:string)=>name==='delayed_home'?home:{orderedReviews:true,events:[],terminal:false,actor:'me',segment:1,revision:1,started:true,expiresAt:mock.snapshot.expiresAt,held:false,serverAt:1000});
+ mock.request.mockImplementation(()=>new Promise(resolve=>setTimeout(()=>resolve(structuredClone(mock.snapshot)),100)));
+ const ui=render(<TooltipProvider><ResponsiveGeometryProvider><MemoryRouter><ChildResults childId="child" matchId="match" userId="me"/></MemoryRouter></ResponsiveGeometryProvider></TooltipProvider>);
+ await flush();await act(async()=>{await vi.advanceTimersByTimeAsync(3100);});
+ expect(mock.channel.mock.calls.filter(([name])=>name==='delayed-turn:child')).toHaveLength(1);
+ expect(mock.request).toHaveBeenCalledTimes(2);
+ expect(ui.container.querySelector(game==='quintzee'?'.quintzee-plane':'.tri-shared-board')).not.toBeNull();
+ expect(mock.rpc.mock.calls.some(([name])=>name==='delayed_review_ack')).toBe(false);
+ ui.unmount();const calls=mock.request.mock.calls.length;await tick(1000);expect(mock.request).toHaveBeenCalledTimes(calls);expect(mock.remove).toHaveBeenCalledTimes(1);
+});
 it.each(['quintzee','chucky-showdown'])('%s retains its sealed routing hint for deadline refreshes',async game=>{
  mock.snapshot={...initial('quintzee'),game,board:null,flowVersion:'delayed/sealed/1'};mount();await flush();
  await receive(mock.snapshot);

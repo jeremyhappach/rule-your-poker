@@ -1,0 +1,24 @@
+import React,{Profiler,useState} from 'react';
+import {createRoot} from 'react-dom/client';
+import {BrowserRouter} from 'react-router-dom';
+import {TooltipProvider} from '@/components/ui/tooltip';
+import {CharliesChallengePage} from '@/components/charliesChallenge/CharliesChallengePage';
+import {RiverCityRunPage} from '@/components/riverCityRun/RiverCityRunPage';
+import {createRun,project,applyIntent,advance} from '@/lib/charliesChallenge/core';
+import {freshState,createCasino} from '@/lib/riverCityRun/core.mjs';
+import '@/index.css';
+const p=new URLSearchParams(location.search), game=p.get('game'),phase=p.get('phase'),owner='00000000-0000-4000-8000-000000000001';
+let s=createRun('profile',owner,'blue','simple',Date.now(),()=>1),revision=1;
+if(phase==='chase')s=applyIntent(s,{type:'answer',value:s.question.answer,questionId:s.question.id},Date.now(),()=>1);
+const road=freshState();road.phase=phase==='casino'?'casino':'running';
+const startedAt=Date.now();
+const river={id:'profile',revision:1,status:'active',startedAt,serverAt:startedAt,deadline:null,score:1000,road,...(phase==='casino'?{casino:createCasino(1000)}:{})};
+const request=async(body:any)=>{
+ if(body.op==='leaderboard')return {admission:true,activeRun:null,rows:[],personalBest:null,self:null,courseId:'the-boat'};
+ if(game==='river')return {...river,serverAt:Date.now()};
+ if(body.op==='action')s=applyIntent(s,body.intent,Date.now(),()=>1);else s=advance(s,Date.now(),()=>1);
+ return project(s,revision++,Date.now());
+};
+(window as any).commits=[];
+const root=createRoot(document.getElementById('root')!);(window as any).unmount=()=>root.unmount();
+root.render(<TooltipProvider><BrowserRouter><Profiler id="page" onRender={(_id,phase,duration)=>(window as any).commits.push({phase,duration,at:performance.now()})}>{game==='river'?<RiverCityRunPage userId={owner} request={request as any}/>:<CharliesChallengePage userId={owner} runId="profile" request={request as any}/>}</Profiler></BrowserRouter></TooltipProvider>);

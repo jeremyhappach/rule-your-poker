@@ -1,3 +1,29 @@
+# Performance corrections — December 3, 2026 — local only, publication held
+
+Jeremy approved scoped Async Quintzee/Tri-Towers, Charlie's Challenge and River
+City Run corrections, and explicitly requires separate permission before any
+publication. The candidate is on `codex/performance-fixes-20261203`.
+
+Async continuation no longer restarts gameplay subscriptions every 50 ms from
+an invisible result clock. Charlie movement is isolated from page/HUD React
+updates and uses transforms. River reuses projection/cart geometry, avoids
+unchanged DOM writes and stops idle animation loops. Rules, private projections,
+ACK policy, clocks, APIs, SQL and settlements are unchanged.
+
+Full local build passed: 4,702 app tests, 241 harness tests, 46 release-tooling
+tests, TypeScript, Vite and size gate; River's 16 authority tests also passed.
+All browser evidence is Windows Edge headless with touch/phone/tablet viewports,
+including CPU throttling. No physical iPad or iPhone PWA was tested. River has
+14/14 identical before/after canvas samples and passing finite-animation/privacy
+checks. See [audit and measurements](PERFORMANCE_AUDIT_20261203.md).
+
+Sustained Async Run21 lag remains unexplained; do not mark the overall performance
+task complete. Its shared initial timer cost improved, but sustained local
+interaction does not reproduce Jeremy's reported lag. No production data was
+changed, no migration was applied, and no push or deployment was performed.
+
+---
+
 # Charlie’s Challenge entry recovery — December 2, 2026 — published, owner smoke pending
 
 The hero selection screen retained a closed admission response and disabled its

@@ -13,7 +13,7 @@ vi.mock('@/lib/audio/platformAudio',()=>({platformAudio:{acquireGameplay:()=>()=
 vi.mock('@/components/GameplaySoundButton',()=>({GameplaySoundButton:()=>null}));
 vi.mock('@/components/arcade/ArcadeInfo',()=>({ArcadeInfo:()=>null}));
 vi.mock('./GameplayArt',()=>({preloadGameplayArt:mocks.art}));
-vi.mock('./VerticalGameplay',()=>({VerticalGameplay:()=>null,ForwardWorld:()=>null}));
+vi.mock('./AnimatedGameplay',()=>({AnimatedGameplay:()=>null}));
 const board=(admission:boolean)=>({admission,activeRun:null,personalBest:null,self:null,rows:[]});
 const mount=(request:any,runId?:string)=>render(<MemoryRouter initialEntries={['/kids/charlies-challenge']}><Routes><Route path="/kids/charlies-challenge" element={<CharliesChallengePage userId="u" request={request} runId={runId} basePath="/kids" restricted/>}/><Route path="/kids/charlies-challenge/run/:runId" element={<p>Run opened</p>}/></Routes></MemoryRouter>);
 beforeEach(()=>{vi.stubEnv('PROD',true);mocks.manifest.mockResolvedValue({buildId:'a'.repeat(40)});mocks.art.mockResolvedValue(undefined);});

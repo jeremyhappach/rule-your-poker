@@ -57,7 +57,7 @@ export function ReviewGate({childId,matchId,userId,home,children,expectedRound}:
  const [state,setState]=useState<Reviews|null>(null),[error,setError]=useState(''),[ready,setReady]=useState(false),navigate=useNavigate();
  const location=useLocation();
  const active=useVisible(),generation=useRef(0),released=useRef(false),reviewed=useRef(false),[handoff,setHandoff]=useState(false);
- const handoffPlay=usePlayback(2000,handoff?'your-turn:'+childId:'waiting');
+ const handoffPlay=usePlayback(2000,handoff?'your-turn:'+childId:'waiting',handoff);
  const load=useCallback(async(release=false)=>{if(released.current)return;const g=++generation.current;try{const value=await delayedRpc<Reviews>('delayed_reviews',{p_child:childId});if(g!==generation.current)return;
   if(value.orderedReviews&&(value.terminal||finalAvailable)){navigate('/delayed/'+matchId,{replace:true});return;}
   if(value.orderedReviews&&expectedRound!==undefined&&homeRound!==expectedRound){navigate('/delayed/'+matchId,{replace:true});return;}
@@ -186,7 +186,9 @@ export function ChildResults({childId,matchId,userId}:Identity){
  const [confirmed,setConfirmed]=useState(false),[finalRetry,setFinalRetry]=useState(0);
  const automaticEnding=state?.orderedReviews===true&&replayFrom===null;
  const manualDismiss=home?.policyVersion===SEALED_POLICY&&!automaticEnding;
- const reduced=useReduced(),play=usePlayback(reduced?1200:6000,overlay&&!reviewingFiveAlive&&(!wordsReview||wordsAdjusted)?'overlay:'+childId:'waiting'),busy=useRef(false);
+ const overlayPlaying=overlay&&!reviewingFiveAlive&&(!wordsReview||wordsAdjusted);
+ const reduced=useReduced(),play=usePlayback(reduced?1200:6000,overlayPlaying?'overlay:'+childId:'waiting',overlayPlaying),busy=useRef(false);
+ const completeContinuation=useCallback(()=>child?.terminal?resumeReview():navigate(postRoundPath(matchId,childId,child!.round!),{replace:true}),[child?.terminal,child?.round,resumeReview,navigate,matchId,childId]);
  useEffect(()=>{if(wordsReview&&!wordsAdjusted||reviewingFiveAlive||historyOpen||!overlay||(manualDismiss?!confirmed:!play.done)||busy.current||!home||document.hidden||!navigator.onLine)return;busy.current=true;void (final?delayedRpc('delayed_review_ack',{p_event:final.id}):Promise.resolve())
   .then(()=>delayedRpc<Home>('delayed_home',{p_match:matchId}))
   .then(fresh=>navigate('/delayed/'+matchId+(mayViewFinale(fresh)?'?finale=1'+(automaticEnding?'&auto=1':''):''),{replace:true}))
@@ -208,7 +210,7 @@ export function ChildResults({childId,matchId,userId}:Identity){
   <button className="delayed-primary" disabled={state.held||home.held||Date.parse(state.expiresAt)<=state.serverAt} onClick={()=>setAdmittedBonus(bonusKey)}>Play Bonus Round</button>
   <Link className="delayed-secondary" to={returnToLobbyPath(home)}>Return to Lobby</Link>
  </AsyncTurnStage>;
- if(state.orderedReviews&&(child.bonusAvailable||state.bonusAvailable||!child.terminal&&child.playable))return <DelayedTurn key={childId+':continuation:'+child.round} {...{childId,matchId,userId}} expectedRound={child.round} players={home.players} realMoney={home.realMoney} autoStart startBonus={requiredBonus} onComplete={child.terminal?resumeReview:()=>navigate(postRoundPath(matchId,childId,child.round!),{replace:true})}/>;
+ if(state.orderedReviews&&(child.bonusAvailable||state.bonusAvailable||!child.terminal&&child.playable))return <DelayedTurn key={childId+':continuation:'+child.round} {...{childId,matchId,userId}} expectedRound={child.round} players={home.players} realMoney={home.realMoney} autoStart startBonus={requiredBonus} onComplete={completeContinuation}/>;
  if(wordsFinal&&!wordsAdjusted)return <div className="async-words-turn"><PtownWordsView gameplay={false} view={wordsFinal} displayScores={Object.keys(wordsScores).length?wordsScores:wordsFinal.preAdjustmentScores??wordsFinal.scores} terminalContent={<WordsEndSequence view={wordsFinal} mode="async" active={wordsTab==='cards'} onScores={setWordsScores} onComplete={()=>setWordsAdjusted(true)}/>} now={wordsFinal.serverAt} pending={false} connected error="" activeTab={wordsTab} setActiveTab={setWordsTab} panel={<p>Remaining tiles and final score adjustments</p>} navigation={<Link to={'/delayed/'+matchId}>Match home</Link>} sessionEnded={false} onIntent={async()=>false} onReconnect={noop}/></div>;
  return <div className="arcade-run" data-shell-presentation-mode="fullscreen"><FullscreenGameShell gameplay={false} title="Game result" description="" activeTab="cards" setActiveTab={noop} navigation={<>{child.game==='chess'&&<ChessHistoryButton mode="async" matchId={matchId} onOpenChange={setHistoryOpen}/>}<Link aria-label="Match home" to={'/delayed/'+matchId}><AsyncSessionName realMoney={home.realMoney}>{home.players.map(p=>p.name).join(' vs. ')}</AsyncSessionName></Link></>} panel={<p>Saved game result</p>} announcement={false}><div className="async-winner-overlay" data-winner={won||undefined}>
   {won&&!reduced&&play.elapsed<3000&&<Confetti identity={'child:'+childId+(final?.seen?':replay:'+playId:'')} userId={userId} winner={winner!}/>}<strong>Game Complete</strong>{child.game==='chess'&&(final?.receipt.reason??child.result?.reason)==='timeout_forfeit'&&<p>{home.players.find(p=>p.id!==winner)?.name??'Player'} timed out</p>}

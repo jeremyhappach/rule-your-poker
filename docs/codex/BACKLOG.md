@@ -1,4 +1,19 @@
-## Queued — River City Run choppy on iPad Chrome — December 2, 2026
+## In progress — Cross-game performance / sustained Async Run21 — December 3, 2026
+
+Expanded from the December 2 River report below. Jeremy reports River City Run
+and Charlie's Challenge choppy in iPad PWA, generally smoother on iPhone, and
+renewed Run21/Quintzee/Tri-Towers lag. Arcade is better but imperfect; the worse
+multiplayer mode is Async. Device/OS versions are unknown.
+
+Scoped Async continuation, Charlie animation and River rendering fixes are
+implemented and validated locally. Publication is explicitly held for separate
+permission. All browser measurements used Edge emulation, not physical iOS PWAs.
+Sustained Run21 remains unexplained after source/history review, extended local
+placement tests and read-only timing metadata (no retained production captures).
+Keep this task open pending physical Async frame/input/network evidence and
+owner acceptance; see [the audit](PERFORMANCE_AUDIT_20261203.md).
+
+### Original River report — December 2, 2026
 
 Jeremy reports River City Run is “very very choppy” on a tablet and clarifies
 that he is using Chrome in a browser on an iPad, not a home-screen app. Expected:
@@ -7,10 +22,8 @@ model, iPadOS version, exact gameplay phase and running build are not yet captur
 
 Provenance: direct smoke report in the Charlie’s Challenge chat while Jeremy
 begins testing the published Charlie entry recovery. No duplicate backlog entry
-found. Keep this separate from Charlie acceptance; no River City code changes or
-runtime investigation performed. Next action when selected: reproduce/profile
-the reported browser flow and trace the rendering/input owner before proposing
-a scoped correction. Preserve existing runs, scores, rules and Kids restrictions.
+found. It is now included in the approved performance investigation above.
+Preserve existing runs, scores, rules and Kids restrictions.
 
 ## Implemented — Canonical async lifecycle correction — November 24, 2026
 
