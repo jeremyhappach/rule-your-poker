@@ -1,8 +1,12 @@
-# Performance corrections — December 3, 2026 — local only, publication held
+# Performance corrections — December 3, 2026 — published, physical PWA smoke pending
 
-Jeremy approved scoped Async Quintzee/Tri-Towers, Charlie's Challenge and River
-City Run corrections, and explicitly requires separate permission before any
-publication. The candidate is on `codex/performance-fixes-20261203`.
+Jeremy explicitly authorized production publication of the scoped Async
+Quintzee/Tri-Towers, Charlie's Challenge and River City Run corrections.
+Runtime `6ccb1f4506b57b7aa1da8a40e4060b6dd08b37c9`, checkpoint
+`performance-fixes-20261203`, was fast-forwarded to main and pushed through the
+normal helper. Vercel deployment `dpl_3iPwarMfqoyyMMqyjpRGZgSsr8iu` is Ready;
+both `holm357.com` and `ptown-poker.vercel.app` serve that exact build.
+The release excludes all later investigation commits and private notes.
 
 Async continuation no longer restarts gameplay subscriptions every 50 ms from
 an invisible result clock. Charlie movement is isolated from page/HUD React
@@ -17,10 +21,28 @@ including CPU throttling. No physical iPad or iPhone PWA was tested. River has
 14/14 identical before/after canvas samples and passing finite-animation/privacy
 checks. See [audit and measurements](PERFORMANCE_AUDIT_20261203.md).
 
+Production entry/API smoke passed for Charlie and River in 820x1180 and
+390x844 Edge touch viewports. Real authentication, account-access checks,
+leaderboards, admission, rules and unauthenticated denial passed. Ten deployed
+bundle cases with intercepted synthetic gameplay data passed: Async bonus
+continuations kept one subscription/two initial reads without further reads
+during three-second observations; die hold/release worked; Charlie moved and
+accepted jump input with visibility pausing; River animated while running and
+stopped RAF while hidden or idle at casino betting. SPA unmount checks passed,
+with Async subscriptions released and no continuing game requests. No gameplay,
+score, ACK, settlement or balance mutations were sent by these cases. These are
+UI fixture checks, not a live financial settlement proof or physical-device test.
+The deployment-scoped error/fatal runtime scan returned no entries. Vercel's
+build completed successfully in about 11 minutes; its function-packaging log
+also contains non-fatal TypeScript diagnostics. The required local typecheck,
+tests and bundle gates all passed. See
+[sanitized production evidence](evidence/performance-production-20261203.json).
+
 Sustained Async Run21 lag remains unexplained; do not mark the overall performance
 task complete. Its shared initial timer cost improved, but sustained local
-interaction does not reproduce Jeremy's reported lag. No production data was
-changed, no migration was applied, and no push or deployment was performed.
+interaction does not reproduce Jeremy's reported lag. Keep Run21 as a separate
+open follow-up. This release added no migrations, credentials, environment
+changes or test infrastructure. Physical iPad/iPhone PWA acceptance remains open.
 
 ---
 

@@ -1,0 +1,588 @@
+{
+  "date": "2026-12-03",
+  "timezone": "America/Chicago",
+  "sha": "6ccb1f4506b57b7aa1da8a40e4060b6dd08b37c9",
+  "checkpoint": "performance-fixes-20261203",
+  "deployment": {
+    "id": "dpl_3iPwarMfqoyyMMqyjpRGZgSsr8iu",
+    "state": "READY",
+    "target": "production",
+    "branch": "main",
+    "url": "https://ptown-poker-kq1bd6e4t-jeremy-8e2b.vercel.app",
+    "aliases": [
+      "https://holm357.com",
+      "https://ptown-poker.vercel.app"
+    ]
+  },
+  "releaseScope": "Exact approved client performance commit; later investigation commits/private notes excluded. No database migrations, credentials, environment changes or test infrastructure.",
+  "build": {
+    "local": {
+      "appTests": 4702,
+      "harnessTests": 241,
+      "releaseToolingTests": 46,
+      "typecheck": "passed",
+      "vite": "passed",
+      "staticBytes": 93696036,
+      "maxStaticBytes": 95000000
+    },
+    "hosted": {
+      "state": "READY",
+      "log": "Build Completed in /vercel/output [11m]; Deployment completed",
+      "caveat": "Function packaging emitted non-fatal TypeScript diagnostics, including a JSON module compiler-setting diagnostic. Required local typecheck and build passed."
+    }
+  },
+  "browser": "Windows Edge headless, touch viewport emulation; no physical iPad/iPhone PWA",
+  "physicalIPadPwa": false,
+  "physicalIPhonePwa": false,
+  "productionEntryApiChecks": [
+    {
+      "name": "charlie-phone",
+      "sha": "6ccb1f4506b57b7aa1da8a40e4060b6dd08b37c9",
+      "manifests": [
+        {
+          "host": "https://holm357.com",
+          "sha": "6ccb1f4506b57b7aa1da8a40e4060b6dd08b37c9"
+        },
+        {
+          "host": "https://ptown-poker.vercel.app",
+          "sha": "6ccb1f4506b57b7aa1da8a40e4060b6dd08b37c9"
+        }
+      ],
+      "boards": [
+        {
+          "window": "30",
+          "difficulty": "simple",
+          "count": 6
+        },
+        {
+          "window": "all",
+          "difficulty": "simple",
+          "count": 6
+        },
+        {
+          "window": "30",
+          "difficulty": "standard",
+          "count": 0
+        },
+        {
+          "window": "all",
+          "difficulty": "standard",
+          "count": 0
+        },
+        {
+          "window": "30",
+          "difficulty": "challenge",
+          "count": 0
+        },
+        {
+          "window": "all",
+          "difficulty": "challenge",
+          "count": 0
+        }
+      ],
+      "errors": [],
+      "gameplayWrites": 0
+    },
+    {
+      "name": "river-phone",
+      "sha": "6ccb1f4506b57b7aa1da8a40e4060b6dd08b37c9",
+      "manifests": [
+        {
+          "host": "https://holm357.com",
+          "sha": "6ccb1f4506b57b7aa1da8a40e4060b6dd08b37c9"
+        },
+        {
+          "host": "https://ptown-poker.vercel.app",
+          "sha": "6ccb1f4506b57b7aa1da8a40e4060b6dd08b37c9"
+        }
+      ],
+      "boards": [
+        {
+          "window": "30",
+          "courseId": "the-boat",
+          "count": 10
+        },
+        {
+          "window": "all",
+          "courseId": "the-boat",
+          "count": 10
+        }
+      ],
+      "passed": [
+        "both production aliases, authenticated course-scoped boards, open admission, invalid course and unauthenticated denial",
+        "current Arcade tile, course tile, navigation, themed board, both periods, Rules and no horizontal overflow or browser errors"
+      ],
+      "errors": [],
+      "gameplayWrites": 0
+    },
+    {
+      "name": "charlie-tablet",
+      "sha": "6ccb1f4506b57b7aa1da8a40e4060b6dd08b37c9",
+      "manifests": [
+        {
+          "host": "https://holm357.com",
+          "sha": "6ccb1f4506b57b7aa1da8a40e4060b6dd08b37c9"
+        },
+        {
+          "host": "https://ptown-poker.vercel.app",
+          "sha": "6ccb1f4506b57b7aa1da8a40e4060b6dd08b37c9"
+        }
+      ],
+      "boards": [
+        {
+          "window": "30",
+          "difficulty": "simple",
+          "count": 6
+        },
+        {
+          "window": "all",
+          "difficulty": "simple",
+          "count": 6
+        },
+        {
+          "window": "30",
+          "difficulty": "standard",
+          "count": 0
+        },
+        {
+          "window": "all",
+          "difficulty": "standard",
+          "count": 0
+        },
+        {
+          "window": "30",
+          "difficulty": "challenge",
+          "count": 0
+        },
+        {
+          "window": "all",
+          "difficulty": "challenge",
+          "count": 0
+        }
+      ],
+      "errors": [],
+      "gameplayWrites": 0
+    },
+    {
+      "name": "river-tablet",
+      "sha": "6ccb1f4506b57b7aa1da8a40e4060b6dd08b37c9",
+      "manifests": [
+        {
+          "host": "https://holm357.com",
+          "sha": "6ccb1f4506b57b7aa1da8a40e4060b6dd08b37c9"
+        },
+        {
+          "host": "https://ptown-poker.vercel.app",
+          "sha": "6ccb1f4506b57b7aa1da8a40e4060b6dd08b37c9"
+        }
+      ],
+      "boards": [
+        {
+          "window": "30",
+          "courseId": "the-boat",
+          "count": 10
+        },
+        {
+          "window": "all",
+          "courseId": "the-boat",
+          "count": 10
+        }
+      ],
+      "passed": [
+        "both production aliases, authenticated course-scoped boards, open admission, invalid course and unauthenticated denial",
+        "current Arcade tile, course tile, navigation, themed board, both periods, Rules and no horizontal overflow or browser errors"
+      ],
+      "errors": [],
+      "gameplayWrites": 0
+    }
+  ],
+  "deployedBundleFixtureChecks": [
+    {
+      "label": "tablet",
+      "viewport": {
+        "width": 820,
+        "height": 1180
+      },
+      "game": "quintzee",
+      "phase": "bonus",
+      "checks": [
+        "bonus continuation board admitted; no repeated state requests or subscriptions over 3 seconds",
+        "hidden review 50ms timer absent",
+        "die hold and release respond",
+        "no review acknowledgments issued",
+        "no browser exceptions",
+        "SPA route unmount removes game and stops its state requests"
+      ],
+      "errors": [],
+      "observation": {
+        "before": {
+          "states": 2,
+          "joins": 1,
+          "commits": 44
+        },
+        "after": {
+          "states": 2,
+          "joins": 1,
+          "commits": 77
+        },
+        "windowMs": 3000
+      },
+      "activeIntervalMs": [
+        500,
+        4000,
+        15000,
+        30000,
+        25000,
+        150,
+        1000,
+        100,
+        10000
+      ],
+      "stateReads": 2,
+      "joinCount": 1,
+      "leaveCount": 1,
+      "suppressedRpcNames": [
+        "/rest/v1/client_runtime_instances",
+        "record_app_activity",
+        "/rest/v1/voice_presence_heartbeats"
+      ],
+      "gameplayWritesToProduction": 0,
+      "status": "passed"
+    },
+    {
+      "label": "tablet",
+      "viewport": {
+        "width": 820,
+        "height": 1180
+      },
+      "game": "tri-towers",
+      "phase": "bonus",
+      "checks": [
+        "bonus continuation board admitted; no repeated state requests or subscriptions over 3 seconds",
+        "hidden review 50ms timer absent",
+        "no review acknowledgments issued",
+        "no browser exceptions",
+        "SPA route unmount removes game and stops its state requests"
+      ],
+      "errors": [],
+      "observation": {
+        "before": {
+          "states": 2,
+          "joins": 1,
+          "commits": 50
+        },
+        "after": {
+          "states": 2,
+          "joins": 1,
+          "commits": 84
+        },
+        "windowMs": 3000
+      },
+      "activeIntervalMs": [
+        500,
+        4000,
+        15000,
+        30000,
+        25000,
+        150,
+        1000,
+        100,
+        10000
+      ],
+      "stateReads": 2,
+      "joinCount": 1,
+      "leaveCount": 1,
+      "suppressedRpcNames": [
+        "/rest/v1/client_runtime_instances",
+        "record_app_activity",
+        "/rest/v1/voice_presence_heartbeats"
+      ],
+      "gameplayWritesToProduction": 0,
+      "status": "passed"
+    },
+    {
+      "label": "tablet",
+      "viewport": {
+        "width": 820,
+        "height": 1180
+      },
+      "game": "charlies-challenge",
+      "phase": "question-to-chase",
+      "checks": [
+        "question idle animation paused",
+        "answer enters chase; background moves",
+        "jump control reaches unchanged action boundary",
+        "visibility pause/resume",
+        "no browser exceptions",
+        "SPA route unmount removes game and stops its state requests"
+      ],
+      "errors": [],
+      "stateReads": 2,
+      "joinCount": 0,
+      "leaveCount": 0,
+      "suppressedRpcNames": [
+        "/rest/v1/client_runtime_instances",
+        "record_app_activity",
+        "/rest/v1/voice_presence_heartbeats"
+      ],
+      "gameplayWritesToProduction": 0,
+      "status": "passed"
+    },
+    {
+      "label": "tablet",
+      "viewport": {
+        "width": 820,
+        "height": 1180
+      },
+      "game": "river-city-run",
+      "phase": "running",
+      "checks": [
+        "road canvas animates",
+        "jump reaches input boundary",
+        "hidden road cancels RAF",
+        "no browser exceptions",
+        "SPA route unmount removes game and stops its state requests"
+      ],
+      "errors": [],
+      "stateReads": 1,
+      "joinCount": 0,
+      "leaveCount": 0,
+      "suppressedRpcNames": [
+        "/rest/v1/client_runtime_instances",
+        "record_app_activity",
+        "/rest/v1/voice_presence_heartbeats"
+      ],
+      "gameplayWritesToProduction": 0,
+      "status": "passed"
+    },
+    {
+      "label": "tablet",
+      "viewport": {
+        "width": 820,
+        "height": 1180
+      },
+      "game": "river-city-run",
+      "phase": "casino",
+      "checks": [
+        "casino betting idle has no continuous RAF",
+        "no browser exceptions",
+        "SPA route unmount removes game and stops its state requests"
+      ],
+      "errors": [],
+      "stateReads": 1,
+      "joinCount": 0,
+      "leaveCount": 0,
+      "suppressedRpcNames": [
+        "/rest/v1/client_runtime_instances",
+        "record_app_activity",
+        "/rest/v1/voice_presence_heartbeats"
+      ],
+      "gameplayWritesToProduction": 0,
+      "status": "passed"
+    },
+    {
+      "label": "phone",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "game": "quintzee",
+      "phase": "bonus",
+      "checks": [
+        "bonus continuation board admitted; no repeated state requests or subscriptions over 3 seconds",
+        "hidden review 50ms timer absent",
+        "die hold and release respond",
+        "no review acknowledgments issued",
+        "no browser exceptions",
+        "SPA route unmount removes game and stops its state requests"
+      ],
+      "errors": [],
+      "observation": {
+        "before": {
+          "states": 2,
+          "joins": 1,
+          "commits": 43
+        },
+        "after": {
+          "states": 2,
+          "joins": 1,
+          "commits": 76
+        },
+        "windowMs": 3000
+      },
+      "activeIntervalMs": [
+        500,
+        4000,
+        15000,
+        30000,
+        25000,
+        150,
+        1000,
+        100,
+        10000
+      ],
+      "stateReads": 2,
+      "joinCount": 1,
+      "leaveCount": 1,
+      "suppressedRpcNames": [
+        "/rest/v1/client_runtime_instances",
+        "record_app_activity",
+        "/rest/v1/voice_presence_heartbeats"
+      ],
+      "gameplayWritesToProduction": 0,
+      "status": "passed"
+    },
+    {
+      "label": "phone",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "game": "tri-towers",
+      "phase": "bonus",
+      "checks": [
+        "bonus continuation board admitted; no repeated state requests or subscriptions over 3 seconds",
+        "hidden review 50ms timer absent",
+        "no review acknowledgments issued",
+        "no browser exceptions",
+        "SPA route unmount removes game and stops its state requests"
+      ],
+      "errors": [],
+      "observation": {
+        "before": {
+          "states": 2,
+          "joins": 1,
+          "commits": 47
+        },
+        "after": {
+          "states": 2,
+          "joins": 1,
+          "commits": 81
+        },
+        "windowMs": 3000
+      },
+      "activeIntervalMs": [
+        500,
+        4000,
+        15000,
+        30000,
+        25000,
+        150,
+        1000,
+        100,
+        10000
+      ],
+      "stateReads": 2,
+      "joinCount": 1,
+      "leaveCount": 1,
+      "suppressedRpcNames": [
+        "/rest/v1/client_runtime_instances",
+        "record_app_activity",
+        "/rest/v1/voice_presence_heartbeats"
+      ],
+      "gameplayWritesToProduction": 0,
+      "status": "passed"
+    },
+    {
+      "label": "phone",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "game": "charlies-challenge",
+      "phase": "question-to-chase",
+      "checks": [
+        "question idle animation paused",
+        "answer enters chase; background moves",
+        "jump control reaches unchanged action boundary",
+        "visibility pause/resume",
+        "no browser exceptions",
+        "SPA route unmount removes game and stops its state requests"
+      ],
+      "errors": [],
+      "stateReads": 2,
+      "joinCount": 0,
+      "leaveCount": 0,
+      "suppressedRpcNames": [
+        "/rest/v1/client_runtime_instances",
+        "record_app_activity",
+        "/rest/v1/voice_presence_heartbeats"
+      ],
+      "gameplayWritesToProduction": 0,
+      "status": "passed"
+    },
+    {
+      "label": "phone",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "game": "river-city-run",
+      "phase": "running",
+      "checks": [
+        "road canvas animates",
+        "jump reaches input boundary",
+        "hidden road cancels RAF",
+        "no browser exceptions",
+        "SPA route unmount removes game and stops its state requests"
+      ],
+      "errors": [],
+      "stateReads": 1,
+      "joinCount": 0,
+      "leaveCount": 0,
+      "suppressedRpcNames": [
+        "/rest/v1/client_runtime_instances",
+        "record_app_activity",
+        "/rest/v1/voice_presence_heartbeats"
+      ],
+      "gameplayWritesToProduction": 0,
+      "status": "passed"
+    },
+    {
+      "label": "phone",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "game": "river-city-run",
+      "phase": "casino",
+      "checks": [
+        "casino betting idle has no continuous RAF",
+        "no browser exceptions",
+        "SPA route unmount removes game and stops its state requests"
+      ],
+      "errors": [],
+      "stateReads": 1,
+      "joinCount": 0,
+      "leaveCount": 0,
+      "suppressedRpcNames": [
+        "/rest/v1/client_runtime_instances",
+        "record_app_activity",
+        "/rest/v1/voice_presence_heartbeats"
+      ],
+      "gameplayWritesToProduction": 0,
+      "status": "passed"
+    }
+  ],
+  "fixtureMethod": "Real production assets and authentication/account-access checks; synthetic gameplay snapshots intercepted in Playwright; Realtime socket protocol simulated. Background mutation requests suppressed in fixture cases. Visibility changes simulated and SPA route unmount exercised.",
+  "sideEffects": "No gameplay, score, match, ACK, settlement or balance writes. Real entry checks use existing test accounts; normal authentication sessions and application-presence/activity traffic may occur.",
+  "runtimeErrorScan": {
+    "deploymentScoped": true,
+    "level": [
+      "error",
+      "fatal"
+    ],
+    "window": "2026-12-04T01:19:46.205Z/2026-12-04T01:34:46.205Z",
+    "entries": 0
+  },
+  "harnessCorrections": [
+    "Legacy Charlie smoke omitted ruleset version and requested retired /1; corrected test request to current /3.",
+    "River lobby artwork is outside its compact link; updated obsolete nested-image assertion to current link heading.",
+    "Fixture route exit uses the static NotFound route to avoid mounting a lobby with intercepted background RPCs."
+  ],
+  "limits": [
+    "No physical Apple hardware or installed PWA testing.",
+    "Fixture gameplay is not a full live async/settlement proof.",
+    "Run21 sustained lag remains open and is not explained by this release."
+  ]
+}

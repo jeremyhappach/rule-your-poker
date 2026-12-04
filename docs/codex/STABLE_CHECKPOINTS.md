@@ -1,3 +1,17 @@
+# Scoped performance release — December 3, 2026 — published emulated smoke passed
+
+Runtime `6ccb1f4506`, checkpoint `performance-fixes-20261203`, is Ready on both
+production aliases. Full local build passed 4,702 app, 241 harness and 46
+release-tooling tests plus typecheck, Vite and size gates. Real production
+Charlie/River entry and API checks passed in phone/tablet Edge viewports.
+Ten deployed-bundle synthetic gameplay cases passed for Async Quintzee,
+Async Tri-Towers, Charlie and River, including stable continuation reads and
+subscriptions, animation/idle checks and route unmount. Gameplay responses were
+intercepted; no production matches, scores, ACKs or financial writes were made.
+This is Windows Edge emulation, not physical iPad/iPhone PWA acceptance. Run21
+remains unresolved separately. See
+[production evidence](evidence/performance-production-20261203.json).
+
 # Charlie’s Challenge entry recovery — December 2, 2026 — published entry smoke passed
 
 Native 390x844 touch smoke recovered a retained closed admission response,
