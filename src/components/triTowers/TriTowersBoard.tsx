@@ -12,6 +12,9 @@ import type {TriIntentBuffer} from '@/lib/triTowers/intentBuffer';
 import {triInputTiming,triTiming,triPaintTiming} from '@/lib/triTowers/diagnostics';
 import {useTriTowerClearAudio} from './useTriTowerClearAudio';
 import {useTriCardAudio} from '@/hooks/useTriCardAudio';
+import {orderedTriScores,triLiveScore,triScorePlan} from '@/lib/triTowers/scoreSequence';
+import {useTriScoreSequence} from './useTriScoreSequence';
+import {TriBonusFlight} from './TriBonusFlight';
 import type {TriTowersStageResult} from './TriTowersStageResult';
 import tower from '@/assets/cartoon/tower.webp';
 import './triTowersScene.css';
@@ -31,7 +34,15 @@ export function TriTowersBoard({replay=false,reviewAudio=false,view:v,canAct,onI
  const [animated,setAnimated]=useState<number[]>([]);
  useLayoutEffect(()=>{setAnimated(fresh);previous.current={roundKey,cleared:v.removed.filter(i=>i<3)};},[roundKey,v.removed]);
  const modern=['tri-towers/3','tri-towers/4','tri-towers/5'].includes(v.rules.version);
- const motion=useTriRoundPresentation({replay,reviewAudio,scope:roundKey,phase:v.phase,connected,paused,result,now,deadline:v.deadline,userId,active:presentationActive,modern,liveEntry,recoveryEpoch,celebrationMs:v.rules.clearCelebrationMs??0});
+ const ordered=orderedTriScores(v.rules);
+ const motion=useTriRoundPresentation({replay,reviewAudio,countAudio:!ordered,scope:roundKey,phase:v.phase,connected,paused,result,now,deadline:v.deadline,userId,active:presentationActive,modern,liveEntry,recoveryEpoch,celebrationMs:v.rules.clearCelebrationMs??0});
+ const plan=ordered&&result?triScorePlan(v.rules,v.removed,result):null;
+ const sequencing=!!plan&&motion.admitted&&!motion.reduced;
+ const sequence=useTriScoreSequence(plan,result?.elapsed??0,sequencing?roundKey+':'+result!.id:null,userId,!replay||reviewAudio);
+ const pillFraction=sequencing?sequence!.center:motion.fraction;
+ const displayScore=(item:TriScore)=>!item.active?item.score:ordered?
+  result?(sequencing?sequence!.score:result.score):triLiveScore(item.score,v.removed,v.rules):motion.displayScore??item.score;
+ const stockShown=ordered&&result?.reason==='cleared'?(sequencing?sequence!.stockRemaining:0):v.stockRemaining;
  useEffect(()=>{
   audioTrace.record('tri-presentation',{scope:roundKey,phase:v.phase,liveEntry,recoveryEpoch,connected,paused,replay,
    active:presentationActive,reduced:motion.reduced,introAdmitted:motion.introAdmitted,resultAdmitted:motion.admitted,
@@ -43,7 +54,7 @@ export function TriTowersBoard({replay=false,reviewAudio=false,view:v,canAct,onI
   active:modern&&connected&&presentationActive&&!paused,reduced:motion.reduced,replay});
  useLayoutEffect(()=>{if(!presentationActive||!connected||paused)input?.interrupt();},[input,presentationActive,connected,paused]);
  const remaining=Math.max(0,v.deadline-now),full=modern?v.rules.stageMs:v.phase==='intro'?v.rules.roundIntroMs??2500:v.phase==='ready'?v.rules.readyMs:v.phase==='stage_complete'?v.rules.holdMs:v.rules.stageMs;
- const displayRemaining=modern&&v.phase==='stage_complete'?motion.drainRemaining:remaining,dots=dotClock(displayRemaining,full);
+ const displayRemaining=sequencing?result!.timeBonus/v.rules.timePerSecond*1000*(1-sequence!.timerProgress):modern&&v.phase==='stage_complete'?motion.drainRemaining:remaining,dots=dotClock(displayRemaining,full);
  const dealing=modern&&v.phase==='intro',dealElapsed=(v.rules.roundIntroMs??2500)-remaining;
  const deal=(index:number|'stock'|'upcard')=>dealing&&!motion.reduced?triDealProgress(dealElapsed,index):1;
  const flip=deal('upcard');
@@ -71,12 +82,12 @@ export function TriTowersBoard({replay=false,reviewAudio=false,view:v,canAct,onI
  return <div ref={root} className="tri-shared-board" data-round-key={roundKey} data-stage-result={result?.id} data-dealing={dealing} data-result-elapsed={result?.elapsed}>
   <div className="tri-gameplay-top">
    <div className="tri-take-slot tri-actions">{takeScore}</div>
-   <div className="tri-score-group" aria-label="Game scores" data-players={scores.length}>{scores.map(item=><TriScorePill key={item.id} item={item} root={root} fraction={item.active?motion.fraction:0} value={item.active?(motion.displayScore??item.score):item.score}/>)}</div>
+   <div className="tri-score-group" aria-label="Game scores" data-players={scores.length}>{scores.map(item=><TriScorePill key={item.id} item={item} root={root} fraction={item.active?pillFraction:0} value={displayScore(item)}/>)}</div>
    <div className="tri-high-run" aria-label={`Round highest streak ${highRun??'unavailable'}`}><svg viewBox="0 0 100 70" aria-hidden="true"><path d="M8 15 28 30 50 4 72 30 92 15 81 64H19Z" fill="#f5c32e" stroke="#a96d10" strokeWidth="4"/><path d="M19 56H81" stroke="#fff1a1" strokeWidth="3"/><text x="50" y="52" textAnchor="middle" fontSize="31" fontWeight="900" fill="#4c300a">{highRun??'—'}</text></svg><strong>HI-RUN</strong></div>
   </div>
   <div className="tri-tableau-space"><div className="tri-tableau" aria-label="Three towers">
    <div className="tri-castle" aria-hidden="true">{[0,1,2].map(i=><img key={i} src={tower} alt="" draggable={false} style={{left:`${(position(i).x+.485)*10}%`}}/>)}</div>
-   {awards.map(a=><span key={`${roundKey}:${a.tower}`} className="tri-tower-award" data-animate={animated.includes(a.tower)} data-tower-award={a.tower} style={{left:`${(position(a.tower).x+.485)*10}%`}} aria-label={`Tower ${a.tower+1} bonus ${a.amount}`}>+{a.amount/1000}k</span>)}
+   {awards.map((a,i)=><span key={`${roundKey}:${a.tower}`} className="tri-tower-award" data-animate={animated.includes(a.tower)} data-tower-award={a.tower} data-counted={ordered&&!!result&&(!sequencing||i<sequence!.paid)} style={{left:`${(position(a.tower).x+.485)*10}%`}} aria-label={`Tower ${a.tower+1} bonus ${a.amount}`}>+{a.amount/1000}K</span>)}
    {v.cards.map((card,i)=>{if(v.removed.includes(i))return null;const pos=position(i),legal=card!==null&&adjacent(card,v.waste);
     return <button key={`${roundKey}:${i}`} className="tri-card" style={{'--x':pos.x,'--y':pos.y,opacity:deal(i),...(dealing?{transform:`translateY(${(1-deal(i))*-45}%) scale(${.85+.15*deal(i)})`}:{} )} as CSSProperties} data-tri-card={i} data-pending={input?.pendingCards.includes(i)} data-exposed={card!==null} data-legal={legal} aria-label={card===null?`Covered card ${i+1}`:`Remove ${cardName(card)}`} disabled={!canAttempt} onPointerDown={e=>triInputTiming('pointerdown',e.timeStamp)} onPointerUp={e=>triInputTiming('pointerup',e.timeStamp)} onClick={e=>{triInputTiming('click-handler',e.timeStamp);triTiming('intent',roundKey);attemptCard(i);}}><TowerCard card={card} tableau/></button>;
    })}
@@ -88,10 +99,11 @@ export function TriTowersBoard({replay=false,reviewAudio=false,view:v,canAct,onI
   <div className="tri-deck-row">
    <div className="tri-run"><strong>CURRENT RUN</strong><output aria-label="Current removal streak">{v.run}</output></div>
    <div className="tri-waste" aria-label={`Waste ${cardName(v.waste)}`}><div className="tri-upcard-flip" style={{visibility:flip===0?'hidden':'visible',transform:`scaleX(${Math.abs(1-flip*2)})`}}><TowerCard card={flip<.5?null:v.waste}/></div></div>
-   <button className="tri-stock" style={{opacity:deal('stock')}} data-empty={v.stockRemaining===0} disabled={!canAttempt} onClick={()=>{if(!canAttempt)return;if(v.stockRemaining===0)invalid();else onIntent({type:'draw'});}} aria-label={`Draw stock, ${v.stockRemaining} stock cards remaining`}><TowerCard card={null} badge={<span className="tri-stock-count" aria-hidden="true">{v.stockRemaining}</span>}/></button>
+   <button className="tri-stock" style={{opacity:deal('stock')}} data-empty={stockShown===0} disabled={!canAttempt} onClick={()=>{if(!canAttempt)return;if(v.stockRemaining===0)invalid();else onIntent({type:'draw'});}} aria-label={`Draw stock, ${stockShown} stock cards remaining`}><TowerCard card={null} badge={<span className="tri-stock-count" aria-hidden="true">{stockShown}</span>}/></button>
   </div>
   {modern&&result&&(!motion.admitted||result.reason!=='cleared'||motion.elapsed>=(v.rules.clearCelebrationMs??0))&&<div className="tri-round-summary" role="status"><strong>{result.reason==='cleared'?'All towers cleared':result.reason==='ready_timeout'?'Round not started':result.reason==='timeout'?'Time expired':'Round complete'}</strong><span>{result.timeBonus>0&&`Time +${result.timeBonus.toLocaleString()}`}{result.timeBonus>0&&!!result.stockBonus?' · ':''}{!!result.stockBonus&&`Stock +${result.stockBonus.toLocaleString()}`}</span></div>}
   {modern&&motion.admitted&&result?.reason==='cleared'&&motion.elapsed<(v.rules.clearCelebrationMs??4000)&&<TriAllClear root={root} elapsed={motion.elapsed} opacity={motion.timeline.crest} reduced={motion.reduced}/>}
+  {sequencing&&sequence?.flight&&<TriBonusFlight root={root} {...sequence.flight}/>}
   {showRoundIntro&&v.phase==='intro'&&<div className="tri-deal-title"><TriRoundIntro key={roundKey} remaining={remaining} roundLabel={roundLabel} turnLabel={turnLabel} paused={paused}/></div>}
   {input?.message&&<div className="tri-input-status" role="status">{input.message}{input.uncertain&&<button onClick={()=>void input.recover()}>Resolve play</button>}</div>}
  </div>;

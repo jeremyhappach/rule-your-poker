@@ -1,3 +1,27 @@
+# Tri-Towers score sequence and Hi Run — December 4, 2026 — smoke pending
+
+Jeremy approved the working preview, implementation, and the required Async
+metadata migration. The shared v4/v5 board retains net run points, flies and counts
+each earned tower badge, adds all-clear stock bonuses in exact 1,000-point steps
+with dings, then drains/counts the timer. Existing result windows, scoring rules,
+draw penalties, settlement and continuation owners are preserved.
+
+Async now retains and projects the round's highest run. Migration
+`20261204221447_tri_towers_score_display_metadata.sql` is applied and its
+production read-only proof passed. Active legacy boards recover from committed
+receipts; completed old history is not rewritten. Arcade/live multiplayer keep
+their existing authoritative readers.
+
+Checkpoint: `tri-towers-score-sequence-20261204`. The actual-board Chrome fixture
+passes the approved 49,600 → 79,600 → 86,600 → 87,020 sequence, badge flight,
+stock countdown, Hi Run and console checks at desktop/tablet sizes. Local SQL
+rollback and audio timing proofs pass. Full build passes TypeScript, 4,723 app
+tests, 241 harness tests, 46 release-tooling tests, Vite and the size gate.
+Jeremy's physical PWA/runtime smoke remains pending.
+See [ownership, qualification and acceptance steps](TRI_SCORE_SEQUENCE_20261204.md).
+
+---
+
 # Run21 local diagnostics — December 4, 2026 — published, physical PWA smoke pending
 
 Jeremy authorized a temporary admin-only, opt-in, memory-only capture for one

@@ -1,0 +1,26 @@
+{
+  "project": "xvhmbuppghwmwpwrkzao",
+  "index": "private.delayed_commands_child_actor_revision",
+  "highRun": 9,
+  "migration": "20261204221447",
+  "reviewHighRun": 9,
+  "visibleHighRun": 9,
+  "nextRoundHighRun": 0,
+  "privateDeckHidden": true,
+  "authenticatedDenied": true,
+  "sameScoresAndDeadlines": true,
+  "localRollbackProof": {
+    "identityIsolation": true,
+    "revisionBound": true,
+    "duplicateRejection": true,
+    "idempotence": true,
+    "changedFunctions": [
+      "private.delayed_tri_display_board",
+      "public.delayed_tri_core",
+      "private.delayed_sealed_board",
+      "private.delayed_tri_transition",
+      "private.delayed_tri_project",
+      "private.delayed_review_board"
+    ]
+  }
+}

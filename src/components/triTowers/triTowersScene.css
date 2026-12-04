@@ -43,6 +43,8 @@
 .tri-card-flight{position:absolute;z-index:45;pointer-events:none;transform-origin:top left}
 .tri-card:active:enabled,.tri-stock:active:enabled{filter:brightness(1.25);outline:2px solid #fff3b1}
 .tri-card[data-pending=true]{outline:2px dashed #f5c32e;outline-offset:2px;filter:saturate(.65)}
+.tri-bonus-flight{position:absolute;z-index:45;pointer-events:none;transform:translate(-50%,-50%);font-size:clamp(1.2rem,5cqw,2rem);font-weight:900;color:#fff0a1;text-shadow:0 2px 1px #714718,1px 0 #714718,-1px 0 #714718}
+.tri-tower-award[data-counted=true]{opacity:.6;filter:saturate(.4)}
 .async-turn .tri-card[data-pending=true]{outline:none}
 .async-turn .tri-card[data-pending=true]:focus-visible{outline:3px solid #ffdc89;outline-offset:1px}
 .tri-input-status{position:absolute;bottom:1%;left:5%;width:90%;z-index:55;background:#172c3aeb;color:#fff;padding:.25rem .5rem;text-align:center;font-size:clamp(.7rem,2.3cqw,.95rem)}

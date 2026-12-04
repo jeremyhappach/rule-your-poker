@@ -632,6 +632,13 @@ layout. `src/components/CartoonCardFace.tsx` supplies opt-in art through Playing
 for TriTowers and Run21. `supabase/tri-towers/presentation.sql` owns the read-only
 HI-RUN projection. See `TRITOWERS_POLISH.md` for the preserved authority boundary.
 
+Tri-Towers score sequence (2026-12-04): `src/lib/triTowers/scoreSequence.ts` and
+`scoreSequenceAudio.ts` describe the shared display/audio timeline;
+`useTriScoreSequence.ts` and `TriBonusFlight.tsx` render it inside the existing
+board. `supabase/tri-towers/score-display.sql` adds Async high-run metadata and
+receipt-bounded recovery without changing shared scoring or settlement.
+See `TRI_SCORE_SEQUENCE_20261204.md`.
+
 Solo TriTowers: `supabase/arcade/tri-towers.sql` wraps the shared SQL board core;
 `server/arcade/service.ts` dispatches its API and recovery operations.
 `src/components/arcade/SoloTriTowers.tsx` renders the shared TriTowers board/result

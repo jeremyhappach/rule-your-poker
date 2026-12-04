@@ -362,7 +362,7 @@ for(const game of ['quintzee','run21','tri-towers','boxdrop']){
   replayFixture();const ui=mount(gate());await flush();await advance(3100);
   const cells=()=>ui.container.querySelectorAll(game==='boxdrop'?'.box-score':'.tri-score-cell');
   expect(cells()).toHaveLength(2);expect(cells()[0].getAttribute('data-active')).toBe('false');expect(cells()[1].getAttribute('data-active')).toBe('true');
-  expect(cells()[0].textContent).toContain('80,000');expect(cells()[1].textContent).toContain(game==='run21'?'20,204':'19,803');
+  expect(cells()[0].textContent).toContain('80,000');expect(cells()[1].textContent).toContain(game==='run21'?'20,204':game==='tri-towers'?'24,848':'19,803');
   await advance(2400);const value=cells()[1].textContent!;expect(value).not.toContain('19,803');expect(value).not.toContain('999,999');expect(cells()[0].textContent).toContain('80,000');
   mock.home.lineup[0].scores.other=999999;await act(async()=>mock.change());expect(cells()[1].textContent).toBe(value);
   await advance(2500);expect(cells()[1].getAttribute('data-active')).toBe('true');expect(screen.queryByText('Gameplay owner')).toBeNull();await advance(3000);expect(screen.getByText('Your turn!')).toBeTruthy();expect(screen.queryByText('Gameplay owner')).toBeNull();await advance(2100);expect(screen.getByText('Gameplay owner')).toBeTruthy();expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack')).toHaveLength(1);

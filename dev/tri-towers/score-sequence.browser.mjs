@@ -1,0 +1,33 @@
+import {chromium} from '@playwright/test';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const folder='qualification.local/tri-score';mkdirSync(folder,{recursive:true});
+const browser=await chromium.launch({channel:'chrome',headless:true});
+try{
+ const viewport={width:Number(process.argv[2]??1100),height:Number(process.argv[3]??820)};
+ const page=await browser.newPage({viewport}),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.clock.install();
+ await page.goto('http://127.0.0.1:5188/dev/tri-towers/score-sequence.html');
+ await page.getByLabel('Score 49600',{exact:true}).waitFor();
+ await page.clock.pauseAt(new Date(Date.now()+10000));
+ assert.equal(await page.getByLabel('Round highest streak 9').count(),1);
+ await page.screenshot({path:folder+'/live.png'});
+ await page.getByText('Play sequence',{exact:true}).click();
+ await page.clock.runFor(3350);
+ assert.equal(await page.locator('.tri-bonus-flight').count(),1);
+ assert.equal(await page.getByLabel('Score 49600',{exact:true}).count(),1);
+ await page.screenshot({path:folder+'/tower-flight.png'});
+ await page.clock.runFor(1850);
+ assert.equal(await page.getByLabel('Score 79600',{exact:true}).count(),1);
+ await page.clock.runFor(1166);
+ assert.equal(await page.getByLabel('Draw stock, 0 stock cards remaining').count(),1);
+ await page.clock.runFor(1400);
+ assert.equal(await page.getByLabel('Score 87020',{exact:true}).count(),1);
+ assert.equal(await page.locator('[data-centered=true]').count(),0);
+ assert.equal(await page.getByLabel('Round highest streak 9').count(),1);
+ await page.screenshot({path:folder+'/complete.png'});
+ assert.deepEqual(errors,[]);
+ writeFileSync(folder+'/browser-'+viewport.width+'x'+viewport.height+'.json',JSON.stringify({passed:true,errors,viewport},null,2));
+ console.log('PASS: live total, badge flight, tower total, exact stock countdown, final total, Hi Run, console');
+}finally{await browser.close();}
