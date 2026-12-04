@@ -66,3 +66,14 @@ rotation/touch responsiveness, background/reconnect, automatic opponent playback
 final settlement and one actionable Async badge per match. Device performance,
 physical audio and push delivery are not claimed from Windows touch emulation.
 The release gate opens only after the matching production client is Ready.
+
+## Publication handoff
+
+Runtime commit `85393c3bef59736f1e5066cbfb5cec1e8b260585` is pushed to main.
+Deployment `dpl_FPDpRxKf8WAzvsCTqkRHDBczTyFz` is still Building at the bounded
+execution checkpoint; admission remains closed. Database/worker qualification is
+complete. Resume with this deployment and both aliases' `/build-manifest.json`,
+then open only `private.delayed_drop357_release` (`enabled`, `real_qualified`).
+The guarded activation command is prepared locally at
+`qualification.local/drop357-async/activate.sql` but has not been executed.
+Record the published identity and gate receipt before claiming activation.

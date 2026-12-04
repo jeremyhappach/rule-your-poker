@@ -1,0 +1,11 @@
+{
+  "runtimeCommit": "85393c3bef59736f1e5066cbfb5cec1e8b260585",
+  "deploymentId": "dpl_FPDpRxKf8WAzvsCTqkRHDBczTyFz",
+  "deploymentUrl": "https://ptown-poker-1egoeuu9o-jeremy-8e2b.vercel.app",
+  "observedState": "BUILDING",
+  "databaseMigration": "20261204232617_drop357_async_sealed",
+  "recoveryWorkerVersion": 8,
+  "admissionEnabled": false,
+  "reason": "Production build queue delayed publication; repository execution budget reached before Ready.",
+  "remaining": ["Verify exact production manifests", "Enable qualified 357 Drop admission", "Physical iPhone/iPad and push-delivery smoke"]
+}

@@ -1,4 +1,4 @@
-# 357 Drop Async — December 4, 2026 — qualified, physical smoke pending
+# 357 Drop Async — December 4, 2026 — qualified, publication pending
 
 357 Drop now uses the existing shared simultaneous-round framework for new
 single-game and multi-game Async matches. Three unchanged v7 rounds, concealed
@@ -12,6 +12,15 @@ Candidate/installed rollback proofs, independent submission races, zero-browser
 recovery, the full build and sixteen responsive layouts pass. Checkpoint:
 `drop357-async-20261204`. Physical iPhone/iPad, audio and push-delivery smoke
 remain pending. See [audit, ownership and qualification](DROP357_ASYNC.md).
+
+Release runtime commit `85393c3bef59736f1e5066cbfb5cec1e8b260585` is on
+`origin/main`. Vercel deployment `dpl_FPDpRxKf8WAzvsCTqkRHDBczTyFz` was still
+Building at the bounded release checkpoint. The superseded task preview and
+older queued production build were canceled to release the build slot.
+`private.delayed_drop357_release` remains disabled; 357 Drop is **not activated**.
+Resume only publication verification and admission activation after the matching
+build is Ready and both production manifests report the exact runtime commit.
+Do not repeat the completed migration or qualification work.
 
 ---
 
