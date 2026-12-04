@@ -1,3 +1,12 @@
+## 2026-12-04 — 357 Drop reuses sealed Async rounds and its Arcade rules
+
+New Async admissions freeze `357-drop/7` and use `delayed/sealed/1`. The adapter
+stops the existing reducer at a completed round; shared Async coordination admits
+the next round and owns review, expiry and settlement. Arcade retains automatic
+progression. Both modes render the same extracted board. No gameplay rule version
+or historical match mutation is needed. Recovery preserves the deployed worker
+and adds only the 357 core dispatch. See [qualification](DROP357_ASYNC.md).
+
 ## 2026-12-02 — Charlie longer routes use frozen rules /3
 
 Doubling chase duration and separating the final obstacle from pizza collection

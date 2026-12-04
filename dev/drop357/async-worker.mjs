@@ -2,7 +2,7 @@
 import {readFileSync as read,writeFileSync as write} from 'node:fs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
-const source=read('dev/drop357/async-worker-preimage.mjs','utf8');
+const source=read('dev/drop357/async-worker-preimage.mjs','utf8').replaceAll('\r\n','\n');
 const sha=s=>createHash('sha256').update(s).digest('hex');
 assert.equal(sha(source),'d80d0543a1fb4d49e9ddf2c7e6710d9e064cf983cab55e82198edce5698b9501');
 const anchor='async function q(e,r,n,t,o,i){';

@@ -1,0 +1,114 @@
+{
+  "date": "2026-12-04",
+  "runtimeCommit": "3da624a541229306fa6acab013a73aeef2707d10",
+  "migration": "20261204232617_drop357_async_sealed",
+  "candidateRollbackProof": "passed",
+  "installedRollbackProof": "passed",
+  "workerVersion": 8,
+  "worker": {
+    "deployedPreimageVersion": 7,
+    "preimageSha": "d80d0543a1fb4d49e9ddf2c7e6710d9e064cf983cab55e82198edce5698b9501",
+    "releaseSha": "c926d3b6aea811e1bc9cd3a2a9bcf2aad5651a71a106513f274731e0eb32b87e",
+    "onlyDropDispatchChanged": true
+  },
+  "zeroBrowser": {
+    "database": "drop357_async_race_1796426379349",
+    "threeRounds": true,
+    "zeroBrowserRecovery": true,
+    "replay": true,
+    "canonicalSettlement": true
+  },
+  "concurrency": {
+    "database": "drop357_async_race_1796426379349",
+    "checks": [
+      {
+        "real": false,
+        "simultaneousFinalSubmissions": true,
+        "duplicateRace": true,
+        "lateReplay": true,
+        "canonicalFinancialProof": true
+      },
+      {
+        "real": true,
+        "simultaneousFinalSubmissions": true,
+        "duplicateRace": true,
+        "lateReplay": true,
+        "canonicalFinancialProof": true
+      }
+    ]
+  },
+  "browser": {
+    "runtime": "Windows Edge touch emulation; not physical iOS",
+    "evidence": [
+      {
+        "opponentFirst": true,
+        "gameCount": 1,
+        "threeRounds": true,
+        "views": 4,
+        "concealment": true,
+        "orderedPlayback": true,
+        "lostResponseRecovery": true,
+        "errors": [],
+        "latencies": [
+          174,
+          52,
+          71
+        ]
+      },
+      {
+        "opponentFirst": true,
+        "gameCount": 2,
+        "threeRounds": true,
+        "views": 4,
+        "concealment": true,
+        "orderedPlayback": true,
+        "lostResponseRecovery": true,
+        "errors": [],
+        "latencies": [
+          241,
+          42,
+          84
+        ]
+      },
+      {
+        "opponentFirst": false,
+        "gameCount": 1,
+        "threeRounds": true,
+        "views": 4,
+        "concealment": true,
+        "orderedPlayback": true,
+        "lostResponseRecovery": true,
+        "errors": [],
+        "latencies": [
+          138,
+          80,
+          29
+        ]
+      },
+      {
+        "opponentFirst": false,
+        "gameCount": 2,
+        "threeRounds": true,
+        "views": 4,
+        "concealment": true,
+        "orderedPlayback": true,
+        "lostResponseRecovery": true,
+        "errors": [],
+        "latencies": [
+          157,
+          40,
+          29
+        ]
+      }
+    ]
+  },
+  "build": {
+    "appTests": 4727,
+    "harnessTests": 241,
+    "nodeChecks": 46,
+    "typecheck": true,
+    "vite": true,
+    "sizeGate": true
+  },
+  "physicalIosSmoke": "pending"
+}

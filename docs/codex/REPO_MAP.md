@@ -1,3 +1,12 @@
+# 357 Drop shared Arcade and Async board
+
+`src/components/arcade/Drop357Board.tsx` owns the shared presentation;
+`SoloDrop357.tsx` and `delayed/Drop357TurnBoard.tsx` supply their existing mode
+owners. `supabase/drop357/async-core.sql` adapts the versioned rules to the shared
+sealed-round coordinator. Admission, guarded migration and rollback proofs are
+in `supabase/drop357/async*.sql`; recovery preservation and reproducible tests are
+in `dev/drop357/async*.mjs`. See [qualification](DROP357_ASYNC.md).
+
 # Kid-account access
 
 `supabase/kid-access/` and migration `20261202221343` own database restrictions,
