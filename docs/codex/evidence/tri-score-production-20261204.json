@@ -1,0 +1,21 @@
+{
+  "sha": "fb51062be5d31f4b741b636e788693af85d17243",
+  "deployment": "dpl_GX3MEH1et8Wfx1QfLHvXTGzFsVSf",
+  "state": "READY",
+  "aliasError": null,
+  "manifests": [
+    {
+      "host": "https://holm357.com",
+      "sha": "fb51062be5d31f4b741b636e788693af85d17243",
+      "bundle": "assets/index-DaHr3FsS.js"
+    },
+    {
+      "host": "https://ptown-poker.vercel.app",
+      "sha": "fb51062be5d31f4b741b636e788693af85d17243",
+      "bundle": "assets/index-DaHr3FsS.js"
+    }
+  ],
+  "sequenceInPublishedBundle": true,
+  "migration": "20261204221447",
+  "physicalDeviceSmoke": "pending"
+}

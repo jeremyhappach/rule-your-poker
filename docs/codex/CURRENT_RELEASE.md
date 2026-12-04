@@ -1,4 +1,4 @@
-# Tri-Towers score sequence and Hi Run — December 4, 2026 — smoke pending
+# Tri-Towers score sequence and Hi Run — December 4, 2026 — published, smoke pending
 
 Jeremy approved the working preview, implementation, and the required Async
 metadata migration. The shared v4/v5 board retains net run points, flies and counts
@@ -19,6 +19,11 @@ rollback and audio timing proofs pass. Full build passes TypeScript, 4,723 app
 tests, 241 harness tests, 46 release-tooling tests, Vite and the size gate.
 Jeremy's physical PWA/runtime smoke remains pending.
 See [ownership, qualification and acceptance steps](TRI_SCORE_SEQUENCE_20261204.md).
+
+Runtime `fb51062be5d31f4b741b636e788693af85d17243` is Ready in Vercel deployment
+`dpl_GX3MEH1et8Wfx1QfLHvXTGzFsVSf`. Both production aliases serve that exact
+build, and the published bundle contains the new score sequence and badge flight.
+See [publication receipt](evidence/tri-score-production-20261204.json).
 
 ---
 
