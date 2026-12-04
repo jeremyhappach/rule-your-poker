@@ -1,4 +1,5 @@
 import {pendingPlacement,type PendingRun21Action} from '@/lib/run21/actionPresentation';
+import {hasRun21PlacementCapture,run21CaptureInput,run21CaptureMark} from '@/lib/run21/localCapture';
 import {run21ConfirmationId,run21InputTiming,run21Timing,run21TimingEnabled} from '@/lib/run21/diagnostics';
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {createPortal} from 'react-dom';
@@ -51,6 +52,7 @@ function Run21ColumnCards({cards,pending=false}:{cards:Card[];pending?:boolean})
   </span>;
 }
 interface Props {
+  captureScope?:string;captureRequestId?:string;
   layout?: 'table' | 'fullscreen';
   acceptedEvents?: BoardFeedbackEvent[];
   view: Projection; now: number; onIntent?: (intent: Intent)=>void;
@@ -63,7 +65,7 @@ interface Props {
   solo?: boolean;
 }
 /** Slot contents only. The canonical shell owns the table, seats, HUD and lifecycle. */
-export function Run21Felt({view,now,acceptedEvents,onIntent,pending=false,placement=null,showPendingStatus=true,geometry,drawLayer,drawRect,hideScoring=false,solo=false,layout='table',playerId=displayedPlayerId(view)}:Props) {
+export function Run21Felt({view,now,acceptedEvents,onIntent,pending=false,placement=null,showPendingStatus=true,geometry,drawLayer,drawRect,hideScoring=false,solo=false,layout='table',playerId=displayedPlayerId(view),captureScope,captureRequestId}:Props) {
   const feedback=useRef(new Exact21Feedback());
   const [pulses,setPulses]=useState<Record<number,number>>({});
   const scope=JSON.stringify([view.identity??view.presentationKey,view.roundId,playerId]);
@@ -76,6 +78,12 @@ export function Run21Felt({view,now,acceptedEvents,onIntent,pending=false,placem
   const shown=pendingPlacement(view,placement),tentative=shown!==view;
   useLayoutEffect(()=>{if(tentative&&placement&&run21TimingEnabled()){run21Timing('tentative-dom',placement.requestId);const frame=requestAnimationFrame(()=>run21Timing('tentative-frame',placement.requestId));return()=>cancelAnimationFrame(frame);}},[tentative,placement]);
   const board=view.boards[playerId];
+  useLayoutEffect(()=>{
+    if(!captureRequestId||!hasRun21PlacementCapture(captureRequestId)||tentative||placement||!board||(!board.current&&!board.result))return;
+    run21CaptureMark(captureRequestId,'confirmedDOM');
+    let second=0;const first=requestAnimationFrame(()=>{second=requestAnimationFrame(()=>run21CaptureMark(captureRequestId,'paintOpportunity'));});
+    return()=>{cancelAnimationFrame(first);cancelAnimationFrame(second);};
+  },[captureRequestId,tentative,placement,board?.revision]);
   useLayoutEffect(()=>{
     if(!run21TimingEnabled())return;
     const key=run21ConfirmationId(scope+':'+board?.revision);run21Timing('confirmed-dom',key);
@@ -117,8 +125,8 @@ export function Run21Felt({view,now,acceptedEvents,onIntent,pending=false,placem
             <button key={index} type="button" className="run21-column" aria-label={`Place in column ${index+1}, total ${total(confirmedBoard!.columns[index],view.config.target).value}`}
               aria-disabled={view.revealed||!active||!legal.includes(index)}
               disabled={view.revealed||!active||!legal.includes(index)}
-              onPointerDown={e=>run21InputTiming('pointerdown',e.timeStamp)} onPointerUp={e=>run21InputTiming('pointerup',e.timeStamp)}
-              onClick={e=>{run21InputTiming('click-handler',e.timeStamp);if(!view.revealed&&active&&legal.includes(index))onIntent?.({type:'place',column:index});}}>
+              onPointerDown={e=>{run21InputTiming('pointerdown',e.timeStamp);if(captureScope)run21CaptureInput(captureScope,e.timeStamp,'pointer');}} onPointerUp={e=>run21InputTiming('pointerup',e.timeStamp)}
+              onClick={e=>{run21InputTiming('click-handler',e.timeStamp);if(captureScope)run21CaptureInput(captureScope,e.timeStamp,'click');if(!view.revealed&&active&&legal.includes(index))onIntent?.({type:'place',column:index});}}>
               {id===playerId&&pulses[index]!==undefined&&<span key={pulses[index]} aria-hidden="true" className="run21-exact21" data-run21-exact21={pulses[index]} onAnimationEnd={()=>setPulses(current=>current[index]===pulses[index]?Object.fromEntries(Object.entries(current).filter(([key])=>+key!==index)):current)}/>}
               <span className="run21-column-total" data-complete={total(confirmedBoard!.columns[index],view.config.target).value===view.config.target||undefined}>{total(confirmedBoard!.columns[index],view.config.target).value}</span>
               <Run21ColumnCards key={view.roundId} cards={column} pending={tentative&&id===placement?.playerId&&placement.intent.type==='place'&&index===placement.intent.column}/>

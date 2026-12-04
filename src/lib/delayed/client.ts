@@ -1,4 +1,5 @@
 import {supabase} from '@/integrations/supabase/client';
+import {run21CaptureAttempt} from '@/lib/run21/localCapture';
 import {invalidateAsyncActivity} from './activityUpdates';
 export interface ChildSummary {holeResults?:{actor:string;hole:number;score:number;at:number}[];id:string;ordinal:number;game:'five-alive'|'chess'|'crib-lab'|'chucky-showdown'|'run21'|'tri-towers'|'ptown-words'|'quintzee'|'boxdrop'|'mega-card-golf'|'take-two';stake:number;config:any;starter:string|null;actor:string|null;
  flowVersion?:string;completedRounds?:Record<string,number>;round?:number;roundSubmitted?:boolean;roundEligible?:boolean;bonusAvailable?:boolean;regularRounds?:number;regularComplete?:boolean;
@@ -18,15 +19,20 @@ export const signed=(amount:number)=>amount>0?'+'+amount:amount<0?'−'+Math.abs
 
 export class DelayedRequestError extends Error {constructor(message:string,readonly status:number){super(message);}}
 export async function delayedRequest<T>(body:Record<string,unknown>):Promise<T>{
- const {data}=await supabase.auth.getSession();if(!data.session)throw Error('Sign in to continue.');
+ const timing=body.game==='run21'?run21CaptureAttempt(body.requestId):undefined;
+ let data:Awaited<ReturnType<typeof supabase.auth.getSession>>['data'];
+ try{({data}=await supabase.auth.getSession());timing?.mark('sessionEnd');if(!data.session)throw Error('Sign in to continue.');}catch(e){timing?.failed();throw e;}
  const controller=body.game==='run21'?new AbortController():null;
  const timeout=controller?setTimeout(()=>controller.abort(),10000):undefined;
  try{
+  timing?.mark('dispatch');
   const response=await fetch(body.game==='run21'?'/api/delayed-run21':'/api/delayed',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify(body),...(controller?{signal:controller.signal}:{})});
-  const result=await response.json();if(!response.ok||result.error)throw new DelayedRequestError(result.error??'Unable to restore turn.',response.status);
+  timing?.mark('headers',response.headers.get('x-vercel-id'));
+  const result=await response.json();timing?.mark('bodyJson');if(!response.ok||result.error)throw new DelayedRequestError(result.error??'Unable to restore turn.',response.status);
   if(body.op==='action'||body.op==='start')invalidateAsyncActivity();
   return result;
  }catch(error){
+  timing?.failed();
   // An abort is uncertain: DelayedTurn retains the original command for replay.
   if(controller?.signal.aborted)throw Error('Connection timed out. Reconnect to confirm your move.');
   throw error;

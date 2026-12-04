@@ -3,6 +3,7 @@ import {GameDefaultsConfig} from '@/components/GameDefaultsConfig';
 import {ArcadeSwitchboard} from '@/components/arcade/ArcadeSwitchboard';
 import { FreshLaunchSplash } from '@/components/FreshLaunchSplash';
 import { LobbyOnboarding } from '@/components/LobbyOnboarding';
+import {Run21CaptureIndicator,Run21Diagnostics} from '@/components/admin/Run21Diagnostics';
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -519,6 +520,7 @@ const Index = ({lobbyMode='multiplayer'}:{lobbyMode?:LobbyMode}) => {
             <LobbyOnboarding onDefaults={isAdmin?()=>setShowLobbyDefaults(true):undefined} userId={user.id} ready={lobbyMode==='multiplayer'&&lobbyReady&&!maintenanceLoading&&!isMaintenanceMode} blocked={onboardingBlocked||showLobbyDefaults||showProfileDialog||showHistoryDialog||showRulesDialog||showBalanceDialog||showAdminPlayerList||showRecentLogins||!!selectedAdminPlayer} onRules={()=>setShowRulesDialog(true)} onHistory={()=>setShowHistoryDialog(true)} onLogin={()=>navigate('/auth')} onLogout={()=>void handleLogout()} onOpenSettings={()=>{setOpenNotifications(true);setShowProfileDialog(true);}}/>
           </div>
         </div>
+        <Run21CaptureIndicator/>
         <LobbyBanner disabled={isMaintenanceMode&&!isAdmin}/>
         {lobbyMode==='multiplayer'?<GameLobby userId={user.id} isMaintenanceMode={isMaintenanceMode} onInitialLoad={setLobbyReady} onOnboardingBlocked={setOnboardingBlocked}/>:lobbyMode==='arcade'?<ArcadeSwitchboard userId={user.id} embedded/>:<Suspense fallback={<p role="status">Loading matches…</p>}><AsyncMatchList userId={user.id}/></Suspense>}
         {isAdmin&&<GameDefaultsConfig open={showLobbyDefaults} onOpenChange={setShowLobbyDefaults}/>}
@@ -623,6 +625,7 @@ const Index = ({lobbyMode='multiplayer'}:{lobbyMode?:LobbyMode}) => {
               <TabsContent value="admin" className="flex-1 min-h-0">
                 <ScrollArea className="h-full pr-4 overscroll-contain">
                   <div className="space-y-4 pt-2">
+                    <Run21Diagnostics/>
                     <Button variant="outline" onClick={() => setShowRecentLogins(true)}>Recent logins</Button>
                     <ArcadeOrderingPanel />
                     {/* Under Maintenance Toggle */}

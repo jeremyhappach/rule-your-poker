@@ -1,5 +1,12 @@
 ## In progress — Cross-game performance / sustained Async Run21 — December 3, 2026
 
+December 4 P0 update: the round ending 08:25:21 Central has 18 placements with
+245–429 ms paired middleware/handler time (312 ms median), which does not account
+for the reported 2–3 second Confirming wait. Jeremy authorized a diagnostic-only
+one-round in-app capture and production release. No speculative latency fix or
+confirmation change. Keep Run21 open until the real captured phases account for
+the delay. See [capture workflow and qualification](RUN21_LOCAL_CAPTURE_20261204.md).
+
 Expanded from the December 2 River report below. Jeremy reports River City Run
 and Charlie's Challenge choppy in iPad PWA, generally smoother on iPhone, and
 renewed Run21/Quintzee/Tri-Towers lag. Arcade is better but imperfect; the worse

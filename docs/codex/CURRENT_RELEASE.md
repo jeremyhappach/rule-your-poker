@@ -1,3 +1,23 @@
+# Run21 local diagnostics — December 4, 2026 — publication authorized
+
+Jeremy authorized a temporary admin-only, opt-in, memory-only capture for one
+ordinary Async Run21 round. Profile Settings → Admin → Run21 Diagnostics provides
+Start one-round capture, visible active status, automatic round-end stop, Copy,
+Share/Download fallback and Clear. Existing request UUIDs correlate timing from
+tap/session/fetch/body/JSON through snapshot admission and confirmed DOM/paint
+opportunity. No telemetry upload/storage, gameplay/server change or migration.
+
+Nine controlled browser cases exercise the controls and isolate injected
+two-second stalls; truncated-response replay still makes exactly one mutation.
+The full build passes TypeScript, 4,714 app tests, 241 harness tests, 46
+release-tooling tests, Vite and the size gate.
+Evidence is Windows Edge tablet/standalone emulation, not a physical installed
+iPad PWA. Physical PWA acceptance remains outstanding. **Run21 P0 stays open**
+until a real opt-in capture accounts for the reported 2–3 seconds.
+See [scope, exact in-app steps and qualification](RUN21_LOCAL_CAPTURE_20261204.md).
+
+---
+
 # Performance corrections — December 3, 2026 — published, physical PWA smoke pending
 
 Jeremy explicitly authorized production publication of the scoped Async

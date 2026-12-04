@@ -10,6 +10,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AccountAccessGate } from '@/components/AccountAccessGate';
+import {Run21CaptureOwner} from '@/components/admin/Run21Diagnostics';
 import VerifyEmail from '@/pages/VerifyEmail';
 import { toast } from "sonner";
 import { persistSyncDebugEvent } from "@/lib/persistSyncDebugEvent";
@@ -201,7 +202,7 @@ const App = () => {
         <ResponsiveGeometryProvider>
           <Toaster />
           <Sonner />
-          <BrowserRouter><AccountAccessGate><GeometryOverridesLoader/><GeometryLabDefaultsLoader/><SeatClusterInvariantMonitor/><PushLifecycle/><NotificationProvider>
+          <BrowserRouter><AccountAccessGate><Run21CaptureOwner/><GeometryOverridesLoader/><GeometryLabDefaultsLoader/><SeatClusterInvariantMonitor/><PushLifecycle/><NotificationProvider>
             <ReleaseVersionGate>
               <AppNetworkSim>
               <WartimeAdminGateMount />

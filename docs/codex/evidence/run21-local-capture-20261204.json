@@ -1,0 +1,458 @@
+{
+  "version": 1,
+  "physicalIPadTested": false,
+  "browser": "Installed Windows Edge headless; touch tablet 820x1180; standalone emulated; CPU 4x",
+  "productionDataWrites": 0,
+  "controls": [
+    "admin-only",
+    "start",
+    "active indicator",
+    "automatic round stop",
+    "copy",
+    "clipboard-denied fallback",
+    "share",
+    "download",
+    "clear"
+  ],
+  "cases": [
+    {
+      "scenario": "pending-stall",
+      "placements": 1,
+      "mutations": 1,
+      "requests": 1,
+      "stateReads": 2,
+      "subscriptions": 1,
+      "errors": [],
+      "status": "complete",
+      "timings": [
+        {
+          "durationsMs": {
+            "tapToClick": 28.7,
+            "clickToPending": 2003.9,
+            "responseToAdmission": 2.2,
+            "admission": 0.4,
+            "admissionToDOM": 15.4,
+            "DOMToPaintOpportunity": 19,
+            "tapToConfirmedDOM": 2379.9,
+            "tapToPaintOpportunity": 2398.9
+          },
+          "attempts": [
+            {
+              "outcome": "response",
+              "durationsMs": {
+                "session": 51.3,
+                "sessionToDispatch": 0.3,
+                "fetchToHeaders": 171.9,
+                "bodyAndJSON": 105.2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": "session-stall",
+      "placements": 1,
+      "mutations": 1,
+      "requests": 1,
+      "stateReads": 2,
+      "subscriptions": 1,
+      "errors": [],
+      "status": "complete",
+      "timings": [
+        {
+          "durationsMs": {
+            "tapToClick": 64.1,
+            "clickToPending": 3.3,
+            "responseToAdmission": 1.3,
+            "admission": 1.2,
+            "admissionToDOM": 18,
+            "DOMToPaintOpportunity": 24.7,
+            "tapToConfirmedDOM": 2367.6,
+            "tapToPaintOpportunity": 2392.3
+          },
+          "attempts": [
+            {
+              "outcome": "response",
+              "durationsMs": {
+                "session": 2009.9,
+                "sessionToDispatch": 0,
+                "fetchToHeaders": 165.5,
+                "bodyAndJSON": 103.5
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": "headers-stall",
+      "placements": 1,
+      "mutations": 1,
+      "requests": 1,
+      "stateReads": 2,
+      "subscriptions": 1,
+      "errors": [],
+      "status": "complete",
+      "timings": [
+        {
+          "durationsMs": {
+            "tapToClick": 52.9,
+            "clickToPending": 1.6,
+            "responseToAdmission": 3,
+            "admission": 0.5,
+            "admissionToDOM": 13.9,
+            "DOMToPaintOpportunity": 24.7,
+            "tapToConfirmedDOM": 2389,
+            "tapToPaintOpportunity": 2413.7
+          },
+          "attempts": [
+            {
+              "outcome": "response",
+              "durationsMs": {
+                "session": 49.3,
+                "sessionToDispatch": 0.2,
+                "fetchToHeaders": 2163.2,
+                "bodyAndJSON": 104.2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": "body-stall",
+      "placements": 1,
+      "mutations": 1,
+      "requests": 1,
+      "stateReads": 2,
+      "subscriptions": 1,
+      "errors": [],
+      "status": "complete",
+      "timings": [
+        {
+          "durationsMs": {
+            "tapToClick": 49,
+            "clickToPending": 4.3,
+            "responseToAdmission": 1.4,
+            "admission": 0.9,
+            "admissionToDOM": 13.7,
+            "DOMToPaintOpportunity": 18.7,
+            "tapToConfirmedDOM": 2412.7,
+            "tapToPaintOpportunity": 2431.4
+          },
+          "attempts": [
+            {
+              "outcome": "response",
+              "durationsMs": {
+                "session": 63.1,
+                "sessionToDispatch": 0.3,
+                "fetchToHeaders": 173.5,
+                "bodyAndJSON": 2106
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": "admission-stall",
+      "placements": 1,
+      "mutations": 1,
+      "requests": 1,
+      "stateReads": 2,
+      "subscriptions": 1,
+      "errors": [],
+      "status": "complete",
+      "timings": [
+        {
+          "durationsMs": {
+            "tapToClick": 21.4,
+            "clickToPending": 1.8,
+            "responseToAdmission": 1.3,
+            "admission": 2001.8,
+            "admissionToDOM": 6.8,
+            "DOMToPaintOpportunity": 8.7,
+            "tapToConfirmedDOM": 2349.7,
+            "tapToPaintOpportunity": 2358.4
+          },
+          "attempts": [
+            {
+              "outcome": "response",
+              "durationsMs": {
+                "session": 34.3,
+                "sessionToDispatch": 0.5,
+                "fetchToHeaders": 171.7,
+                "bodyAndJSON": 110
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": "render-stall",
+      "placements": 1,
+      "mutations": 1,
+      "requests": 1,
+      "stateReads": 2,
+      "subscriptions": 1,
+      "errors": [],
+      "status": "complete",
+      "timings": [
+        {
+          "durationsMs": {
+            "tapToClick": 27.5,
+            "clickToPending": 2.4,
+            "responseToAdmission": 1.3,
+            "admission": 1.2,
+            "admissionToDOM": 2014.1,
+            "DOMToPaintOpportunity": 9.5,
+            "tapToConfirmedDOM": 2366.4,
+            "tapToPaintOpportunity": 2375.9
+          },
+          "attempts": [
+            {
+              "outcome": "response",
+              "durationsMs": {
+                "session": 34.5,
+                "sessionToDispatch": 0.5,
+                "fetchToHeaders": 175.8,
+                "bodyAndJSON": 108.9
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": "lost-response",
+      "placements": 1,
+      "mutations": 1,
+      "requests": 2,
+      "stateReads": 2,
+      "subscriptions": 1,
+      "errors": [],
+      "status": "complete",
+      "timings": [
+        {
+          "durationsMs": {
+            "tapToClick": 34.8,
+            "clickToPending": 0.3,
+            "responseToAdmission": 0.4,
+            "admission": 0.1,
+            "admissionToDOM": 5,
+            "DOMToPaintOpportunity": 16.8,
+            "tapToConfirmedDOM": 811.2,
+            "tapToPaintOpportunity": 828
+          },
+          "attempts": [
+            {
+              "outcome": "failed",
+              "durationsMs": {
+                "session": 18.6,
+                "sessionToDispatch": 0,
+                "fetchToHeaders": 167,
+                "bodyAndJSON": null
+              }
+            },
+            {
+              "outcome": "response",
+              "durationsMs": {
+                "session": 0.4,
+                "sessionToDispatch": 0,
+                "fetchToHeaders": 174.5,
+                "bodyAndJSON": 109.7
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": "baseline",
+      "placements": 6,
+      "mutations": 6,
+      "requests": 6,
+      "stateReads": 2,
+      "subscriptions": 1,
+      "errors": [],
+      "status": "complete",
+      "timings": [
+        {
+          "durationsMs": {
+            "tapToClick": 17,
+            "clickToPending": 1.4,
+            "responseToAdmission": 0.2,
+            "admission": 0.3,
+            "admissionToDOM": 12.4,
+            "DOMToPaintOpportunity": 21.3,
+            "tapToConfirmedDOM": 345.3,
+            "tapToPaintOpportunity": 366.6
+          },
+          "attempts": [
+            {
+              "outcome": "response",
+              "durationsMs": {
+                "session": 16,
+                "sessionToDispatch": 0.2,
+                "fetchToHeaders": 190.7,
+                "bodyAndJSON": 107
+              }
+            }
+          ]
+        },
+        {
+          "durationsMs": {
+            "tapToClick": 23.6,
+            "clickToPending": 0.9,
+            "responseToAdmission": 0.2,
+            "admission": 0.1,
+            "admissionToDOM": 1.7,
+            "DOMToPaintOpportunity": 28.7,
+            "tapToConfirmedDOM": 317.4,
+            "tapToPaintOpportunity": 346.1
+          },
+          "attempts": [
+            {
+              "outcome": "response",
+              "durationsMs": {
+                "session": 12.4,
+                "sessionToDispatch": 0.1,
+                "fetchToHeaders": 172.9,
+                "bodyAndJSON": 105.5
+              }
+            }
+          ]
+        },
+        {
+          "durationsMs": {
+            "tapToClick": 18.4,
+            "clickToPending": 0.1,
+            "responseToAdmission": 0.2,
+            "admission": 0.1,
+            "admissionToDOM": 1.9,
+            "DOMToPaintOpportunity": 28.3,
+            "tapToConfirmedDOM": 305.4,
+            "tapToPaintOpportunity": 333.7
+          },
+          "attempts": [
+            {
+              "outcome": "response",
+              "durationsMs": {
+                "session": 10.3,
+                "sessionToDispatch": 0,
+                "fetchToHeaders": 172.4,
+                "bodyAndJSON": 102
+              }
+            }
+          ]
+        },
+        {
+          "durationsMs": {
+            "tapToClick": 7.4,
+            "clickToPending": 0.1,
+            "responseToAdmission": 0.9,
+            "admission": 0.2,
+            "admissionToDOM": 2,
+            "DOMToPaintOpportunity": 19.1,
+            "tapToConfirmedDOM": 304,
+            "tapToPaintOpportunity": 323.1
+          },
+          "attempts": [
+            {
+              "outcome": "response",
+              "durationsMs": {
+                "session": 17.6,
+                "sessionToDispatch": 0,
+                "fetchToHeaders": 175.7,
+                "bodyAndJSON": 100.1
+              }
+            }
+          ]
+        },
+        {
+          "durationsMs": {
+            "tapToClick": 8.3,
+            "clickToPending": 0.7,
+            "responseToAdmission": 0.9,
+            "admission": 0.3,
+            "admissionToDOM": 5.5,
+            "DOMToPaintOpportunity": 24,
+            "tapToConfirmedDOM": 311.7,
+            "tapToPaintOpportunity": 335.7
+          },
+          "attempts": [
+            {
+              "outcome": "response",
+              "durationsMs": {
+                "session": 14.9,
+                "sessionToDispatch": 0,
+                "fetchToHeaders": 177.4,
+                "bodyAndJSON": 103.7
+              }
+            }
+          ]
+        },
+        {
+          "durationsMs": {
+            "tapToClick": 9.7,
+            "clickToPending": 0.5,
+            "responseToAdmission": 0.3,
+            "admission": 0.2,
+            "admissionToDOM": 1.6,
+            "DOMToPaintOpportunity": 20.3,
+            "tapToConfirmedDOM": 312.8,
+            "tapToPaintOpportunity": 333.1
+          },
+          "attempts": [
+            {
+              "outcome": "response",
+              "durationsMs": {
+                "session": 9.6,
+                "sessionToDispatch": 0,
+                "fetchToHeaders": 177.1,
+                "bodyAndJSON": 113.8
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": "tap-stall",
+      "placements": 1,
+      "mutations": 1,
+      "requests": 1,
+      "stateReads": 2,
+      "subscriptions": 1,
+      "errors": [],
+      "status": "complete",
+      "timings": [
+        {
+          "durationsMs": {
+            "tapToClick": 2012.9,
+            "clickToPending": 0.4,
+            "responseToAdmission": 2.2,
+            "admission": 1.5,
+            "admissionToDOM": 16.2,
+            "DOMToPaintOpportunity": 12.9,
+            "tapToConfirmedDOM": 2344,
+            "tapToPaintOpportunity": 2356.9
+          },
+          "attempts": [
+            {
+              "outcome": "response",
+              "durationsMs": {
+                "session": 28.3,
+                "sessionToDispatch": 0.4,
+                "fetchToHeaders": 183.7,
+                "bodyAndJSON": 98.3
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

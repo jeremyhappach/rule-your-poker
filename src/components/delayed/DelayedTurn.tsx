@@ -1,4 +1,6 @@
 import {QuintzeeRulesIcon} from '@/components/quintzee/QuintzeeRulesIcon';
+import {beginRun21Placement,finishRun21Capture,observeRun21CaptureRound,run21CaptureMark,run21CaptureScope} from '@/lib/run21/localCapture';
+import {Run21CaptureIndicator} from '@/components/admin/Run21Diagnostics';
 import {OptionalBonusDialog} from '@/components/OptionalBonusDialog';
 import {AsyncSessionName} from './AsyncSessionName';
 import type {LabCommand} from '@/lib/cribLab/model';
@@ -61,6 +63,7 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
  useEffect(()=>{if(bonusIntroActive&&bonusPlayback.done)setBonusIntro(value=>value?{...value,done:true}:value);},[bonusIntroActive,bonusPlayback.done]);
  const triController=useRef<TriIntentBuffer|null>(null);
  const freshAction=useRef<{id:unknown;before:Snapshot;startedAt:number}|null>(null);
+ const captureConfirmation=useRef<{requestId:string;revision:number}|null>(null);
  const [labCue,setLabCue]=useState<LabCommand|null>(null);
  const [audio,setAudio]=useState({liveEntry:false,epoch:0,events:[] as BoardFeedbackEvent[]});
  const interruptAudio=useCallback(()=>{freshAction.current=null;setLabCue(null);setAudio(p=>({liveEntry:false,epoch:p.epoch+1,events:[]}));},[]);
@@ -81,6 +84,7 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
   navigate(value.flowVersion&&completed?postRoundPath(matchId,childId,initialRound.current!):'/delayed/'+matchId+(!value.flowVersion&&value.terminal&&!value.bonusAvailable?'?review='+childId+(finished?'&finished=1':''):''),{replace:true});
  },[matchId,childId,navigate]);
  const accept=useCallback((value:Snapshot,command?:Record<string,unknown>|null)=>{
+  if(value.game==='run21')run21CaptureMark(command?.requestId,'admissionStart');
   if(value.id!==childId||value.matchId!==matchId)throw Error('Turn identity changed. Return to the match.');
   if(initialRound.current===null&&value.flowVersion&&expectedRound!==undefined&&value.round!==expectedRound){finish(value);return;}
   const old=latest.current;if(!admitTurnSnapshot(old,value)){if(old&&(value.reviewRevision??0)<(old.reviewRevision??0))throw Error('delayed:review_stale');return;}
@@ -101,6 +105,13 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
   const at=old?Math.max(value.serverAt,clock.current.at+performance.now()-clock.current.received):value.serverAt;
   clock.current={at,received:performance.now()};setNow(at);
   setSnapshot(old=>old&&old.revision>value.revision?old:value);
+  if(value.game==='run21'){
+   run21CaptureMark(command?.requestId,'admitted');
+   if(typeof command?.requestId==='string')captureConfirmation.current={requestId:command.requestId,revision:value.revision};
+   const round=initialRound.current??value.round;
+   if(value.actor===userId&&value.board)observeRun21CaptureRound(run21CaptureScope(childId,value.round));
+   if(value.ownResults.some(r=>r.round===round))finishRun21Capture(run21CaptureScope(childId,round));
+  }
   if(initialSegment.current===null){
    initialSegment.current=value.segment;initialRound.current=value.round;
    // Review has released this continuation. Announce an unstarted competitive
@@ -176,7 +187,11 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
    else if(intent.type==='draw'||intent.type==='take_score')triInput.enqueue({type:intent.type});
    return;
   }
-  request.current={op:'action',game:snapshot.game,...(snapshot.flowVersion?{flowVersion:snapshot.flowVersion}:{}),childId,revision:snapshot.revision,segment:snapshot.segment,requestId:crypto.randomUUID(),intent};freshAction.current={id:request.current.requestId,before:snapshot,startedAt:performance.now()};try{sessionStorage.setItem(requestKey,JSON.stringify(request.current));}catch{}setPending(true);setError('');return await refresh();}
+  request.current={op:'action',game:snapshot.game,...(snapshot.flowVersion?{flowVersion:snapshot.flowVersion}:{}),childId,revision:snapshot.revision,segment:snapshot.segment,requestId:crypto.randomUUID(),intent};
+  if(snapshot.game==='run21'&&intent.type==='place')beginRun21Placement(run21CaptureScope(childId,snapshot.round),request.current.requestId);
+  freshAction.current={id:request.current.requestId,before:snapshot,startedAt:performance.now()};try{sessionStorage.setItem(requestKey,JSON.stringify(request.current));}catch{}setPending(true);setError('');
+  if(snapshot.game==='run21')run21CaptureMark(request.current.requestId,'clientPending');
+  return await refresh();}
  // Completion returns to the shared review owner, which reveals a paired
  // result or returns to the lobby. A skip never invents an attempt.
  useEffect(()=>{if(snapshot&&ended&&!result)finish(snapshot);},[snapshot,ended,result,finish]);
@@ -262,11 +277,12 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
  }
  return <div className="arcade-run async-turn" data-shell-presentation-mode="fullscreen"><FullscreenGameShell className={view?'run21-space-theme':'tri-scene'} title={gameName(snapshot.game)} description={'Round '+displayRound}
   activeTab={tab} setActiveTab={setTab} panel={view?<Run21ScoringReference config={view.config}/>:<TriTowersRules rules={board.rules}/>}
-  announcement={false} navigation={<nav>{home}<button onClick={()=>setTab('lobby')}>Rules</button></nav>}
+  announcement={false} navigation={<nav>{home}<button onClick={()=>setTab('lobby')}>Rules</button>{view&&<Run21CaptureIndicator/>}</nav>}
   scores={view&&<div ref={scoreRoot} className="async-score-pills" aria-label="Game scores">{scores.map(item=><TriScorePill key={item.id} root={scoreRoot} item={item} value={item.id===userId?(reduced&&runResult?runTotal:displayedScore(view,userId,now)):item.score}/>)}</div>}
   actions={view&&<div className="run21-fullscreen-footer"><Run21FullscreenActions view={view} now={now} onIntent={i=>void act(i)} pending={!canAct}/></div>}>
    {error&&<div role="alert" className="arcade-error">{error}<button onClick={()=>void refresh()}>Reconnect</button></div>}
-   {view?<><Run21SpaceScene/><Run21Felt solo layout="fullscreen" view={view} now={now} onIntent={i=>void act(i)} pending={!canAct} placement={placement} showPendingStatus={!freshAction.current||performance.now()-freshAction.current.startedAt>=1000} hideScoring={!!medal}/></>:
+   {view?<><Run21SpaceScene/><Run21Felt solo layout="fullscreen" view={view} now={now} onIntent={i=>void act(i)} pending={!canAct} placement={placement} showPendingStatus={!freshAction.current||performance.now()-freshAction.current.startedAt>=1000} hideScoring={!!medal}
+    captureScope={run21CaptureScope(childId,snapshot.round)} captureRequestId={captureConfirmation.current?.revision===snapshot.revision?captureConfirmation.current.requestId:undefined}/></>:
     <div className="tri-game" data-tri-towers data-phase={board.phase}><TriTowersBoard input={triInput} view={board} now={now} canAct={canAct} roundKey={childId+':'+presentationSegment} result={triResult} showRoundIntro={!announcedBonus}
      userId={userId} liveEntry={audio.liveEntry} recoveryEpoch={audio.epoch} connected={!error} presentationActive={tab==='cards'} paused={snapshot.held} roundLabel={'ROUND '+displayRound} scores={scores.map(item=>item.active?{...item,score:board.score}:item)}
      takeScore={board.phase==='playing'?<button className="tri-take-score" disabled={!canAct} onClick={()=>void act({type:'take_score'})}>Take Score</button>:null}
