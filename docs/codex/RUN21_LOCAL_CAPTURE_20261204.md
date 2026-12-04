@@ -108,9 +108,22 @@ Neither harness issue required changing gameplay behavior.
 
 ## Release and unresolved gate
 
-Release checkpoint: `run21-local-capture-20261204`. Publish only the diagnostic
-implementation, its tests/harness and this qualification record through the
-standard main push helper; there is no migration or environment change.
+Published runtime: `45cc5c7fa523592c6e3daf80a25bf998f651d6c9`.
+Vercel deployment `dpl_DBxpFoRSRZa2y92gsmkdwKrzL8Zb` is Ready with no alias
+error. The build manifests at `holm357.com` and `ptown-poker.vercel.app`
+both match. The existing authenticated admin successfully opened Profile
+Settings → Admin → Run21 Diagnostics, started capture, closed and reopened
+Settings, and cleared capture in the published bundle. Export controls were
+present. Gameplay requests were zero; unrelated background requests were
+blocked by the smoke guard (including unneeded read RPCs). No page errors.
+An initial smoke selector matched both panel and lobby indicators during the
+dialog close animation; selecting the visible lobby indicator resolved the
+harness ambiguity without any product change.
+See [sanitized production receipt](evidence/run21-local-capture-production-20261204.json).
+
+Release checkpoint: `run21-local-capture-20261204`. The diagnostic
+implementation, tests/harness and qualification record were fast-forwarded to
+main and pushed through the standard helper. No migration or environment change.
 
 Do not mark Run21 fixed from these synthetic timing results. After Jeremy shares
 the opt-in export, account for the 2–3 seconds by phase and correlate the existing

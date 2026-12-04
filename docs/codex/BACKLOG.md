@@ -6,6 +6,9 @@ for the reported 2–3 second Confirming wait. Jeremy authorized a diagnostic-on
 one-round in-app capture and production release. No speculative latency fix or
 confirmation change. Keep Run21 open until the real captured phases account for
 the delay. See [capture workflow and qualification](RUN21_LOCAL_CAPTURE_20261204.md).
+Diagnostic runtime `45cc5c7fa` is published and its authenticated Admin controls
+are verified; physical installed-iPad capture/export and the actual latency
+accounting remain outstanding. This does not close the P0.
 
 Expanded from the December 2 River report below. Jeremy reports River City Run
 and Charlie's Challenge choppy in iPad PWA, generally smoother on iPhone, and

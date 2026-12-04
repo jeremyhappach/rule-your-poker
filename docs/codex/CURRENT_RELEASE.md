@@ -1,4 +1,4 @@
-# Run21 local diagnostics — December 4, 2026 — publication authorized
+# Run21 local diagnostics — December 4, 2026 — published, physical PWA smoke pending
 
 Jeremy authorized a temporary admin-only, opt-in, memory-only capture for one
 ordinary Async Run21 round. Profile Settings → Admin → Run21 Diagnostics provides
@@ -15,6 +15,15 @@ Evidence is Windows Edge tablet/standalone emulation, not a physical installed
 iPad PWA. Physical PWA acceptance remains outstanding. **Run21 P0 stays open**
 until a real opt-in capture accounts for the reported 2–3 seconds.
 See [scope, exact in-app steps and qualification](RUN21_LOCAL_CAPTURE_20261204.md).
+
+Runtime `45cc5c7fa523592c6e3daf80a25bf998f651d6c9`, checkpoint
+`run21-local-capture-20261204`, is Ready in Vercel deployment
+`dpl_DBxpFoRSRZa2y92gsmkdwKrzL8Zb`. Both production aliases serve that exact
+build. Authenticated published Admin UI start/indicator/return/clear passed
+in Edge tablet/standalone emulation with unrelated requests blocked, zero
+gameplay requests and no page errors. Copy/share/download with captured data
+were qualified in the local controlled harness. No physical iPad claim.
+See [publication receipt](evidence/run21-local-capture-production-20261204.json).
 
 ---
 

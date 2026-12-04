@@ -1,0 +1,30 @@
+{
+  "sha": "45cc5c7fa523592c6e3daf80a25bf998f651d6c9",
+  "deployment": "dpl_DBxpFoRSRZa2y92gsmkdwKrzL8Zb",
+  "state": "READY",
+  "aliasError": null,
+  "manifests": [
+    {"host": "https://holm357.com", "sha": "45cc5c7fa523592c6e3daf80a25bf998f651d6c9"},
+    {"host": "https://ptown-poker.vercel.app", "sha": "45cc5c7fa523592c6e3daf80a25bf998f651d6c9"}
+  ],
+  "authenticatedAdminControls": true,
+  "startAndReturnAndClear": true,
+  "exportControlsPresent": true,
+  "gameplayRequests": 0,
+  "unapprovedWritesAllowed": 0,
+  "physicalIPadTested": false,
+  "standaloneEmulated": true,
+  "browser": "Windows Edge headless",
+  "viewport": "820x1180",
+  "blockedBackgroundRequests": [
+    "other-write",
+    "record_app_activity",
+    "account_statement",
+    "admin_account_balances",
+    "platform_notification_center",
+    "notification_preferences",
+    "admin_account_directory"
+  ],
+  "errors": [],
+  "run21P0": "open; real one-round export needed to account for reported latency"
+}
