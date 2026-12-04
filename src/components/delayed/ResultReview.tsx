@@ -1,5 +1,6 @@
 import {usePresentedScoreAudio} from '@/hooks/usePresentedScoreAudio';
 import {SEALED_POLICY,finalReviewAvailable,bonusRoundAvailable,postRoundPath,returnToLobbyPath} from '@/lib/delayed/sealedRounds';
+import {Drop357TurnBoard} from './Drop357TurnBoard';
 import {DelayedTurn} from './DelayedTurn';
 import {WordsEndSequence} from '@/components/ptownWords/WordsEndSequence';
 import {Dialog,DialogContent,DialogTitle,DialogDescription} from '@/components/ui/dialog';
@@ -111,6 +112,7 @@ function SavedBoard({reviewAudio=false,onActiveChange,activeTurn,event,scores,ch
  const runView=event.receipt.game==='run21'&&board?{config:event.receipt.rules,roundId:scope,roundNumber:event.round,viewerId:userId,boards:{[actor]:board},players:scores.players,active_player_id:null,liveBoards:true,revealed:true,cumulative:Object.fromEntries(scores.players.map(p=>[p.id,p.score])),scorePresentation:{playerId:actor,startedAt:origin+schedule.countStart,endsAt:origin+schedule.countEnd,from:scores.before,to:scores.after},presentationKey:scope}:undefined;
  // First disclosure uses result audio; subsequent historical replay stays muted.
  if(!board)return <main className="delayed-page"><p>Historic board replay is unavailable.</p><strong>{event.score?.toLocaleString()} points</strong></main>;
+ if(event.receipt.game==='357-drop')return <Drop357TurnBoard id={scope} revision={1} board={board} userId={userId} now={now} replay reviewAudio={audioActive} controls={<span>{name} · Round {event.round}</span>}/>;
  if(event.receipt.game==='mega-card-golf')return <MegaHoleReplay view={event.board} elapsed={elapsed} identity={scope} userId={userId} actorName={name} players={scores.players} sound={!event.seen} results={[...holeResults.filter(r=>r.actor!==actor||r.hole!==event.round),...event.board.results.filter((r:any)=>r.hole===event.round&&elapsed>=schedule.countEnd).map((r:any)=>({actor,hole:r.hole,score:r.score,at:r.startedAt}))]}/>;
  if(event.receipt.game==='chucky-showdown')return <FullscreenGameShell gameplay={false} className="chucky-result-shell"
   title="Chucky Showdown" description={'Round '+event.round} activeTab={tab} setActiveTab={setTab}

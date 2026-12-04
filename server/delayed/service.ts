@@ -24,7 +24,7 @@ export async function delayedOperation(rpc:Rpc,userId:string,body:Record<string,
  if(!['state','action'].includes(body.op)||!isUuid(body.childId??''))throw Error('delayed:invalid_request');
  if(body.op==='action'&&(!isUuid(body.requestId??'')||!Number.isSafeInteger(body.revision)||!Number.isSafeInteger(body.segment)))throw Error('delayed:invalid_command');
  const intent=body.intent as Intent;
- if(body.op==='action'&&(!intent||!['start','place','pass','collect','remove','draw','take_score','recycle','roll','score','score_zero','pair','open','replace','discard','stand-pat','select','lock','swap','stand','fold','stay','press','bonus_play','bonus_skip'].includes(intent.type)||
+ if(body.op==='action'&&(!intent||!['start','place','carry','pass','collect','remove','draw','take_score','recycle','roll','score','score_zero','pair','open','replace','discard','stand-pat','select','lock','swap','stand','fold','stay','press','bonus_play','bonus_skip'].includes(intent.type)||
   intent.type==='place'&&(!('items'in intent)&&(!Number.isInteger(intent.column)||intent.column<0||intent.column>4))||
   intent.type==='remove'&&(!Number.isInteger(intent.index)||intent.index<0||intent.index>27)))throw Error('delayed:invalid_action');
  if(body.flowVersion==='delayed/sealed/1')return sealedOperation(rpc,userId,body);

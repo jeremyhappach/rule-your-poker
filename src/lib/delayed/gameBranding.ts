@@ -9,6 +9,7 @@ const artwork=(id:string,theme:string):AsyncGameBrand=>({
   theme,logo:`/game-branding/async-v1/${id}-logo.webp`,motif:`/game-branding/async-v1/${id}-motif.webp`,
 });
 export const ASYNC_GAME_BRANDING:Readonly<Record<string,AsyncGameBrand>>={
+  '357-drop':{theme:'#080f1e'},
   'five-alive':{theme:'#003b2d'},
   'chucky-showdown':{theme:'#472b24',motif:'/arcade/approved-v1/chucky-portrait.webp'},
   'crib-lab':{theme:'#173e39'},

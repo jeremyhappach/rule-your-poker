@@ -7,7 +7,7 @@ import {startPlayerHole,playPlayerHole,completedHole,competitionWinner,projectPl
 import {megaDecks} from '../../src/lib/megaCardGolf/shuffle.server.js';
 import type {MegaRun} from '../../src/lib/megaCardGolf/engine.js';
 
-export type Game='run21'|'tri-towers'|'quintzee'|'boxdrop'|'mega-card-golf'|'take-two'|'crib-lab'|'chucky-showdown';
+export type Game='357-drop'|'run21'|'tri-towers'|'quintzee'|'boxdrop'|'mega-card-golf'|'take-two'|'crib-lab'|'chucky-showdown';
 export type Rpc=(name:string,args:Record<string,unknown>)=>Promise<any>;
 export interface Attempt {
  actor:string; round:number; score:number; at:number;
@@ -32,7 +32,7 @@ export interface Child {
 export type Intent={type:'start'|'tick'|'collect'|'pass'|'draw'|'take_score'|'bonus_play'|'bonus_skip'}|
  {type:'select'|'lock'|'replace'|'swap'|'stand';items:number[]}|{type:'fold'|'stay'|'press';level?:number}|
  {type:'discard'|'stand-pat'}|{type:'replace';index:number}|{type:'open';indices:number[]}|
- {type:'place';column:number}|{type:'remove';index:number}|{type:'place'|'recycle'|'roll'|'score'|'score_zero'|'pair';items:number[]};
+ {type:'place';column:number}|{type:'remove';index:number}|{type:'carry'|'place'|'recycle'|'roll'|'score'|'score_zero'|'pair';items:number[]};
 
 export function initial(row:Child):State {
  const second=row.starter===row.organizer?row.opponent:row.organizer;
@@ -138,7 +138,7 @@ export async function transition(row:Child,intent:Intent,rpc:Rpc):Promise<Transi
   s.board=playPlayerHole(s.board as MegaRun,intent as import('../../src/lib/megaCardGolf/engine.js').Intent,now);
   if(completedHole(s.board as MegaRun)){await complete(s,row,now,rpc);advanced=true;}
  }else{
-  const allowed=s.game==='crib-lab'?['select','lock','pass','replace','swap','stand']:s.game==='chucky-showdown'?['fold','stay','press']:s.game==='take-two'?['pair','draw','take_score']:s.game==='tri-towers'?['remove','draw','take_score']:s.game==='boxdrop'?['place','recycle','take_score']:['roll','score','score_zero'];
+  const allowed=s.game==='357-drop'?['place','pass','carry']:s.game==='crib-lab'?['select','lock','pass','replace','swap','stand']:s.game==='chucky-showdown'?['fold','stay','press']:s.game==='take-two'?['pair','draw','take_score']:s.game==='tri-towers'?['remove','draw','take_score']:s.game==='boxdrop'?['place','recycle','take_score']:['roll','score','score_zero'];
   if(!allowed.includes(intent.type))throw Error('delayed:invalid_action');
   s.board=await sqlBoard(s,'reduce',row.config,now,rpc,intent);
   if((s.board as Record<string,any>).phase==='stage_complete'){await complete(s,row,now,rpc);advanced=true;}
@@ -168,6 +168,7 @@ export async function project(row:Child,viewer:string,rpc:Rpc,prepared?:{visible
 }
 
 async function sqlBoard(s:State,operation:string,config:Child['config'],at:number,rpc:Rpc,intent?:Intent){
+ if(s.game==='357-drop')return rpc('delayed_drop357_core',{p_child:s.child,p_actor:actor(s),p_operation:operation,p_round:s.round,p_score:s.totals[actor(s)],p_board:s.board,p_action:intent?.type??null,p_items:intent&&'items'in intent?intent.items:null,p_at:at});
  if(s.game==='crib-lab'||s.game==='chucky-showdown')return rpc('delayed_originals_core',{p_child:s.child,p_operation:operation,p_round:s.round,p_score:s.totals[actor(s)],p_board:s.board,p_action:intent?.type??null,p_items:intent&&'items'in intent?intent.items:null,p_at:at,p_level:intent&&'level'in intent?intent.level:null});
  if(s.game==='take-two')return rpc('delayed_take_two_core',{p_child:s.child,p_operation:operation,p_round:s.round,p_score:s.totals[actor(s)],p_board:s.board,p_action:intent?.type??null,p_items:intent&&'items'in intent?intent.items:null,p_at:at});
  if(s.game==='tri-towers')return rpc('delayed_tri_core',{p_operation:operation,p_config:config,p_score:s.totals[actor(s)],p_board:s.board,p_action:intent?.type??null,p_index:intent?.type==='remove'?intent.index:null,p_at:at});

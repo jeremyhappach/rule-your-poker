@@ -1,3 +1,20 @@
+# 357 Drop Async — December 4, 2026 — qualified, physical smoke pending
+
+357 Drop now uses the existing shared simultaneous-round framework for new
+single-game and multi-game Async matches. Three unchanged v7 rounds, concealed
+opponent scores, automatic eligible playback, round/lobby actions, final results,
+canonical settlement and existing attention/push owners are preserved.
+Arcade reuses its original extracted board and keeps its existing lifecycle.
+
+Migration `20261204232617_drop357_async_sealed.sql` and recovery worker v8 are
+installed. Admission is separately gated until the matching client publishes.
+Candidate/installed rollback proofs, independent submission races, zero-browser
+recovery, the full build and sixteen responsive layouts pass. Checkpoint:
+`drop357-async-20261204`. Physical iPhone/iPad, audio and push-delivery smoke
+remain pending. See [audit, ownership and qualification](DROP357_ASYNC.md).
+
+---
+
 # Tri-Towers score sequence and Hi Run — December 4, 2026 — published, smoke pending
 
 Jeremy approved the working preview, implementation, and the required Async

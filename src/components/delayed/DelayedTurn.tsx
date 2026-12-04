@@ -1,4 +1,6 @@
 import {QuintzeeRulesIcon} from '@/components/quintzee/QuintzeeRulesIcon';
+import {Drop357TurnBoard} from './Drop357TurnBoard';
+import type {DropCommand} from '@/lib/drop357/model';
 import {beginRun21Placement,finishRun21Capture,observeRun21CaptureRound,run21CaptureMark,run21CaptureScope} from '@/lib/run21/localCapture';
 import {Run21CaptureIndicator} from '@/components/admin/Run21Diagnostics';
 import {OptionalBonusDialog} from '@/components/OptionalBonusDialog';
@@ -65,8 +67,9 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
  const freshAction=useRef<{id:unknown;before:Snapshot;startedAt:number}|null>(null);
  const captureConfirmation=useRef<{requestId:string;revision:number}|null>(null);
  const [labCue,setLabCue]=useState<LabCommand|null>(null);
+ const [dropCue,setDropCue]=useState<DropCommand|null>(null);
  const [audio,setAudio]=useState({liveEntry:false,epoch:0,events:[] as BoardFeedbackEvent[]});
- const interruptAudio=useCallback(()=>{freshAction.current=null;setLabCue(null);setAudio(p=>({liveEntry:false,epoch:p.epoch+1,events:[]}));},[]);
+ const interruptAudio=useCallback(()=>{freshAction.current=null;setLabCue(null);setDropCue(null);setAudio(p=>({liveEntry:false,epoch:p.epoch+1,events:[]}));},[]);
  useEffect(()=>{if(tab!=='cards')interruptAudio();},[tab,interruptAudio]);
  const scoreRoot=useRef<HTMLDivElement>(null);
  const [medal,setMedal]=useState<ScoreCelebrationReceipt|null>(null),seenMedal=useRef<string|null>(null);
@@ -93,6 +96,10 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
    freshAction.current=null;
    if(!document.hidden&&navigator.onLine){
     const admitted=localTurnPresentation(fresh.before,value,command,userId);
+    if(value.game==='357-drop'&&value.revision===fresh.before.revision+1&&fresh.before.board){
+     const previous=fresh.before.board as {roundId:string};
+     setDropCue({requestId:String(command.requestId),revision:fresh.before.revision,roundId:previous.roundId,intent:command.intent as DropCommand['intent']});
+    }
     if(value.game==='crib-lab'&&value.revision===fresh.before.revision+1&&fresh.before.board&&value.board&&(fresh.before.board as {roundId:string}).roundId===(value.board as {roundId:string}).roundId){
      setLabCue({requestId:String(command.requestId),revision:fresh.before.revision,roundId:(value.board as {roundId:string}).roundId,intent:command.intent as LabCommand['intent']});
     }
@@ -267,6 +274,7 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
   <MegaCompetitionBoard view={board} userId={userId} now={now} pending={pending} canAct={canAct} onIntent={i=>act(i)} activeTab={tab} setActiveTab={setTab} navigation={<nav>{home}<button onClick={()=>setTab('lobby')}>Rules</button></nav>}
    onPresentationDone={()=>{if(ended)finish(snapshot);}}
    scorecard={frame=><MegaCompetitionScorecard course={board.config.name} holes={board.config.holes} hole={displayRound!} players={participants} results={(snapshot.holeResults??[]).filter(r=>r.actor!==userId||r.hole<frame.view.hole||frame.scoring?.finished)} write={frame.scoring?.finished?{actor:userId,hole:frame.view.hole}:undefined}/>}/></div>;
+ if(snapshot.game==='357-drop')return <Drop357TurnBoard id={childId} revision={snapshot.revision} board={board} userId={userId} now={now} pending={pending} error={error} epoch={audio.epoch} liveEntry={audio.liveEntry} canAct={canAct} cue={dropCue} onIntent={act} reconnect={()=>void refresh()} controls={home}/>;
  if(snapshot.game==='take-two'){
   const value:TakeTwoSnapshot={id:childId,revision:snapshot.revision,scope:childId+':'+presentationSegment,serverAt:snapshot.serverAt,round:displayRound!,board,canAct:turnAvailable,paused:snapshot.held,pausedAt:snapshot.held?snapshot.serverAt:null,finished:snapshot.terminal&&!snapshot.bonusAvailable,settled:false,solo:false,players:scores};
   return <div className="arcade-run async-turn" data-shell-presentation-mode="fullscreen"><div className="delayed-turn-nav">{home}<span>{realMoney?'Real money':'Play money'} · 72-hour turns</span></div><TakeTwoView navigation={<nav><button onClick={()=>setTab('lobby')}>Rules</button><Link to={'/delayed/'+matchId}>History</Link></nav>} view={value} userId={userId} now={now} pending={pending||(!ended&&!canAct)} error={error} epoch={audio.epoch} liveEntry={audio.liveEntry} onIntent={i=>act(i)} onReconnect={()=>void refresh()} activeTab={tab} setActiveTab={setTab}/></div>;

@@ -21,6 +21,7 @@ export function reviewScoreContext(event:ReviewEvent,events:ReviewEvent[],home:H
 /** Rebase saved timestamps only; use the frozen game's existing presentation schedule. */
 export function reviewSchedule(event:ReviewEvent){
  const b=event.board,r=b?.result,rules=b?.rules??event.receipt.rules;
+ if(event.receipt.game==='357-drop'){const bonus=r?.allBonus>0?(b.allFilledMs??0):0;return {duration:5000+bonus,countStart:bonus,countEnd:bonus+2800,presentationEnd:5000+bonus,medal:0};}
  if(event.receipt.game==='crib-lab'&&r){
   const end=r.presentation?.endAt??10000,start=r.presentation?.totalAt??8600;
   return {duration:end,countStart:start,countEnd:end-400,presentationEnd:end,medal:0};
@@ -72,6 +73,7 @@ export function rebaseReviewBoard(event:ReviewEvent,origin:number,scoreBefore?:n
   b.scoreBefore=scoreBefore;b.score=scoreAfter??scoreBefore+(event.score??0);
   if(b.result){b.result.scoreBefore=scoreBefore;b.result.score=b.score;b.result.displayScore=b.score;}
  }
+ if(event.receipt.game==='357-drop'){b.roundId='review:'+event.id;b.laneResults=b.laneResults.map((lane:any)=>lane?{...lane,completedAt:origin}:null);}
  if(b.celebration)b.celebration=null;
  if(b.movePresentation){const p=b.movePresentation,delta=origin-p.startedAt;for(const key of ['startedAt','announceAt','readyAt'])p[key]+=delta;}
  return b;
