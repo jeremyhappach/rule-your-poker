@@ -22,7 +22,9 @@ Gameplay Simple/Standard/Challenge uses 22/26/30-second routes, 4/6/8 obstacles,
 
 ## Release and owner acceptance
 
-Migration 20261205230250 is installed; recovery worker v28 is active. New /4 admission remains closed until the matching production publication is Ready. Task branch: codex/charlie-independent-difficulty. Production commit/deployment evidence is recorded by the delivery chat and checkpoint tag.
+Migration 20261205230250 is installed; recovery worker v28 is active. Production commit ab7ce67dac3e1d4f3dfb3944ec26a10c5e98cc2a is Ready in deployment dpl_56CELsotnBBCX7Fq6Syq2WGRFA7M. Both holm357.com and ptown-poker.vercel.app serve the matching build manifest. New /4 admission is enabled; older versions remain available for existing runs. Checkpoint tag: charlies-independent-difficulty-20261205.
+
+The read-only production smoke passed all nine math/gameplay leaderboard pairs in both date windows, unauthenticated denial, the Arcade tile, four heroes, independent Standard defaults, rules and phone-width layout with no browser errors. It created no gameplay rows or scores. Jeremy's physical phone/PWA acceptance remains pending.
 
 Owner smoke remains required on the physical phone/PWA: save opposite difficulty combinations, reopen/start, check both labels; try an early and a late dodge, land repeated hits on green, follow left/right obstacle arrows and collect/miss pizza. Confirm Standard is a useful step up for Charlie and adjust each setting independently.
 

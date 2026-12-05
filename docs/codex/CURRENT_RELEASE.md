@@ -1,4 +1,4 @@
-# Charlie’s Challenge independent difficulty — December 5, 2026 — qualified, publication pending
+# Charlie’s Challenge independent difficulty — December 5, 2026 — published, physical smoke pending
 
 Game Defaults and the selection screen now expose independent Math Difficulty
 and Gameplay Difficulty, initially Standard. New /4 adventures freeze both;
@@ -9,7 +9,11 @@ shorter repeated-hit boss openings and timed dodges. Both levels are visible.
 4,832 app tests, 241 harness tests, 147 focused cases, TypeScript, release tooling,
 production build, hosted rollback proofs, actual service/worker recovery and a
 full phone touch playthrough pass. Migration 20261205230250 and worker v28 are
-installed. /4 admission stays closed until matching production verification.
+installed. /4 admission is enabled after matching production verification.
+Published code: ab7ce67dac3e1d4f3dfb3944ec26a10c5e98cc2a; checkpoint:
+charlies-independent-difficulty-20261205. Both production aliases, all nine
+difficulty boards in both date windows, saved defaults and phone-width entry
+pass read-only production smoke without gameplay writes.
 Physical phone/PWA acceptance remains Jeremy’s next step. See
 [implementation and qualification](CHARLIES_INDEPENDENT_DIFFICULTY.md).
 

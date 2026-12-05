@@ -79,5 +79,135 @@
     ],
     "errors": [],
     "requests": 152
+  },
+  "production": {
+    "sha": "ab7ce67dac3e1d4f3dfb3944ec26a10c5e98cc2a",
+    "manifests": [
+      {
+        "host": "https://holm357.com",
+        "sha": "ab7ce67dac3e1d4f3dfb3944ec26a10c5e98cc2a"
+      },
+      {
+        "host": "https://ptown-poker.vercel.app",
+        "sha": "ab7ce67dac3e1d4f3dfb3944ec26a10c5e98cc2a"
+      }
+    ],
+    "boards": [
+      {
+        "window": "30",
+        "difficulty": "simple",
+        "mathDifficulty": "simple",
+        "count": 0
+      },
+      {
+        "window": "all",
+        "difficulty": "simple",
+        "mathDifficulty": "simple",
+        "count": 0
+      },
+      {
+        "window": "30",
+        "difficulty": "standard",
+        "mathDifficulty": "simple",
+        "count": 0
+      },
+      {
+        "window": "all",
+        "difficulty": "standard",
+        "mathDifficulty": "simple",
+        "count": 0
+      },
+      {
+        "window": "30",
+        "difficulty": "challenge",
+        "mathDifficulty": "simple",
+        "count": 0
+      },
+      {
+        "window": "all",
+        "difficulty": "challenge",
+        "mathDifficulty": "simple",
+        "count": 0
+      },
+      {
+        "window": "30",
+        "difficulty": "simple",
+        "mathDifficulty": "standard",
+        "count": 0
+      },
+      {
+        "window": "all",
+        "difficulty": "simple",
+        "mathDifficulty": "standard",
+        "count": 0
+      },
+      {
+        "window": "30",
+        "difficulty": "standard",
+        "mathDifficulty": "standard",
+        "count": 0
+      },
+      {
+        "window": "all",
+        "difficulty": "standard",
+        "mathDifficulty": "standard",
+        "count": 0
+      },
+      {
+        "window": "30",
+        "difficulty": "challenge",
+        "mathDifficulty": "standard",
+        "count": 0
+      },
+      {
+        "window": "all",
+        "difficulty": "challenge",
+        "mathDifficulty": "standard",
+        "count": 0
+      },
+      {
+        "window": "30",
+        "difficulty": "simple",
+        "mathDifficulty": "challenge",
+        "count": 0
+      },
+      {
+        "window": "all",
+        "difficulty": "simple",
+        "mathDifficulty": "challenge",
+        "count": 0
+      },
+      {
+        "window": "30",
+        "difficulty": "standard",
+        "mathDifficulty": "challenge",
+        "count": 0
+      },
+      {
+        "window": "all",
+        "difficulty": "standard",
+        "mathDifficulty": "challenge",
+        "count": 0
+      },
+      {
+        "window": "30",
+        "difficulty": "challenge",
+        "mathDifficulty": "challenge",
+        "count": 0
+      },
+      {
+        "window": "all",
+        "difficulty": "challenge",
+        "mathDifficulty": "challenge",
+        "count": 0
+      }
+    ],
+    "errors": [],
+    "gameplayWrites": 0,
+    "deploymentId": "dpl_56CELsotnBBCX7Fq6Syq2WGRFA7M",
+    "rulesVersion": "charlies-challenge/4",
+    "admission": true,
+    "checkpointTag": "charlies-independent-difficulty-20261205",
+    "physicalPhoneAcceptance": "pending"
   }
 }
