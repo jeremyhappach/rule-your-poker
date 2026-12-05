@@ -76,5 +76,15 @@
     "viteBuild": true,
     "staticBytes": 93725018,
     "sizeLimitBytes": 95000000
+  },
+  "outerGate": {
+    "testsPassed": 33,
+    "testsFailed": 0,
+    "authWaitMs": 3000,
+    "rpcWaitMs": 6000,
+    "gateWaitMs": 8000,
+    "healthyRequestCountBefore": 2,
+    "healthyRequestCountAfter": 2,
+    "authenticatedProductionSmoke": false
   }
 }

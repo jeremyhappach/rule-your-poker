@@ -1,6 +1,6 @@
 # December 5, 2026 connectivity correction
 
-Status: implemented; release qualification and publication recorded in CURRENT_RELEASE.md. Physical iPhone/iPad PWA smoke remains pending.
+Status: implemented; release qualification recorded in CURRENT_RELEASE.md. Physical iPhone/iPad PWA smoke remains pending.
 
 ## Evidence and root causes
 
@@ -40,7 +40,7 @@ Client attempts bound session acquisition, fetch and response body at 10 seconds
 
 Missing subscription acknowledgements retain their five-second watchdog and required post-ACK snapshot. Failed joins/read recovery now continue with controlled backoff instead of becoming permanently exhausted. Obsolete denied presence channels are removed individually and may request one existing projection refresh; healthy channels and gameplay RPCs remain independent.
 
-/api/delayed (including the existing Run21 alias) and /api/chess bound authentication to 3 seconds, each RPC to 6 seconds and the whole invocation wait to 8 seconds. These comfortably exceed the observed completed Supabase request times. Late completions cannot start a later RPC stage or send a second response. Limits are application wait bounds, not transaction-cancellation guarantees. No Vercel execution limit was increased.
+/api/delayed (including the existing Run21 alias) and /api/chess bound authentication to 3 seconds, each RPC to 6 seconds and the whole invocation wait to 8 seconds. These comfortably exceed the observed completed Supabase request times. Late completions cannot start a later RPC stage or send a second response. Limits are application wait bounds, not transaction-cancellation guarantees. No Vercel execution limit was increased. Production verification of the first release also exposed the pre-handler account gate in middleware.ts → server/kidAccess.ts. Its existing Auth and account_server_access reads had unbounded waits. The follow-up applies the same 3/6-second stage limits and an 8-second gate limit, with a correlated x-ptown-gate-id. This is a second invocation boundary before the gameplay handler, not an additional network request or an authorization change. Unauthenticated verification stops at this gate; it cannot establish authenticated gameplay smoke.
 
 By default, server errors flush a small stage timeline. Opt-in capture sends x-ptown-diagnostics: 1, and each stage is then emitted immediately so a hard runtime termination still leaves its last stage start. PTOWN_CONNECTIVITY_TRACE=1 can enable verbose traces temporarily. Correlation uses a per-attempt UUID, per-server request UUID and immutable command UUID. Logs contain stage names, event types and elapsed time; never payloads, tokens, cards, words, scores or balances.
 
@@ -54,6 +54,7 @@ Admin Settings → Admin → Connectivity diagnostics starts a memory-only captu
 - Local before/after transport benchmark against baseline 9b56c883, 50 samples after five warmups and a simulated 20 ms response: median 31.83 → 31.67 ms, p95 33.53 → 32.80 ms. Both made 55 requests for 55 actions. Windows timer scheduling accounts for the response simulation running above 20 ms. This demonstrates no added client transport waterfall; it is not a production latency measurement.
 - Chrome browser harness using actual transport, automatic recovery and diagnostics UI: 390×844 and 820×1180 layouts, stalled response bodies both before and after simulated commit. Recovery was 11,079 / 11,130 / 11,147 / 11,101 ms. Two identical attempts and exactly one commit per case; no horizontal overflow or page exceptions. Exported reports excluded the synthetic private draft and bearer token. These are responsive browser simulations, not physical Safari/PWA tests.
 - Independent read-only review found and corrected the Five Alive stale-receipt recovery race.
+- Outer-gate follow-up: 33 relevant tests pass, including all 24 account/kid authorization cases, three new wait/healthy-path cases, and existing server/attempt tests. Auth body stalls stop before dispatching the account RPC; account RPC stalls fail closed; healthy access still makes exactly the existing two gate requests.
 
 ## Physical PWA acceptance and unresolved evidence
 

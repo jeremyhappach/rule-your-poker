@@ -1,10 +1,11 @@
-import {beforeEach,expect,it,vi} from 'vitest';
+import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import {KIDS_GAMES,isKidsPath} from './kidsAccess';
 import {kidApiAllowed,readPageAccount} from '../../server/kidAccess';
 import middleware from '../../middleware';
 import {readFileSync} from 'node:fs';
 vi.mock('@vercel/functions',()=>({next:()=>new Response(null,{headers:{'x-middleware-next':'1'}})}));
 beforeEach(()=>{vi.restoreAllMocks();process.env.RUN21_SUPABASE_URL='https://xvhmbuppghwmwpwrkzao.supabase.co';process.env.RUN21_SUPABASE_SERVICE_ROLE_KEY='server-test-key';});
+afterEach(()=>{vi.useRealTimers();vi.unstubAllGlobals();});
 const user='11111111-1111-4111-8111-111111111111';
 function network(kid=true){return vi.fn().mockResolvedValueOnce(Response.json({id:user})).mockResolvedValueOnce(Response.json({userId:user,enabled:true,kid,revision:2}));}
 it('keeps the two explicit allowlists identical',()=>{const sql=readFileSync('supabase/kid-access/core.sql','utf8');expect(KIDS_GAMES).toEqual(['charlies-challenge','river-city-run']);expect(sql).toContain("game IN ('charlies-challenge','river-city-run')");});
@@ -18,3 +19,18 @@ it('server denies unauthorized API before the handler runs',async()=>{vi.stubGlo
 it('allows only the approved Arcade operation',async()=>{vi.stubGlobal('fetch',network());const response=await middleware(new Request('https://app.test/api/arcade',{method:'POST',headers:{authorization:'Bearer jwt'},body:JSON.stringify({game:'charlies-challenge',op:'start'})}));expect(response.headers.get('x-middleware-next')).toBe('1');});
 it('rechecks the same token after admin changes and restores regular access',async()=>{vi.stubGlobal('fetch',network(false));const response=await middleware(new Request('https://app.test/game/'+user,{headers:{cookie:'__Host-ptown-page-session=old-jwt'}}));expect(response.headers.get('x-middleware-next')).toBe('1');});
 it('fails closed on unavailable account authority',async()=>{vi.stubGlobal('fetch',vi.fn().mockRejectedValue(Error('offline')));expect((await middleware(new Request('https://app.test/api/arcade',{method:'POST',headers:{authorization:'Bearer jwt'},body:'{}'}))).status).toBe(503);});
+it('bounds outer Auth including a stalled body, then rejects its late response before any account RPC',async()=>{
+ vi.useFakeTimers();let finish!:(value:unknown)=>void;const fetcher=vi.fn().mockResolvedValue({ok:true,json:()=>new Promise(r=>finish=r)});vi.stubGlobal('fetch',fetcher);const logs=vi.spyOn(console,'warn').mockImplementation(()=>{});
+ const pending=middleware(new Request('https://app.test/api/delayed',{method:'POST',headers:{authorization:'Bearer jwt','x-ptown-attempt':user},body:'{}'}));
+ await vi.advanceTimersByTimeAsync(3000);const response=await pending;expect(response.status).toBe(503);expect(response.headers.get('x-ptown-request-id')).toBeTruthy();expect(logs).toHaveBeenCalledWith(expect.objectContaining({attemptId:user,events:expect.arrayContaining([expect.objectContaining({stage:'gate_authentication',event:'timeout'})])}));
+ finish({id:user});await Promise.resolve();expect(fetcher).toHaveBeenCalledTimes(1);
+});
+it('bounds the outer account RPC independently and keeps its authorization failure closed',async()=>{
+ vi.useFakeTimers();vi.spyOn(console,'warn').mockImplementation(()=>{});const fetcher=network(false).mockReset().mockResolvedValueOnce(Response.json({id:user})).mockImplementationOnce(()=>new Promise(()=>{}));vi.stubGlobal('fetch',fetcher);
+ const pending=middleware(new Request('https://app.test/api/chess',{method:'POST',headers:{authorization:'Bearer jwt'},body:'{}'}));await vi.advanceTimersByTimeAsync(6000);
+ expect((await pending).status).toBe(503);expect(fetcher).toHaveBeenCalledTimes(2);
+});
+it('keeps the healthy outer gate at the existing two requests with no routine trace output',async()=>{
+ const fetcher=network(false);vi.stubGlobal('fetch',fetcher);const logs=vi.spyOn(console,'warn').mockImplementation(()=>{});
+ const response=await middleware(new Request('https://app.test/api/delayed',{method:'POST',headers:{authorization:'Bearer jwt'},body:'{}'}));expect(response.headers.get('x-middleware-next')).toBe('1');expect(response.headers.get('x-ptown-gate-id')).toBeTruthy();expect(fetcher).toHaveBeenCalledTimes(2);expect(logs).not.toHaveBeenCalled();
+});

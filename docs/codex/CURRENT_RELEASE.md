@@ -8,7 +8,8 @@ Shared Live Words/Chess and subscription owners receive the corresponding
 recovery corrections. Healthy actions keep their existing request count and
 Run21 performance path. No gameplay, timer, reveal, settlement or SQL changes.
 
-Server Auth/RPC/total waits are bounded at 3/6/8 seconds; client attempts at
+Both the outer account gate and gameplay handler bound Auth/RPC/invocation
+waits at 3/6/8 seconds; client attempts at
 10 seconds. Configurable stage tracing and an admin opt-in capture correlate
 requests without gameplay payloads. The original 300-second Vercel stall cause
 remains unresolved; see the queued evidence follow-up.
@@ -19,7 +20,12 @@ in 11.08–11.15 seconds with one simulated commit per immutable replay. Local
 healthy transport median was 31.83 ms before / 31.67 ms after (simulated backend,
 not production latency). Physical iPhone/iPad PWA acceptance is still required.
 
-Checkpoint: `connectivity-recovery-qualified-20261205`. Read
+Outer-gate follow-up: all 33 relevant tests pass, including unchanged account/kid
+authorization and three new wait/healthy-path cases. Authenticated production
+gameplay smoke still requires a signed-in device.
+
+Checkpoints: `connectivity-recovery-qualified-20261205` and
+`connectivity-gate-qualified-20261205`. Read
 [investigation, owners, limits and device steps](CONNECTIVITY_RECOVERY_20261205.md)
 and [measured evidence](evidence/connectivity-recovery-20261205.json).
 

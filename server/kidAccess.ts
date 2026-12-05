@@ -1,21 +1,26 @@
 import {isKidsGame,isKidsPath} from '../src/lib/kidsAccess.js';
+import {requestTrace} from './connectivity.js';
 
 export const PAGE_SESSION_COOKIE='__Host-ptown-page-session';
 export interface PageAccount {userId:string;enabled:boolean;kid:boolean;revision:number}
 const backend='https://xvhmbuppghwmwpwrkzao.supabase.co';
 
 /** Auth verifies identity; a fresh database read decides access on every request. */
-export async function readPageAccount(token:string,serviceKey:string,request=fetch):Promise<PageAccount|null>{
+export async function readPageAccount(token:string,serviceKey:string,request=fetch,trace=requestTrace(undefined)):Promise<PageAccount|null>{
  const headers={apikey:serviceKey,Authorization:'Bearer '+token};
- const userResponse=await request(backend+'/auth/v1/user',{headers,cache:'no-store'});
- if(!userResponse.ok)return null;
- const user=await userResponse.json();if(typeof user?.id!=='string')return null;
+ const user=await trace.stage('gate_authentication',3000,async()=>{
+  const response=await request(backend+'/auth/v1/user',{headers,cache:'no-store',signal:trace.signal});
+  return response.ok?await response.json():null;
+ });
+ if(typeof user?.id!=='string')return null;
+ const account=await trace.stage('gate_account_rpc',6000,async()=>{
  const response=await request(backend+'/rest/v1/rpc/account_server_access',{
   method:'POST',headers:{apikey:serviceKey,Authorization:'Bearer '+serviceKey,'Content-Type':'application/json'},
-  body:JSON.stringify({p_actor:user.id}),cache:'no-store',
+  body:JSON.stringify({p_actor:user.id}),cache:'no-store',signal:trace.signal,
  });
  if(!response.ok)throw Error('Account service unavailable');
- const account=await response.json();
+ return response.json();
+ });
  if(account?.userId!==user.id||typeof account.kid!=='boolean'||typeof account.enabled!=='boolean')throw Error('Account service unavailable');
  return account;
 }
