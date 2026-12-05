@@ -1,11 +1,11 @@
 import {it,expect} from 'vitest';
 import {createRun,applyIntent,advance,obstacleAt,pizzaAt,project} from './core';
-import {configuration,VERSION,VERTICAL_VERSION,LEGACY_VERSION,type Difficulty} from './rules';
+import {configuration,CHASE_VERSION as VERSION,VERTICAL_VERSION,LEGACY_VERSION,type Difficulty} from './rules';
 import {chaseObstacles,chasePosture,chasePizza} from './chasePresentation';
 const rng=()=>0;
-const route=()=>{const s=createRun('r','u','blue','simple',0,rng);return applyIntent(s,{type:'answer',value:s.question.answer,questionId:s.question.id},1,rng);};
+const route=()=>{const s=createRun('r','u','blue','simple',0,rng,VERSION);return applyIntent(s,{type:'answer',value:s.question.answer,questionId:s.question.id},1,rng);};
 it.each(['simple','standard','challenge'] as Difficulty[])('doubles %s travel without changing combat, obstacles or frozen rules',difficulty=>{
- const old=configuration('blue',difficulty,VERTICAL_VERSION),fresh=configuration('blue',difficulty);
+ const old=configuration('blue',difficulty,VERTICAL_VERSION),fresh=configuration('blue',difficulty,VERSION);
  expect(fresh.rules.chaseMs).toBe(old.rules.chaseMs*2);
  expect({...fresh.rules,chaseMs:old.rules.chaseMs}).toEqual(old.rules);
  expect(configuration('blue',difficulty,LEGACY_VERSION).rules.chaseMs).toBe(difficulty==='challenge'?9000:8000);

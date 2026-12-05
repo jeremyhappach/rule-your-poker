@@ -3694,3 +3694,10 @@ review actions remain on game cards; opening a match performs no gameplay/ACK
 mutation. Exact eligible review receipt counts remain distinct from the shared
 actionable-match badge. Each player uses their own server-projected deadline.
 See ASYNC_MATCH_NAVIGATION.md.
+
+## 2026-12-05 — Charlie independent difficulty
+
+Math and gameplay levels are independent, saved in existing Game Defaults and
+frozen together for new /4 runs. Standard is the initial value for both.
+Leaderboard/record identity includes both axes and version; /1–/3 remain
+compatible. Gameplay tuning must never change the math generator.

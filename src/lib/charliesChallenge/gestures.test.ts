@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {createRun,project,type Phase,type View} from './core';
 import {gestureKey,keyIntent,swipeIntent} from './gestures';
-const view=(phase:Phase):View=>({...project(createRun('run','owner','blue','simple',0,()=>0),0,0),phase});
+const view=(phase:Phase):View=>({...project(createRun('run','owner','blue','simple',0,()=>0,'charlies-challenge/3'),0,0),phase});
 describe('phase-specific Charlie gestures',()=>{
  it('maps up/down only to chase jump/duck',()=>{
   const s=view('chase');expect(swipeIntent(s,0,-80)).toEqual({type:'jump'});expect(swipeIntent(s,0,80)).toEqual({type:'duck'});

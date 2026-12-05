@@ -2,7 +2,7 @@ import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import type {Direction,View} from '@/lib/charliesChallenge/core';
 import {centerThreat,displayLane,impactAt,IMPACT_MS,travelProgress} from '@/lib/charliesChallenge/presentation';
 import {chaseObstacles,chasePizza,chasePosture} from '@/lib/charliesChallenge/chasePresentation';
-import {VERSION} from '@/lib/charliesChallenge/rules';
+import {VERSION,CHASE_VERSION} from '@/lib/charliesChallenge/rules';
 import {ForwardWorld,VerticalGameplay} from './VerticalGameplay';
 
 type Props={view:View;anchor:{current:{server:number;local:number}};pose:string;direction?:Direction;dodgedAt?:number};
@@ -16,7 +16,7 @@ function presentationKey(s:View,now:number,pose:string,direction?:Direction,dodg
  const lane=displayLane(s,now,direction,dodgedAt),motion=chasePosture(s,now),pizza=chasePizza(s,now);
  const elapsed=now-(s.cueAt??(s.deadline??now)-(s.cue==='windup'?s.config.rules.warningMs:s.config.rules.openMs));
  const foe=s.cue==='windup'?Math.min(3,Math.floor(elapsed/s.config.rules.warningMs*4)):s.cue==='open'&&elapsed<400?3:Math.floor(now/500)%2;
- return JSON.stringify([pose,lane,motion?.pose,centerThreat(s,now),s.cue==='open'&&elapsed<400,
+ return JSON.stringify([s.ruleset===VERSION&&s.cue==='windup'&&s.deadline!-now<=s.config.rules.defenseMs,pose,lane,motion?.pose,centerThreat(s,now),s.cue==='open'&&elapsed<400,
   s.phase==='chase'?Math.floor((now-s.phaseAt)/170)%4:foe,
   chaseObstacles(s,now).map(o=>[o.index,o.passed,o.progress<1,o.kind==='duck'&&o.progress>.78||o.progress>1.04]),
   pizza&&pizza.collected,!!pizza,now-s.updatedAt<850]);
@@ -35,7 +35,7 @@ export function AnimatedGameplay({view:s,anchor,pose,direction,dodgedAt}:Props){
   const clock=el.querySelector<HTMLProgressElement>('.cc-fight-signal progress');
   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   paint.current=at=>{
-   const progress=travelProgress(s,at)*(s.ruleset===VERSION?2:1);
+   const progress=travelProgress(s,at)*([VERSION,CHASE_VERSION].includes(s.ruleset)?2:1);
    if(ground)ground.style.transform=`translateY(${progress*(reduced?8:32)}cqh)`;
    if(haze)haze.style.transform=`translateY(${progress*9}cqh)`;
    roadside.forEach((node,i)=>{const distance=(progress*1.6+i*.5)%1;node.style.opacity=String(Math.min(1,distance*6));node.style.transform=`translate(-50%,-50%) translateY(${distance*85}cqh) scale(${.25+distance})`;});

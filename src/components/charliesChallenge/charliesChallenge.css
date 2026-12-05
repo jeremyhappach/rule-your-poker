@@ -79,3 +79,7 @@
 @media(prefers-reduced-motion:reduce){.cc-world-ground{transform:translateY(calc(var(--cc-travel) * 8cqh))}.cc-world-haze,.cc-roadside{display:none}}
 /* Pause decorative effects with the presentation clock, including idle overlays. */
 .cc-scene[data-animation-paused=true] *{animation-play-state:paused!important}
+
+.cc-selection-label{flex-wrap:wrap;gap:.7rem}.cc-selection-label label{display:flex;flex-direction:column;gap:.25rem}.cc-difficulty-help{font-size:.85rem;color:#c8d8e5}.cc-signal-wait{background:#26344a!important;border-color:#9aa9b9!important}.cc-lane-blockers{display:flex;width:160%;gap:8%}.cc-safe-left{transform:translateX(20%)}.cc-safe-right{transform:translateX(-60%)}.cc-lane-blockers>svg{width:50%}.cc-crossing-left,.cc-crossing-right{width:30%}.cc-location span{font-size:clamp(9px,2.3cqw,12px)}
+
+.cc-difficulties{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:.8rem 0}.cc-difficulties label{display:grid;gap:.4rem;font-size:.85rem;color:#c8d8e5}.cc-difficulties select{width:100%}.cc-choose-heading{font-size:1.35rem}.cc-difficulty-help{margin:.7rem 0}

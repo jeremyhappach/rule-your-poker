@@ -1,0 +1,83 @@
+{
+  "date": "2026-12-05",
+  "migration": "20261205230250",
+  "recoveryWorker": 28,
+  "fullAppTests": 4832,
+  "harnessTests": 241,
+  "focusedTests": 147,
+  "finalMathTests": 58,
+  "staticBytes": 93742723,
+  "hostedCandidateRollback": "pass",
+  "hostedInstalledRollback": "pass",
+  "serviceConcurrency": "pass",
+  "workerAllFourVersions": "pass",
+  "browser": {
+    "phase": "victory",
+    "energy": 100,
+    "lives": 3,
+    "phases": [
+      "question",
+      "entrance",
+      "battle",
+      "defeat",
+      "chase",
+      "victory"
+    ],
+    "multiHitCycles": [
+      [
+        "0:bazooka:0",
+        3
+      ],
+      [
+        "0:bazooka:1",
+        3
+      ],
+      [
+        "0:bazooka:2",
+        1
+      ],
+      [
+        "0:boss:0",
+        3
+      ],
+      [
+        "0:boss:1",
+        3
+      ],
+      [
+        "0:boss:2",
+        1
+      ],
+      [
+        "1:boss:0",
+        3
+      ],
+      [
+        "1:boss:1",
+        3
+      ],
+      [
+        "1:boss:2",
+        3
+      ],
+      [
+        "2:boss:0",
+        3
+      ],
+      [
+        "2:boss:1",
+        3
+      ],
+      [
+        "2:boss:2",
+        3
+      ],
+      [
+        "2:boss:3",
+        2
+      ]
+    ],
+    "errors": [],
+    "requests": 152
+  }
+}

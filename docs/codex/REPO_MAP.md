@@ -1934,3 +1934,10 @@ VerticalGameplay.tsx and useGameplayGestures.ts; versioned timing and directiona
 intent rules remain in src/lib/charliesChallenge. Runtime atlases are under
 public/charlies-challenge/v2; original sources and scoped release proofs are under
 dev/charlies-challenge. See CHARLIES_VERTICAL_POLISH.md.
+
+## Charlie independent difficulty (/4)
+
+`src/lib/charliesChallenge/rules.ts` freezes the two axes; `math.ts` generates
+level/gate questions, and `core.ts` owns route lanes/rewards and timed combat.
+Existing GameDefaultsConfig and Charlie service/page own saved defaults and
+admission. See `CHARLIES_INDEPENDENT_DIFFICULTY.md` for proofs and smoke.

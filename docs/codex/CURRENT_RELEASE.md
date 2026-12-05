@@ -1,3 +1,20 @@
+# Charlie’s Challenge independent difficulty — December 5, 2026 — qualified, publication pending
+
+Game Defaults and the selection screen now expose independent Math Difficulty
+and Gameplay Difficulty, initially Standard. New /4 adventures freeze both;
+older runs and records retain /1–/3. Math progresses by gate; gameplay adds
+longer three-lane routes, directional obstacles, varied collectible pizza,
+shorter repeated-hit boss openings and timed dodges. Both levels are visible.
+
+4,832 app tests, 241 harness tests, 147 focused cases, TypeScript, release tooling,
+production build, hosted rollback proofs, actual service/worker recovery and a
+full phone touch playthrough pass. Migration 20261205230250 and worker v28 are
+installed. /4 admission stays closed until matching production verification.
+Physical phone/PWA acceptance remains Jeremy’s next step. See
+[implementation and qualification](CHARLIES_INDEPENDENT_DIFFICULTY.md).
+
+---
+
 # Async nonfinal result flash — December 5, 2026 — physical smoke pending
 
 Follow-up to `de56cf312`: a prepared post-round route could briefly render

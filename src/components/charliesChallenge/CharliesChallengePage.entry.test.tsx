@@ -15,14 +15,14 @@ vi.mock('@/components/arcade/ArcadeInfo',()=>({ArcadeInfo:()=>null}));
 vi.mock('./GameplayArt',()=>({preloadGameplayArt:mocks.art}));
 vi.mock('./AnimatedGameplay',()=>({AnimatedGameplay:()=>null}));
 const board=(admission:boolean)=>({admission,activeRun:null,personalBest:null,self:null,rows:[]});
-const mount=(request:any,runId?:string)=>render(<MemoryRouter initialEntries={['/kids/charlies-challenge']}><Routes><Route path="/kids/charlies-challenge" element={<CharliesChallengePage userId="u" request={request} runId={runId} basePath="/kids" restricted/>}/><Route path="/kids/charlies-challenge/run/:runId" element={<p>Run opened</p>}/></Routes></MemoryRouter>);
+const mount=(request:any,runId?:string)=>render(<MemoryRouter initialEntries={['/kids/charlies-challenge']}><Routes><Route path="/kids/charlies-challenge" element={<CharliesChallengePage userId="u" request={body=>(body as any).op==='defaults'?Promise.resolve({mathDifficulty:'standard',gameplayDifficulty:'standard'} as any):request(body)} runId={runId} basePath="/kids" restricted/>}/><Route path="/kids/charlies-challenge/run/:runId" element={<p>Run opened</p>}/></Routes></MemoryRouter>);
 beforeEach(()=>{vi.stubEnv('PROD',true);mocks.manifest.mockResolvedValue({buildId:'a'.repeat(40)});mocks.art.mockResolvedValue(undefined);});
 afterEach(()=>{cleanup();vi.clearAllMocks();vi.unstubAllEnvs();});
 it('rechecks a closed selection and starts the chosen turtle once admission opens',async()=>{
  const request=vi.fn().mockResolvedValueOnce(board(false)).mockResolvedValueOnce(board(true)).mockResolvedValueOnce({id:'new-run'});mount(request);
  const button=await screen.findByRole('button',{name:'Check availability'});expect((button as HTMLButtonElement).disabled).toBe(false);
  fireEvent.click(screen.getByRole('button',{name:/Purple/}));fireEvent.click(button);await screen.findByText('Run opened');
- expect(request.mock.calls[2][0]).toMatchObject({op:'start',hero:'purple',version:'charlies-challenge/3'});
+ expect(request.mock.calls[2][0]).toMatchObject({op:'start',hero:'purple',version:'charlies-challenge/4',mathDifficulty:'standard',gameplayDifficulty:'standard'});
 });
 it('refreshes availability when a kept-open Kids screen resumes',async()=>{
  const request=vi.fn().mockResolvedValueOnce(board(false)).mockResolvedValue(board(true));mount(request);

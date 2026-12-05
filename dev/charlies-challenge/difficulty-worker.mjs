@@ -1,0 +1,16 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {build} from 'esbuild';
+const prior=fs.readFileSync('supabase/functions/arcade-recovery/baselines/installed-v26.mjs','utf8');
+const marker='// charlie-chase-recovery.ts';
+assert.equal(prior.split(marker).length,2);
+const otherGames=prior.slice(prior.indexOf(marker));
+const dispatch='return synchronizeCharlie(rpc, input, actor, token);';
+assert.equal(otherGames.split(dispatch).length,2);
+const updated=otherGames.replace(dispatch,'return synchronizeCharlieV4(rpc, input, actor, token);');
+assert.equal(updated.replace('return synchronizeCharlieV4(rpc, input, actor, token);',dispatch),otherGames);
+const result=await build({stdin:{contents:"import {synchronizeCharlie as synchronizeCharlieV4} from './server/charliesChallenge/service.ts';\n"+updated,resolveDir:process.cwd(),sourcefile:'charlie-chase-recovery.ts',loader:'ts'},bundle:true,write:false,format:'esm',platform:'neutral',external:['node:crypto'],target:'es2022'});
+fs.writeFileSync('dev/charlies-challenge/evidence/difficulty-recovery-bundle.mjs',result.outputFiles[0].text);
+fs.writeFileSync('dev/charlies-challenge/evidence/difficulty-worker.json',JSON.stringify({baselineVersion:26,baselineSha256:createHash('sha256').update(prior).digest('hex'),otherGamesPreserved:true,changes:'Charlie dispatch supports frozen /1, /2, /3 and /4'},null,2));
+console.log('PASS installed v26 non-Charlie source preserved byte-for-byte; shared /1, /2, /3 and /4 reducer bundled');

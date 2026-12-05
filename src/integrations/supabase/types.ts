@@ -1490,6 +1490,8 @@ export type Database = {
       }
       game_defaults: {
         Row: {
+          charlie_math_difficulty: string
+          charlie_gameplay_difficulty: string
           chucky_selection_seconds: number
           chucky_max_folds: number
           chucky_max_cracks: number
@@ -1542,6 +1544,8 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          charlie_math_difficulty?: string
+          charlie_gameplay_difficulty?: string
           chucky_selection_seconds?: number
           chucky_max_folds?: number
           chucky_max_cracks?: number
@@ -1594,6 +1598,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          charlie_math_difficulty?: string
+          charlie_gameplay_difficulty?: string
           chucky_selection_seconds?: number
           chucky_max_folds?: number
           chucky_max_cracks?: number

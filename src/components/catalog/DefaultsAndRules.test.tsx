@@ -12,6 +12,13 @@ import {reset,writes} from '../../../dev/lobby-catalog/mockSupabase';
 beforeEach(()=>{reset();vi.stubGlobal("ResizeObserver",class {observe(){} unobserve(){} disconnect(){}});});afterEach(cleanup);
 function category(name:string){fireEvent.mouseDown(screen.getByRole('tab',{name}),{button:0,ctrlKey:false});}
 describe('defaults persistence and rules versions',()=>{
+ it('saves independent Charlie defaults without writing other games and restores them on reopen',async()=>{
+  reset([{...defaultsFixture.defaults[0],game_type:'charlies-challenge',charlie_math_difficulty:'standard',charlie_gameplay_difficulty:'standard'} as typeof defaultsFixture.defaults[number]]);
+  const first=render(<GameDefaultsConfig open onOpenChange={()=>{}}/>);await screen.findByRole('combobox',{name:'Game'});category('Other');fireEvent.change(screen.getByRole('combobox',{name:'Game'}),{target:{value:'charlies-challenge'}});
+  expect(screen.getByLabelText('Math Difficulty')).toHaveProperty('value','standard');fireEvent.change(screen.getByLabelText('Math Difficulty'),{target:{value:'challenge'}});fireEvent.change(screen.getByLabelText('Gameplay Difficulty'),{target:{value:'simple'}});fireEvent.click(screen.getByRole('button',{name:'Save Defaults'}));
+  await waitFor(()=>expect(writes).toEqual([{table:'game_defaults',key:'charlies-challenge',patch:{charlie_math_difficulty:'challenge',charlie_gameplay_difficulty:'simple'}}]));first.unmount();
+  render(<GameDefaultsConfig open onOpenChange={()=>{}}/>);await screen.findByRole('combobox',{name:'Game'});category('Other');fireEvent.change(screen.getByRole('combobox',{name:'Game'}),{target:{value:'charlies-challenge'}});expect(screen.getByLabelText('Math Difficulty')).toHaveProperty('value','challenge');expect(screen.getByLabelText('Gameplay Difficulty')).toHaveProperty('value','simple');
+ });
  it('saves Live Words timer defaults and preserves the duration while off',async()=>{
   reset([{...defaultsFixture.defaults[0],game_type:'ptown-words',words_timer_enabled:true,words_turn_seconds:300} as typeof defaultsFixture.defaults[number]]);
   render(<GameDefaultsConfig open onOpenChange={()=>{}}/>);await screen.findByRole('combobox',{name:'Game'});category('Other');

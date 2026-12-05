@@ -1,3 +1,4 @@
+import {DIFFICULTIES,isDifficulty} from '@/lib/charliesChallenge/rules';
 import {WORDS_TURN_SECONDS,validWordsTurnSeconds} from '@/lib/ptownWords/timerSettings';
 import {GOLF_HOLE_COUNTS,isGolfHoleCount} from '@/lib/golf/matchLength';
 import {isQuintzeeRoundSeconds,QUINTZEE_ROUND_SECONDS} from '@/lib/quintzee/defaults';
@@ -27,6 +28,8 @@ import { useHarnessesMode } from '@/lib/debugHarness/useGlobalDebugMode';
 
 
 interface GameDefaults {
+  charlie_math_difficulty?:string;
+  charlie_gameplay_difficulty?:string;
   chess_bot_difficulty?: 'easy' | 'medium' | 'expert';
   quintzee_theme?: 'classic'|'modern';
   crib_lab_round_seconds?: number;
@@ -196,11 +199,12 @@ export function GameDefaultsConfig({ open, onOpenChange }: GameDefaultsConfigPro
     // Validate all numeric fields before saving
     const validationErrors: string[] = [];
 
-    const soloTimers = ['chucky-showdown','crib-lab'];
+    const soloTimers = ['chucky-showdown','crib-lab','charlies-challenge'];
     const rowsToSave = defaults.filter(d => editedGames.current.has(d.game_type) ||
       (soloTimers.includes(selectedGameType) ? d.game_type===selectedGameType : !soloTimers.includes(d.game_type)));
     for (const defaultConfig of rowsToSave) {
       const gameType = defaultConfig.game_type;
+      if(gameType==='charlies-challenge'){if(!isDifficulty(defaultConfig.charlie_math_difficulty)||!isDifficulty(defaultConfig.charlie_gameplay_difficulty))validationErrors.push('Charlie: choose both difficulty levels.');continue;}
       // Originals share these defaults with multiplayer; their timing-only
       // branches below must not bypass validation of the visible stake field.
       const ante = Number(defaultConfig.ante_amount);
@@ -378,6 +382,10 @@ export function GameDefaultsConfig({ open, onOpenChange }: GameDefaultsConfigPro
     setSaving(true);
     try {
       for (const defaultConfig of normalizedDefaults) {
+        if(defaultConfig.game_type==='charlies-challenge'){
+          const {error}=await supabase.from('game_defaults').update({charlie_math_difficulty:defaultConfig.charlie_math_difficulty,charlie_gameplay_difficulty:defaultConfig.charlie_gameplay_difficulty}).eq('game_type','charlies-challenge').select('id').single();
+          if(error)throw error;continue;
+        }
         if(defaultConfig.game_type==='ptown-words'){
           const {error}=await supabase.from('game_defaults').update({ante_amount:defaultConfig.ante_amount,words_timer_enabled:defaultConfig.words_timer_enabled??true,words_turn_seconds:Number(defaultConfig.words_turn_seconds??300)}).eq('game_type','ptown-words');
           if(error)throw error;
@@ -1094,6 +1102,9 @@ export function GameDefaultsConfig({ open, onOpenChange }: GameDefaultsConfigPro
   };
 
   const renderSettingsForGameType = () => {
+    if(selectedGameType==='charlies-challenge'){
+      const d=getDefaultByType(selectedGameType);return d?<div className="space-y-3">{([['charlie_math_difficulty','Math Difficulty'],['charlie_gameplay_difficulty','Gameplay Difficulty']] as const).map(([field,label])=><label key={field} className="grid gap-1">{label}<select className="catalog-select" value={d[field]??'standard'} onChange={e=>updateDefault(selectedGameType,field,e.target.value)}>{Object.entries(DIFFICULTIES).map(([id,value])=><option key={id} value={id}>{value.label}</option>)}</select></label>)}<p className="text-xs">Independent settings for new adventures. Standard is the default. Math changes numbers and question types; gameplay changes route length, obstacles, rewards and boss timing. Games in progress keep their settings.</p></div>:<p role="alert">Charlie’s defaults are unavailable. Reload after the game update.</p>;
+    }
     if(selectedGameType==='chucky-showdown'){
       const d=getDefaultByType(selectedGameType);
       return d&&<div className="space-y-2">{chuckySettings.map(([field,label,min,max])=><div key={field}>
