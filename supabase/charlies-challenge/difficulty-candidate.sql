@@ -126,4 +126,3 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.arcade_charlie_defaults(uuid),public.arcade_charlie_board_v4(uuid,text,text,text) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.arcade_charlie_defaults(uuid),public.arcade_charlie_board_v4(uuid,text,text,text) TO service_role;
-

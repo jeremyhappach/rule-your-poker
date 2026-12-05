@@ -1151,5 +1151,3 @@ Deno.serve(async (req) => {
     return new Response("Recovery rejected or failed", { status: 403 });
   }
 });
-
-
