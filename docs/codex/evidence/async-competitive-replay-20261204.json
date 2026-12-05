@@ -68,5 +68,28 @@
       }
     ],
     "assertion": "Round detail scrollHeight <= clientHeight in all four layouts"
+  },
+  "runtimeCommit": "d36d4b1e2ceda000f78ef0b81e5a7a54fcae9410",
+  "checkpoint": "async-competitive-replay-qualified-20261204",
+  "publication": {
+    "verifiedAt": "2026-12-05T02:02:55.525Z",
+    "deployment": "dpl_DBjE2JTCR8JbbhpW3gfTJzmL4cSq",
+    "state": "READY",
+    "aliases": [
+      {
+        "url": "https://holm357.com",
+        "buildId": "d36d4b1e2ceda000f78ef0b81e5a7a54fcae9410",
+        "manifestStatus": 200,
+        "bundleUrl": "https://holm357.com/assets/index-Bb1KosXR.js",
+        "bundleStatus": 200
+      },
+      {
+        "url": "https://ptown-poker.vercel.app",
+        "buildId": "d36d4b1e2ceda000f78ef0b81e5a7a54fcae9410",
+        "manifestStatus": 200,
+        "bundleUrl": "https://ptown-poker.vercel.app/assets/index-Bb1KosXR.js",
+        "bundleStatus": 200
+      }
+    ]
   }
 }

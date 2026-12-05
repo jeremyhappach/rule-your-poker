@@ -1,4 +1,4 @@
-# Async opponent score comparison — December 4, 2026 — qualified, publication pending
+# Async opponent score comparison — December 4, 2026 — published, physical smoke pending
 
 357 Drop and Chucky Showdown now keep both cumulative scores visible throughout
 opponent result playback. The viewer's completed score stays static and readable;
@@ -14,6 +14,12 @@ keeps its original defaults. Typecheck, 4,762 app tests, 241 harness tests,
 46 release-tooling tests, Vite and size gate pass. Twelve responsive browser
 layouts and direct finale checks pass. Physical iPhone/iPad audio
 and gameplay smoke remain pending. See [ownership and validation](ASYNC_COMPETITIVE_REPLAY.md).
+
+Runtime `d36d4b1e2ceda000f78ef0b81e5a7a54fcae9410` is Ready in Vercel deployment
+`dpl_DBjE2JTCR8JbbhpW3gfTJzmL4cSq`. Both production aliases serve that exact
+build and its JavaScript entry bundle. Checkpoint:
+`async-competitive-replay-qualified-20261204`. See the
+[publication receipt](evidence/async-competitive-replay-20261204.json).
 
 ---
 
