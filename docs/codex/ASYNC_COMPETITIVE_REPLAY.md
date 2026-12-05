@@ -61,3 +61,9 @@ Confirm both pills, static own score, 357 hand/bonus counts and audio, and a cle
 final comparison. Check win, loss and tie through Game Complete and Match Complete,
 then interrupt/reopen a replay. Confirm existing lobby attention/push behavior.
 Windows browser emulation and automated tests do not close physical-device smoke.
+
+A final visual inspection found landscape round-detail clipping after adding the
+score bar. The existing container-based landscape layout now places lives,
+Chuckies and round score side by side. Four Chucky browser layouts were rerun
+with an explicit no-clipping assertion, and the direct finale passed again.
+The superseded deployment was canceled before publication.

@@ -51,5 +51,22 @@
     ]
   },
   "productionDataMutations": 0,
-  "physicalSmoke": "pending"
+  "physicalSmoke": "pending",
+  "landscapeRecheck": {
+    "environment": "Windows Edge touch emulation; native route components, isolated fixture API; acknowledgment response held only for responsive captures",
+    "evidence": [
+      {
+        "game": "chucky-showdown",
+        "bonus": false,
+        "layouts": 4,
+        "staticOwnScore": true,
+        "priorOpponentScore": true,
+        "incremental": true,
+        "finalComparison": true,
+        "directMatchFinale": true,
+        "errors": []
+      }
+    ],
+    "assertion": "Round detail scrollHeight <= clientHeight in all four layouts"
+  }
 }

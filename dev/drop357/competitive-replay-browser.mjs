@@ -7,7 +7,8 @@ const out=resolve('qualification.local/competitive-replay');mkdirSync(out,{recur
 const server=await createReviewServer({port:15459,preview:true,cacheDir:resolve(out,'vite')});
 const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'}),evidence=[];
 const transport="async function send(body){const r=await fetch('/fixture-review-api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const v=await r.json();if(!r.ok)throw Error(v.error);return v;}export const delayedRpc=(name,args={})=>send({name,args});export const delayedRequest=send;export class DelayedRequestError extends Error{};export const gameName=g=>g==='357-drop'?'357 Drop':'Chucky Showdown';export const signed=String;export const supabase={rpc:async(name,args)=>({data:await send({name,args}),error:null}),from:()=>{const q={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:null,error:null})};return q;},channel:()=>{const c={on:()=>c,subscribe:cb=>{cb?.('SUBSCRIBED');return c;},presenceState:()=>({}),track:async()=>{},untrack:async()=>{}};return c;},removeChannel:async()=>{}};";
-try{for(const [game,bonus] of [['357-drop',false],['357-drop',true],['chucky-showdown',false]]){
+const chuckyOnly=process.argv.includes('--chucky-only');
+try{for(const [game,bonus] of chuckyOnly?[['chucky-showdown',false]]:[['357-drop',false],['357-drop',true],['chucky-showdown',false]]){
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'no-preference'});
  await page.addInitScript(()=>{window.scoreSamples=[];new MutationObserver(()=>{const active=document.querySelector('.async-score-comparison [data-active=true] strong'),mine=document.querySelector('.async-score-comparison [data-active=false] strong');if(active&&mine)window.scoreSamples.push([Number(active.textContent.replaceAll(',','')),Number(mine.textContent.replaceAll(',',''))]);}).observe(document,{subtree:true,childList:true,characterData:true});});
  const errors=[],calls=[],seen=new Set();let round=2,finalSeen=false,finaleSeen=false,releaseAck;
@@ -40,6 +41,7 @@ try{for(const [game,bonus] of [['357-drop',false],['357-drop',true],['chucky-sho
  const samples=await page.evaluate(()=>window.scoreSamples);assert(samples.some(([value])=>value===1000));assert(samples.some(([value])=>value>1000&&value<after()));assert(samples.every(([,value])=>value===own()));
  for(const size of [{width:390,height:844},{width:844,height:390},{width:820,height:1180},{width:1180,height:820}]){
   await page.setViewportSize(size);const box=await page.locator('.async-score-comparison').boundingBox();assert(box&&box.x>=0&&box.y>=0&&box.x+box.width<=size.width+1&&box.y+box.height<=size.height+1);
+  if(game==='chucky-showdown')assert(await page.locator('.chucky-round-result').evaluate(e=>e.scrollHeight<=e.clientHeight+1),'Round details must fit without clipping');
   const cells=await page.locator('.async-score-comparison .tri-score-pill').evaluateAll(elements=>elements.map(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return {x:r.x,width:r.width,opacity:Number(s.opacity),parentOpacity:Number(getComputedStyle(e.closest('.tri-score-cell')).opacity),filter:s.filter};}));assert.equal(cells.length,2);assert(cells[0].x+cells[0].width<=cells[1].x+1);assert(cells[0].opacity<cells[1].opacity);assert.equal(cells[0].parentOpacity,1);assert.equal(cells[1].opacity,1);
   await page.screenshot({path:resolve(out,`${game}-${bonus}-${size.width}.png`)});
  }
@@ -50,5 +52,5 @@ try{for(const [game,bonus] of [['357-drop',false],['357-drop',true],['chucky-sho
  await expect.poll(()=>finaleSeen,{timeout:12000}).toBe(true);assert.deepEqual(errors,[]);
  evidence.push({game,bonus,layouts:4,staticOwnScore:true,priorOpponentScore:true,incremental:true,finalComparison:true,directMatchFinale:true,errors});console.log('PASS',game,'bonus='+bonus);await page.close();
 }
-writeFileSync(resolve(out,'browser.json'),JSON.stringify({environment:'Windows Edge touch emulation; native route components, isolated fixture API; acknowledgment response held only for responsive captures',evidence},null,2));console.log('PASS 12 phone/tablet layouts, both game replays, bonus flight, final scores and direct finales');
+writeFileSync(resolve(out,chuckyOnly?'browser-chucky-landscape.json':'browser.json'),JSON.stringify({environment:'Windows Edge touch emulation; native route components, isolated fixture API; acknowledgment response held only for responsive captures',evidence},null,2));console.log('PASS',evidence.length*4,'phone/tablet layouts, score playback and direct finales');
 }finally{await browser.close();await server.close();}
