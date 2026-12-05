@@ -1,3 +1,11 @@
+# Async competitive opponent playback
+
+`delayed/AsyncScorePills.tsx` supplies the existing TriScorePill presentation for
+357 Drop and Chucky saved-result comparisons. `delayed/Drop357Replay.tsx` consumes
+persisted awards through `lib/drop357/replayPresentation.ts` and reuses the shared
+Drop board, score audio and container-relative ScoreAwardFlight. ResultReview
+retains review clocks, acknowledgment, score context and terminal progression.
+
 # 357 Drop shared Arcade and Async board
 
 `src/components/arcade/Drop357Board.tsx` owns the shared presentation;

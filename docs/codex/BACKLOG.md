@@ -1,4 +1,4 @@
-## Queued — Chucky Showdown Async opponent scores and final comparison — December 4, 2026
+## Implemented — Chucky Showdown Async opponent scores and final comparison — December 4, 2026
 
 Jeremy reports that Chucky Showdown has the same opponent-result presentation
 problem raised during the active 357 Drop Async polish investigation: his score
@@ -15,8 +15,10 @@ unrevealed results, review acknowledgments, settlement and notifications.
 Context: Async opponent result playback and its ending transition. No specific
 match, device, round or finishing order was supplied. Provenance: Jeremy's direct
 follow-up in the 357 Drop Async polish chat on December 4, 2026. No duplicate open
-entry found. Queued behind the active 357 Drop correction; this capture does not
-authorize Chucky product changes or interrupt that task.
+entry found. Jeremy subsequently instructed “fix them both at once,” authorizing
+the combined correction. Both cumulative pills and the final comparison are
+implemented and locally qualified; physical smoke remains pending. See
+[combined qualification](ASYNC_COMPETITIVE_REPLAY.md).
 
 ## In progress — Cross-game performance / sustained Async Run21 — December 3, 2026
 

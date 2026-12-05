@@ -1,6 +1,7 @@
 import {usePresentedScoreAudio} from '@/hooks/usePresentedScoreAudio';
 import {SEALED_POLICY,finalReviewAvailable,bonusRoundAvailable,postRoundPath,returnToLobbyPath} from '@/lib/delayed/sealedRounds';
-import {Drop357TurnBoard} from './Drop357TurnBoard';
+import {Drop357Replay} from './Drop357Replay';
+import {AsyncScorePills} from './AsyncScorePills';
 import {DelayedTurn} from './DelayedTurn';
 import {WordsEndSequence} from '@/components/ptownWords/WordsEndSequence';
 import {Dialog,DialogContent,DialogTitle,DialogDescription} from '@/components/ui/dialog';
@@ -82,7 +83,7 @@ function AttemptReview({event,events,home,onDone,childId,matchId,userId,acknowle
  const reviewTitle='Showing '+(event.actorName??home.players.find(p=>p.id===event.actor)?.name??'Opponent')+"'s "+(sealedReview?'Round '+event.round+' results':'results');
  const [scores]=useState(()=>reviewScoreContext(event,events,home,childId,userId,activeTurn));
  const [boardFailed,setBoardFailed]=useState(false),[presentationActive,setPresentationActive]=useState(true);
- const schedule=reviewSchedule(event),reduced=useReduced(),intro=event.receipt.game==='ptown-words'?0:3000,total=intro+(reduced?0:schedule.presentationEnd)+ASYNC_SCORE_HOLD_MS,[prior,setPrior]=useState<number|null>(null),activeView=useVisible(),duration=prior===null?total:Math.max(ASYNC_SCORE_HOLD_MS,total-prior),{elapsed,done,active}=usePlayback(duration,event.id+':'+prior,presentationActive,sealedReview),busy=useRef(false),[error,setError]=useState(''),[beginRetry,setBeginRetry]=useState(0);
+ const schedule=reviewSchedule(event,true),reduced=useReduced(),intro=event.receipt.game==='ptown-words'?0:3000,total=intro+(reduced?0:schedule.presentationEnd)+ASYNC_SCORE_HOLD_MS,[prior,setPrior]=useState<number|null>(null),activeView=useVisible(),duration=prior===null?total:Math.max(ASYNC_SCORE_HOLD_MS,total-prior),{elapsed,done,active}=usePlayback(duration,event.id+':'+prior,presentationActive,sealedReview),busy=useRef(false),[error,setError]=useState(''),[beginRetry,setBeginRetry]=useState(0);
  useEffect(()=>{if(!activeView)return;let alive=true;void delayedRpc<{elapsed:number;seen:boolean}>('delayed_review_begin',{p_event:event.id}).then(v=>{if(alive){setError('');setPrior(restart||event.seen||event.receipt.game==='mega-card-golf'?0:v.elapsed);}}).catch(()=>{if(alive)setError('Unable to begin saved-result review.');});return()=>{alive=false;};},[event.id,event.seen,activeView,beginRetry,restart]);
  const acknowledge=useCallback(async()=>{if(prior===null||busy.current||boardFailed||restart&&!event.board||document.hidden||!navigator.onLine)return;busy.current=true;try{
   if(!restart||!event.seen)for(const id of acknowledgeEvents??[event.id]){if(document.hidden||!navigator.onLine)throw Error('Review interrupted');await delayedRpc('delayed_review_ack',{p_event:id});}
@@ -92,7 +93,7 @@ function AttemptReview({event,events,home,onDone,childId,matchId,userId,acknowle
  if(prior===null)return <AsyncTurnStage matchId={matchId} title={error||'Loading saved result…'}>{error&&<button onClick={()=>{setError('');setBeginRetry(n=>n+1);}}>Retry</button>}</AsyncTurnStage>;
  if(elapsed+prior<intro)return <AsyncTurnStage matchId={matchId} title={reviewTitle}/>;
  const shown=Math.max(0,elapsed+prior-intro);
- return <div className="async-result-review async-turn"><div className="delayed-turn-nav"><Link aria-label="Match home" to={'/delayed/'+matchId}><AsyncSessionName realMoney={home.realMoney}>{home.players.map(p=>p.name).join(' vs. ')}</AsyncSessionName></Link><span>{event.receipt.game==='ptown-words'?(event.receipt.move?`${event.actorName??'Opponent'} · ${turnLabel(event.receipt.move)} · `:'Final board'): <>{event.actorName??'Opponent'} · {event.receipt.game==='mega-card-golf'?'Hole':'Round'} {event.round} · </>}{(event.receipt.game!=='ptown-words'||event.receipt.move?.action==='place')&&Math.round((event.score??0)*(reduced?1:Math.max(0,Math.min(1,(shown-schedule.countStart)/(schedule.countEnd-schedule.countStart))))).toLocaleString()}</span></div>
+ return <div className="async-result-review async-turn"><div className="delayed-turn-nav"><Link aria-label="Match home" to={'/delayed/'+matchId}><AsyncSessionName realMoney={home.realMoney}>{home.players.map(p=>p.name).join(' vs. ')}</AsyncSessionName></Link><span>{event.receipt.game==='ptown-words'?(event.receipt.move?`${event.actorName??'Opponent'} · ${turnLabel(event.receipt.move)} · `:'Final board'): <>{event.actorName??'Opponent'} · {event.receipt.game==='mega-card-golf'?'Hole':'Round'} {event.round} · </>}{event.receipt.game!=='357-drop'&&(event.receipt.game!=='ptown-words'||event.receipt.move?.action==='place')&&Math.round((event.score??0)*(reduced?1:Math.max(0,Math.min(1,(shown-schedule.countStart)/(schedule.countEnd-schedule.countStart))))).toLocaleString()}</span></div>
   {event.receipt.game==='mega-card-golf'&&<button className="delayed-secondary" disabled={!active} onClick={()=>void acknowledge()}>Skip Animation</button>}
   {!active&&<p role="status">Return online to finish reviewing.</p>}{error&&<p role="alert">{error}<button onClick={()=>void acknowledge()}>Retry</button></p>}
   <SnapshotBoundary onFailure={()=>setBoardFailed(true)}><SavedBoard reviewAudio={sealedReview&&!event.seen} onActiveChange={sealedReview?setPresentationActive:undefined} activeTurn={activeTurn} key={event.id+':'+prior} event={event} scores={scores} holeResults={home.lineup.find(c=>c.id===childId)?.holeResults??[]} childId={childId} userId={userId} elapsed={reduced?schedule.duration:Math.min(schedule.duration,shown)}/></SnapshotBoundary>
@@ -101,7 +102,7 @@ function AttemptReview({event,events,home,onDone,childId,matchId,userId,acknowle
 
 function SavedBoard({reviewAudio=false,onActiveChange,activeTurn,event,scores,childId,userId,elapsed,holeResults}:{reviewAudio?:boolean;onActiveChange?:(active:boolean)=>void;activeTurn:boolean;holeResults:{actor:string;hole:number;score:number;at:number}[];event:ReviewEvent;scores:ReturnType<typeof reviewScoreContext>;childId:string;userId:string;elapsed:number}){
  const scoreRoot=useRef<HTMLDivElement>(null);
- const [tab,setTab]=useState<ShellTabId>('cards'),[playId]=useState(()=>crypto.randomUUID()),actor=event.actor??userId,name=event.actorName??'Opponent',scope='review:'+event.id+':'+playId,schedule=reviewSchedule(event),active=useVisible();
+ const [tab,setTab]=useState<ShellTabId>('cards'),[playId]=useState(()=>crypto.randomUUID()),actor=event.actor??userId,name=event.actorName??'Opponent',scope='review:'+event.id+':'+playId,schedule=reviewSchedule(event,true),active=useVisible();
  const origin=1_000_000,now=origin+elapsed;
  useEffect(()=>{onActiveChange?.(tab==='cards');},[tab,onActiveChange]);
  const audioActive=reviewAudio&&active&&tab==='cards';
@@ -112,12 +113,13 @@ function SavedBoard({reviewAudio=false,onActiveChange,activeTurn,event,scores,ch
  const runView=event.receipt.game==='run21'&&board?{config:event.receipt.rules,roundId:scope,roundNumber:event.round,viewerId:userId,boards:{[actor]:board},players:scores.players,active_player_id:null,liveBoards:true,revealed:true,cumulative:Object.fromEntries(scores.players.map(p=>[p.id,p.score])),scorePresentation:{playerId:actor,startedAt:origin+schedule.countStart,endsAt:origin+schedule.countEnd,from:scores.before,to:scores.after},presentationKey:scope}:undefined;
  // First disclosure uses result audio; subsequent historical replay stays muted.
  if(!board)return <main className="delayed-page"><p>Historic board replay is unavailable.</p><strong>{event.score?.toLocaleString()} points</strong></main>;
- if(event.receipt.game==='357-drop')return <Drop357TurnBoard id={scope} revision={1} board={board} userId={userId} now={now} replay reviewAudio={audioActive} controls={<span>{name} · Round {event.round}</span>}/>;
+ if(event.receipt.game==='357-drop')return <Drop357Replay board={board} players={scores.players} before={scores.before} after={scores.after} actor={actor} userId={userId} scope={scope} elapsed={elapsed} audio={audioActive}/>;
  if(event.receipt.game==='mega-card-golf')return <MegaHoleReplay view={event.board} elapsed={elapsed} identity={scope} userId={userId} actorName={name} players={scores.players} sound={!event.seen} results={[...holeResults.filter(r=>r.actor!==actor||r.hole!==event.round),...event.board.results.filter((r:any)=>r.hole===event.round&&elapsed>=schedule.countEnd).map((r:any)=>({actor,hole:r.hole,score:r.score,at:r.startedAt}))]}/>;
  if(event.receipt.game==='chucky-showdown')return <FullscreenGameShell gameplay={false} className="chucky-result-shell"
   title="Chucky Showdown" description={'Round '+event.round} activeTab={tab} setActiveTab={setTab}
   navigation={<nav aria-label="Saved result information"><button onClick={()=>setTab('lobby')}>Rules</button></nav>}
-  panel={<ChuckyShowdownRules config={board.config}/>} panelDescription="Recorded round results." announcement={false}>
+  panel={<ChuckyShowdownRules config={board.config}/>} panelDescription="Recorded round results." announcement={false}
+  scores={<AsyncScorePills players={scores.players} userId={userId} actor={actor} score={Math.round(scores.before+(scores.after-scores.before)*Math.max(0,Math.min(1,(elapsed-schedule.countStart)/(schedule.countEnd-schedule.countStart))))}/>}>
   <ChuckyRoundResult name={name} round={event.round} lives={board.cracks} uses={board.uses}
    score={Math.round((event.score??0)*Math.max(0,Math.min(1,(elapsed-schedule.countStart)/(schedule.countEnd-schedule.countStart))))}/>
  </FullscreenGameShell>;
@@ -219,6 +221,7 @@ export function ChildResults({childId,matchId,userId}:Identity){
   <strong>{winner?(home.players.find(p=>p.id===winner)?.name??'Winner')+(child.game==='five-alive'?' won the $':' banked the $')+child.stake+' stake':'Tie · $0'}</strong>
   {error&&<p role="alert">{error}{automaticEnding&&<button onClick={()=>{setError('');setFinalRetry(n=>n+1);}}>Retry</button>}</p>}
   {manualDismiss&&<button className="async-result-ok" disabled={confirmed} onClick={()=>{setError('');setConfirmed(true);}}>{confirmed?'Working…':'OK'}</button>}
+  {['357-drop','chucky-showdown'].includes(child.game)&&home.players.every(p=>typeof child.scores?.[p.id]==='number')&&<AsyncScorePills userId={userId} label="Final scores" players={home.players.map(p=>({...p,score:child.scores![p.id]!,active:!winner||p.id===winner}))}/>}
   {child.game==='mega-card-golf'&&<MegaCompetitionScorecard course={(child.config as any).course.name} holes={(child.config as any).course.holes} hole={(child.config as any).course.holes} players={home.players} results={child.holeResults??[]}/>}
  </div></FullscreenGameShell></div>;
 }

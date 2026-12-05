@@ -1,0 +1,55 @@
+{
+  "date": "2026-12-04",
+  "scope": [
+    "357-drop",
+    "chucky-showdown"
+  ],
+  "validation": {
+    "typecheck": "passed",
+    "appTests": 4762,
+    "harnessTests": 241,
+    "toolingTests": 46,
+    "vite": "passed after final CSS correction",
+    "sizeGate": "passed"
+  },
+  "browser": {
+    "environment": "Windows Edge touch emulation; native route components, isolated fixture API; acknowledgment response held only for responsive captures",
+    "evidence": [
+      {
+        "game": "357-drop",
+        "bonus": false,
+        "layouts": 4,
+        "staticOwnScore": true,
+        "priorOpponentScore": true,
+        "incremental": true,
+        "finalComparison": true,
+        "directMatchFinale": true,
+        "errors": []
+      },
+      {
+        "game": "357-drop",
+        "bonus": true,
+        "layouts": 4,
+        "staticOwnScore": true,
+        "priorOpponentScore": true,
+        "incremental": true,
+        "finalComparison": true,
+        "directMatchFinale": true,
+        "errors": []
+      },
+      {
+        "game": "chucky-showdown",
+        "bonus": false,
+        "layouts": 4,
+        "staticOwnScore": true,
+        "priorOpponentScore": true,
+        "incremental": true,
+        "finalComparison": true,
+        "directMatchFinale": true,
+        "errors": []
+      }
+    ]
+  },
+  "productionDataMutations": 0,
+  "physicalSmoke": "pending"
+}

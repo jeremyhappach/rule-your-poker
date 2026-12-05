@@ -7,6 +7,7 @@ import type {Home} from './client';
 import {takeTwoCountWindow} from '@/lib/takeTwo/roundPresentation';
 import {orderedTriScores,TRI_SCORE_END,TRI_SCORE_HOME} from '@/lib/triTowers/scoreSequence';
 import {savedHolePresentation} from '@/lib/megaCardGolf/presentation';
+import {dropReplayPlan} from '@/lib/drop357/replayPresentation';
 export const ASYNC_SCORE_HOLD_MS=3000;
 /** History keeps chronological scores; active entry starts at the last disclosed total. */
 export function reviewScoreContext(event:ReviewEvent,events:ReviewEvent[],home:Home,childId:string,userId:string,activeTurn=false){
@@ -19,8 +20,9 @@ export function reviewScoreContext(event:ReviewEvent,events:ReviewEvent[],home:H
  return {before,after,players:home.players.map(p=>({...p,score:p.id===actor?after:own,active:p.id===actor}))};
 }
 /** Rebase saved timestamps only; use the frozen game's existing presentation schedule. */
-export function reviewSchedule(event:ReviewEvent){
+export function reviewSchedule(event:ReviewEvent,opponentPlayback=false){
  const b=event.board,r=b?.result,rules=b?.rules??event.receipt.rules;
+ if(event.receipt.game==='357-drop'&&opponentPlayback&&b){const plan=dropReplayPlan(b,0,event.score??0);return {duration:plan.end,countStart:plan.steps[0].countAt,countEnd:plan.steps.at(-1)!.end,presentationEnd:plan.end,medal:0};}
  if(event.receipt.game==='357-drop'){const bonus=r?.allBonus>0?(b.allFilledMs??0):0;return {duration:5000+bonus,countStart:bonus,countEnd:bonus+2800,presentationEnd:5000+bonus,medal:0};}
  if(event.receipt.game==='crib-lab'&&r){
   const end=r.presentation?.endAt??10000,start=r.presentation?.totalAt??8600;

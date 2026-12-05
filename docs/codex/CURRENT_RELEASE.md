@@ -1,3 +1,22 @@
+# Async opponent score comparison — December 4, 2026 — qualified, publication pending
+
+357 Drop and Chucky Showdown now keep both cumulative scores visible throughout
+opponent result playback. The viewer's completed score stays static and readable;
+the opponent's pill is emphasized. 357 Drop reveals each saved hand and counts
+its points, flies/counts the completion bonus, then adds the saved time bonus.
+Both scores remain for the shared three-second comparison hold before progression.
+Final rounds retain Game Complete with both final scores and continue directly
+to Match Complete when eligible.
+
+This is presentation-only: no scoring, settlement, review acknowledgment,
+notification, admission, database or historical-match mutation changes. Arcade
+keeps its original defaults. Typecheck, 4,762 app tests, 241 harness tests,
+46 release-tooling tests, Vite and size gate pass. Twelve responsive browser
+layouts and direct finale checks pass. Physical iPhone/iPad audio
+and gameplay smoke remain pending. See [ownership and validation](ASYNC_COMPETITIVE_REPLAY.md).
+
+---
+
 # 357 Drop Async — December 4, 2026 — published and enabled, physical smoke pending
 
 357 Drop now uses the existing shared simultaneous-round framework for new

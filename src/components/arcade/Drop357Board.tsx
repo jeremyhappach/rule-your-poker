@@ -1,4 +1,4 @@
-import {memo,useEffect,useRef,useState,type ReactNode} from 'react';
+import {memo,useEffect,useRef,useState,type ReactNode,type RefObject} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {PlayingCard} from '@/components/PlayingCard';
 import {GameplaySoundButton} from '@/components/GameplaySoundButton';
@@ -18,10 +18,11 @@ import './drop357.css';
 import {usePresentedScoreAudio} from '@/hooks/usePresentedScoreAudio';
 const Face=memo(function Face({card}:{card:number}){return <PlayingCard card={cardFace(card)} frontStyle="arcade-classic" size="sm" style={{width:'100%',height:'100%'}}/>;});
 export type DropBoardGame=ReturnType<typeof useDrop357>;
-export function Drop357Board({game,userId,liveEntry,arcade=true,interactive=true,controls}: {game:DropBoardGame;userId:string;liveEntry:boolean;arcade?:boolean;interactive?:boolean;controls?:ReactNode}){
+const noReplayLanes:number[]=[];
+export function Drop357Board({game,userId,liveEntry,arcade=true,interactive=true,controls,replay=false,reviewAudio=false,scoreContent,revealedLanes=3,replayContent}: {game:DropBoardGame;userId:string;liveEntry:boolean;arcade?:boolean;interactive?:boolean;controls?:ReactNode;replay?:boolean;reviewAudio?:boolean;scoreContent?:ReactNode;revealedLanes?:number;replayContent?:(root:RefObject<HTMLDivElement>)=>ReactNode}){
  const v=game.snapshot!,partial=['357-drop/4','357-drop/5','357-drop/6','357-drop/7'].includes(v.ruleset),carry=partial||v.ruleset==='357-drop/3',r=v.result,navigate=useNavigate(),runId=v.id;
  const surface=useRef<HTMLDivElement>(null),board=useRef<HTMLDivElement>(null),[abandon,setAbandon]=useState(false),done=useRef(false);
- useDrop357Audio(userId,v,game.liveLanes,game.now,surface);
+ useDrop357Audio(userId,v,replay?noReplayLanes:game.liveLanes,game.now,surface);
  const [carryDraft,setCarryDraft]=useState<{roundId:string;lane:number;cards:number[]}>({roundId:'',lane:-1,cards:[]});
  const carryLane=v.carryChoices?.[0]===null?0:1;
  const choices=carryDraft.roundId===v.roundId&&carryDraft.lane===carryLane?carryDraft.cards:[];
@@ -30,9 +31,9 @@ export function Drop357Board({game,userId,liveEntry,arcade=true,interactive=true
  const bonusDelay=r&&r.allBonus>0?(v.allFilledMs??0):0;
  const bonusCount=r&&bonusDelay?{from:0,to:r.allBonus,startedAt:r.completedAt+1000,endsAt:r.completedAt+2000}:null;
  const bonusValue=bonusCount?Math.round(r!.allBonus*Math.max(0,Math.min(1,(game.now-bonusCount.startedAt)/1000))):0;
- usePresentedScoreAudio(userId,bonusCount&&!game.bornEnded&&game.liveRevision>=0&&tally>=1000&&tally<2000?'357-all-filled:'+v.roundId:null,bonusCount,game.now);
+ usePresentedScoreAudio(userId,!replay&&bonusCount&&!game.bornEnded&&game.liveRevision>=0&&tally>=1000&&tally<2000?'357-all-filled:'+v.roundId:null,bonusCount,game.now);
  const result=r?{...r,id:r.id??v.roundId+':result',completedAt:r.completedAt+bonusDelay,elapsed:tally-bonusDelay,scoreBefore:(r.scoreBefore??0)+(bonusDelay?r.allBonus:0),displayScore:r.score}:null;
- const presentation=useTriRoundPresentation({scope:'357-drop:'+v.roundId,phase:r?'stage_complete':v.phase,connected:game.ready&&!game.error,paused:false,result,
+ const presentation=useTriRoundPresentation({replay,reviewAudio,countAudio:!replay,scope:'357-drop:'+v.roundId,phase:r?'stage_complete':v.phase,connected:game.ready&&!game.error,paused:false,result,
   now:game.now,deadline:v.deadline,userId,active:true,modern:true,liveEntry,recoveryEpoch:game.recoveryEpoch});
  const seconds=v.phase==='intro'?120:r?Math.ceil(r.remainingMs/1000):Math.max(0,Math.ceil((v.deadline-game.now)/1000));
  useEffect(()=>{
@@ -60,13 +61,13 @@ export function Drop357Board({game,userId,liveEntry,arcade=true,interactive=true
  return <div className="arcade-run drop357-page" ref={surface} data-status={v.status} data-phase={v.phase} data-round={v.round??1} data-partial={partial}>
   <header className="drop357-header"><div><small>{partial?'PARTIAL CARRY TEST':carry?'CARRY-FORWARD TEST':'P-TOWN ORIGINAL'}</small><h1>357 DROP</h1></div><nav aria-label="Game controls"><ArcadeInfo game="357-drop" name="357 Drop" ruleset={v.ruleset}/><GameplaySoundButton/>{controls}{arcade&&<ArcadeAbandonButton disabled={v.status!=='active'} onClick={()=>setAbandon(true)}/>}</nav></header>
   <main className="drop357-board" ref={board}>
-   <div className="drop357-score"><span className="drop357-round">ROUND <b>{v.round??1}/{v.rounds??1}</b></span><TriScorePill item={{id:userId,active:true,score:v.score}} root={board} fraction={presentation.fraction} value={r?bonusDelay&&tally<bonusDelay?r.scoreBefore??0:presentation.displayScore??r.score:v.banked??v.score}/><meter min={0} max={120} value={seconds} aria-label="Time remaining" aria-valuetext={`${seconds} seconds remaining`}/></div>
+   <div className="drop357-score"><span className="drop357-round">ROUND <b>{v.round??1}/{v.rounds??1}</b></span>{scoreContent??<><TriScorePill item={{id:userId,active:true,score:v.score}} root={board} fraction={presentation.fraction} value={r?bonusDelay&&tally<bonusDelay?r.scoreBefore??0:presentation.displayScore??r.score:v.banked??v.score}/><meter min={0} max={120} value={seconds} aria-label="Time remaining" aria-valuetext={`${seconds} seconds remaining`}/></>}</div>
    <div className="drop357-bridge" aria-hidden="true"/>
-   <div className="drop357-draw"><div className="drop357-stock" role="img" aria-label={`${v.stockLeft} cards in stock`}><svg className="drop357-truss" viewBox="0 0 100 60" fill="none" aria-hidden="true"><path d="M8 45h84M12 45 50 13l38 32M22 45V37l14 8V25l14 20V13l14 32V25l14 20V37M50 13v38M44 51h12"/></svg><span>{v.stockLeft}</span></div><div className="drop357-current" aria-label="Current card">{v.current!==null?game.pending?<span>Placing…</span>:<Face card={v.current}/>:<span>{partial&&v.phase==='playing'?'Choose carry':'DONE'}</span>}</div><button className="drop357-pass" disabled={locked||v.current===null||v.passesLeft===0} onClick={()=>game.act('pass',[],v.revision)}>PASS · {v.passesLeft}</button></div>
-   {laneSizes.map((size,index)=>{const scored=v.laneResults[index],fresh=!!scored&&game.liveLanes.includes(index)&&game.now-scored.completedAt<800;
+   {replayContent?replayContent(board):<div className="drop357-draw"><div className="drop357-stock" role="img" aria-label={`${v.stockLeft} cards in stock`}><svg className="drop357-truss" viewBox="0 0 100 60" fill="none" aria-hidden="true"><path d="M8 45h84M12 45 50 13l38 32M22 45V37l14 8V25l14 20V13l14 32V25l14 20V37M50 13v38M44 51h12"/></svg><span>{v.stockLeft}</span></div><div className="drop357-current" aria-label="Current card">{v.current!==null?game.pending?<span>Placing…</span>:<Face card={v.current}/>:<span>{partial&&v.phase==='playing'?'Choose carry':'DONE'}</span>}</div><button className="drop357-pass" disabled={locked||v.current===null||v.passesLeft===0} onClick={()=>game.act('pass',[],v.revision)}>PASS · {v.passesLeft}</button></div>}
+   {laneSizes.map((size,index)=>{const scored=index<revealedLanes?v.laneResults[index]:null,fresh=!!scored&&game.liveLanes.includes(index)&&game.now-scored.completedAt<800;
     const inherited=partial?index:carry?[0,3,5][index]:0,Tag=carry?'div':'button';
-    const choosing=partial&&index<2&&!!scored&&v.carryChoices?.[index]===null;
-    return <Tag key={size} className="drop357-lane" data-lane={size} data-wild={!scored&&v.current!==null&&cardRank(v.current)===size} data-natural={scored?.natural??false} data-fresh={fresh}
+    const choosing=!replay&&partial&&index<2&&!!scored&&v.carryChoices?.[index]===null;
+    return <Tag key={size} className="drop357-lane" data-lane={size} data-revealed={index<revealedLanes} data-wild={!scored&&v.current!==null&&cardRank(v.current)===size} data-natural={scored?.natural??false} data-fresh={fresh}
      data-category={scored?.category} {...(!carry?{disabled:locked||!!scored,'aria-label':'Place in '+size+' lane',onClick:()=>game.act('place',[index],v.revision)}:{})}>
      <span className="drop357-label"><strong>{size}</strong><small>WILD</small></span>
      <span className="drop357-slots">{Array.from({length:size},(_,slot)=>{const accepted=v.lanes[index][slot];
@@ -74,7 +75,7 @@ export function Drop357Board({game,userId,liveEntry,arcade=true,interactive=true
       const card=landing?game.placement!.card:accepted,Inherited=slot<inherited,Slot=choosing||carry&&!Inherited?'button':'span';
       return <Slot key={slot} className="drop357-slot" data-inherited={Inherited} data-carry-choice={choosing} data-carry-picked={choosing&&choices.includes(slot)} data-pending={landing} data-selected={!!scored&&scored.score>0&&scored.selected.includes(slot)} data-muted={!!scored&&!scored.selected.includes(slot)}
        {...(choosing?{disabled:locked,'aria-label':(index===0?'Carry':'Select carry')+' '+size+' lane card '+(slot+1),'aria-pressed':choices.includes(slot),onClick:()=>toggleCarry(slot)}:carry&&!Inherited?{disabled:locked||accepted!=null,'aria-label':'Place in '+size+' lane slot '+(slot+1),onClick:()=>game.act('place',[index,slot],v.revision)}:{'aria-label':Inherited?'Inherited from '+(index===1?'3':'5')+' lane':undefined})}>
-       {card==null?<span className="drop357-slot-hint" aria-hidden="true">{Inherited?'↳':'+'}</span>:<Face card={card}/>}</Slot>;
+       {card==null?<span className="drop357-slot-hint" aria-hidden="true">{Inherited?'↳':'+'}</span>:index>=revealedLanes?<PlayingCard isHidden frontStyle="arcade-classic" size="sm" style={{width:'100%',height:'100%'}}/>:<Face card={card}/>}</Slot>;
      })}</span>
      <span className="drop357-lane-result" data-filled={!!scored}>{scored&&<><span className="drop357-hand"><b>{dropHandLabel(scored)}</b></span><strong>{scored.score.toLocaleString()}</strong></>}</span>
      {choosing&&<span className="drop357-carry-controls"><span>Pick {index+1} · {choices.length}/{index+1}</span>{choices.length===index+1&&<button disabled={locked} onClick={()=>game.act('carry',[index,...choices],v.revision)}>Confirm</button>}</span>}
@@ -82,7 +83,7 @@ export function Drop357Board({game,userId,liveEntry,arcade=true,interactive=true
     </Tag>;
    })}
    {v.phase==='intro'&&<div className="drop357-intro"><TriRoundIntro remaining={Math.max(0,v.deadline-game.now)} roundLabel={`ROUND ${v.round??1}`} paused={false}/></div>}
-   {r&&<div className="drop357-tally" data-filled={r.allBonus>0&&tally>=180&&tally<(bonusDelay||1200)} role="status"><strong>{r.reason==='timeout'?'TIME UP':r.allBonus>0&&tally>=180&&tally<(bonusDelay||1200)?'ALL FILLED':'ROUND COMPLETE'}</strong>{bonusDelay>0&&tally>=180&&tally<bonusDelay&&<b className="drop357-bonus-award">+{bonusValue}</b>}<span className="sr-only">Round award {(r.roundScore??r.score).toLocaleString()}; total {r.score.toLocaleString()}</span></div>}
+   {!replay&&r&&<div className="drop357-tally" data-filled={r.allBonus>0&&tally>=180&&tally<(bonusDelay||1200)} role="status"><strong>{r.reason==='timeout'?'TIME UP':r.allBonus>0&&tally>=180&&tally<(bonusDelay||1200)?'ALL FILLED':'ROUND COMPLETE'}</strong>{bonusDelay>0&&tally>=180&&tally<bonusDelay&&<b className="drop357-bonus-award">+{bonusValue}</b>}<span className="sr-only">Round award {(r.roundScore??r.score).toLocaleString()}; total {r.score.toLocaleString()}</span></div>}
   </main>
   {game.error&&<div className="drop357-error" role="alert">{game.error}<button onClick={game.reconnect}>Reconnect</button></div>}
   <AlertDialog open={abandon} onOpenChange={setAbandon}><AlertDialogContent><AlertDialogTitle>Abandon game?</AlertDialogTitle><AlertDialogDescription>Its score will not enter the leaderboard. The clock continues while this dialog is open.</AlertDialogDescription><AlertDialogFooter><AlertDialogCancel>Keep Playing</AlertDialogCancel><AlertDialogAction disabled={game.pending} onClick={()=>game.act('abandon')}>Abandon</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
