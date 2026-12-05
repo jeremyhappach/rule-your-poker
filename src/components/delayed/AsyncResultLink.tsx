@@ -9,6 +9,6 @@ export function AsyncResultLink({userId,to,state,children,...props}:LinkProps&{u
  return <><Link {...props} to={to} state={state} aria-busy={pending||undefined} onClick={event=>{
   if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
   event.preventDefault();if(busy.current)return;busy.current=true;setPending(true);setError('');
-  void prepareAsyncTransition(to,userId).then(prepared=>{if(alive.current)navigate(to,{state:{...state,...prepared}});}).catch(()=>{if(alive.current)setError('Unable to prepare results. Try again.');}).finally(()=>{busy.current=false;if(alive.current)setPending(false);});
+  void prepareAsyncTransition(to,userId).then(prepared=>{if(alive.current)navigate(prepared.asyncDestination??to,{state:{...state,...prepared}});}).catch(()=>{if(alive.current)setError('Unable to prepare results. Try again.');}).finally(()=>{busy.current=false;if(alive.current)setPending(false);});
  }}>{children}</Link>{error&&<p role="alert">{error}</p>}</>;
 }

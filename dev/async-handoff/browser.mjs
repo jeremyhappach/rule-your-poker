@@ -9,9 +9,20 @@ const client=resolve('dev/async-handoff/client.ts');
 const server=await createServer({configFile:false,envFile:false,cacheDir:'node_modules/.vite-handoff',optimizeDeps:{entries:['dev/async-handoff/fixture.tsx']},plugins:[react(),{name:'fixture',configureServer(s){s.middlewares.use(async(req,res,next)=>{if(req.url.startsWith('/handoff')){res.setHeader('Content-Type','text/html');res.end(await s.transformIndexHtml(req.url,'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="root"></div><script type="module" src="/dev/async-handoff/fixture.tsx"></script></body></html>'));}else next();});}}],resolve:{alias:[...['@/integrations/supabase/client','@/lib/delayed/playingPresence','@/hooks/useIsAdmin'].map(find=>({find,replacement:client})),{find:'@',replacement:resolve('src')}]},server:{hmr:false,host:'127.0.0.1',port:15432,strictPort:true}});
 await server.listen();const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true}),results=[];
 try{
- for(const game of process.argv.includes('--results')?['result']:['words','chess'])for(const [width,height] of [[390,844],[1280,800]])for(const delay of [0,1500]){
+ for(const game of process.argv.includes('--nonfinal')?['tri-towers','run21']:process.argv.includes('--results')?['result']:['words','chess'])for(const [width,height] of [[390,844],[1280,800]])for(const delay of [0,1500]){
   const page=await browser.newPage({viewport:{width,height}}),errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});
   await page.goto(`http://127.0.0.1:15432/handoff?game=${game}&delay=${delay}`);
+  if(['tri-towers','run21'].includes(game)){
+   await page.getByText('Own completed round',{exact:true}).waitFor();
+   await page.evaluate(()=>{window.__falseResults=[];new MutationObserver(()=>{if(/Game Complete|Tie ·/.test(document.body.innerText))window.__falseResults.push(document.body.innerText);}).observe(document.body,{childList:true,subtree:true});});
+   await page.getByRole('link',{name:'Finish round',exact:true}).click();
+   if(delay)assert(await page.getByText('Own completed round',{exact:true}).isVisible());
+   await page.getByRole('heading',{name:'Async lobby',exact:true}).waitFor();
+   assert.deepEqual(await page.evaluate(()=>window.__falseResults),[]);assert.deepEqual(errors,[]);
+   assert.equal((await page.evaluate(()=>window.__handoff.calls)).filter(c=>/delayed_review_(begin|ack)/.test(c.name)).length,0);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   results.push({game,width,height,delay,falseResults:0,reviewMutations:0});console.log('PASS nonfinal',game,width,delay);await page.close();continue;
+  }
   if(game==='result'){
    await page.getByText('Game Complete',{exact:true}).waitFor();
    await page.evaluate(()=>{window.__loadingFlashes=[];new MutationObserver(()=>{if(/Loading saved result|Loading match finale/i.test(document.body.innerText))window.__loadingFlashes.push(document.body.innerText);}).observe(document.body,{childList:true,subtree:true});});
@@ -44,5 +55,5 @@ try{
   assert.equal(await page.locator(board).getAttribute('data-retained'),'yes');assert.deepEqual(errors,[]);
   results.push({game,width,height,delay,before,geometry,commands:calls.filter(c=>c.name==='delayed_words_action'||c.name==='chess-action')});console.log('PASS',game,width,delay);await page.close();
  }
- writeFileSync(`${output}/${process.argv.includes('--results')?'results':'browser'}.json`,JSON.stringify(results,null,2));
+ writeFileSync(`${output}/${process.argv.includes('--nonfinal')?'nonfinal':process.argv.includes('--results')?'results':'browser'}.json`,JSON.stringify(results,null,2));
 }finally{await browser.close();await server.close();}

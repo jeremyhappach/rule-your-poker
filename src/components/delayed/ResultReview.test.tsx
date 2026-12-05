@@ -24,7 +24,7 @@ vi.mock('@/components/fiveAlive/FiveAliveSession',()=>({FiveAliveSession:()=> <h
 vi.mock('./DelayedTurn',()=>({DelayedTurn:({onComplete}:any)=><button onClick={onComplete}>Bonus gameplay owner</button>}));
 vi.mock('@/lib/audio/platformAudio',()=>({platformAudio:{request:vi.fn(()=>vi.fn()),follow:vi.fn(()=>vi.fn())}}));
 const event={id:'event',kind:'attempt',actor:'other',round:1,score:100,at:'2026-10-29T00:00:00Z',receipt:{game:'run21'},board:null,seen:false};
-const mount=(element:React.ReactNode,entry:string|{pathname:string;state:unknown}='/review')=>render(<TooltipProvider><ResponsiveGeometryProvider><MemoryRouter initialEntries={[entry]}><Routes><Route path='/' element={<h1>Live lobby destination</h1>}/><Route path='/delayed' element={<h1>Async lobby destination</h1>}/><Route path='/review' element={element}/><Route path='/delayed/match' element={<h1>Match home destination</h1>}/><Route path='/delayed/match/play/child' element={<h1>Bonus gameplay destination</h1>}/></Routes></MemoryRouter></ResponsiveGeometryProvider></TooltipProvider>);
+const mount=(element:React.ReactNode,entry:string|{pathname:string;search?:string;state:unknown}='/review')=>render(<TooltipProvider><ResponsiveGeometryProvider><MemoryRouter initialEntries={[entry]}><Routes><Route path='/' element={<h1>Live lobby destination</h1>}/><Route path='/delayed' element={<h1>Async lobby destination</h1>}/><Route path='/review' element={element}/><Route path='/delayed/match' element={<h1>Match home destination</h1>}/><Route path='/delayed/match/play/child' element={<h1>Bonus gameplay destination</h1>}/></Routes></MemoryRouter></ResponsiveGeometryProvider></TooltipProvider>);
 beforeEach(()=>{vi.useFakeTimers();vi.setSystemTime(new Date('2026-10-29T15:00:00Z'));Object.defineProperty(document,'hidden',{configurable:true,value:false});Object.defineProperty(navigator,'onLine',{configurable:true,value:true});vi.stubGlobal('Image',class {onload:any;onerror:any;set src(_value:string){queueMicrotask(()=>this.onload?.());}});window.matchMedia=vi.fn().mockReturnValue({matches:false,addEventListener(){},removeEventListener(){}});global.ResizeObserver=class{observe(){}disconnect(){}unobserve(){}} as any;
  mock.state={events:[structuredClone(event)],terminal:false,actor:'me',segment:2,revision:2,started:false,expiresAt:new Date(Date.now()+3600000).toISOString(),held:false,serverAt:Date.now()};
  mock.home={id:'match',status:'settled',organizer:'me',opponent:'other',players:[{id:'me',name:'Hap'},{id:'other',name:'Other'}],net:-5,reviewsComplete:true,receipt:{match_id:'match'},lineup:[{id:'child',game:'run21',stake:5,ordinal:1,terminal:true,result:{winner:'other',delta:-5}}]};
@@ -467,4 +467,14 @@ it.each(['pass','exchange'])('Words %s is presented once before the playable boa
  expect(mock.state.events[0].receipt.move.action).toBe(action);expect(mock.rpc.mock.calls.filter(([name])=>name==='delayed_review_ack')).toHaveLength(1);
  ui.unmount();sessionStorage.clear();ui=mountWords();await flush();expect(screen.queryByRole('dialog')).toBeNull();
  expect(mock.rpc.mock.calls.filter(([name])=>name==='delayed_review_ack')).toHaveLength(1);
+});
+
+it.each(['tri-towers','run21'].flatMap(game=>[1,2].map(count=>({game,count}))))('$game never paints a final tie when one round ahead ($count games)',async({game,count})=>{
+ postRoundFixture();Object.assign(mock.home.lineup[0],{game,playable:false,round:2,completedRounds:{me:1,other:0},result:null});
+ if(count===2)mock.home.lineup.push({...mock.home.lineup[0],id:'sibling'});mock.state.events=[];
+ mock.rpc.mockImplementation(()=>new Promise(()=>{}));
+ mount(<ChildResults childId='child' matchId='match' userId='me'/>,{pathname:'/review',search:'?postRound=1',state:{asyncPrepared:{matchId:'match',childId:'child',userId:'me',home:mock.home,reviews:mock.state}}});
+ expect(screen.queryByText('Game Complete')).toBeNull();expect(screen.queryByText('Tie · $0')).toBeNull();
+ await advance(1500);expect(screen.getByText(count===1?'Async lobby destination':'Match home destination')).toBeTruthy();
+ expect(mock.rpc.mock.calls.some(([name])=>name.includes('ack'))).toBe(false);
 });

@@ -13,9 +13,12 @@ const chess={...initialChess,...playChess({...initialChess,opened:true,deadline:
 const trace={calls:[] as {name:string;args:any;at:number}[]};(window as any).__handoff=trace;
 export const resultHome={id:'match',revision:1,status:'settled',organizer:'me',opponent:'other',players,realMoney:false,net:5,receipt:{match_id:'match'},completed:1,serverAt:Date.now(),policyVersion:'delayed/sealed/1',reviewsComplete:false,lineup:[{id:'child',ordinal:1,game:'chucky-showdown',stake:5,terminal:true,flowVersion:'delayed/sealed/1',round:2,completedRounds:{me:2,other:2},result:{winner:'me',delta:5},scores:{me:200,other:100}}]};
 export const resultReviews={orderedReviews:true,terminal:true,events:[{id:'final-child',kind:'child',actor:null,round:0,receipt:{game:'chucky-showdown',winner:'me'},seen:false}],actor:'me',segment:2,revision:1,started:true,expiresAt:new Date(base.deadline).toISOString(),held:false,serverAt:Date.now()};
+export const roundHome={...resultHome,status:'active',receipt:null,completed:0,reviewsComplete:false,lineup:[{...resultHome.lineup[0],game:query.get('game'),terminal:false,playable:false,round:2,completedRounds:{me:1,other:0},result:null}]};
+export const roundReviews={...resultReviews,terminal:false,events:[]};
 const wait=()=>new Promise(resolve=>setTimeout(resolve,delay));
 export async function rpc(name:string,args:any={}){
  trace.calls.push({name,args,at:performance.now()});
+ if(['tri-towers','run21'].includes(query.get('game')??'')){await wait();return name==='delayed_home'?roundHome:name==='delayed_reviews'?roundReviews:{};}
  if(query.get('game')==='result'){
   await wait();if(name==='delayed_reviews')return resultReviews;
   if(name==='delayed_review_ack'){ack=true;return {};}

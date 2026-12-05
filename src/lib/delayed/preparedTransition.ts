@@ -1,5 +1,6 @@
 import {delayedRpc,type Home} from './client';
 import {latestTurnReview,mayViewFinale,type Reviews} from './reviews';
+import {returnToLobbyPath} from './sealedRounds';
 import boxingWinner from '@/assets/async-finale/boxing-winner-cash-v1.jpg';
 import boxingDraw from '@/assets/async-finale/boxing-draw-v1.jpg';
 import {wordsRpc} from '@/lib/ptownWords/client';
@@ -22,7 +23,7 @@ export function prepareFinaleArt(home:Home){
  return task;
 }
 /** Keep the outgoing owner mounted until its destination can render. No ACK here. */
-export async function prepareAsyncTransition(path:string,userId:string):Promise<{asyncPrepared:PreparedTransition}>{
+export async function prepareAsyncTransition(path:string,userId:string):Promise<{asyncPrepared:PreparedTransition;asyncDestination?:string}>{
  const url=new URL(path,location.origin),matchId=url.pathname.split('/')[2],playChild=url.pathname.split('/')[4],childId=url.searchParams.get('review')??playChild??undefined;
  const home=await delayedRpc<Home>(url.searchParams.has('finale')?'delayed_history_detail':'delayed_home',{p_match:matchId});
  const data:PreparedTransition={userId,matchId,childId,home};
@@ -34,6 +35,11 @@ export async function prepareAsyncTransition(path:string,userId:string):Promise<
  }else if(childId&&(!playChild||game!=='five-alive')){
   const r=await delayedRpc<Reviews>('delayed_reviews',{p_child:childId});
   const through=r.orderedReviews?playChild?(Number(url.searchParams.get('round'))||home.lineup.find(c=>c.id===childId)?.round||1)-1:home.lineup.find(c=>c.id===childId)?.completedRounds?.[userId]??(Number(url.searchParams.get('postRound'))||Infinity):Infinity;
+  const child=home.lineup.find(c=>c.id===childId);
+  // A submitted round can have no eligible opponent result. Resolve the same
+  // lobby destination here, while the outgoing round is still mounted.
+  if(url.searchParams.has('postRound')&&r.orderedReviews&&child&&!child.terminal&&!child.playable&&!child.bonusAvailable&&!r.bonusAvailable&&!latestTurnReview(r,through))
+   return {asyncPrepared:{userId,matchId,home},asyncDestination:returnToLobbyPath(home)};
   data.reviews=await prepareReview(r,through);
   if(game==='ptown-words'&&!r.finalBoard)data.reviews.finalBoard=await wordsRpc<WordsSnapshot>('delayed_words_inspect',{p_child:childId});
   if(game==='chess'&&!url.searchParams.has('chess-reviewed')){

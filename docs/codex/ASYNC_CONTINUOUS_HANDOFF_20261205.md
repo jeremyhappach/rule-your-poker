@@ -81,3 +81,38 @@ the optional and required OK notices in another Async game, and final game →
 boxer progression on desktop and physical iPhone/iPad. Confirm board continuity,
 score/clock order, correct first-render cards/count, and the unchanged next turn
 and settlement. Local responsive fixtures are not physical-device acceptance.
+
+## Follow-up: round-ahead false tie flash
+
+Jeremy reported Tri Towers definitely, and likely Run21, briefly showing a
+game-over/tie message after completing one round ahead. Reproduced both against
+`de56cf312`: prepared nonterminal home/review data mounted ChildResults with no
+eligible opponent review and no playable continuation. The component fell through
+to its final panel while a second read was pending; an absent winner formatted as
+Tie · $0. Releasing that read returned to the proper lobby. No ACK or settlement
+was issued. The delayed reproduction held the false panel for 1,500 ms.
+
+Correction: `preparedTransition.ts` resolves the existing lobby destination
+while the completed round is retained. All five consumers honor that prepared
+destination: AsyncResultLink, usePreparedExit, DelayedTurn, FiveAliveSession and
+ResultReview. ChildResults independently guards its nonterminal/no-review return
+before rendering a final panel. Eligible review, playable continuation, bonus and
+real terminal-result paths keep their existing sequencing and destinations.
+
+Twelve focused regressions cover Tri Towers/Run21, single/mixed-game lobby
+returns, delayed reads, first-render exclusion of the false tie, eligible review,
+true final tie, playable next round and optional bonus. Existing true-tie UI and
+ACK/bonus tests also pass. Eight browser transition fixtures cover both games,
+390×844 and 1280×800, with normal and 1,500 ms delayed reads: no Game Complete/Tie
+DOM flash, no review begin/ACK, outgoing result retained until ready, no page
+errors or horizontal overflow. Receipts: ignored
+`qualification.local/async-handoff/nonfinal.json`. The frozen original repro
+and its passing diagnostic report remain local; production data was not changed.
+
+Full release build: TypeScript, 4,818 app tests, 241 harness tests, 46 tooling
+tests, Vite and the 95 MB size gate pass. Checkpoint:
+`async-nonfinal-flash-qualified-20261205`.
+
+Physical acceptance: finish one round ahead in Tri Towers and Run21, verify the
+return without a final-result flash, then verify ordinary opponent playback and
+a real final result.

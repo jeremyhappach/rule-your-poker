@@ -87,7 +87,7 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
   if(completion.current){void completion.current();return;}
   const completed=finished&&initialRound.current!==null&&value.ownResults.some(r=>r.round===initialRound.current);
   const path=value.flowVersion&&completed?postRoundPath(matchId,childId,initialRound.current!):'/delayed/'+matchId+(!value.flowVersion&&value.terminal&&!value.bonusAvailable?'?review='+childId+(finished?'&finished=1':''):'');
-  void prepareAsyncTransition(path,userId).then(state=>navigate(path,{replace:true,state})).catch(()=>{failedExit.current=value;setError('Unable to prepare saved results. Retry safely.');});
+  void prepareAsyncTransition(path,userId).then(state=>navigate(state?.asyncDestination??path,{replace:true,state})).catch(()=>{failedExit.current=value;setError('Unable to prepare saved results. Retry safely.');});
  },[matchId,childId,userId,navigate]);
  const accept=useCallback((value:Snapshot,command?:Record<string,unknown>|null)=>{
   if(value.game==='run21')run21CaptureMark(command?.requestId,'admissionStart');

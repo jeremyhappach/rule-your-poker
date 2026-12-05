@@ -27,7 +27,7 @@ import {roundResultPresentation} from '@/lib/triTowers/stagePresentation';
 import {Run21ScoreCelebration} from '@/components/run21/Run21ScoreCelebration';
 import {celebrateCanonicalWinner} from '@/lib/canonicalShell/winnerCelebration';
 import {Component,useCallback,useEffect,useMemo,useRef,useState,type ReactNode,type CSSProperties} from 'react';
-import {Link,useLocation,useNavigate,useSearchParams} from 'react-router-dom';
+import {Navigate,Link,useLocation,useNavigate,useSearchParams} from 'react-router-dom';
 import {delayedRpc,type Home} from '@/lib/delayed/client';
 import {money,mayViewFinale,latestTurnReview,type ReviewEvent,type Reviews} from '@/lib/delayed/reviews';
 import {FullscreenGameShell} from '@/lib/canonicalShell/FullscreenGameShell';
@@ -199,7 +199,7 @@ export function ChildResults({childId,matchId,userId}:Identity){
  const completeContinuation=useCallback(()=>child?.terminal?resumeReview():navigate(postRoundPath(matchId,childId,child!.round!),{replace:true}),[child?.terminal,child?.round,resumeReview,navigate,matchId,childId]);
  useEffect(()=>{if(wordsReview&&!wordsAdjusted||reviewingFiveAlive||historyOpen||!overlay||(manualDismiss?!confirmed:!confirmed&&!play.done)||busy.current||!home||document.hidden||!navigator.onLine)return;busy.current=true;void (final?delayedRpc('delayed_review_ack',{p_event:final.id}):Promise.resolve())
   .then(()=>delayedRpc<Home>('delayed_home',{p_match:matchId}))
-  .then(async fresh=>{const path='/delayed/'+matchId+(mayViewFinale(fresh)?'?finale=1'+(automaticEnding?'&auto=1':''):'');const state=await prepareAsyncTransition(path,userId);navigate(path,{replace:true,state});})
+  .then(async fresh=>{const path='/delayed/'+matchId+(mayViewFinale(fresh)?'?finale=1'+(automaticEnding?'&auto=1':''):'');const state=await prepareAsyncTransition(path,userId);navigate(state?.asyncDestination??path,{replace:true,state});})
   .catch(()=>{busy.current=false;setConfirmed(false);setError('Unable to confirm viewing. Please try again.');});},[wordsReview,wordsAdjusted,reviewingFiveAlive,historyOpen,overlay,play.done,manualDismiss,confirmed,final,home,matchId,navigate,automaticEnding,finalRetry]);
  if(error&&!home)return <main className="delayed-page"><p role="alert">{error}</p><Link to={'/delayed/'+matchId}>Match home</Link></main>;
  if(!home||!state||!child)return <AsyncTurnStage matchId={matchId} title={error||'Loading saved result…'}>{error&&<button onClick={()=>void load()}>Retry</button>}</AsyncTurnStage>;
@@ -208,6 +208,8 @@ export function ChildResults({childId,matchId,userId}:Identity){
  if(chessReview&&!chessContinued)return <ChessFinalReview view={chessReview} matchId={matchId} onContinue={()=>{setChessContinued(true);setOverlay(true);}}/>;
  const event=wordsReview?.event??(state.orderedReviews?pendingReview:state.events.filter(e=>e.kind==='attempt').at(-1));
  if(!overlay&&event)return <AttemptReview initialPrior={state.playbackStart?.id===event.id?state.playbackStart.elapsed:undefined} restart={state.orderedReviews&&replayFrom!==null} activeTurn={state.orderedReviews} key={event.id} events={state.events} home={home} {...{childId,matchId,userId,event}} acknowledgeEvents={wordsReview?.acknowledge} onDone={()=>{played.current=true;if(replayFrom!==null)replayed.current.add(event.id);return load();}}/>;
+ // An unfinished child with no review or continuation is a lobby return, never a tie.
+ if(state.orderedReviews&&!child.terminal&&!event&&!child.playable&&!child.bonusAvailable&&!state.bonusAvailable)return <Navigate replace to={returnToLobbyPath(home)}/>;
  if(state.orderedReviews&&!finalReviewAvailable(child)&&child.playable)return <AsyncTurnStage matchId={matchId}>
   <Link className="delayed-primary" to={'/delayed/'+matchId+'/play/'+childId+'?round='+child.round}>Play Round {child.round}</Link>
   <Link className="delayed-secondary" to={returnToLobbyPath(home)}>Return to Lobby</Link>

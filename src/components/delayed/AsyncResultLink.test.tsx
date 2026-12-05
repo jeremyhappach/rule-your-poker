@@ -30,3 +30,25 @@ it('does not pull the user back after they leave during preparation',async()=>{
  fireEvent.click(screen.getByText('Open match'));fireEvent.click(screen.getByText('Leave'));
  await act(async()=>release({id:'m',lineup:[]}));expect(screen.getByText('Other page')).toBeTruthy();
 });
+
+it.each(['tri-towers','run21'].flatMap(game=>[1,2].map(count=>({game,count}))))('$game keeps the outgoing round until it can return directly to the lobby ($count games)',async({game,count})=>{
+ let releaseHome!:(v:unknown)=>void,releaseReviews!:(v:unknown)=>void;
+ rpc.mockImplementation((name:string)=>new Promise(resolve=>{if(name==='delayed_home')releaseHome=resolve;if(name==='delayed_reviews')releaseReviews=resolve;}));
+ const home={id:'m',lineup:[{id:'c',game,terminal:false,playable:false,completedRounds:{me:1,other:0}}]};if(count===2)home.lineup.push({...home.lineup[0],id:'sibling'});
+ function MatchRoute(){const location=useLocation();return <div>{location.search?'Wrong result route':'Match lobby'}</div>;}
+ render(<MemoryRouter><Routes><Route path='/' element={<main>Own completed round<AsyncResultLink userId='me' to='/delayed/m?review=c&postRound=1'>Finish round</AsyncResultLink></main>}/><Route path='/delayed' element={<h1>Async lobby</h1>}/><Route path='/delayed/m' element={<MatchRoute/>}/></Routes></MemoryRouter>);
+ fireEvent.click(screen.getByText('Finish round'));expect(screen.getByText('Own completed round')).toBeTruthy();
+ await act(async()=>releaseHome(home));expect(screen.getByText('Own completed round')).toBeTruthy();
+ await act(async()=>releaseReviews({orderedReviews:true,events:[],terminal:false}));
+ expect(screen.getByText(count===1?'Async lobby':'Match lobby')).toBeTruthy();expect(screen.queryByText('Wrong result route')).toBeNull();
+ expect(rpc.mock.calls.some(([name])=>name==='delayed_review_begin'||name==='delayed_review_ack')).toBe(false);
+});
+
+it.each(['opponent review','final tie','next playable round','optional bonus'])('preserves the results route for %s',async kind=>{
+ const child={id:'c',game:'tri-towers',terminal:kind==='final tie',playable:kind==='next playable round',bonusAvailable:kind==='optional bonus',completedRounds:{me:1,other:1},result:kind==='final tie'?{winner:null}:null};
+ const events=kind==='opponent review'?[{id:'opponent',kind:'attempt',round:1,seen:false}]:[];
+ rpc.mockImplementation(async(name:string)=>name==='delayed_home'?{id:'m',lineup:[child]}:name==='delayed_reviews'?{orderedReviews:true,events,terminal:child.terminal}:name==='delayed_review_begin'?{elapsed:0}:{});
+ render(<MemoryRouter><Routes><Route path='/' element={<AsyncResultLink userId='me' to='/delayed/m?review=c&postRound=1'>Finish round</AsyncResultLink>}/><Route path='/delayed/m' element={<Destination/>}/><Route path='/delayed' element={<h1>Wrong lobby</h1>}/></Routes></MemoryRouter>);
+ await act(async()=>fireEvent.click(screen.getByText('Finish round')));expect(screen.getByText(kind==='opponent review'?'Ready m opponent':'Ready m')).toBeTruthy();expect(screen.queryByText('Wrong lobby')).toBeNull();
+ expect(rpc.mock.calls.some(([name])=>name==='delayed_review_ack')).toBe(false);
+});

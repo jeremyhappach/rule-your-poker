@@ -167,7 +167,7 @@ export function FiveAliveSession({mode,id,userId,matchId,opponentName='Opponent'
   &&(snapshot.terminal||snapshot.view.completed||snapshot.view.round!==entryRound.current||!!snapshot.view.ownResult||snapshot.view.current?.waiting===true);
  const leavingAfterRound=!!submitted&&!presentation&&!submission;
  const display=leavingAfterRound?lastPresented.current:presentation?.snapshot??submission??snapshot;
- useEffect(()=>{if(leavingAfterRound&&!returnedToLobby.current){returnedToLobby.current=true;const path=snapshot?.orderedReviews&&enteredPlayable.current?postRoundPath(matchId!,id,entryRound.current!):'/delayed/'+matchId;void prepareAsyncTransition(path,userId).then(state=>navigate(path,{replace:true,state})).catch(()=>{setError('Unable to prepare results. Return to the match to retry.');});}},[leavingAfterRound,snapshot?.orderedReviews,matchId,id,navigate]);
+ useEffect(()=>{if(leavingAfterRound&&!returnedToLobby.current){returnedToLobby.current=true;const path=snapshot?.orderedReviews&&enteredPlayable.current?postRoundPath(matchId!,id,entryRound.current!):'/delayed/'+matchId;void prepareAsyncTransition(path,userId).then(state=>navigate(state?.asyncDestination??path,{replace:true,state})).catch(()=>{setError('Unable to prepare results. Return to the match to retry.');});}},[leavingAfterRound,snapshot?.orderedReviews,matchId,id,navigate]);
  const finishIntro=useCallback(()=>setIntroduced(snapshot?.view.round??0),[snapshot?.view.round]);
  useEffect(()=>{if(reviewOnly&&snapshot&&!review&&!presentation&&!submission)void onReviewsComplete?.();},[reviewOnly,snapshot,review,presentation,submission,onReviewsComplete]);
  const prior:[number,number]=[0,0];

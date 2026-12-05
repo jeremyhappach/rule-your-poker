@@ -1,3 +1,22 @@
+# Async nonfinal result flash — December 5, 2026 — physical smoke pending
+
+Follow-up to `de56cf312`: a prepared post-round route could briefly render
+Game Complete / Tie before its fresh read returned a round-ahead player to the
+lobby. Destination preparation now resolves that existing return before leaving
+the round. The results renderer also rejects a final panel for a nonterminal
+child without an eligible review or continuation.
+
+Tri Towers and Run21 reproduce the original flash locally. The correction passes
+normal/delayed desktop/mobile transition checks and preserves real final ties,
+opponent playback, bonuses, ACKs and the single-game/mixed-match destinations.
+Qualification: 4,818 app tests, 241 harness tests, 46 tooling tests, TypeScript,
+Vite and the size gate pass. No rule, SQL, turn-order or settlement changes.
+Details are in the
+[handoff follow-up report](ASYNC_CONTINUOUS_HANDOFF_20261205.md#follow-up-round-ahead-false-tie-flash).
+Checkpoint: `async-nonfinal-flash-qualified-20261205`.
+
+---
+
 # Async continuity and Words/Chess handoff — December 5, 2026 — qualified, physical PWA smoke pending
 
 Words and Chess retain one board through opponent notice, move/score playback,
