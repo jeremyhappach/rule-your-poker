@@ -1,3 +1,4 @@
+vi.mock('@/lib/delayed/preparedTransition',()=>({prepareAsyncTransition:vi.fn(async()=>({asyncPrepared:{matchId:'match'}}))}));
 import {DelayedRequestError} from '@/lib/delayed/client';
 // @vitest-environment jsdom
 import {useEffect,useState} from 'react';
@@ -54,7 +55,7 @@ it('shows a completed run and returns to its leaderboard receipt',async()=>{
 it('returns an already submitted private word to the match lobby without opponent review',async()=>{
  request.mockResolvedValue({...initial,segment:2,wordReviews:[{id:'prior',round:1,seen:true}],view:{...initial.view,round:2,ownScore:800,opponentScore:800,current:{completed:true,waiting:true},ownResult:{answer:'APPLE',difficulty:1,score:800,solved:true,guesses:[apple]},revealed:[{own:{answer:'BREAD',score:800},opponent:{answer:'BREAD',score:800}}]}});
  render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match"/>);
- await waitFor(()=>expect(navigate).toHaveBeenCalledWith('/delayed/match',{replace:true}));
+ await waitFor(()=>expect(navigate).toHaveBeenCalledWith('/delayed/match',{replace:true,state:{asyncPrepared:{matchId:'match'}}}));
  expect(screen.queryByTestId('opponent-review')).toBeNull();
  expect(screen.queryByLabelText('Keyboard')).toBeNull();
 });
@@ -100,13 +101,13 @@ it.each([[false,false],[true,false],[true,true]])('async own word completion ent
  await waitFor(()=>expect(container.querySelector('[data-reveal="close"]')).toBeTruthy());finishTiles(container);
  expect(navigate).not.toHaveBeenCalled();expect(screen.queryByTestId('opponent-review')).toBeNull();
  fireEvent.click(screen.getByTestId('score-flight'));
- await waitFor(()=>expect(navigate).toHaveBeenCalledWith('/delayed/match?review=run&postRound='+(terminal?3:1),{replace:true}));
+ await waitFor(()=>expect(navigate).toHaveBeenCalledWith('/delayed/match?review=run&postRound='+(terminal?3:1),{replace:true,state:{asyncPrepared:{matchId:'match'}}}));
  expect(screen.queryByTestId('opponent-review')).toBeNull();expect(screen.queryByText('Word 2 of 3')).toBeNull();
 });
 it('refreshing a submitted word URL returns home without reviewing the newly completed pair',async()=>{
  request.mockResolvedValue({...solved,orderedReviews:true,wordReviews:[{id:'review-1',round:1,seen:false}],view:{...solved.view,revealed:[{own:result,opponent:result}]}});
  render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match" expectedRound={1}/>);
- await waitFor(()=>expect(navigate).toHaveBeenCalledWith('/delayed/match',{replace:true}));
+ await waitFor(()=>expect(navigate).toHaveBeenCalledWith('/delayed/match',{replace:true,state:{asyncPrepared:{matchId:'match'}}}));
  expect(screen.queryByTestId('opponent-review')).toBeNull();expect(screen.queryByLabelText('Keyboard')).toBeNull();
 });
 it('holds realtime advancement during submission and discards an interrupted reveal on reconnect',async()=>{
@@ -254,7 +255,7 @@ it.each([1,3])('play entry reviews earlier words but a completed final word retu
  request.mockResolvedValue(completedAsyncWord(round));
  render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match"/>);
  await waitFor(()=>expect(request).toHaveBeenCalled());
- if(round===3)await waitFor(()=>expect(navigate).toHaveBeenCalledWith('/delayed/match',{replace:true}));
+ if(round===3)await waitFor(()=>expect(navigate).toHaveBeenCalledWith('/delayed/match',{replace:true,state:{asyncPrepared:{matchId:'match'}}}));
  else {
   expect(await screen.findByTestId('opponent-review')).toBeTruthy();
   expect(request.mock.calls.some(([body])=>body.op==='action')).toBe(false);

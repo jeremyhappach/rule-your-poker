@@ -1,3 +1,4 @@
+import {prepareAsyncTransition} from '@/lib/delayed/preparedTransition';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {supabase} from '@/integrations/supabase/client';
@@ -156,7 +157,7 @@ export function FiveAliveSession({mode,id,userId,matchId,opponentName='Opponent'
   }finally{if(ticket===generation.current){busy.current=false;setPending(!!savedCommand.current);setSubmission(null);}}
  },[mode,id,userId,reviewOnly,request,accept,refresh,connectionBlocked,showPresentation]);
  const back=()=>navigate(mode==='arcade'?'/arcade/five-alive'+(snapshot?.status==='completed'?'?result='+id:''):'/delayed/'+matchId);
- const display=presentation?.snapshot??submission??snapshot;
+ const lastPresented=useRef<typeof snapshot>(null);if(presentation)lastPresented.current=presentation.snapshot;
  const review=mode==='async'?(snapshot?.orderedReviews?snapshot.wordReviews?.find(r=>!r.seen&&(reviewOnly||r.round<(entryRound.current??snapshot.view.round))):reviewOnly&&snapshot?.wordReviews?.at(-1)?.seen===false?snapshot.wordReviews.at(-1):undefined):undefined;
  const reviewWord=review?snapshot?.view.revealed[review.round-1]:undefined;
  const reviewDone=useCallback(async()=>{if(!await refresh())throw Error('Unable to restore the acknowledged word result.');},[refresh]);
@@ -165,7 +166,8 @@ export function FiveAliveSession({mode,id,userId,matchId,opponentName='Opponent'
  const submitted=mode==='async'&&!reviewOnly&&snapshot&&entryRound.current!==null
   &&(snapshot.terminal||snapshot.view.completed||snapshot.view.round!==entryRound.current||!!snapshot.view.ownResult||snapshot.view.current?.waiting===true);
  const leavingAfterRound=!!submitted&&!presentation&&!submission;
- useEffect(()=>{if(leavingAfterRound&&!returnedToLobby.current){returnedToLobby.current=true;navigate(snapshot?.orderedReviews&&enteredPlayable.current?postRoundPath(matchId!,id,entryRound.current!):'/delayed/'+matchId,{replace:true});}},[leavingAfterRound,snapshot?.orderedReviews,matchId,id,navigate]);
+ const display=leavingAfterRound?lastPresented.current:presentation?.snapshot??submission??snapshot;
+ useEffect(()=>{if(leavingAfterRound&&!returnedToLobby.current){returnedToLobby.current=true;const path=snapshot?.orderedReviews&&enteredPlayable.current?postRoundPath(matchId!,id,entryRound.current!):'/delayed/'+matchId;void prepareAsyncTransition(path,userId).then(state=>navigate(path,{replace:true,state})).catch(()=>{setError('Unable to prepare results. Return to the match to retry.');});}},[leavingAfterRound,snapshot?.orderedReviews,matchId,id,navigate]);
  const finishIntro=useCallback(()=>setIntroduced(snapshot?.view.round??0),[snapshot?.view.round]);
  useEffect(()=>{if(reviewOnly&&snapshot&&!review&&!presentation&&!submission)void onReviewsComplete?.();},[reviewOnly,snapshot,review,presentation,submission,onReviewsComplete]);
  const prior:[number,number]=[0,0];
@@ -176,11 +178,10 @@ export function FiveAliveSession({mode,id,userId,matchId,opponentName='Opponent'
  const lastWord=display?.view.ownResult??display?.view.revealed.at(-1);
  const lastResult=lastWord&&('own'in lastWord?lastWord.own:lastWord);
  const needsIntro=mode==='async'&&!reviewOnly&&!leavingAfterRound&&!review&&!presentation&&!submission&&!history&&!rules&&snapshot?.view.current&&!snapshot.view.current.completed&&snapshot.view.round>introduced;
- if(leavingAfterRound)return <div role="status">Round {entryRound.current} submitted</div>;
- if(needsIntro)return <FiveAliveIntro identity={id+':word:'+snapshot.view.round} title={asyncRoundTitle(snapshot.view.round)} matchId={matchId} userId={userId} bell onDone={finishIntro}/>;
+ if(needsIntro)return <FiveAliveIntro identity={id+':word:'+snapshot.view.round} title={asyncRoundTitle(snapshot.view.round)} matchId={matchId} userId={userId} bell required onDone={finishIntro}/>;
  return <div className="arcade-run" data-shell-presentation-mode="fullscreen">
-  {review&&reviewWord&&'own'in reviewWord&&!presentation&&!submission&&!history&&!rules?<FiveAliveOpponentReview key={review.id} event={review} own={reviewWord.own} opponent={reviewWord.opponent} prior={prior} scoreAfter={scoreAfter} userId={userId} matchId={matchId} opponentName={opponentName} onDone={reviewDone} onBack={back} onRules={()=>setRules(true)}/>:display?<><FiveAliveBoard key={`${mode}:${id}:${userId}:${display.view.round}`} mode={mode} round={display.view.round} opponentName={opponentName} score={animatedScore??((display.view.ownScore??display.view.score??display.score??0)+(display.view.ownResult?.score??0))}
-   scoreRef={scoreRef} opponentScore={display.view.opponentScore} current={current??null} pending={pending||connectionBlocked||!!display.held||!!presentation||!!award||!!review||reviewOnly||rules||history||abandon} error={error}
+  {!leavingAfterRound&&review&&reviewWord&&'own'in reviewWord&&!presentation&&!submission&&!history&&!rules?<FiveAliveOpponentReview key={review.id} event={review} own={reviewWord.own} opponent={reviewWord.opponent} prior={prior} scoreAfter={scoreAfter} userId={userId} matchId={matchId} opponentName={opponentName} onDone={reviewDone} onBack={back} onRules={()=>setRules(true)}/>:display?<><FiveAliveBoard key={`${mode}:${id}:${userId}:${display.view.round}`} mode={mode} round={display.view.round} opponentName={opponentName} score={animatedScore??((display.view.ownScore??display.view.score??display.score??0)+(display.view.ownResult?.score??0))}
+   scoreRef={scoreRef} opponentScore={display.view.opponentScore} current={current??null} pending={leavingAfterRound||pending||connectionBlocked||!!display.held||!!presentation||!!award||!!review||reviewOnly||rules||history||abandon} error={error}
    reveal={presentation?.phase==='reveal'?{id:presentation.id,row:presentation.row,helper:presentation.helper}:undefined} onRevealComplete={finishReveal} invalidAttempt={invalidAttempt} onHelperDrop={helperDrop}
    notice={<>{mode==='async'&&<p className="five-alive-progress">You: {display.view.ownFinished??display.view.revealed.length+Number(!!display.view.ownResult)} of 3 finished · {opponentName}: {display.view.opponentFinished??display.view.revealed.length} of 3 finished</p>}
     {lastResult&&!presentation&&(current?.completed||display.view.completed)&&<div className="five-alive-last-result"><strong>Word {display.view.ownResult?display.view.round:display.view.revealed.length} — {lastResult.answer}</strong><FiveAliveScoreLine label="You" result={lastResult}/></div>}

@@ -1,0 +1,4 @@
+.continuous-board-overlay{position:absolute;inset:0;z-index:8;display:grid;place-items:center;pointer-events:none;background:transparent}
+.continuous-board-overlay>strong{max-width:88%;padding:.85rem 1.3rem;border:1px solid #dec58e;border-radius:.65rem;background:#f3e8c9;color:#17392d;box-shadow:0 5px 18px #10251c50;font-family:Georgia,serif;font-weight:700;font-size:clamp(1.1rem,5cqw,1.65rem);text-align:center}
+.words-viewport[data-handoff-camera] .words-grid{transition:transform 900ms ease-in-out}
+@media(prefers-reduced-motion:reduce){.words-viewport[data-handoff-camera] .words-grid{transition:none}}

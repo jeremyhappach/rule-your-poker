@@ -32,7 +32,7 @@ const mount=(path='/delayed/match')=>render(<TooltipProvider><ResponsiveGeometry
 const flush=async()=>act(async()=>{await Promise.resolve();await Promise.resolve();});
 const advance=async(ms:number)=>act(async()=>{await vi.advanceTimersByTimeAsync(ms);});
 const acks=()=>mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack').map(c=>c[1].p_event);
-beforeEach(()=>{
+beforeEach(()=>{vi.stubGlobal('Image',class{onload:any;set src(_s:string){queueMicrotask(()=>this.onload?.());}});
  vi.useFakeTimers();vi.setSystemTime(new Date('2026-10-30T19:05:00Z'));mock.finaleSeen=false;mock.failAck='';mock.failRefresh=false;mock.revision=1;mock.fiveAlive=false;
  Object.defineProperty(document,'hidden',{configurable:true,value:false});Object.defineProperty(navigator,'onLine',{configurable:true,value:true});
  window.matchMedia=vi.fn().mockReturnValue({matches:false,addEventListener(){},removeEventListener(){}});global.ResizeObserver=class{observe(){}disconnect(){}unobserve(){}} as any;
@@ -50,7 +50,7 @@ beforeEach(()=>{
   throw Error('Unexpected RPC '+name);
  });
 });
-afterEach(()=>{cleanup();vi.useRealTimers();});
+afterEach(()=>{cleanup();vi.useRealTimers();vi.unstubAllGlobals();});
 it('returns home for remaining results, then goes directly from the final ACK to the match finale',async()=>{
  mount();await flush();expect(screen.getAllByRole('link',{name:'View Game Results'})).toHaveLength(2);
  expect(document.querySelectorAll('[data-completed]')).toHaveLength(1);

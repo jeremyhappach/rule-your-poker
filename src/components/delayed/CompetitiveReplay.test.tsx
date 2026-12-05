@@ -15,7 +15,7 @@ vi.mock('@/components/arcade/ArcadeInfo',()=>({ArcadeInfo:()=>null}));
 vi.mock('@/components/GameplaySoundButton',()=>({GameplaySoundButton:()=>null}));
 vi.mock('canvas-confetti',()=>({default:vi.fn()}));
 vi.mock('@/lib/audio/platformAudio',()=>({platformAudio:{request:vi.fn(()=>vi.fn()),follow:vi.fn(()=>vi.fn()),present:vi.fn()}}));
-beforeEach(()=>{
+beforeEach(()=>{vi.stubGlobal('Image',class{onload:any;set src(_s:string){queueMicrotask(()=>this.onload?.());}});
  vi.useFakeTimers();vi.setSystemTime(new Date('2026-12-04T20:00:00Z'));mock.prior=0;
  Object.defineProperty(document,'hidden',{configurable:true,value:false});Object.defineProperty(navigator,'onLine',{configurable:true,value:true});
  window.matchMedia=vi.fn().mockReturnValue({matches:false,addEventListener(){},removeEventListener(){}});global.ResizeObserver=class{observe(){}disconnect(){}unobserve(){}} as any;
@@ -28,7 +28,7 @@ beforeEach(()=>{
   throw Error('Unexpected write '+name);
  });
 });
-afterEach(()=>{cleanup();vi.clearAllMocks();vi.useRealTimers();});
+afterEach(()=>{cleanup();vi.clearAllMocks();vi.useRealTimers();vi.unstubAllGlobals();});
 const tick=async(ms:number)=>act(async()=>{await vi.advanceTimersByTimeAsync(ms);});
 const flush=async()=>act(async()=>{await Promise.resolve();await Promise.resolve();});
 function fixture(game:string,round:number,bonus=false,outcome='win'){

@@ -57,7 +57,7 @@ async function finishReview() {
   await act(async () => releaseCheck()); await flush();
   expect(screen.getByText("Showing Other's results")).toBeTruthy();
   await advance(13100); expect(screen.getByText('Your turn!')).toBeTruthy();
-  await advance(2100); expect(screen.getByText('Own turn')).toBeTruthy();
+  await advance(2100); expect(screen.queryByText('Own turn')).toBeNull();fireEvent.click(screen.getByRole('button',{name:'OK'}));await flush();expect(screen.getByText('Own turn')).toBeTruthy();
 }
 beforeEach(async () => {
   vi.useFakeTimers(); sessionStorage.clear(); contexts = [];

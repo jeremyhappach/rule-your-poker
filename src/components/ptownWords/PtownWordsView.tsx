@@ -1,3 +1,4 @@
+import {BoardTurnOverlay} from '@/components/delayed/BoardTurnOverlay';
 import {AdminBoardUndo} from '@/components/admin/AdminBoardUndo';
 import {WordsConnectionStatus} from './WordsConnectionStatus';
 import type {AuthoritativeConnectionState} from '@/lib/authoritativeSubscription';
@@ -24,13 +25,13 @@ import {useWordsCountdown} from './useWordsCountdown';
 import {GameBackground} from '@/components/GameBackground';
 import {gameBackground} from '@/lib/gameBackgrounds/catalog';
 import './ptownWords.css';
-interface Props {reviewedOpponentTurn?:number;allowAdminUndo?:boolean;terminalContent?:ReactNode;displayScores?:Record<string,number>;suppressResult?:boolean;reviewScoreBefore?:number;replay?:boolean;connection?:AuthoritativeConnectionState;reviewPlayerId?:string;readOnly?:boolean;gameplay?:boolean;onMovePresentationComplete?:(playerId:string,turn:number)=>void;navigation?:ReactNode;asyncDraftUserId?:string;view:WordsSnapshot;now:number;pending:boolean;connected:boolean;error:string;errorVersion?:number;activeTab:ShellTabId;setActiveTab:(tab:ShellTabId)=>void;panel:ReactNode;sessionEnded:boolean;onIntent:(intent:Intent)=>Promise<boolean>;onReconnect:()=>unknown;balance?:(id:string)=>ReactNode;onPause?:()=>unknown;pausePending?:boolean}
+interface Props {boardCamera?:'full'|'focus';boardAnnouncement?:ReactNode;controlledTurnEntry?:boolean;reviewedOpponentTurn?:number;allowAdminUndo?:boolean;terminalContent?:ReactNode;displayScores?:Record<string,number>;suppressResult?:boolean;reviewScoreBefore?:number;replay?:boolean;connection?:AuthoritativeConnectionState;reviewPlayerId?:string;readOnly?:boolean;gameplay?:boolean;onMovePresentationComplete?:(playerId:string,turn:number)=>void;navigation?:ReactNode;asyncDraftUserId?:string;view:WordsSnapshot;now:number;pending:boolean;connected:boolean;error:string;errorVersion?:number;activeTab:ShellTabId;setActiveTab:(tab:ShellTabId)=>void;panel:ReactNode;sessionEnded:boolean;onIntent:(intent:Intent)=>Promise<boolean>;onReconnect:()=>unknown;balance?:(id:string)=>ReactNode;onPause?:()=>unknown;pausePending?:boolean}
 export function PtownWordsRulesLabel(){return <><CircleHelp size={19} aria-hidden="true"/><span className="sr-only">Rules</span></>;}
 export function PtownWordsView(props:Props){return <WordsView key={props.view.identity.dealerGameId+':'+(props.view.adminUndoId??'original')} {...props}/>;}
-function WordsView({reviewedOpponentTurn=-1,allowAdminUndo=true,terminalContent,displayScores,suppressResult=false,reviewScoreBefore,replay=false,connection,reviewPlayerId,readOnly=false,gameplay=true,view:authoritative,now,pending,connected,error,errorVersion=0,activeTab,setActiveTab,panel,sessionEnded,onIntent,onReconnect,balance,onPause,pausePending=false,asyncDraftUserId,navigation,onMovePresentationComplete}:Props){
+function WordsView({boardCamera,boardAnnouncement,controlledTurnEntry=false,reviewedOpponentTurn=-1,allowAdminUndo=true,terminalContent,displayScores,suppressResult=false,reviewScoreBefore,replay=false,connection,reviewPlayerId,readOnly=false,gameplay=true,view:authoritative,now,pending,connected,error,errorVersion=0,activeTab,setActiveTab,panel,sessionEnded,onIntent,onReconnect,balance,onPause,pausePending=false,asyncDraftUserId,navigation,onMovePresentationComplete}:Props){
  const inspection=useMemo(()=>readOnly?{...authoritative,canAct:false,movePresentation:undefined}:authoritative,[readOnly,authoritative]);
  const visible=useVisible();
- const {visual:v,frame:scoreMotion}=useWordScorePresentation(inspection,now,!!asyncDraftUserId,readOnly?undefined:onMovePresentationComplete,visible&&activeTab==='cards'&&gameplay&&!readOnly);
+ const {visual:v,frame:scoreMotion}=useWordScorePresentation(inspection,now,!!asyncDraftUserId&&!replay,readOnly?undefined:onMovePresentationComplete,visible&&activeTab==='cards'&&gameplay&&!readOnly&&!replay,!replay);
  const [selected,setSelected]=useState<number|null>(null),[draft,setDraft]=useState<Placement[]>([]),[dialog,setDialog]=useState<'blank'|'pass'|'exchange'|null>(null),[blank,setBlank]=useState<{tile:TileOrigin;square:number}|null>(null),[exchanges,setExchanges]=useState<number[]>([]);
  const [rackOrder,setRackOrder]=useState<number[]>([]),[invalid,setInvalid]=useState(false);
  const dialogReturnFocus=useRef<HTMLElement|null>(null),dialogSurface=useRef<HTMLDivElement>(null);
@@ -45,7 +46,7 @@ function WordsView({reviewedOpponentTurn=-1,allowAdminUndo=true,terminalContent,
  useEffect(()=>{setRackOrder([]);},[v.identity.dealerGameId,v.identity.roundId,v.viewerId]);
  const hostElement=useRef<HTMLDivElement>(null),viewport=useRef<HTMLDivElement>(null);
  const presentation=wordPresentation(v,now);
- const shownBoard=visibleBoard(v,now); const highlighted=new Set(presentation?wordSquares(v):[]);
+ const shownBoard=visibleBoard(v,now); const highlighted=new Set(presentation&&!(boardCamera==='full'&&now<presentation.startedAt)?wordSquares(v):[]);
  let lastOwnWord=0;for(let i=v.moves.length-1;i>=0;i--){const move=v.moves[i];if(move.playerId===v.viewerId&&move.action==='place'){lastOwnWord=move.turn;break;}}
  const scope=`${v.identity.dealerGameId}:${v.identity.roundId}:${v.turn}`;
  const placementSound=useRef<{scope:string;square:number;tileId:number;id:string}|null>(null);
@@ -73,7 +74,7 @@ function WordsView({reviewedOpponentTurn=-1,allowAdminUndo=true,terminalContent,
  const nonWord=useNonWordTurn(v,!!asyncDraftUserId&&!readOnly&&gameplay&&!sessionEnded,reviewedOpponentTurn);
  const dismissNonWord=()=>{nonWord.dismiss();const move=v.moves.at(-1);if(move)onMovePresentationComplete?.(move.playerId,move.turn);};
  const waitingForClock=!!asyncDraftUserId&&v.playDeadline===null&&!readOnly&&v.canAct&&!v.finished;
- const announce=waitingForClock&&!nonWord.notice&&!presentation&&!scoreMotion&&!v.paused&&!pending&&!error&&connected&&activeTab==='cards';
+ const announce=!controlledTurnEntry&&waitingForClock&&!nonWord.notice&&!presentation&&!scoreMotion&&!v.paused&&!pending&&!error&&connected&&activeTab==='cards';
  const turnKey=v.identity.dealerGameId+':'+v.turn;
  const handoff=usePlayback(announce?2000:0,announce?turnKey:'');
  const sentStart=useRef('');
@@ -133,7 +134,7 @@ function WordsView({reviewedOpponentTurn=-1,allowAdminUndo=true,terminalContent,
  };
  const gestures=useWordsBoardGestures({
   host:hostElement,board:viewport,
-  enabled:activeTab==='cards'&&!v.paused&&!presentation&&!sessionEnded&&dialog===null,
+  enabled:!(controlledTurnEntry&&replay)&&activeTab==='cards'&&!v.paused&&!presentation&&!sessionEnded&&dialog===null,
   scope:`${authoritative.identity.dealerGameId}:${authoritative.identity.roundId}:${authoritative.turn}:${editable}:${sessionEnded}`,
   tileAt:surface=>{
    if(!editable)return;
@@ -146,7 +147,7 @@ function WordsView({reviewedOpponentTurn=-1,allowAdminUndo=true,terminalContent,
  });
  const resetCamera=gestures.reset;
  useLayoutEffect(()=>{resetCamera();},[authoritative.identity.dealerGameId,authoritative.identity.roundId,lastOwnWord,resetCamera]);
- const camera=presentation?.opponent?focusWord([...highlighted,...presentation.squares],gestures.size):gestures.camera;
+ const camera=boardCamera==='full'?{scale:1,x:0,y:0}:boardCamera==='focus'?focusWord([...wordSquares(v),...(v.movePresentation?.squares??[])],gestures.size):presentation?.opponent?focusWord([...highlighted,...presentation.squares],gestures.size):gestures.camera;
  const countdownActive=authoritative.deadline!==null&&gameplay&&!readOnly&&!sessionEnded&&activeTab==='cards'&&!authoritative.paused
   &&!authoritative.finished&&authoritative.phase==='playing'&&!presentation&&!scoreMotion
   &&(!asyncDraftUserId||authoritative.playDeadline!=null);
@@ -164,7 +165,7 @@ function WordsView({reviewedOpponentTurn=-1,allowAdminUndo=true,terminalContent,
  const scores=<div className="words-scores">{v.players.map(p=><div key={p.id} data-score-player={p.id} data-active={p.id===(!gameplay&&reviewPlayerId?reviewPlayerId:scoreMotion?.playerId??presentation?.playerId??(waitingForClock?v.movePresentation?.playerId:undefined)??(v.phase==='playing'?v.activePlayerId:null))}><span>{p.id===v.viewerId?'You':p.name}</span>{v.bagCount===0&&p.id!==v.viewerId&&<span className="words-rack-count" aria-label={p.name+': '+(v.rackCounts[p.id]??0)+' tiles remaining'}>{Array.from({length:Math.min(7,Math.max(0,v.rackCounts[p.id]??0))},(_,i)=><i key={i} className="words-tile-back" aria-hidden="true"/>)}</span>}<strong>{displayScores?.[p.id]??(scoreMotion?.playerId===p.id?(scoreMotion.progress<1&&reviewScoreBefore!==undefined?reviewScoreBefore:scoreMotion.score):v.scores[p.id]??0)}</strong><span className="words-last" aria-label="Last turn">{scoreMotion?.playerId===p.id&&scoreMotion.phase!=='after'?'':lastTurn(v,p.id)}</span>{balance?.(p.id)}</div>)}</div>;
  const word=playedWord(v);
  const flightSquares=typeof word?.square==='number'&&typeof word.direction==='number'?[...word.word].map((_,i)=>word.square!+i*(word.direction===1?15:1)):v.movePresentation?.squares??[];
- const actions=terminalContent||suppressResult?<span>Reviewing final tiles</span>:replay?<span>Recorded turn</span>:sessionEnded?<span>Session ended</span>:v.phase==='complete'&&!presentation?<div className="words-result"><strong>{v.terminal?.winnerIds.map(id=>v.players.find(p=>p.id===id)?.name).join(' & ')} {v.terminal?.winnerIds.length===1?'wins':'tie'}</strong></div>:<div className="words-player" data-canonical-felt-interaction-layer="">
+ const actions=terminalContent||suppressResult?<span>Reviewing final tiles</span>:replay&&!controlledTurnEntry?<span>Recorded turn</span>:sessionEnded?<span>Session ended</span>:v.phase==='complete'&&!presentation?<div className="words-result"><strong>{v.terminal?.winnerIds.map(id=>v.players.find(p=>p.id===id)?.name).join(' & ')} {v.terminal?.winnerIds.length===1?'wins':'tie'}</strong></div>:<div className="words-player" data-canonical-felt-interaction-layer="">
   <div className="words-status"><strong className={editable?'words-your-turn':undefined}>{v.paused?'Paused':presentation?`${v.players.find(p=>p.id===presentation.playerId)?.name??'Player'} played`:v.canAct?'Your turn':`${actor?.name??'Opponent'}’s turn`}</strong>{v.canAct&&<button className="words-rumble" aria-label="Shuffle rack" title="Shuffle rack" disabled={!editable} onClick={()=>setRackOrder(shuffleRack(rack.map(t=>t.id)))}><RefreshCw size={16} aria-hidden="true"/></button>}{v.deadline!==null&&<div className="words-clock"><time>{asyncDraftUserId&&v.playDeadline==null?Math.floor(left/3600)+'h '+Math.floor(left%3600/60)+'m':Math.floor(left/60)+':'+String(left%60).padStart(2,'0')}</time>{!readOnly&&v.canAct&&banks.map(slot=><button key={slot} className="words-bank" aria-label={'Use time bank '+(slot+1)+': add 3 minutes'} disabled={!editable||!connected} onClick={()=>void onIntent({type:'time_bank',items:[{slot}]})}>+3m</button>)}</div>}{!asyncDraftUserId&&!!v.rules.timeBankUses&&<button className="words-pause" data-cancel-request={cancelRequest||undefined} aria-label={cancelRequest?'Cancel pause request':v.paused?'Resume game':host?'Pause game':'Request pause'} title={cancelRequest?'Cancel pause request':v.paused?'Resume':host?'Pause':'Request pause'} disabled={readOnly||pending||pausePending||!connected||(v.paused&&!host)||(!host&&!!v.pauseRequest&&!cancelRequest)||v.phase!=='playing'} onClick={()=>host?onPause?.():void onIntent(cancelRequest?{type:'cancel_pause_request',items:[{requestId:v.pauseRequest!.id}]}:{type:'request_pause'})}>{cancelRequest?<X size={18}/>:v.paused?<Play size={18}/>:<Pause size={18}/>}</button>}<span>{v.bagCount} in bag</span></div>
   <div className="words-rack" data-view-only={readOnly||undefined} data-concealed={v.paused} data-actionable={editable} data-drop-target={ghost?.target?.kind==='rack'||undefined} aria-label="Your private rack">
    {rack.map((tile,index)=><button key={tile.id} data-tile-id={tile.id} aria-label={v.paused?'Concealed tile':`${tile.face==='?'?'Blank':tile.face}, ${tile.value} points`}
@@ -195,9 +196,10 @@ function WordsView({reviewedOpponentTurn=-1,allowAdminUndo=true,terminalContent,
     <button type="button" className="words-reset-zoom" data-words-reset="" data-hidden={gestures.camera.scale===1||undefined} disabled={gestures.camera.scale===1||!!presentation||v.paused}
      onClick={event=>{if(event.detail===0)gestures.resetZoom();}}>Reset Zoom</button>
    </div>
-   <div className="words-viewport" data-zoom={camera.scale} ref={viewport} tabIndex={0} aria-label="Board navigation"
+   <div className="words-viewport" data-handoff-camera={boardCamera} data-zoom={camera.scale} ref={viewport} tabIndex={0} aria-label="Board navigation"
     title="Pinch or use + and − to zoom. Drag empty space or use the arrow keys to pan."
     aria-busy={!!presentation} onDoubleClick={event=>event.preventDefault()} onKeyDown={gestures.onKeyDown}>
+    {boardAnnouncement&&<BoardTurnOverlay>{boardAnnouncement}</BoardTurnOverlay>}
     <div className="words-grid" role="grid" aria-label="Ptown Words board" data-canonical-felt-interaction-layer=""
      style={{transform:`translate3d(${camera.x}px,${camera.y}px,0) scale(${camera.scale})`}}>
      {v.board.map((_,square)=>{

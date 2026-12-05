@@ -1,3 +1,4 @@
+import {useAsyncActivity} from '@/components/delayed/AsyncActivity';
 import {ConnectivityDiagnostics} from '@/components/admin/ConnectivityDiagnostics';
 import {LobbyBanner,type LobbyMode} from '@/components/midnight/LobbyBanner';
 import {GameDefaultsConfig} from '@/components/GameDefaultsConfig';
@@ -84,6 +85,7 @@ const Index = ({lobbyMode='multiplayer'}:{lobbyMode?:LobbyMode}) => {
   const { toast } = useToast();
   const { user, isReady } = useAuthGuard({ pageLabel: "Index" });
   const [isLoading, setIsLoading] = useState(true);
+  const asyncActivity=useAsyncActivity();
   const [lobbyReady, setLobbyReady] = useState(false);
   const [onboardingBlocked,setOnboardingBlocked] = useState(true);
   const [openNotifications,setOpenNotifications] = useState(false);
@@ -482,7 +484,7 @@ const Index = ({lobbyMode='multiplayer'}:{lobbyMode?:LobbyMode}) => {
 
   return (
     <div className="min-h-screen midnight-lobby">
-      <FreshLaunchSplash userId={user.id} ready={(lobbyMode!=='multiplayer'||lobbyReady) && !!currentUsername && !balanceLoading && !balanceError && !maintenanceLoading && !isMaintenanceMode} />
+      <FreshLaunchSplash userId={user.id} ready={(!asyncActivity||asyncActivity.ready||!!asyncActivity.error)&&(lobbyMode!=='multiplayer'||lobbyReady) && !!currentUsername && !balanceLoading && !balanceError && !maintenanceLoading && !isMaintenanceMode} />
       <div className="max-w-4xl mx-auto space-y-4">
         <div className="flex items-center justify-between gap-2" data-lobby-header>
           {/* Left-aligned username + balance button */}

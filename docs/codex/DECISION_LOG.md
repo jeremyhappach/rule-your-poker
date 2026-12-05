@@ -1,3 +1,13 @@
+## 2026-12-05 — Continuous Async Words/Chess board and prepared destinations
+
+Words/Chess retain their board through three-second opponent/your-turn overlays
+and saved move presentation. Presentation completion admits the existing start
+command; it never owns gameplay time or scoring. Words completes the exact review
+ACK before mounting the active snapshot client. Other Async Your Turn notices
+require OK, while opponent/stake notice OK remains optional. Prepare destination
+reads/art while the outgoing owner remains mounted; no preloading ACKs. See
+[qualification and preserved boundaries](ASYNC_CONTINUOUS_HANDOFF_20261205.md).
+
 ## 2026-12-05 — Recover uncertain commands without changing gameplay authority
 
 Connectivity attempts are bounded; failures retain immutable request UUID/payload and recover with controlled backoff. A timeout is not rollback evidence. Healthy actions gain no sequential reads. Presence authorization failures retire only their own obsolete channels. Server stage tracing is configurable and excludes gameplay payloads. No rule, settlement, reveal-policy or timer changes. See [evidence and acceptance](CONNECTIVITY_RECOVERY_20261205.md).

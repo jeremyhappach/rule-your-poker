@@ -7,6 +7,7 @@ import {matchRecordPath} from '@/lib/delayed/matchRecord';
 import {gameName} from '@/lib/delayed/client';
 import {installBrowserMedia} from '@/test/browserMedia';
 const mock=vi.hoisted(()=>({rpc:vi.fn(),request:vi.fn(),celebrate:vi.fn(),mounted:vi.fn()}));
+vi.mock('@/hooks/useIsAdmin',()=>({useIsAdmin:()=>({isAdmin:false,loading:false})}));
 vi.mock('@/hooks/useAuthGuard',()=>({useAuthGuard:()=>({user:{id:'me'},isReady:true})}));
 vi.mock('@/lib/delayed/client',async original=>({...await original<typeof import('@/lib/delayed/client')>(),delayedRpc:mock.rpc,delayedRequest:mock.request}));
 vi.mock('@/lib/canonicalShell/winnerCelebration',()=>({celebrateCanonicalWinner:mock.celebrate}));

@@ -1,3 +1,4 @@
+vi.mock('@/lib/delayed/preparedTransition',async original=>({...await original<typeof import('@/lib/delayed/preparedTransition')>(),prepareAsyncTransition:vi.fn(async()=>({}))}));
 vi.mock('@/hooks/useIsAdmin',()=>({useIsAdmin:()=>({isAdmin:false,loading:false})}));
 vi.mock('@/components/GameplaySoundButton',()=>({GameplaySoundButton:()=>null}));
 const presence=vi.hoisted(()=>({publish:vi.fn()}));
@@ -42,7 +43,7 @@ beforeEach(()=>{vi.useFakeTimers({toFake:['setInterval','clearInterval','setTime
  vi.stubGlobal('ResizeObserver',class{observe(){}unobserve(){}disconnect(){}});
  Object.defineProperty(document,'hidden',{configurable:true,value:false});Object.defineProperty(navigator,'onLine',{configurable:true,value:true});
  Object.defineProperty(window,'matchMedia',{configurable:true,value:()=>({matches:false,addListener(){},removeListener(){},addEventListener(){},removeEventListener(){}})});
- mock.request.mockImplementation(async()=>structuredClone(mock.snapshot));mock.words.mockImplementation(async()=>structuredClone(mock.snapshot));});
+ mock.rpc.mockImplementation(async name=>name==='delayed_reviews'?{events:[],revealedThrough:-1}:null);mock.request.mockImplementation(async()=>structuredClone(mock.snapshot));mock.words.mockImplementation(async()=>structuredClone(mock.snapshot));});
 afterEach(()=>{cleanup();vi.useRealTimers();vi.unstubAllGlobals();});
 it.each(['quintzee','tri-towers'])('%s continuation retains one transport while a delayed state read completes',async game=>{
  const rules={...triRules,version:'tri-towers/5',roundIntroMs:2500,clearCelebrationMs:3000};
@@ -154,20 +155,20 @@ describe('actual async shell sibling audit',()=>{
   expect(ui.queryByText('Saving…')).toBeNull();expect(ui.queryByText('Placing…')).toBeNull();
  });
  it('Words: own word receipt counts then returns through actual async shell',async()=>{
-  mock.snapshot=words();const ui=mount(true);await flush();expect(ui.container.querySelector('[data-fullscreen-game-shell]')).toBeTruthy();
+  mock.snapshot=words();const ui=mount(true);await flush();await tick(3100);await flush();expect(ui.container.querySelector('[data-fullscreen-game-shell]')).toBeTruthy();
   await receive(wordFinish());expect(ui.queryByText('Match destination')).toBeNull();await tick(7000);expect(ui.queryByText('Match destination')).toBeNull();await tick(3000);expect(ui.getByText('Match destination')).toBeTruthy();
   expect(mock.words.mock.calls.every(([name])=>['delayed_words_inspect','delayed_words_snapshot'].includes(name))).toBe(true);
  });
  it('Words: duplicate and late receipt return without an action replay',async()=>{
-  mock.snapshot=words();const ui=mount(true);await flush();await receive(wordFinish());await receive({...wordFinish(),serverAt:20000});await tick(100);expect(ui.queryByText('Match destination')).toBeNull();await tick(3000);
+  mock.snapshot=words();const ui=mount(true);await flush();await tick(3100);await flush();await receive(wordFinish());await receive({...wordFinish(),serverAt:20000});await tick(100);expect(ui.queryByText('Match destination')).toBeNull();await tick(3000);
   expect(ui.getByText('Match destination')).toBeTruthy();expect(mock.words.mock.calls.every(([name])=>['delayed_words_inspect','delayed_words_snapshot'].includes(name))).toBe(true);
  });
  it('Words: fresh terminal and timeout-forfeit reentry returns',async()=>{
   mock.snapshot={...wordFinish(),finished:true,phase:'complete',outcome:{reason:'timeout_forfeit',winner:'other',delta:-5}};
-  const ui=mount(true);await flush();expect(ui.getByText('Match destination')).toBeTruthy();expect(mock.words.mock.calls.every(([name])=>['delayed_words_inspect','delayed_words_snapshot'].includes(name))).toBe(true);
+  const ui=mount(true);await flush();await tick(3100);await flush();expect(ui.getByText('Match destination')).toBeTruthy();expect(mock.words.mock.calls.every(([name])=>['delayed_words_inspect','delayed_words_snapshot'].includes(name))).toBe(true);
  });
  it('Words: submitted winning word retains its count-up before final child return',async()=>{
-  mock.snapshot=words();const ui=mount(true);await flush();
+  mock.snapshot=words();const ui=mount(true);await flush();await tick(3100);await flush();
   fireEvent.click(ui.container.querySelector('[data-square="112"]')!);fireEvent.click(ui.container.querySelector('[data-square="112"]')!);
   mock.words.mockImplementation(async(name:string)=>{if(name==='delayed_words_action')mock.snapshot={...wordFinish(),phase:'complete',finished:true,outcome:{reason:'completed',winner:'me',delta:5}};return structuredClone(mock.snapshot);});
   fireEvent.click(ui.getByRole('button',{name:'C, 3 points'}));fireEvent.click(ui.container.querySelector('[data-square="112"]')!);
@@ -176,7 +177,7 @@ describe('actual async shell sibling audit',()=>{
   expect(mock.words.mock.calls.filter(([name])=>name==='delayed_words_action')).toHaveLength(1);
  });
  it('Words: pass returns after the accepted action',async()=>{
-  mock.snapshot=words();const ui=mount(true);await flush();
+  mock.snapshot=words();const ui=mount(true);await flush();await tick(3100);await flush();
   mock.words.mockImplementation(async(name:string)=>{if(name==='delayed_words_action')mock.snapshot={...words(),revision:2,turn:2,canAct:false,activePlayerId:'other'};return structuredClone(mock.snapshot);});
   fireEvent.click(ui.getByRole('button',{name:/^Pass$/}));fireEvent.click(ui.getByRole('button',{name:'Pass turn'}));await flush();expect(ui.getByText('Match destination')).toBeTruthy();
   expect(mock.words.mock.calls.filter(([name])=>name==='delayed_words_action')).toHaveLength(1);
@@ -247,7 +248,7 @@ for(const game of ['run21','boxdrop'])it(game+': slow state and Start retain the
  const ui=mount(false,true);await flush();expect(ui.getByText('Your turn!')).toBeTruthy();
  expect(ui.queryByText(/Preparing|Begin round|Availability deadline/)).toBeNull();
  await act(async()=>stateReply({...initial(game),board:null}));await flush();
- expect(ui.getByText('Your turn!')).toBeTruthy();expect(mock.request.mock.calls.filter(([b])=>b.op==='action')).toHaveLength(1);
+ expect(ui.getByText('Your turn!')).toBeTruthy();await tick(10000);expect(mock.request.mock.calls.filter(([b])=>b.op==='action')).toHaveLength(0);fireEvent.click(ui.getByRole('button',{name:'OK'}));await flush();expect(mock.request.mock.calls.filter(([b])=>b.op==='action')).toHaveLength(1);
  await tick(1000);expect(ui.queryByText(/Preparing|Begin round|Availability deadline/)).toBeNull();
  await act(async()=>startReply({...initial(game),revision:2}));await flush();expect(ui.queryByText('Your turn!')).toBeNull();
  expect(mock.request.mock.calls.filter(([b])=>b.op==='action')).toHaveLength(1);

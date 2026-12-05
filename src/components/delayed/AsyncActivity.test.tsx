@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import {act,cleanup,render,screen,waitFor} from '@testing-library/react';
+import {act,cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
-import {MemoryRouter} from 'react-router-dom';
+import {MemoryRouter,useLocation,useNavigate} from 'react-router-dom';
 const mock=vi.hoisted(()=>({homes:[] as any[],rpc:vi.fn(),changed:()=>{},fail:false}));
 const badge=vi.hoisted(()=>({sync:vi.fn(),value:undefined as {basis:'actionable-matches/1';count:number;version:number}|undefined}));
 vi.mock('@/lib/webPush/appBadge',async importOriginal=>({...await importOriginal<typeof import('@/lib/webPush/appBadge')>(),syncAppBadge:badge.sync}));
@@ -23,6 +23,23 @@ beforeEach(()=>{serverVersion=1000;badge.sync.mockReset();badge.value=undefined;
  return {data:{serverAt:Date.now(),matches:mock.homes,badge:badge.value??{basis:'actionable-matches/1',count:mock.homes.filter(h=>matchLobbyStatus(h,'me',Date.now()).actionable).length,version:++serverVersion}},error:null};
 });});afterEach(cleanup);
 function Fixture({userId='me'}:{userId?:string}){return <MemoryRouter initialEntries={['/delayed']}><AsyncActivityProvider userId={userId}><LobbyBanner/><MatchList userId={userId}/></AsyncActivityProvider></MemoryRouter>;}
+it('first reveals the Async count and styling together after a delayed authoritative response',async()=>{
+ let release!:(v:any)=>void;mock.rpc.mockImplementation(()=>new Promise(resolve=>release=resolve));render(<Fixture/>);await act(async()=>{});
+ expect(screen.queryByRole('link',{name:'Async'})).toBeNull();expect(document.querySelector('.midnight-match')).toBeNull();
+ await act(async()=>release({data:{serverAt:Date.now(),matches:[],badge:{basis:'actionable-matches/1',count:2,version:100}},error:null}));
+ expect(screen.getByRole('link',{name:'Async (2)'}).getAttribute('data-activity')).toBe('true');
+});
+it('does not paint old actionable card colors when returning from gameplay before a delayed list refresh',async()=>{
+ function Visit(){const route=useLocation(),navigate=useNavigate();return <><button onClick={()=>navigate(route.pathname==='/delayed'?'/delayed/m/play/c':'/delayed')}>Switch</button>{route.pathname==='/delayed'?<MatchList userId="me"/>:<div>Playing</div>}</>;}
+ mock.homes=[home('match',{lineup:[child({actor:'me',playable:true})]})];
+ render(<MemoryRouter initialEntries={['/delayed']}><AsyncActivityProvider userId="me"><Visit/></AsyncActivityProvider></MemoryRouter>);
+ await screen.findByText('vs. match');expect(document.querySelector('.midnight-match')?.getAttribute('data-turn')).toBe('own');
+ await act(async()=>fireEvent.click(screen.getByText('Switch')));mock.homes=[home('match',{revision:2})];
+ let release!:(v:any)=>void;mock.rpc.mockImplementation(()=>new Promise(resolve=>release=resolve));
+ await act(async()=>fireEvent.click(screen.getByText('Switch')));expect(document.querySelector('.midnight-match')).toBeNull();
+ await act(async()=>release({data:{serverAt:Date.now(),matches:mock.homes,badge:{basis:'actionable-matches/1',count:0,version:2000}},error:null}));
+ expect(document.querySelector('.midnight-match')?.getAttribute('data-turn')).toBe('opponent');
+});
 it('surfaces a settled bonus beside three waiting matches and reconciles completion across refresh',async()=>{
  const waiting=Array.from({length:3},(_,i)=>home('waiting-'+i));
  mock.homes=[...waiting,home('completed-bonus',{status:'settled',finaleViewed:true,reviewsComplete:true,receipt:{},attention:{invitation:false,turnChildIds:['bonus'],reviewCount:0,finale:false},lineup:[child({id:'bonus',game:'tri-towers',terminal:true,viewed:true,playable:true,bonusAvailable:true})]})];
@@ -110,5 +127,5 @@ it('rejects an older in-flight list and does not expose the previous account whi
  await act(async()=>old({data:{serverAt:Date.now(),matches:[home('stale',{lineup:[child({actor:'me',playable:true})]})]}}));
  await screen.findByRole('link',{name:'Async'});expect(screen.queryByText('vs. stale')).toBeNull();
  mock.rpc.mockImplementation(()=>new Promise(()=>{}));view.rerender(<Fixture userId="other-user"/>);
- expect(screen.getByRole('link',{name:'Async'})).toBeTruthy();expect(screen.queryByText('vs. work')).toBeNull();
+ expect(screen.queryByRole('link',{name:'Async'})).toBeNull();expect(screen.queryByText('vs. work')).toBeNull();
 });

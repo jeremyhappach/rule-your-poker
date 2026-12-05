@@ -1,3 +1,14 @@
+## December 5 Async continuity ownership
+
+`delayed/useWordsHandoff.ts` owns only saved public board playback, camera/overlay
+timing and the existing review ACK boundary; `WordsTurn.tsx` retains command
+admission. `chess/ChessBoard.tsx` offers an opt-in continuous Async handoff and
+reports completion to `ChessTurn.tsx`. `lib/delayed/preparedTransition.ts` reads
+destination data/art without ACKs; `AsyncResultLink.tsx` and `usePreparedExit.ts`
+retain outgoing owners during preparation. `AsyncActivity.tsx` owns initial
+badge and per-visit full-list readiness. Browser fixtures: `dev/async-handoff/`.
+See [causes and qualification](ASYNC_CONTINUOUS_HANDOFF_20261205.md).
+
 ## December 5 connectivity ownership
 
 `src/lib/connectivity/attempt.ts` bounds individual attempts without asserting rollback. `useAutomaticRecovery.ts` owns error-only backoff and foreground/JWT wakes; `useRecoverableRead.ts` preserves side-effect-free entry inspection. Existing game adapters still own immutable commands and snapshot admission. `server/connectivity.ts` bounds API wait stages and correlates sanitized traces; `admin/ConnectivityDiagnostics.tsx` exposes the opt-in capture through authorized admin settings. See [investigation and qualification](CONNECTIVITY_RECOVERY_20261205.md).

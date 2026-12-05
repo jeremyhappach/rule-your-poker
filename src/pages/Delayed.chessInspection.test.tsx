@@ -41,7 +41,7 @@ it('opens the committed board passively and reenters the current own turn throug
  mock.snapshot={...mock.snapshot,...playChess({...mock.snapshot,opened:true},'other',{type:'move',from:'e7',to:'e5'},mock.snapshot.serverAt+1),revision:3,canAct:true,opened:true};
  mock.home={...mock.home,revision:3,lineup:[{...mock.home.lineup[0],actor:'me'}]};
  await act(async()=>{window.dispatchEvent(new Event('online'));document.dispatchEvent(new Event('visibilitychange'));});
- expect(mock.rpc.mock.calls.length).toBeGreaterThan(reads);expect(mock.channel).toHaveBeenCalledTimes(channels);expect(mock.inspect).toHaveBeenCalledOnce();
+ expect(mock.rpc.mock.calls.length).toBeGreaterThan(reads);expect(mock.channel).toHaveBeenCalledTimes(channels);expect(mock.inspect).toHaveBeenCalledTimes(2);
  expect(mock.play).not.toHaveBeenCalled();expect(mock.intent).not.toHaveBeenCalled();expect(sessionStorage.getItem(request)).toBe('saved request');
  expect(screen.getByRole('button',{name:'e7 Black Pawn'})).toBeTruthy();
  expect(localStorage.getItem('ptown:chess:seen:me:chess')).toBeNull();

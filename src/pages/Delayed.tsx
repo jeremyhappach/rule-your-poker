@@ -1,3 +1,5 @@
+import {AsyncResultLink} from '@/components/delayed/AsyncResultLink';
+import {preparedTransition} from '@/lib/delayed/preparedTransition';
 import {SEALED_POLICY,simultaneousCard,newSimultaneousCard,finalReviewAvailable,finalReviewLabel,bonusRoundAvailable} from '@/lib/delayed/sealedRounds';
 import {AdminBoardUndo} from '@/components/admin/AdminBoardUndo';
 import {GameArtwork} from '@/components/midnight/GameArtwork';
@@ -66,7 +68,7 @@ function MatchListContent({userId}:{userId:string}){
  return <div className="space-y-4"><Link className="midnight-create" to="/delayed/new">New Match</Link><Tabs defaultValue="active"><TabsList className="grid grid-cols-2"><TabsTrigger value="active">Active ({matches.length})</TabsTrigger><TabsTrigger value="completed">Completed</TabsTrigger></TabsList><TabsContent value="active">
   {error&&<p role="alert">{error} <button onClick={refresh}>Retry</button></p>}{!loaded&&!error&&<p role="status">Loading matches…</p>}
   {loaded&&!matches.length&&<p>No active async matches.</p>}
-  <ul className="delayed-lineup">{matches.map(status=>{const {home:row,opponent,own,other,invitation,accepts,actionable}=status;return <li className="midnight-match" key={row.id} data-match-id={row.id} data-turn={actionable?'own':'opponent'} data-acceptance={invitation?(accepts?'own':'opponent'):undefined}>
+  <ul className="delayed-lineup">{(loaded?matches:[]).map(status=>{const {home:row,opponent,own,other,invitation,accepts,actionable}=status;return <li className="midnight-match" key={row.id} data-match-id={row.id} data-turn={actionable?'own':'opponent'} data-acceptance={invitation?(accepts?'own':'opponent'):undefined}>
    <GameArtwork game={row.lineup[0]?.game??'holm-game'}/><Link className="delayed-card-link" to={'/delayed/'+row.id}><strong><AsyncSessionName realMoney={row.realMoney}>vs. {opponent}</AsyncSessionName></strong></Link>
    <p>{!invitation&&<>{row.status} · </>}{row.completed}/{row.lineup.length} complete · {row.realMoney?'Real money':'Play money'}</p>
    <p className="delayed-game-mix" aria-label="Match game mix">{matchGameMix(row.lineup)}</p>
@@ -78,9 +80,9 @@ function MatchListContent({userId}:{userId:string}){
 }
 function MatchHome({id,userId}:{id:string;userId:string}){
  const navigate=useNavigate();
- const notificationEvent=useLocation().state?.asyncPushEventId;
+ const location=useLocation(),notificationEvent=location.state?.asyncPushEventId,prepared=preparedTransition(location.state,id,undefined,userId);
  const [query]=useSearchParams(),historical=query.has('history');
- const [home,setHome]=useState<Home|null>(null),[error,setError]=useState(''),[pending,setPending]=useState(false),[tick,setTick]=useState(Date.now());
+ const [home,setHome]=useState<Home|null>(prepared?.home??null),[error,setError]=useState(''),[pending,setPending]=useState(false),[tick,setTick]=useState(Date.now());
  const [confirmOffer,setConfirmOffer]=useState<string|null>(null);
  const [expandedGame,setExpandedGame]=useState<string|null>(null);
  const offset=useRef(0),epoch=useRef(0),busy=useRef(false),request=useRef<{action:string;offerHash:string;id:string}|null>(null);
@@ -102,7 +104,7 @@ function MatchHome({id,userId}:{id:string;userId:string}){
  const cardPlayers=[...home.players].sort((a,b)=>Number(b.id===userId)-Number(a.id===userId));
  return <section className="delayed-match-home"><Link className="delayed-back" to="/delayed">← All matches</Link>
   <MatchInfo home={home} userId={userId} historical={historical}/>
-  {mayViewFinale(home)?<Link className="delayed-primary" to={'/delayed/'+id+'?finale=1'}>{home.finaleViewed?'Replay match finale':'View match results'}</Link>:home.receipt&&!home.removedAt&&<p role="status">View the remaining game results below before the match finale.</p>}
+  {mayViewFinale(home)?<AsyncResultLink userId={userId} className="delayed-primary" to={'/delayed/'+id+'?finale=1'}>{home.finaleViewed?'Replay match finale':'View match results'}</AsyncResultLink>:home.receipt&&!home.removedAt&&<p role="status">View the remaining game results below before the match finale.</p>}
   {home.held&&<p role="status">This match is on hold while a platform incident is reviewed.</p>}
   {home.correction?.reversed&&<p role="status">The previous result was reversed and the saved game was restored. Check the game’s turn and clock below. Earlier results remain in the audit history.</p>}
   {error&&<p role="alert">{error} <button onClick={refresh}>Refresh</button></p>}
@@ -119,17 +121,17 @@ function MatchHome({id,userId}:{id:string;userId:string}){
     </>:<><AsyncGameHeader game={c.game} name={gameName(c.game)} stake={c.stake}/>
     {scores}
     {c.game==='five-alive'&&home.acceptedAt&&<FiveAliveMatchWords key={c.id} childId={c.id} revision={c.revision} opponentName={home.players.find(p=>p.id!==userId)?.name??'Opponent'}/>}
-    {!home.removedAt&&(simultaneousCard(c)?finalReviewAvailable(c)&&(hasPendingReview(c,userId)||c.playable||c.bonusAvailable):hasPendingReview(c,userId))&&<Link className="delayed-primary" state={bonusRoundAvailable(c,userId)?{asyncBonusEntry:{childId:c.id,round:c.round,segment:c.segment}}:undefined} to={'/delayed/'+id+'?review='+c.id}>{simultaneousCard(c)?finalReviewLabel(c,userId):c.terminal?'View Game Results':'View Round Results'}</Link>}
+    {!home.removedAt&&(simultaneousCard(c)?finalReviewAvailable(c)&&(hasPendingReview(c,userId)||c.playable||c.bonusAvailable):hasPendingReview(c,userId))&&<AsyncResultLink userId={userId} className="delayed-primary" state={bonusRoundAvailable(c,userId)?{asyncBonusEntry:{childId:c.id,round:c.round,segment:c.segment}}:undefined} to={'/delayed/'+id+'?review='+c.id}>{simultaneousCard(c)?finalReviewLabel(c,userId):c.terminal?'View Game Results':'View Round Results'}</AsyncResultLink>}
     {c.result?<p className={c.result.delta>0?'delayed-win':c.result.delta<0?'delayed-loss':''}><strong>{c.result.delta>0?'W':c.result.delta<0?'L':'T'}{timeoutLabel?' · '+timeoutLabel:''}</strong> · {money(c.result.delta)}</p>:c.terminal?null:
      home.status==='active'?<div className="delayed-turn-status" data-turn={!home.held&&remaining>0?(ours?'own':'opponent'):undefined}><p><strong>{home.held?'On hold':remaining<=0?'Deadline reached — awaiting server result':simultaneous?(ours?'Round '+(c.round??1)+' available':'Waiting for opponent.'):ours?'Your turn'+(now>=Date.parse(c.lastCallAt??'')?' · Last Call':''):c.game==='five-alive'?'Waiting on opponent.':"Opponent’s turn"}</strong>{!ours&&<PlayingNow matchId={id} childId={c.id} actor={simultaneous?home.players.find(p=>p.id!==userId)?.id??null:c.actor} deadline={Date.parse(c.expiresAt??'')} enabled={!historical&&!home.held&&!home.removedAt&&remaining>0} refresh={refresh}/>}</p>
       {c.untimed?<span>Untimed</span>:<time><Clock size={15}/>{turnTime(Number.isFinite(deadline)?new Date(deadline).toISOString():null,now)}</time>}
       {!ours&&c.game==='ptown-words'&&c.bagCount!==undefined&&<small>{c.bagCount} letters left in the bag</small>}
-      {ours&&!home.held&&remaining>0&&(simultaneousCard(c)?!finalReviewAvailable(c):!hasPendingReview(c,userId))&&<Link className="delayed-primary" state={turnEntryHint(home,c.id,userId)} to={'/delayed/'+id+'/play/'+c.id+(simultaneousCard(c)?'?round='+(c.round??1):'')}>{simultaneousCard(c)?'Play Round '+(c.round??1):c.startedAt?'Resume Turn':'Take Turn'}</Link>}
+      {ours&&!home.held&&remaining>0&&(simultaneousCard(c)?!finalReviewAvailable(c):!hasPendingReview(c,userId))&&<AsyncResultLink userId={userId} className="delayed-primary" state={turnEntryHint(home,c.id,userId)} to={'/delayed/'+id+'/play/'+c.id+(simultaneousCard(c)?'?round='+(c.round??1):'')}>{simultaneousCard(c)?'Play Round '+(c.round??1):c.startedAt?'Resume Turn':'Take Turn'}</AsyncResultLink>}
       {simultaneous&&!ours&&!home.held&&remaining>0&&<small>{c.roundSubmitted?<>Round {c.round??1} submitted. Waiting for opponent.</>:'Your submitted rounds are complete.'}</small>}
-      {!ours&&(c.game==='ptown-words'||c.game==='chess')&&!home.held&&<Link className="delayed-view-board" state={turnEntryHint(home,c.id,userId)} to={'/delayed/'+id+'/play/'+c.id}>View board</Link>}</div>:<p>Waiting for acceptance</p>}</>}
-   {reviewed&&expanded&&c.flowVersion===SEALED_POLICY&&c.game!=='five-alive'&&!home.removedAt&&<Link className="delayed-secondary" to={'/delayed/'+id+'?review='+c.id+'&replay=1'}>Replay results</Link>}
+      {!ours&&(c.game==='ptown-words'||c.game==='chess')&&!home.held&&<AsyncResultLink userId={userId} className="delayed-view-board" state={turnEntryHint(home,c.id,userId)} to={'/delayed/'+id+'/play/'+c.id}>View board</AsyncResultLink>}</div>:<p>Waiting for acceptance</p>}</>}
+   {reviewed&&expanded&&c.flowVersion===SEALED_POLICY&&c.game!=='five-alive'&&!home.removedAt&&<AsyncResultLink userId={userId} className="delayed-secondary" to={'/delayed/'+id+'?review='+c.id+'&replay=1'}>Replay results</AsyncResultLink>}
    {reviewed&&expanded&&home.status==='settled'&&<Link className="delayed-secondary" to={matchRecordPath(id,c.id)}>View Game Results</Link>}
-   {!simultaneousCard(c)&&availableBonus(c,home,now)&&<Link className="delayed-secondary" to={'/delayed/'+id+'/play/'+c.id}>Optional bonus · Play or Skip</Link>}
+   {!simultaneousCard(c)&&availableBonus(c,home,now)&&<AsyncResultLink userId={userId} className="delayed-secondary" to={'/delayed/'+id+'/play/'+c.id}>Optional bonus · Play or Skip</AsyncResultLink>}
    {(c.game==='chess'||c.game==='ptown-words')&&home.acceptedAt&&<AdminBoardUndo userId={userId} mode="async" game={c.game} id={c.id}/>}
    </li>;})}</ul>
   {!historical&&home.status==='invited'&&<section className="delayed-accept-card" aria-label="Invitation response"><h3>{home.opponent===userId?'Ready to play?':'Invitation sent'}</h3>
@@ -154,9 +156,9 @@ function RemoveMatch({id,refresh}:{id:string;refresh:()=>void}){
 }
 
 function ChildTurn({childId,matchId,userId}:{childId:string;matchId:string;userId:string}){
- const [query]=useSearchParams(),requestedRound=Number(query.get('round'));
+ const [query]=useSearchParams(),requestedRound=Number(query.get('round')),location=useLocation(),prepared=preparedTransition(location.state,matchId,childId,userId);
  const expectedRound=Number.isSafeInteger(requestedRound)&&requestedRound>0?requestedRound:undefined;
- const [home,setHome]=useState<Home|null>(null),[error,setError]=useState('');const navigate=useNavigate();
+ const [home,setHome]=useState<Home|null>(prepared?.home??null),[error,setError]=useState('');const navigate=useNavigate();
  const epoch=useRef(0);
  const refresh=useCallback(()=>{const generation=++epoch.current;return delayedRpc<Home>('delayed_home',{p_match:matchId}).then(v=>{if(generation!==epoch.current)return;if(v.removedAt){navigate('/delayed/'+matchId,{replace:true});return;}setHome(old=>old&&old.revision>v.revision?old:v);}).catch(e=>{if(generation===epoch.current)setError(e.message);});},[matchId,navigate]);
  useEffect(()=>{refresh();return()=>{epoch.current++;};},[refresh]);
@@ -164,5 +166,5 @@ function ChildTurn({childId,matchId,userId}:{childId:string;matchId:string;userI
  useUpdates(userId,matchId,refresh,child?.game!=='ptown-words');
  if(!child)return error?<AsyncTurnStage matchId={matchId} title={error}/>:<AsyncTurnEntry/>;
  if(child.game==='five-alive')return <FiveAliveSession key={userId+':'+childId} mode="async" id={childId} userId={userId} matchId={matchId} expectedRound={expectedRound} opponentName={home!.players.find(p=>p.id!==userId)?.name??'Opponent'}/>;
- return child.game==='chess'?<ChessTurn childId={childId} matchId={matchId} userId={userId}/>:child.game==='ptown-words'?<WordsTurn key={userId+':'+childId} reviewHome={home!} childId={childId} matchId={matchId} userId={userId} sessionName={home!.players.map(p=>p.name).join(' vs. ')} realMoney={home!.realMoney}/>:<ReviewGate key={userId+':'+childId} home={home!} expectedRound={expectedRound} childId={childId} matchId={matchId} userId={userId}>{()=> <DelayedTurn childId={childId} matchId={matchId} expectedRound={expectedRound??(child.flowVersion===SEALED_POLICY?child.round:undefined)} userId={userId} players={home!.players} realMoney={home!.realMoney} autoStart/>}</ReviewGate>;
+ return child.game==='chess'?<ChessTurn childId={childId} matchId={matchId} userId={userId}/>:child.game==='ptown-words'?<WordsTurn key={userId+':'+childId} reviewHome={home!} childId={childId} matchId={matchId} userId={userId} sessionName={home!.players.map(p=>p.name).join(' vs. ')} realMoney={home!.realMoney}/>:<ReviewGate key={userId+':'+childId} home={home!} expectedRound={expectedRound} childId={childId} matchId={matchId} userId={userId}>{(_reviews,confirmed)=> <DelayedTurn entryConfirmed={confirmed} childId={childId} matchId={matchId} expectedRound={expectedRound??(child.flowVersion===SEALED_POLICY?child.round:undefined)} userId={userId} players={home!.players} realMoney={home!.realMoney} autoStart/>}</ReviewGate>;
 }

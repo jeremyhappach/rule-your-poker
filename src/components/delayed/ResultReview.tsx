@@ -1,3 +1,4 @@
+import {prepareReview,prepareFinaleArt,prepareAsyncTransition,preparedTransition,type PreparedReviews} from '@/lib/delayed/preparedTransition';
 import {usePresentedScoreAudio} from '@/hooks/usePresentedScoreAudio';
 import {SEALED_POLICY,finalReviewAvailable,bonusRoundAvailable,postRoundPath,returnToLobbyPath} from '@/lib/delayed/sealedRounds';
 import {Drop357Replay} from './Drop357Replay';
@@ -52,47 +53,46 @@ class SnapshotBoundary extends Component<{children:ReactNode;onFailure?:()=>void
  render(){return this.state.failed?<p role="status">Board preview unavailable. The saved score is shown above.</p>:this.props.children;}
 }
 
-export function ReviewGate({childId,matchId,userId,home,children,expectedRound}:Identity&{home:Home;children:(reviews:Reviews)=>ReactNode;expectedRound?:number}){
+export function ReviewGate({childId,matchId,userId,home,children,expectedRound}:Identity&{home:Home;children:(reviews:Reviews,confirmed:boolean)=>ReactNode;expectedRound?:number}){
  const child=home.lineup.find(c=>c.id===childId),homeRound=child?.round;
  const finalAvailable=!!child&&finalReviewAvailable(child);
  const throughRound=Math.min((expectedRound??homeRound??1)-1,child?.completedRounds?.[userId]??Infinity);
- const [state,setState]=useState<Reviews|null>(null),[error,setError]=useState(''),[ready,setReady]=useState(false),navigate=useNavigate();
- const location=useLocation();
- const active=useVisible(),generation=useRef(0),released=useRef(false),reviewed=useRef(false),[handoff,setHandoff]=useState(false);
- const handoffPlay=usePlayback(2000,handoff?'your-turn:'+childId:'waiting',handoff);
+ const location=useLocation(),prepared=preparedTransition(location.state,matchId,childId,userId);
+ const entryReview=prepared?.reviews,entryReady=!!entryReview&&!latestTurnReview(entryReview,entryReview.orderedReviews?throughRound:Infinity)&&!finalAvailable&&!entryReview.terminal&&entryReview.actor===userId&&Date.parse(entryReview.expiresAt)>entryReview.serverAt;
+ const [state,setState]=useState<PreparedReviews|null>(entryReview??null),[error,setError]=useState(''),[ready,setReady]=useState(entryReady),navigate=useNavigate();
+ const active=useVisible(),generation=useRef(0),released=useRef(entryReady),reviewed=useRef(false),handoffConfirmed=useRef(false),[handoff,setHandoff]=useState(false);
  const load=useCallback(async(release=false)=>{if(released.current)return;const g=++generation.current;try{const value=await delayedRpc<Reviews>('delayed_reviews',{p_child:childId});if(g!==generation.current)return;
   if(value.orderedReviews&&(value.terminal||finalAvailable)){navigate('/delayed/'+matchId,{replace:true});return;}
   if(value.orderedReviews&&expectedRound!==undefined&&homeRound!==expectedRound){navigate('/delayed/'+matchId,{replace:true});return;}
   if(value.terminal&&!value.bonusAvailable||value.actor!==userId||Date.parse(value.expiresAt)<=value.serverAt){navigate('/delayed/'+matchId,{replace:true});return;}
   // A play visit drains only earlier paired rounds. Once gameplay is admitted,
   // realtime updates and submission cannot mount another result or ACK it.
-  setState(value);setError('');const pending=!!latestTurnReview(value,value.orderedReviews?throughRound:Infinity);
+  const prepared=await prepareReview(value,value.orderedReviews?throughRound:Infinity);if(g!==generation.current)return;setState(prepared);setError('');const pending=!!latestTurnReview(value,value.orderedReviews?throughRound:Infinity);
   released.current=!pending&&(value.orderedReviews||value.started||!reviewed.current||release);setReady(released.current);setHandoff(!released.current&&!pending);
  }catch{if(g===generation.current)setError('Unable to verify this turn.');}},[childId,matchId,userId,navigate,expectedRound,homeRound,finalAvailable,throughRound]);
- useEffect(()=>{if(handoff&&handoffPlay.done&&!error)void load(true);},[handoff,handoffPlay.done,error,load]);
  useEffect(()=>{if(active)void load();return()=>{generation.current++;};},[active,load]);
  useEffect(()=>{const channel=supabase.channel('review-gate:'+childId).on('postgres_changes',{event:'*',schema:'public',table:'delayed_match_updates',filter:'user_id=eq.'+userId},()=>void load()).subscribe();return()=>{void supabase.removeChannel(channel);};},[childId,userId,load]);
  useEffect(()=>{if(ready&&location.state?.asyncEntry)navigate(location.pathname+location.search,{replace:true,state:{...location.state,asyncEntry:undefined}});},[ready,location.state,location.pathname,location.search,navigate]);
  const event=state?latestTurnReview(state,state.orderedReviews?throughRound:Infinity):undefined;
- if(ready&&state)return <>{children(state)}</>;
- return error?<AsyncTurnStage matchId={matchId} title={error}><button onClick={()=>void load()}>Retry</button></AsyncTurnStage>:handoff?<AsyncTurnStage matchId={matchId} title="Your turn!"/>:event&&home?<AttemptReview activeTurn key={event.id} event={event} events={state!.events} home={home} {...{childId,matchId,userId}} onDone={()=>{reviewed.current=true;return load();}}/>:<AsyncTurnStage matchId={matchId}/>;
+ if(ready&&state)return <>{children(state,handoffConfirmed.current)}</>;
+ return error?<AsyncTurnStage matchId={matchId} title={error}><button onClick={()=>void load()}>Retry</button></AsyncTurnStage>:handoff?<AsyncTurnStage matchId={matchId} title="Your turn!"><button className="async-result-ok" onClick={()=>{handoffConfirmed.current=true;void load(true);}}>OK</button></AsyncTurnStage>:event&&home?<AttemptReview activeTurn initialPrior={state?.playbackStart?.id===event.id?state.playbackStart.elapsed:undefined} key={event.id} event={event} events={state!.events} home={home} {...{childId,matchId,userId}} onDone={()=>{reviewed.current=true;return load();}}/>:<AsyncTurnStage matchId={matchId}/>;
 }
 
-function AttemptReview({event,events,home,onDone,childId,matchId,userId,acknowledgeEvents,restart=false,activeTurn=false}:Identity&{event:ReviewEvent;events:ReviewEvent[];home:Home;onDone:()=>void|Promise<void>;acknowledgeEvents?:string[];restart?:boolean;activeTurn?:boolean}){
+function AttemptReview({initialPrior,event,events,home,onDone,childId,matchId,userId,acknowledgeEvents,restart=false,activeTurn=false}:Identity&{initialPrior?:number;event:ReviewEvent;events:ReviewEvent[];home:Home;onDone:()=>void|Promise<void>;acknowledgeEvents?:string[];restart?:boolean;activeTurn?:boolean}){
  const reviewChild=home.lineup.find(c=>c.id===childId),sealedReview=reviewChild?.flowVersion===SEALED_POLICY;
  const reviewTitle='Showing '+(event.actorName??home.players.find(p=>p.id===event.actor)?.name??'Opponent')+"'s "+(sealedReview?'Round '+event.round+' results':'results');
  const [scores]=useState(()=>reviewScoreContext(event,events,home,childId,userId,activeTurn));
  const [boardFailed,setBoardFailed]=useState(false),[presentationActive,setPresentationActive]=useState(true);
- const schedule=reviewSchedule(event,true),reduced=useReduced(),intro=event.receipt.game==='ptown-words'?0:3000,total=intro+(reduced?0:schedule.presentationEnd)+ASYNC_SCORE_HOLD_MS,[prior,setPrior]=useState<number|null>(null),activeView=useVisible(),duration=prior===null?total:Math.max(ASYNC_SCORE_HOLD_MS,total-prior),{elapsed,done,active}=usePlayback(duration,event.id+':'+prior,presentationActive,sealedReview),busy=useRef(false),[error,setError]=useState(''),[beginRetry,setBeginRetry]=useState(0);
- useEffect(()=>{if(!activeView)return;let alive=true;void delayedRpc<{elapsed:number;seen:boolean}>('delayed_review_begin',{p_event:event.id}).then(v=>{if(alive){setError('');setPrior(restart||event.seen||event.receipt.game==='mega-card-golf'?0:v.elapsed);}}).catch(()=>{if(alive)setError('Unable to begin saved-result review.');});return()=>{alive=false;};},[event.id,event.seen,activeView,beginRetry,restart]);
+ const schedule=reviewSchedule(event,true),reduced=useReduced(),intro=event.receipt.game==='ptown-words'?0:3000,total=intro+(reduced?0:schedule.presentationEnd)+ASYNC_SCORE_HOLD_MS,[skipIntro,setSkipIntro]=useState(0),[prior,setPrior]=useState<number|null>(initialPrior??null),activeView=useVisible(),duration=prior===null?total:Math.max(ASYNC_SCORE_HOLD_MS,total-prior-skipIntro),{elapsed,done,active}=usePlayback(duration,event.id+':'+prior,presentationActive,true),busy=useRef(false),[error,setError]=useState(''),[beginRetry,setBeginRetry]=useState(0);
+ useEffect(()=>{if(!activeView||initialPrior!==undefined)return;let alive=true;void delayedRpc<{elapsed:number;seen:boolean}>('delayed_review_begin',{p_event:event.id}).then(v=>{if(alive){setError('');setPrior(restart||event.seen||event.receipt.game==='mega-card-golf'?0:v.elapsed);}}).catch(()=>{if(alive)setError('Unable to begin saved-result review.');});return()=>{alive=false;};},[event.id,event.seen,activeView,beginRetry,restart,initialPrior]);
  const acknowledge=useCallback(async()=>{if(prior===null||busy.current||boardFailed||restart&&!event.board||document.hidden||!navigator.onLine)return;busy.current=true;try{
   if(!restart||!event.seen)for(const id of acknowledgeEvents??[event.id]){if(document.hidden||!navigator.onLine)throw Error('Review interrupted');await delayedRpc('delayed_review_ack',{p_event:id});}
   await onDone();
  }catch{setError('Result saved. Unable to confirm viewing; retry safely.');busy.current=false;}},[event.id,event.board,restart,boardFailed,acknowledgeEvents,onDone,prior]);
  useEffect(()=>{if(prior!==null&&done&&!error)void acknowledge();},[prior,done,error,acknowledge]);
- if(prior===null)return <AsyncTurnStage matchId={matchId} title={error||'Loading saved result…'}>{error&&<button onClick={()=>{setError('');setBeginRetry(n=>n+1);}}>Retry</button>}</AsyncTurnStage>;
- if(elapsed+prior<intro)return <AsyncTurnStage matchId={matchId} title={reviewTitle}/>;
- const shown=Math.max(0,elapsed+prior-intro);
+ if(prior===null)return <AsyncTurnStage matchId={matchId} title={error||reviewTitle}>{error&&<button onClick={()=>{setError('');setBeginRetry(n=>n+1);}}>Retry</button>}</AsyncTurnStage>;
+ if(elapsed+prior+skipIntro<intro)return <AsyncTurnStage matchId={matchId} title={reviewTitle}><button className="async-result-ok" onClick={()=>setSkipIntro(Math.max(0,intro-elapsed-prior))}>OK</button></AsyncTurnStage>;
+ const shown=Math.max(0,elapsed+prior+skipIntro-intro);
  return <div className="async-result-review async-turn"><div className="delayed-turn-nav"><Link aria-label="Match home" to={'/delayed/'+matchId}><AsyncSessionName realMoney={home.realMoney}>{home.players.map(p=>p.name).join(' vs. ')}</AsyncSessionName></Link><span>{event.receipt.game==='ptown-words'?(event.receipt.move?`${event.actorName??'Opponent'} · ${turnLabel(event.receipt.move)} · `:'Final board'): <>{event.actorName??'Opponent'} · {event.receipt.game==='mega-card-golf'?'Hole':'Round'} {event.round} · </>}{event.receipt.game!=='357-drop'&&(event.receipt.game!=='ptown-words'||event.receipt.move?.action==='place')&&Math.round((event.score??0)*(reduced?1:Math.max(0,Math.min(1,(shown-schedule.countStart)/(schedule.countEnd-schedule.countStart))))).toLocaleString()}</span></div>
   {event.receipt.game==='mega-card-golf'&&<button className="delayed-secondary" disabled={!active} onClick={()=>void acknowledge()}>Skip Animation</button>}
   {!active&&<p role="status">Return online to finish reviewing.</p>}{error&&<p role="alert">{error}<button onClick={()=>void acknowledge()}>Retry</button></p>}
@@ -140,15 +140,18 @@ function SavedBoard({reviewAudio=false,onActiveChange,activeTurn,event,scores,ch
 }
 
 export function ChildResults({childId,matchId,userId}:Identity){
- const location=useLocation();
+ const location=useLocation(),prepared=preparedTransition(location.state,matchId,childId,userId);
  const [bonusEntry]=useState(()=>location.state?.asyncBonusEntry as {childId:string;round:number;segment:number}|undefined);
  const [admittedBonus,setAdmittedBonus]=useState<string|null>(null);
- const [home,setHome]=useState<Home|null>(null),[state,setState]=useState<Reviews|null>(null),[error,setError]=useState(''),[overlay,setOverlay]=useState(false),[query]=useSearchParams(),navigate=useNavigate();
+ const [query]=useSearchParams();
+ const initialReviews=prepared?.reviews,initialChild=prepared?.home.lineup.find(c=>c.id===childId),initialEvent=initialReviews&&latestTurnReview(initialReviews,initialReviews.orderedReviews?initialChild?.completedRounds?.[userId]??Infinity:Infinity);
+ const initialOverlay=!!initialReviews&&!prepared?.chessFinal&&(initialReviews.orderedReviews?!initialEvent&&!!initialChild?.terminal&&!initialChild.bonusAvailable:query.has('finished')||!initialReviews.events.some(e=>e.kind==='attempt'));
+ const [home,setHome]=useState<Home|null>(prepared?.home??null),[state,setState]=useState<PreparedReviews|null>(prepared?.reviews??null),[error,setError]=useState(''),[overlay,setOverlay]=useState(initialOverlay),navigate=useNavigate();
  const requestedRound=Number(query.get('postRound')),postRound=Number.isInteger(requestedRound)&&requestedRound>0?requestedRound:null;
  const generation=useRef(0);
- const [wordsAdjusted,setWordsAdjusted]=useState(false),[wordsScores,setWordsScores]=useState<Record<string,number>>({}),[wordsFinal,setWordsFinal]=useState<WordsSnapshot|null>(null),[wordsTab,setWordsTab]=useState<ShellTabId>('cards');
- const [wordsReview,setWordsReview]=useState<ReturnType<typeof wordsFinalReview>|null>(null);
- const [chessReview,setChessReview]=useState<ChessSnapshot|null>(null),[chessContinued,setChessContinued]=useState(query.has('chess-reviewed')),[historyOpen,setHistoryOpen]=useState(false);
+ const [wordsAdjusted,setWordsAdjusted]=useState(false),[wordsScores,setWordsScores]=useState<Record<string,number>>({}),[wordsFinal,setWordsFinal]=useState<WordsSnapshot|null>(prepared?.reviews?.finalBoard??null),[wordsTab,setWordsTab]=useState<ShellTabId>('cards');
+ const [wordsReview,setWordsReview]=useState<ReturnType<typeof wordsFinalReview>|null>(()=>prepared?.reviews?.finalBoard?wordsFinalReview(prepared.reviews.events,prepared.reviews.finalBoard,childId,matchId,userId):null);
+ const [chessReview,setChessReview]=useState<ChessSnapshot|null>(prepared?.chessFinal??null),[chessContinued,setChessContinued]=useState(query.has('chess-reviewed')),[historyOpen,setHistoryOpen]=useState(false);
  const [fiveAliveReviewed,setFiveAliveReviewed]=useState(false);
  useEffect(()=>setFiveAliveReviewed(false),[childId]);
  const played=useRef(false),[playId]=useState(()=>crypto.randomUUID());
@@ -173,7 +176,7 @@ export function ChildResults({childId,matchId,userId}:Identity){
   const childGame=h.lineup.find(c=>c.id===childId)?.game,words=childGame==='ptown-words';
    let holdChess=false;if(childGame==='chess'&&!query.has('chess-reviewed')){const saved=await delayedRpc<any[]>('chess_history',{p_mode:'async',p_match:matchId,p_id:childId});if(saved[0]?.state.phase==='complete'){const v=saved[0].state;setChessReview({...v,id:childId,revision:0,serverAt:h.serverAt,canAct:false,paused:false,pausedAt:null,finished:true,settled:true,settlement:null,financial:{balances:{},resultId:null,batch:null}});holdChess=true;}}
   if(words){const snapshot=r.finalBoard??await delayedRpc<WordsSnapshot>('delayed_words_inspect',{p_child:childId});setWordsFinal(snapshot);setWordsReview(wordsFinalReview(r.events,snapshot,childId,matchId,userId));}
-  setHome(h);setState(r);setError('');
+  const ready=next?await prepareReview(r,next.round):r;if(ticket!==generation.current)return;setHome(h);setState(ready);setError('');
    if(r.orderedReviews){
     // Certain-winner settlement can precede the optional bonus. Finish the
     // opponent review, then honor the viewer's server-owned choice before ACK.
@@ -182,8 +185,9 @@ export function ChildResults({childId,matchId,userId}:Identity){
     if(!next&&!current.terminal&&!current.playable)navigate(returnToLobbyPath(h),{replace:true});
    }else setOverlay(holdChess?false:words?played.current:query.has('finished')||!r.events.some(e=>e.kind==='attempt')||played.current);
  }catch{if(ticket===generation.current)setError('Unable to restore saved results.');}},[matchId,childId,userId,navigate,query,nextReview,postRound,bonusEntry]);
- const resumeReview=useCallback(async()=>{setState(null);await load();},[load]);
- useEffect(()=>{setChessReview(null);setChessContinued(query.has('chess-reviewed'));setHistoryOpen(false);void load();return()=>{generation.current++;};},[load]);
+ const resumeReview=useCallback(async()=>{await load();},[load]);
+ useEffect(()=>{setChessContinued(query.has('chess-reviewed'));setHistoryOpen(false);void load();return()=>{generation.current++;};},[load]);
+ useEffect(()=>{if(home?.receipt)void prepareFinaleArt(home).catch(()=>{});},[home?.receipt,home?.net]);
  const final=state?.events.find(e=>e.kind==='child'),child=home?.lineup.find(c=>c.id===childId),winner=final?.receipt.winner??child?.result?.winner,won=winner===userId;
  const reviewingFiveAlive=child?.game==='five-alive'&&!fiveAliveReviewed;
  const finishFiveAlive=useCallback(async()=>{played.current=true;await load();setFiveAliveReviewed(true);},[load]);
@@ -193,9 +197,9 @@ export function ChildResults({childId,matchId,userId}:Identity){
  const overlayPlaying=overlay&&!reviewingFiveAlive&&(!wordsReview||wordsAdjusted);
  const reduced=useReduced(),play=usePlayback(reduced?1200:6000,overlayPlaying?'overlay:'+childId:'waiting',overlayPlaying),busy=useRef(false);
  const completeContinuation=useCallback(()=>child?.terminal?resumeReview():navigate(postRoundPath(matchId,childId,child!.round!),{replace:true}),[child?.terminal,child?.round,resumeReview,navigate,matchId,childId]);
- useEffect(()=>{if(wordsReview&&!wordsAdjusted||reviewingFiveAlive||historyOpen||!overlay||(manualDismiss?!confirmed:!play.done)||busy.current||!home||document.hidden||!navigator.onLine)return;busy.current=true;void (final?delayedRpc('delayed_review_ack',{p_event:final.id}):Promise.resolve())
+ useEffect(()=>{if(wordsReview&&!wordsAdjusted||reviewingFiveAlive||historyOpen||!overlay||(manualDismiss?!confirmed:!confirmed&&!play.done)||busy.current||!home||document.hidden||!navigator.onLine)return;busy.current=true;void (final?delayedRpc('delayed_review_ack',{p_event:final.id}):Promise.resolve())
   .then(()=>delayedRpc<Home>('delayed_home',{p_match:matchId}))
-  .then(fresh=>navigate('/delayed/'+matchId+(mayViewFinale(fresh)?'?finale=1'+(automaticEnding?'&auto=1':''):''),{replace:true}))
+  .then(async fresh=>{const path='/delayed/'+matchId+(mayViewFinale(fresh)?'?finale=1'+(automaticEnding?'&auto=1':''):'');const state=await prepareAsyncTransition(path,userId);navigate(path,{replace:true,state});})
   .catch(()=>{busy.current=false;setConfirmed(false);setError('Unable to confirm viewing. Please try again.');});},[wordsReview,wordsAdjusted,reviewingFiveAlive,historyOpen,overlay,play.done,manualDismiss,confirmed,final,home,matchId,navigate,automaticEnding,finalRetry]);
  if(error&&!home)return <main className="delayed-page"><p role="alert">{error}</p><Link to={'/delayed/'+matchId}>Match home</Link></main>;
  if(!home||!state||!child)return <AsyncTurnStage matchId={matchId} title={error||'Loading saved result…'}>{error&&<button onClick={()=>void load()}>Retry</button>}</AsyncTurnStage>;
@@ -203,7 +207,7 @@ export function ChildResults({childId,matchId,userId}:Identity){
  if(reviewingFiveAlive)return <FiveAliveSession mode="async" id={childId} matchId={matchId} userId={userId} opponentName={home.players.find(p=>p.id!==userId)?.name??'Opponent'} reviewOnly onReviewsComplete={finishFiveAlive}/>;
  if(chessReview&&!chessContinued)return <ChessFinalReview view={chessReview} matchId={matchId} onContinue={()=>{setChessContinued(true);setOverlay(true);}}/>;
  const event=wordsReview?.event??(state.orderedReviews?pendingReview:state.events.filter(e=>e.kind==='attempt').at(-1));
- if(!overlay&&event)return <AttemptReview restart={state.orderedReviews&&replayFrom!==null} activeTurn={state.orderedReviews} key={event.id} events={state.events} home={home} {...{childId,matchId,userId,event}} acknowledgeEvents={wordsReview?.acknowledge} onDone={()=>{played.current=true;if(replayFrom!==null)replayed.current.add(event.id);return load();}}/>;
+ if(!overlay&&event)return <AttemptReview initialPrior={state.playbackStart?.id===event.id?state.playbackStart.elapsed:undefined} restart={state.orderedReviews&&replayFrom!==null} activeTurn={state.orderedReviews} key={event.id} events={state.events} home={home} {...{childId,matchId,userId,event}} acknowledgeEvents={wordsReview?.acknowledge} onDone={()=>{played.current=true;if(replayFrom!==null)replayed.current.add(event.id);return load();}}/>;
  if(state.orderedReviews&&!finalReviewAvailable(child)&&child.playable)return <AsyncTurnStage matchId={matchId}>
   <Link className="delayed-primary" to={'/delayed/'+matchId+'/play/'+childId+'?round='+child.round}>Play Round {child.round}</Link>
   <Link className="delayed-secondary" to={returnToLobbyPath(home)}>Return to Lobby</Link>
@@ -220,7 +224,7 @@ export function ChildResults({childId,matchId,userId}:Identity){
   {won&&!reduced&&play.elapsed<3000&&<Confetti identity={'child:'+childId+(final?.seen?':replay:'+playId:'')} userId={userId} winner={winner!}/>}<strong>Game Complete</strong>{child.game==='chess'&&(final?.receipt.reason??child.result?.reason)==='timeout_forfeit'&&<p>{home.players.find(p=>p.id!==winner)?.name??'Player'} timed out</p>}
   <strong>{winner?(home.players.find(p=>p.id===winner)?.name??'Winner')+(child.game==='five-alive'?' won the $':' banked the $')+child.stake+' stake':'Tie · $0'}</strong>
   {error&&<p role="alert">{error}{automaticEnding&&<button onClick={()=>{setError('');setFinalRetry(n=>n+1);}}>Retry</button>}</p>}
-  {manualDismiss&&<button className="async-result-ok" disabled={confirmed} onClick={()=>{setError('');setConfirmed(true);}}>{confirmed?'Working…':'OK'}</button>}
+  {<button className="async-result-ok" disabled={confirmed} onClick={()=>{setError('');setConfirmed(true);}}>{confirmed?'Working…':'OK'}</button>}
   {['357-drop','chucky-showdown'].includes(child.game)&&home.players.every(p=>typeof child.scores?.[p.id]==='number')&&<AsyncScorePills userId={userId} label="Final scores" players={home.players.map(p=>({...p,score:child.scores![p.id]!,active:!winner||p.id===winner}))}/>}
   {child.game==='mega-card-golf'&&<MegaCompetitionScorecard course={(child.config as any).course.name} holes={(child.config as any).course.holes} hole={(child.config as any).course.holes} players={home.players} results={child.holeResults??[]}/>}
  </div></FullscreenGameShell></div>;
@@ -228,10 +232,10 @@ export function ChildResults({childId,matchId,userId}:Identity){
 
 function Confetti({identity,userId,winner}:{identity:string;userId:string;winner:string}){const active=useVisible();useEffect(()=>{celebrateCanonicalWinner(identity,userId,[winner],active,false);},[identity,userId,winner,active]);return <div className="async-confetti" aria-hidden="true"/>;}
 export function MatchFinale({matchId,userId}:{matchId:string;userId:string}){
- const [query]=useSearchParams();
+ const [query]=useSearchParams(),location=useLocation(),prepared=preparedTransition(location.state,matchId,undefined,userId);
  const [confirmed,setConfirmed]=useState(false);
- const [home,setHome]=useState<Home|null>(null),[error,setError]=useState(''),[imageReady,setImageReady]=useState(false),[ackError,setAckError]=useState(''),[runbackEligible,setRunbackEligible]=useState(false),ackGeneration=useRef(0),navigate=useNavigate(),[playId]=useState(()=>crypto.randomUUID()),reduced=useReduced(),play=usePlayback(7500,home&&imageReady?matchId:'loading'),busy=useRef(false);
- useEffect(()=>{let alive=true;ackGeneration.current++;setRunbackEligible(false);setHome(null);setImageReady(false);setError('');setAckError('');busy.current=false;void delayedRpc<Home>('delayed_history_detail',{p_match:matchId}).then(h=>{if(!alive)return;if(!mayViewFinale(h)){navigate('/delayed/'+matchId+(h.removedAt?'?history=1':''),{replace:true});return;}setHome(h);}).catch(()=>{if(alive)setError('Unable to load match result.');});return()=>{alive=false;ackGeneration.current++;};},[matchId,navigate]);
+ const [home,setHome]=useState<Home|null>(prepared?.home??null),[error,setError]=useState(''),[imageReady,setImageReady]=useState(prepared?.artReady??false),[ackError,setAckError]=useState(''),[runbackEligible,setRunbackEligible]=useState(false),ackGeneration=useRef(0),navigate=useNavigate(),[playId]=useState(()=>crypto.randomUUID()),reduced=useReduced(),play=usePlayback(7500,home&&imageReady?matchId:'loading'),busy=useRef(false);
+ useEffect(()=>{let alive=true;ackGeneration.current++;setRunbackEligible(false);if(!prepared){setHome(null);setImageReady(false);}setError('');setAckError('');busy.current=false;void delayedRpc<Home>('delayed_history_detail',{p_match:matchId}).then(h=>{if(!alive)return;if(!mayViewFinale(h)){navigate('/delayed/'+matchId+(h.removedAt?'?history=1':''),{replace:true});return;}setHome(h);}).catch(()=>{if(alive)setError('Unable to load match result.');});return()=>{alive=false;ackGeneration.current++;};},[matchId,navigate]);
  const acknowledgeFinale=useCallback(()=>{if(!home||busy.current||document.hidden||!navigator.onLine)return;busy.current=true;setAckError('');const generation=ackGeneration.current;void (home.removedAt?Promise.resolve():delayedRpc('delayed_finale_ack',{p_match:matchId})).then(()=>delayedRpc<Home>('delayed_history_detail',{p_match:matchId})).then(fresh=>{if(generation===ackGeneration.current)setRunbackEligible(fresh.runbackEligible===true&&!fresh.removedAt);}).catch(()=>{if(generation!==ackGeneration.current)return;busy.current=false;setAckError('Unable to confirm viewing. Your saved results remain available.');});},[home,matchId]);
  const manualDismiss=home?.policyVersion===SEALED_POLICY&&!query.has('auto');
  useEffect(()=>{setConfirmed(false);},[matchId]);

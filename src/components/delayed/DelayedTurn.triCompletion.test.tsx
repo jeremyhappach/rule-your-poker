@@ -1,3 +1,4 @@
+vi.mock('@/lib/delayed/preparedTransition',()=>({prepareAsyncTransition:vi.fn(async()=>({}))}));
 vi.mock('@/lib/delayed/playingPresence',async importOriginal=>({...await importOriginal<typeof import('@/lib/delayed/playingPresence')>(),usePlayingPresence:()=>false}));
 // @vitest-environment jsdom
 import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
@@ -39,7 +40,7 @@ describe('async TriTowers attempt completion',()=>{
   expect(ui.getByText('Your Turn: Round 3')).toBeTruthy();expect(ui.getByText('Bonus Round')).toBeTruthy();
   expect(ui.container.querySelector('.tri-shared-board')).toBeNull();
   await tick(2450);await flush();expect(mock.request.mock.calls.some(([b])=>b.op==='action')).toBe(false);
-  await tick(100);await flush();expect(mock.request.mock.calls.filter(([b])=>b.intent?.type==='start')).toHaveLength(1);
+  await tick(100);await flush();expect(mock.request.mock.calls.filter(([b])=>b.intent?.type==='start')).toHaveLength(0);fireEvent.click(ui.getByRole('button',{name:'OK'}));await flush();expect(mock.request.mock.calls.filter(([b])=>b.intent?.type==='start')).toHaveLength(1);
   expect(ui.container.querySelector('.tri-shared-board')).toBeTruthy();
   expect(ui.queryByText('Your Turn: Round 3')).toBeNull();expect(ui.queryByText('ROUND 3')).toBeNull();
   expect(ui.queryByRole('button',{name:'Play Bonus Round'})).toBeNull();expect(continuationDone).not.toHaveBeenCalled();
@@ -61,7 +62,7 @@ describe('async TriTowers attempt completion',()=>{
   await act(async()=>{Object.defineProperty(document,'hidden',{configurable:true,value:false});document.dispatchEvent(new Event('visibilitychange'));});await flush();
   await receive(structuredClone(mock.snapshot));await tick(1400);expect(ui.getByText('Bonus Round')).toBeTruthy();
   expect(mock.request.mock.calls.some(([b])=>b.op==='action')).toBe(false);
-  await tick(150);await flush();expect(mock.request.mock.calls.filter(([b])=>b.intent?.type==='start')).toHaveLength(1);
+  await tick(150);await flush();expect(mock.request.mock.calls.filter(([b])=>b.intent?.type==='start')).toHaveLength(0);fireEvent.click(ui.getByRole('button',{name:'OK'}));await flush();expect(mock.request.mock.calls.filter(([b])=>b.intent?.type==='start')).toHaveLength(1);
   await receive(structuredClone(mock.snapshot));await tick(3000);expect(ui.queryByText('Bonus Round')).toBeNull();
   expect(mock.request.mock.calls.filter(([b])=>b.intent?.type==='start')).toHaveLength(1);
  });

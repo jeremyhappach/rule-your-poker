@@ -25,15 +25,31 @@ vi.mock('./DelayedTurn',()=>({DelayedTurn:({onComplete}:any)=><button onClick={o
 vi.mock('@/lib/audio/platformAudio',()=>({platformAudio:{request:vi.fn(()=>vi.fn()),follow:vi.fn(()=>vi.fn())}}));
 const event={id:'event',kind:'attempt',actor:'other',round:1,score:100,at:'2026-10-29T00:00:00Z',receipt:{game:'run21'},board:null,seen:false};
 const mount=(element:React.ReactNode,entry:string|{pathname:string;state:unknown}='/review')=>render(<TooltipProvider><ResponsiveGeometryProvider><MemoryRouter initialEntries={[entry]}><Routes><Route path='/' element={<h1>Live lobby destination</h1>}/><Route path='/delayed' element={<h1>Async lobby destination</h1>}/><Route path='/review' element={element}/><Route path='/delayed/match' element={<h1>Match home destination</h1>}/><Route path='/delayed/match/play/child' element={<h1>Bonus gameplay destination</h1>}/></Routes></MemoryRouter></ResponsiveGeometryProvider></TooltipProvider>);
-beforeEach(()=>{vi.useFakeTimers();vi.setSystemTime(new Date('2026-10-29T15:00:00Z'));Object.defineProperty(document,'hidden',{configurable:true,value:false});Object.defineProperty(navigator,'onLine',{configurable:true,value:true});window.matchMedia=vi.fn().mockReturnValue({matches:false,addEventListener(){},removeEventListener(){}});global.ResizeObserver=class{observe(){}disconnect(){}unobserve(){}} as any;
+beforeEach(()=>{vi.useFakeTimers();vi.setSystemTime(new Date('2026-10-29T15:00:00Z'));Object.defineProperty(document,'hidden',{configurable:true,value:false});Object.defineProperty(navigator,'onLine',{configurable:true,value:true});vi.stubGlobal('Image',class {onload:any;onerror:any;set src(_value:string){queueMicrotask(()=>this.onload?.());}});window.matchMedia=vi.fn().mockReturnValue({matches:false,addEventListener(){},removeEventListener(){}});global.ResizeObserver=class{observe(){}disconnect(){}unobserve(){}} as any;
  mock.state={events:[structuredClone(event)],terminal:false,actor:'me',segment:2,revision:2,started:false,expiresAt:new Date(Date.now()+3600000).toISOString(),held:false,serverAt:Date.now()};
  mock.home={id:'match',status:'settled',organizer:'me',opponent:'other',players:[{id:'me',name:'Hap'},{id:'other',name:'Other'}],net:-5,reviewsComplete:true,receipt:{match_id:'match'},lineup:[{id:'child',game:'run21',stake:5,ordinal:1,terminal:true,result:{winner:'other',delta:-5}}]};
  mock.rpc.mockReset();mock.rpc.mockImplementation(async(name:string,args:any)=>{if(name==='delayed_reviews')return structuredClone(mock.state);if(name==='delayed_review_begin')return {elapsed:0,seen:false};if(name==='delayed_review_ack'){mock.state.events.find((e:any)=>e.id===args.p_event).seen=true;return;}if(name==='delayed_home'||name==='delayed_history_detail')return mock.home;});
 });
-afterEach(()=>{if(mock.home.policyVersion!=='delayed/sealed/1'){expect(platformAudio.request).not.toHaveBeenCalled();expect(platformAudio.follow).not.toHaveBeenCalled();}cleanup();vi.clearAllMocks();vi.useRealTimers();});
+afterEach(()=>{if(mock.home.policyVersion!=='delayed/sealed/1'){expect(platformAudio.request).not.toHaveBeenCalled();expect(platformAudio.follow).not.toHaveBeenCalled();}cleanup();vi.clearAllMocks();vi.useRealTimers();vi.unstubAllGlobals();});
 const flush=async()=>act(async()=>{await Promise.resolve();await Promise.resolve();});
 const advance=async(ms:number)=>act(async()=>{await vi.advanceTimersByTimeAsync(ms);});
-const gate=()=> <ReviewGate home={mock.home} childId='child' matchId='match' userId='me'>{()=> <h1>Gameplay owner</h1>}</ReviewGate>;
+const gate=()=> <ReviewGate home={mock.home} childId='child' matchId='match' userId='me'>{(_reviews,confirmed)=> <h1 data-confirmed={confirmed}>Gameplay owner</h1>}</ReviewGate>;
+it('OK skips only the opponent announcement; Your Turn then requires its own OK after the score and ACK',async()=>{
+ mount(gate());await flush();expect(screen.getByText("Showing Other's results")).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'OK'}));expect(screen.queryByText("Showing Other's results")).toBeNull();
+ expect(mock.rpc.mock.calls.some(([name])=>name==='delayed_review_ack')).toBe(false);
+ await advance(5900);expect(mock.rpc.mock.calls.some(([name])=>name==='delayed_review_ack')).toBe(false);
+ await advance(200);expect(screen.getByText('Your turn!')).toBeTruthy();
+ await advance(60000);expect(screen.queryByText('Gameplay owner')).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'OK'}));await flush();expect(screen.getByText('Gameplay owner')).toBeTruthy();
+ expect(mock.rpc.mock.calls.filter(([name])=>name==='delayed_review_ack')).toHaveLength(1);
+});
+it('optional stake OK takes the same acknowledgment path immediately and cannot duplicate it',async()=>{
+ mock.home.reviewsComplete=false;mock.state.terminal=true;mock.state.events=[{id:'final',kind:'child',receipt:{winner:'other'},seen:false}];
+ mount(<ChildResults childId="child" matchId="match" userId="me"/>);await flush();
+ fireEvent.click(screen.getByRole('button',{name:'OK'}));await flush();expect(screen.getByText('Match home destination')).toBeTruthy();
+ await advance(10000);expect(mock.rpc.mock.calls.filter(([name])=>name==='delayed_review_ack')).toHaveLength(1);
+});
 function postRoundFixture(){
  savedChucky();mock.home.policyVersion='delayed/sealed/1';mock.home.status='active';mock.home.receipt=null;mock.home.reviewsComplete=false;
  Object.assign(mock.home.lineup[0],{terminal:false,regularComplete:false,flowVersion:'delayed/sealed/1',playable:true,round:3,completedRounds:{me:2,other:3}});
@@ -93,7 +109,7 @@ it.each([false,true])('post-round final review automatically ends the game witho
  mock.state.events.push({id:'final',kind:'child',receipt:{winner:opponentBonus?'other':'me'},seen:false});
  mount(<ChildResults childId='child' matchId='match' userId='me'/>,'/review?postRound=2');await flush();
  expect(screen.queryByText('Game Complete')).toBeNull();expect(screen.getByText("Showing Other's Round 2 results")).toBeTruthy();await advance(14000);await flush();
- expect(screen.getByText('Game Complete')).toBeTruthy();expect(screen.queryByText('Bonus gameplay owner')).toBeNull();expect(screen.queryByRole('button',{name:'OK'})).toBeNull();
+ expect(screen.getByText('Game Complete')).toBeTruthy();expect(screen.queryByText('Bonus gameplay owner')).toBeNull();expect(screen.queryByRole('button',{name:'OK'})).toBeTruthy();
  await advance(6000);await flush();expect(screen.getByText('Match home destination')).toBeTruthy();
  expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack').map(c=>c[1].p_event)).toEqual(['event','final']);
 });
@@ -141,7 +157,7 @@ it.each([false,true])('Play Round 3 reviews preceding results before gameplay (s
  expect(screen.queryByText('Gameplay owner')).toBeNull();
  expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_begin')).toHaveLength(1);
  await advance(20000);await flush();
- expect(screen.getByText('Gameplay owner')).toBeTruthy();
+ expect(screen.getByText('Gameplay owner').getAttribute('data-confirmed')).toBe('false');
  expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack')).toHaveLength(1);
  expect(screen.queryByText('Match home destination')).toBeNull();
 });
@@ -193,7 +209,7 @@ it('sealed terminal result preserves every round before automatic ending, includ
  expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack')).toHaveLength(0);
  Object.defineProperty(document,'hidden',{configurable:true,value:false});await act(async()=>document.dispatchEvent(new Event('visibilitychange')));await advance(14000);await flush();
  expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack').map(c=>c[1].p_event)).toEqual(['event']);
- expect(screen.getByText('Game Complete')).toBeTruthy();expect(screen.queryByRole('button',{name:'OK'})).toBeNull();await advance(6000);
+ expect(screen.getByText('Game Complete')).toBeTruthy();expect(screen.queryByRole('button',{name:'OK'})).toBeTruthy();await advance(6000);
  expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack').map(c=>c[1].p_event)).toEqual(['event','final']);
 });
 it('explicit round-two replay preserves existing acknowledgements and plays the final sequence',async()=>{
@@ -207,7 +223,7 @@ it('explicit round-two replay preserves existing acknowledgements and plays the 
 it('Take Turn reveals only the latest opponent play and enters gameplay without a home detour',async()=>{
  savedChucky();mock.home.status='active';mock.home.lineup[0].terminal=false;
  mock.state.events.push({...structuredClone(mock.state.events[0]),id:'latest',round:3});
- mount(gate());await flush();await advance(14000);await advance(2100);
+ mount(gate());await flush();await advance(14000);await advance(2100);fireEvent.click(screen.getByRole('button',{name:'OK'}));await flush();
  expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack').map(c=>c[1].p_event)).toEqual(['latest']);
  expect(mock.state.events[0].seen).toBe(false);
  expect(screen.getByText('Gameplay owner')).toBeTruthy();
@@ -225,7 +241,7 @@ it('refresh resumes only the interrupted latest reveal',async()=>{
  expect(mock.rpc.mock.calls.some(c=>c[0]==='delayed_review_ack')).toBe(false);
  ui=mount(gate());await flush();await advance(1000);
  expect(mock.rpc.mock.calls.some(c=>c[0]==='delayed_review_ack')).toBe(false);
- await advance(4000);await advance(2100);expect(screen.getByText('Gameplay owner')).toBeTruthy();
+ await advance(4000);await advance(2100);expect(screen.queryByText('Gameplay owner')).toBeNull();fireEvent.click(screen.getByRole('button',{name:'OK'}));await flush();expect(screen.getByText('Gameplay owner')).toBeTruthy();
 });
 it('Chucky reviews show recorded lives and Fold/Stay levels without cards, count the round score, then hand off once',async()=>{
  savedChucky();const ui=mount(gate());await flush();await advance(3100);
@@ -247,7 +263,7 @@ it('Chucky reviews show recorded lives and Fold/Stay levels without cards, count
  expect(screen.queryByRole('button',{name:/fold|stay|press|continue/i})).toBeNull();
  expect(mock.rpc.mock.calls.some(c=>c[0]==='delayed_review_ack')).toBe(false);
  await advance(6650);expect(screen.getByText('Your turn!')).toBeTruthy();
- await advance(2100);expect(screen.getByText('Gameplay owner')).toBeTruthy();
+ await advance(2100);expect(screen.queryByText('Gameplay owner')).toBeNull();fireEvent.click(screen.getByRole('button',{name:'OK'}));await flush();expect(screen.getByText('Gameplay owner')).toBeTruthy();
  expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack')).toHaveLength(1);
  expect(mock.rpc.mock.calls.every(c=>['delayed_reviews','delayed_review_begin','delayed_review_ack'].includes(c[0]))).toBe(true);
 });
@@ -282,14 +298,14 @@ it('failed finale loading retains a working return link without an invented mone
  expect(screen.getByRole('alert').textContent).toBe('Unable to load match result.');expect(screen.queryByLabelText('Real money')).toBeNull();
  fireEvent.click(screen.getByRole('link',{name:'Match home'}));expect(screen.getByRole('heading',{name:'Match home destination'})).toBeTruthy();
 });
-it('shows pending result and automatically hands off only after ACK; no Continue',async()=>{mount(gate());await flush();expect(screen.queryByText('Gameplay owner')).toBeNull();expect(screen.queryByRole('button',{name:/continue/i})).toBeNull();await advance(13100);expect(screen.getByText('Your turn!')).toBeTruthy();await advance(2100);expect(screen.getByText('Gameplay owner')).toBeTruthy();expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack')).toHaveLength(1);});
+it('shows pending result and automatically hands off only after ACK; no Continue',async()=>{mount(gate());await flush();expect(screen.queryByText('Gameplay owner')).toBeNull();expect(screen.queryByRole('button',{name:/continue/i})).toBeNull();await advance(13100);expect(screen.getByText('Your turn!')).toBeTruthy();await advance(2100);expect(screen.queryByText('Gameplay owner')).toBeNull();fireEvent.click(screen.getByRole('button',{name:'OK'}));await flush();expect(screen.getByText('Gameplay owner')).toBeTruthy();expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack')).toHaveLength(1);});
 it('resumes an already-started attempt immediately without covering its clock',async()=>{mock.state.started=true;mock.state.events[0].seen=true;mount(gate());await flush();expect(screen.getByText('Gameplay owner')).toBeTruthy();expect(mock.rpc.mock.calls.some(c=>c[0]==='delayed_review_begin')).toBe(false);});
 it('another device starting ends the reveal and hands off to the existing owner',async()=>{mount(gate());await flush();mock.state.started=true;mock.state.events[0].seen=true;await act(async()=>mock.change());expect(screen.getByText('Gameplay owner')).toBeTruthy();expect(mock.rpc.mock.calls.some(c=>c[0]==='delayed_review_ack')).toBe(false);});
 it('expiry during reveal prevents handoff',async()=>{mount(gate());await flush();mock.state.serverAt=Date.parse(mock.state.expiresAt);await advance(13100);expect(screen.getByText('Match home destination')).toBeTruthy();expect(screen.queryByText('Gameplay owner')).toBeNull();});
 it('offline presentation never acknowledges or hands off',async()=>{mount(gate());await flush();Object.defineProperty(navigator,'onLine',{configurable:true,value:false});await act(async()=>window.dispatchEvent(new Event('offline')));await advance(6000);expect(mock.rpc.mock.calls.some(c=>c[0]==='delayed_review_ack')).toBe(false);expect(screen.queryByText('Gameplay owner')).toBeNull();});
 it('unmounted presentation cannot submit a delayed ACK',async()=>{const view=mount(gate());await flush();view.unmount();await advance(6000);expect(mock.rpc.mock.calls.some(c=>c[0]==='delayed_review_ack')).toBe(false);});
 it('lost ACK stays pending and cannot start gameplay',async()=>{const original=mock.rpc.getMockImplementation()!;mock.rpc.mockImplementation((name,args)=>name==='delayed_review_ack'?Promise.reject(Error('lost')):original(name,args));mount(gate());await flush();await advance(13100);expect(screen.getByRole('alert')).toBeTruthy();expect(screen.queryByText('Gameplay owner')).toBeNull();});
-it('reduced motion completes with a visible final result, without a Continue action',async()=>{window.matchMedia=vi.fn().mockReturnValue({matches:true});mount(gate());await flush();await advance(6100);expect(screen.getByText('Your turn!')).toBeTruthy();await advance(2100);expect(screen.getByText('Gameplay owner')).toBeTruthy();});
+it('reduced motion completes with a visible final result, without a Continue action',async()=>{window.matchMedia=vi.fn().mockReturnValue({matches:true});mount(gate());await flush();await advance(6100);expect(screen.getByText('Your turn!')).toBeTruthy();await advance(2100);expect(screen.queryByText('Gameplay owner')).toBeNull();fireEvent.click(screen.getByRole('button',{name:'OK'}));await flush();expect(screen.getByText('Gameplay owner')).toBeTruthy();});
 it('losing child result has no confetti and acknowledges only after its overlay',async()=>{mock.state.terminal=true;mock.state.events=[{id:'final',kind:'child',receipt:{winner:'other'},seen:false}];const view=mount(<ChildResults childId='child' matchId='match' userId='me'/>);await flush();expect(view.container.querySelector('.async-confetti')).toBeNull();expect(screen.getByText('Game Complete')).toBeTruthy();await advance(3100);expect(screen.getByText('Other banked the $5 stake')).toBeTruthy();expect(mock.rpc.mock.calls.some(c=>c[0]==='delayed_review_ack')).toBe(false);});
 it('new match finale holds until OK without a canned pause',async()=>{
  mock.home.policyVersion='delayed/sealed/1';const view=mount(<MatchFinale matchId='match' userId='me'/>);await flush();fireEvent.load(screen.getByRole('img'));await advance(60000);
@@ -299,9 +315,9 @@ it('new match finale holds until OK without a canned pause',async()=>{
 it('losing match finale moves the net amount without winner confetti or financial calls',async()=>{const view=mount(<MatchFinale matchId='match' userId='me'/>);await flush();expect(view.container.querySelector('.async-confetti')).toBeNull();expect(screen.getByRole('img',{name:'Other wins the match'})).toBeTruthy();expect(mock.rpc.mock.calls.every(c=>['delayed_history_detail','delayed_finale_ack'].includes(c[0]))).toBe(true);});
 it('draw finale has neither transfer nor confetti',async()=>{mock.home.net=0;const view=mount(<MatchFinale matchId='match' userId='me'/>);await flush();expect(view.container.querySelector('.async-chip-transfer')).toBeNull();expect(view.container.querySelector('.async-confetti')).toBeNull();expect(screen.getByRole('img',{name:'Match drawn'})).toBeTruthy();expect(view.container.querySelectorAll('.boxer-neutral')).toHaveLength(2);expect(view.container.querySelectorAll('.boxer-winner')).toHaveLength(0);});
 
-it('begin failure retries begin without acknowledging an unseen result',async()=>{const original=mock.rpc.getMockImplementation()!;let failed=true;mock.rpc.mockImplementation((name,args)=>name==='delayed_review_begin'&&failed?Promise.reject(Error('lost')):original(name,args));mount(gate());await flush();await advance(6000);expect(mock.rpc.mock.calls.some(c=>c[0]==='delayed_review_ack')).toBe(false);failed=false;fireEvent.click(screen.getByRole('button',{name:'Retry'}));await flush();await advance(13100);expect(screen.getByText('Your turn!')).toBeTruthy();await advance(2100);expect(screen.getByText('Gameplay owner')).toBeTruthy();});
+it('begin failure retries begin without acknowledging an unseen result',async()=>{const original=mock.rpc.getMockImplementation()!;let failed=true;mock.rpc.mockImplementation((name,args)=>name==='delayed_review_begin'&&failed?Promise.reject(Error('lost')):original(name,args));mount(gate());await flush();await advance(6000);expect(mock.rpc.mock.calls.some(c=>c[0]==='delayed_review_ack')).toBe(false);failed=false;fireEvent.click(screen.getByRole('button',{name:'Retry'}));await flush();await advance(13100);expect(screen.getByText('Your turn!')).toBeTruthy();await advance(2100);expect(screen.queryByText('Gameplay owner')).toBeNull();fireEvent.click(screen.getByRole('button',{name:'OK'}));await flush();expect(screen.getByText('Gameplay owner')).toBeTruthy();});
 
-it('reentry resumes the persisted review and displays the final score before one ACK',async()=>{const original=mock.rpc.getMockImplementation()!;mock.rpc.mockImplementation((name,args)=>name==='delayed_review_begin'?Promise.resolve({elapsed:2500,seen:false}):original(name,args));mount(gate());await flush();expect(screen.getByText(/Showing Other's results/)).toBeTruthy();await advance(8700);expect(screen.getByText('Your turn!')).toBeTruthy();await advance(2100);expect(screen.getByText('Gameplay owner')).toBeTruthy();expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack')).toHaveLength(1);});
+it('reentry resumes the persisted review and displays the final score before one ACK',async()=>{const original=mock.rpc.getMockImplementation()!;mock.rpc.mockImplementation((name,args)=>name==='delayed_review_begin'?Promise.resolve({elapsed:2500,seen:false}):original(name,args));mount(gate());await flush();expect(screen.getByText(/Showing Other's results/)).toBeTruthy();await advance(8700);expect(screen.getByText('Your turn!')).toBeTruthy();await advance(2100);expect(screen.queryByText('Gameplay owner')).toBeNull();fireEvent.click(screen.getByRole('button',{name:'OK'}));await flush();expect(screen.getByText('Gameplay owner')).toBeTruthy();expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack')).toHaveLength(1);});
 it('winner and banked stake share one completion screen; history replay does not start a game',async()=>{mock.home.net=5;mock.state.terminal=true;mock.state.events=[{id:'final',kind:'child',receipt:{winner:'me'},seen:true}];const ui=mount(<ChildResults childId='child' matchId='match' userId='me'/>);await flush();expect(ui.container.querySelector('.async-confetti')).toBeTruthy();expect(screen.getByText('Hap banked the $5 stake')).toBeTruthy();await advance(3100);expect(screen.getByText('Hap banked the $5 stake')).toBeTruthy();expect(ui.container.querySelector('.async-confetti')).toBeNull();await advance(3000);expect(mock.rpc.mock.calls.every(c=>!['delayed_commit','delayed_finalize'].includes(c[0]))).toBe(true);});
 it.each([5,-12.5])('cash bag uses authoritative net %s and maps usernames to winner/loser poses',async net=>{
  mock.home.net=net;const view=mount(<MatchFinale matchId='match' userId='me'/>);await flush();
@@ -365,13 +381,13 @@ for(const game of ['quintzee','run21','tri-towers','boxdrop']){
   expect(cells()[0].textContent).toContain('80,000');expect(cells()[1].textContent).toContain(game==='run21'?'20,204':game==='tri-towers'?'24,848':'19,803');
   await advance(2400);const value=cells()[1].textContent!;expect(value).not.toContain('19,803');expect(value).not.toContain('999,999');expect(cells()[0].textContent).toContain('80,000');
   mock.home.lineup[0].scores.other=999999;await act(async()=>mock.change());expect(cells()[1].textContent).toBe(value);
-  await advance(2500);expect(cells()[1].getAttribute('data-active')).toBe('true');expect(screen.queryByText('Gameplay owner')).toBeNull();await advance(3000);expect(screen.getByText('Your turn!')).toBeTruthy();expect(screen.queryByText('Gameplay owner')).toBeNull();await advance(2100);expect(screen.getByText('Gameplay owner')).toBeTruthy();expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack')).toHaveLength(1);
+  await advance(2500);expect(cells()[1].getAttribute('data-active')).toBe('true');expect(screen.queryByText('Gameplay owner')).toBeNull();await advance(3000);expect(screen.getByText('Your turn!')).toBeTruthy();expect(screen.queryByText('Gameplay owner')).toBeNull();await advance(2100);expect(screen.queryByText('Gameplay owner')).toBeNull();fireEvent.click(screen.getByRole('button',{name:'OK'}));await flush();expect(screen.getByText('Gameplay owner')).toBeTruthy();expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack')).toHaveLength(1);
  });
  it(game+': resumed review seeks the same disclosed cumulative range',async()=>{
   replayFixture();const original=mock.rpc.getMockImplementation()!;mock.rpc.mockImplementation((name,args)=>name==='delayed_review_begin'?Promise.resolve({elapsed:5500,seen:false}):original(name,args));
   const ui=mount(gate());await flush();await advance(100);
   const cells=ui.container.querySelectorAll(game==='boxdrop'?'.box-score':'.tri-score-cell');expect(cells).toHaveLength(2);expect(cells[0].textContent).toContain('80,000');expect(cells[1].textContent).not.toMatch(/999,999|19,803/);
-  await advance(10000);await advance(2100);expect(screen.getByText('Gameplay owner')).toBeTruthy();expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack')).toHaveLength(1);
+  await advance(10000);await advance(2100);expect(screen.queryByText('Gameplay owner')).toBeNull();fireEvent.click(screen.getByRole('button',{name:'OK'}));await flush();expect(screen.getByText('Gameplay owner')).toBeTruthy();expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack')).toHaveLength(1);
  });
 }
 
@@ -383,7 +399,7 @@ it('Words keeps the reviewed actor through countup/hold, then admits the actual 
  await advance(2450);expect(active(opponent)).toBe('true');expect(ui.container.querySelectorAll('.words-rack button:not([disabled])')).toHaveLength(0);
  await advance(5249);expect(ui.container.querySelector('.words-result')).toBeNull();expect(screen.queryByText('Final rack deductions applied')).toBeNull();expect(active(opponent)).toBe('true');expect(screen.queryByText('Your turn!')).toBeNull();
  await advance(101);expect(screen.getByText('Your turn!')).toBeTruthy();expect(active(viewer)).toBeUndefined();
- await advance(2100);expect(active(viewer)).toBe('true');expect(active(opponent)).toBe('false');expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack')).toHaveLength(1);
+ await advance(2100);fireEvent.click(screen.getByRole('button',{name:'OK'}));await flush();expect(active(viewer)).toBe('true');expect(active(opponent)).toBe('false');expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack')).toHaveLength(1);
 });
 
 it.each([false,true])('final match results persist until Return to Lobby, reduced=%s',async reduced=>{
@@ -447,7 +463,7 @@ it.each(['pass','exchange'])('Words %s is presented once before the playable boa
  const gameplay=(r:any)=><PtownWordsView reviewedOpponentTurn={r.revealedThrough} asyncDraftUserId={viewer} view={view} now={Date.now()} pending={false} connected error="" activeTab="cards" setActiveTab={()=>{}} panel={<p>Saved action: {action}</p>} sessionEnded={false} onIntent={async()=>true} onReconnect={()=>{}}/>;
  const mountWords=()=>mount(<ReviewGate home={mock.home} childId={childId} matchId={matchId} userId={viewer}>{gameplay}</ReviewGate>);
  let ui=mountWords();await flush();expect(screen.getByRole('dialog').textContent).toContain(action==='pass'?'passed':'exchanged 3 tiles');
- await advance(15000);await advance(2100);expect(screen.queryByRole('dialog')).toBeNull();expect(ui.container.querySelector('.words-grid')).toBeTruthy();
+ await advance(15000);await advance(2100);fireEvent.click(screen.getByRole('button',{name:'OK'}));await flush();expect(screen.queryByRole('dialog')).toBeNull();expect(ui.container.querySelector('.words-grid')).toBeTruthy();
  expect(mock.state.events[0].receipt.move.action).toBe(action);expect(mock.rpc.mock.calls.filter(([name])=>name==='delayed_review_ack')).toHaveLength(1);
  ui.unmount();sessionStorage.clear();ui=mountWords();await flush();expect(screen.queryByRole('dialog')).toBeNull();
  expect(mock.rpc.mock.calls.filter(([name])=>name==='delayed_review_ack')).toHaveLength(1);

@@ -1,3 +1,25 @@
+# Async continuity and Words/Chess handoff — December 5, 2026 — qualified, physical PWA smoke pending
+
+Words and Chess retain one board through opponent notice, move/score playback,
+zoom-out and Your Turn. Both notices last three seconds with no OK; the existing
+start command follows the handoff. Other Async Your Turn notices require OK;
+stake and opponent notices offer optional OK with unchanged automatic timing.
+
+Prepared route transitions retain the outgoing screen through result/art reads.
+Match cards and the Async badge wait for their initial authoritative styling
+data. Words ignores superseded reads without falsely entering recovery, and
+loads its active reveal mask after the exact review ACK. No rule, SQL, financial,
+settlement or historical-state changes.
+
+Qualification: TypeScript, 4,806 app tests, 241 harness tests, 46 release-tooling
+tests, Vite and the 95 MB size gate. Responsive browser checks pass eight
+Words/Chess handoffs and four
+boxer transitions across desktop/mobile and normal/delayed responses. Physical
+PWA smoke remains pending. See [causes, files, validation and acceptance](ASYNC_CONTINUOUS_HANDOFF_20261205.md).
+Checkpoint: `async-continuous-handoff-qualified-20261205`.
+
+---
+
 # Connectivity recovery — December 5, 2026 — physical PWA smoke pending
 
 All 12 enabled Async games were audited. Shared transports now bound uncertain

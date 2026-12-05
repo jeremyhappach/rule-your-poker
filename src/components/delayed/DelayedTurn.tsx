@@ -1,3 +1,4 @@
+import {prepareAsyncTransition} from '@/lib/delayed/preparedTransition';
 import {useAutomaticRecovery} from '@/hooks/useAutomaticRecovery';
 import {definitiveDelayedRejection} from '@/lib/delayed/client';
 import {QuintzeeRulesIcon} from '@/components/quintzee/QuintzeeRulesIcon';
@@ -23,7 +24,6 @@ import type {BoardFeedbackEvent} from '@/lib/run21/exact21Feedback';
 import {ASYNC_SCORE_HOLD_MS,reviewSchedule} from '@/lib/delayed/reviewPresentation';
 import {AsyncTurnStage} from './AsyncTurnStage';
 import {asyncRoundTitle,postRoundPath} from '@/lib/delayed/sealedRounds';
-import {usePlayback} from '@/lib/delayed/usePlayback';
 import {TriScorePill} from '@/components/triTowers/TriTowersPresentation';
 import {QuintzeeView} from '@/components/quintzee/QuintzeeView';
 import type {QuintzeeSnapshot} from '@/lib/quintzee/model';
@@ -55,7 +55,8 @@ import type {project} from '../../../server/delayed/adapter';
 import '@/lib/arcade/arcade.css';
 type Snapshot=Awaited<ReturnType<typeof project>>;
 
-export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=false,startBonus=false,players:participants=[],realMoney=false,onComplete}:{childId:string;matchId:string;userId:string;expectedRound?:number;autoStart?:boolean;startBonus?:boolean;players?:{id:string;name:string}[];realMoney?:boolean;onComplete?:()=>void|Promise<void>}){
+export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=false,entryConfirmed=false,startBonus=false,players:participants=[],realMoney=false,onComplete}:{childId:string;matchId:string;userId:string;expectedRound?:number;autoStart?:boolean;entryConfirmed?:boolean;startBonus?:boolean;players?:{id:string;name:string}[];realMoney?:boolean;onComplete?:()=>void|Promise<void>}){
+ const [turnConfirmed,setTurnConfirmed]=useState(entryConfirmed);
  const [snapshot,setSnapshot]=useState<Snapshot|null>(null),[error,setError]=useState(''),[pending,setPending]=useState(false),[now,setNow]=useState(Date.now()),[tab,setTab]=useState<ShellTabId>('cards');
  const requestKey='ptown:async-turn:request:'+userId+':'+childId;
  const clock=useRef({at:Date.now(),received:performance.now()}),generation=useRef(0),request=useRef<Record<string,unknown>|null>(readPendingTurn(requestKey)),initialSegment=useRef<number|null>(null);
@@ -63,8 +64,6 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
  const [continuedTurn,setContinuedTurn]=useState<{segment:number;round:number}|null>(null);
  const [bonusIntro,setBonusIntro]=useState<{key:string;duration:number;done:boolean}|null>(null);
  const bonusIntroActive=!!bonusIntro&&!bonusIntro.done;
- const bonusPlayback=usePlayback(bonusIntro?.duration??0,bonusIntro?.key??'waiting',bonusIntroActive&&!error&&!snapshot?.held,true);
- useEffect(()=>{if(bonusIntroActive&&bonusPlayback.done)setBonusIntro(value=>value?{...value,done:true}:value);},[bonusIntroActive,bonusPlayback.done]);
  const triController=useRef<TriIntentBuffer|null>(null);
  const freshAction=useRef<{id:unknown;before:Snapshot;startedAt:number}|null>(null);
  const captureConfirmation=useRef<{requestId:string;revision:number}|null>(null);
@@ -82,12 +81,14 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
  // callbacks must not replace the subscription or invalidate an in-flight read.
  const completion=useRef(onComplete);completion.current=onComplete;
  const hasCompletion=!!onComplete;
+ const failedExit=useRef<Snapshot|null>(null);
  const finish=useCallback((value:Snapshot,finished=true)=>{
   if(returned.current)return;returned.current=true;
   if(completion.current){void completion.current();return;}
   const completed=finished&&initialRound.current!==null&&value.ownResults.some(r=>r.round===initialRound.current);
-  navigate(value.flowVersion&&completed?postRoundPath(matchId,childId,initialRound.current!):'/delayed/'+matchId+(!value.flowVersion&&value.terminal&&!value.bonusAvailable?'?review='+childId+(finished?'&finished=1':''):''),{replace:true});
- },[matchId,childId,navigate]);
+  const path=value.flowVersion&&completed?postRoundPath(matchId,childId,initialRound.current!):'/delayed/'+matchId+(!value.flowVersion&&value.terminal&&!value.bonusAvailable?'?review='+childId+(finished?'&finished=1':''):'');
+  void prepareAsyncTransition(path,userId).then(state=>navigate(path,{replace:true,state})).catch(()=>{failedExit.current=value;setError('Unable to prepare saved results. Retry safely.');});
+ },[matchId,childId,userId,navigate]);
  const accept=useCallback((value:Snapshot,command?:Record<string,unknown>|null)=>{
   if(value.game==='run21')run21CaptureMark(command?.requestId,'admissionStart');
   if(value.id!==childId||value.matchId!==matchId)throw Error('Turn identity changed. Return to the match.');
@@ -139,6 +140,7 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
  const refreshCommand=useRef<Record<string,unknown>|null>(null);
  const refreshFlight=useRef<Promise<boolean|void>|null>(null),refreshQueued=useRef(false),refreshLatest=useRef<()=>Promise<boolean|void>>();
  const refresh=useCallback(()=>{
+  if(failedExit.current){const value=failedExit.current;failedExit.current=null;returned.current=false;finish(value);return Promise.resolve();}
   // A user action overtakes a background read; it never waits for another request.
   if(refreshFlight.current&&request.current&&!refreshCommand.current){generation.current++;refreshFlight.current=null;refreshQueued.current=false;}
   if(refreshFlight.current){if(!request.current)refreshQueued.current=true;return refreshFlight.current;}
@@ -229,10 +231,10 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
   finish(snapshot);
  },[resultUntil,now,snapshot,userId,finish,interruptAudio]);
  useEffect(()=>{
-  if(!autoStart||bonusIntroActive||!snapshot||snapshot.optionalBonus?.choice==='pending'||snapshot.game==='quintzee'&&!startBonus||snapshot.board||ended||pending||request.current||error||snapshot.held||snapshot.actor!==userId||now>=Date.parse(snapshot.expiresAt))return;
+  if(!autoStart||!turnConfirmed||bonusIntroActive||!snapshot||snapshot.optionalBonus?.choice==='pending'||snapshot.game==='quintzee'&&!startBonus||snapshot.board||ended||pending||request.current||error||snapshot.held||snapshot.actor!==userId||now>=Date.parse(snapshot.expiresAt))return;
   if(document.hidden||!navigator.onLine)return;
   void act({type:'start'});
- },[autoStart,startBonus,bonusIntroActive,snapshot,ended,pending,error,now,userId]);
+ },[turnConfirmed,hasCompletion,autoStart,startBonus,bonusIntroActive,snapshot,ended,pending,error,now,userId]);
  const view:BoardProjection|undefined=snapshot?.game==='run21'&&board?{config:snapshot.config as BoardProjection['config'],
   roundId:childId+':'+presentationSegment,roundNumber:displayRound!,viewerId:userId,boards:{[userId]:board},players:[{id:userId,name:'You'}],
   active_player_id:ended?null:userId,liveBoards:true,revealed:false,cumulative:runResult?{...snapshot.totals,[userId]:runTotal}:snapshot.totals,scorePresentation:runPresentation,presentationKey:childId,
@@ -260,10 +262,10 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
   playerId:userId,roundId:view.roundId,requestId:String(request.current?.requestId),revision:(freshAction.current.before.board as typeof board).revision,intent:{type:'place' as const,column:submitted.column}
  } : null;
  const home=<Link aria-label="Match home" to={'/delayed/'+matchId}><AsyncSessionName realMoney={realMoney}>{participants.map(p=>p.name).join(' vs. ')||'Match home'}</AsyncSessionName></Link>;
- if(bonusIntroActive&&!ended)return <AsyncTurnStage matchId={matchId} title={asyncRoundTitle(snapshot?.round)}><span>Bonus Round</span>{error&&<p role="alert">{error} <button onClick={()=>void refresh()}>Retry safely</button></p>}</AsyncTurnStage>;
+ if(bonusIntroActive&&!ended)return <AsyncTurnStage matchId={matchId} title={asyncRoundTitle(snapshot?.round)}><span>Bonus Round</span><button className="async-result-ok" disabled={pending||!!error||snapshot?.held} onClick={()=>{setTurnConfirmed(true);setBonusIntro(value=>value?{...value,done:true}:value);}}>OK</button>{error&&<p role="alert">{error} <button onClick={()=>void refresh()}>Retry safely</button></p>}</AsyncTurnStage>;
  if(snapshot?.optionalBonus?.choice==='pending'&&snapshot.optionalBonus.actor===userId&&!ended)return <AsyncTurnStage matchId={matchId} title="Bonus round"><OptionalBonusDialog decision={snapshot.optionalBonus} actor={userId} playLabel="Play Bonus Round" skipLabel="Skip" disabled={pending||snapshot.held||now>=Date.parse(snapshot.expiresAt)} error={error} onReconnect={()=>void refresh()} onChoice={choice=>void act({type:choice==='play'?'bonus_play':'bonus_skip'})}/></AsyncTurnStage>;
  if(!snapshot||!board)return <AsyncTurnStage matchId={matchId} title={!snapshot&&onComplete?undefined:asyncRoundTitle(snapshot?.flowVersion?snapshot.round:expectedRound)}>
-  {autoStart&&!ended&&!error&&!snapshot?.held&&(!snapshot||now<Date.parse(snapshot.expiresAt))?null:<>
+  {autoStart&&!ended&&!error&&!snapshot?.held&&(!snapshot||now<Date.parse(snapshot.expiresAt))?<button className="async-result-ok" disabled={!snapshot||pending||turnConfirmed} onClick={()=>setTurnConfirmed(true)}>OK</button>:<>
   {error&&<p role="alert">{error} <button onClick={()=>void refresh()}>Retry safely</button></p>}
   {!snapshot?null:ended?<><h2>{snapshot.terminal?'Game complete':'Turn complete'}</h2>{result&&<p>Your round {result.round} score: {result.score.toLocaleString()}.</p>}
    <p>The result is provisional until every game in the match finishes.</p>{home}</>:<><p>Availability deadline: {new Date(snapshot.expiresAt).toLocaleString()}. Starting now also starts the normal gameplay clock.</p>

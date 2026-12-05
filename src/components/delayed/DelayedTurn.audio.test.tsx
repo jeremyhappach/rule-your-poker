@@ -1,3 +1,4 @@
+vi.mock('@/lib/delayed/preparedTransition',()=>({prepareAsyncTransition:vi.fn(async()=>({}))}));
 // @vitest-environment jsdom
 import {act, cleanup, fireEvent, render, screen} from '@testing-library/react';
 import {afterEach, beforeEach, expect, it, vi} from 'vitest';
@@ -55,7 +56,7 @@ beforeEach(async()=>{
 afterEach(()=>{cleanup();vi.useRealTimers();vi.unstubAllGlobals();});
 
 it.each(['run21','tri-towers','boxdrop'])('%s rings once for an accepted new start, including later segments',async game=>{
- mocks.value={...snapshot(game),segment:3,round:2};mount(true);await flush();expect(bells()).toHaveLength(1);
+ mocks.value={...snapshot(game),segment:3,round:2};const ui=mount(true);await flush();expect(bells()).toHaveLength(0);await step(10000);expect(bells()).toHaveLength(0);fireEvent.click(ui.getByRole('button',{name:'OK'}));await flush();expect(bells()).toHaveLength(1);
  await refresh();await step(100);expect(bells()).toHaveLength(1);
 });
 it.each(['run21','tri-towers','boxdrop'])('%s does not ring for rehydrated intro or already-playing boards',async game=>{
