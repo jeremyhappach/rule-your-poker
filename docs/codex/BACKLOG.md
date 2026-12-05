@@ -1,3 +1,7 @@
+## Queued — Diagnose original five-minute Vercel stalls — December 5, 2026
+
+Jeremy reported repeated Async disruptions. Five /api/delayed executions timed out at 300 seconds during 07:35–07:39 CST. Supabase completed overlapping Auth/RPC calls successfully; prior logs cannot identify the stalled invocation stage. Scoped connectivity work bounds waits and introduces correlated configurable stage events. Follow up on a captured occurrence to establish the underlying stall cause; do not increase execution limits or infer transaction cancellation. Physical iPhone/iPad PWA smoke and production latency capture remain pending. Provenance: December 5 production connectivity investigation and Jeremy’s approved requirements. See [evidence](CONNECTIVITY_RECOVERY_20261205.md).
+
 ## Implemented — Chucky Showdown Async opponent scores and final comparison — December 4, 2026
 
 Jeremy reports that Chucky Showdown has the same opponent-result presentation

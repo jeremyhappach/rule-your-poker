@@ -7,7 +7,7 @@ import {DelayedTurn} from './DelayedTurn';
 import baseRules from '@/lib/triTowers/rules-v2.json';
 
 const mock=vi.hoisted(()=>({snapshot:null as any,change:null as null|((p:any)=>void),request:vi.fn(),audio:vi.fn(()=>vi.fn())}));
-vi.mock('@/lib/delayed/client',()=>({delayedRequest:mock.request,DelayedRequestError:class extends Error{},gameName:()=> 'TriTowers'}));
+vi.mock('@/lib/delayed/client',async original=>({...await original<typeof import('@/lib/delayed/client')>(),delayedRequest:mock.request,gameName:()=> 'TriTowers'}));
 vi.mock('@/integrations/supabase/client',()=>({supabase:{channel:()=>{const channel={on:(_e:any,_f:any,cb:any)=>{mock.change=cb;return channel;},subscribe:()=>channel};return channel;},removeChannel:vi.fn()}}));
 vi.mock('@/lib/canonicalShell/FullscreenGameShell',()=>({FullscreenGameShell:({children,navigation}:any)=><main>{navigation}{children}</main>}));
 vi.mock('@/lib/audio/platformAudio',()=>({platformAudio:{follow:mock.audio}}));

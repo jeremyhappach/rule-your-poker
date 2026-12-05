@@ -1,3 +1,7 @@
+## December 5 connectivity ownership
+
+`src/lib/connectivity/attempt.ts` bounds individual attempts without asserting rollback. `useAutomaticRecovery.ts` owns error-only backoff and foreground/JWT wakes; `useRecoverableRead.ts` preserves side-effect-free entry inspection. Existing game adapters still own immutable commands and snapshot admission. `server/connectivity.ts` bounds API wait stages and correlates sanitized traces; `admin/ConnectivityDiagnostics.tsx` exposes the opt-in capture through authorized admin settings. See [investigation and qualification](CONNECTIVITY_RECOVERY_20261205.md).
+
 # Async competitive opponent playback
 
 `delayed/AsyncScorePills.tsx` supplies the existing TriScorePill presentation for

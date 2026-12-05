@@ -6,9 +6,16 @@ vi.mock('@/integrations/supabase/client',()=>({supabase:{channel:(topic:string,o
  const c={topic,options,state:{},sync:()=>{},status:(_:string)=>{},on:vi.fn((_e,_f,cb)=>{c.sync=cb;return c;}),subscribe:vi.fn(cb=>{c.status=cb;return c;}),track:vi.fn(),untrack:vi.fn(),presenceState:()=>c.state};bus.channels.push(c);return c;
 },removeChannel:vi.fn()}}));
 import {playingTopic,presenceLeases,roundGameplayRunning,usePlayingPresence,PLAYING_TTL_MS} from './playingPresence';
+import {supabase} from '@/integrations/supabase/client';
 beforeEach(()=>{bus.channels=[];vi.useFakeTimers();Object.defineProperty(document,'hidden',{configurable:true,value:false});});
 afterEach(()=>{cleanup();vi.useRealTimers();});
 it('uses exact match/child/actor/availability identity',()=>{expect(playingTopic('m','c','a',10)).toBe('delayed-playing:m:c:a:10');expect(playingTopic('m','c','b',10)).not.toBe(playingTopic('m','c','a',10));});
+it('retires an unauthorized obsolete channel once while healthy subscriptions keep running',()=>{
+ const refresh=vi.fn();renderHook(()=>usePlayingPresence('obsolete',true,refresh));renderHook(()=>usePlayingPresence('healthy',true));
+ const [old,healthy]=bus.channels;act(()=>{healthy.status('SUBSCRIBED');old.status('CHANNEL_ERROR',new Error('Unauthorized: permissions denied'));old.status('CHANNEL_ERROR',new Error('Unauthorized'));});
+ expect(refresh).toHaveBeenCalledTimes(1);expect(supabase.removeChannel).toHaveBeenCalledWith(old);expect(supabase.removeChannel).not.toHaveBeenCalledWith(healthy);
+ act(()=>vi.advanceTimersByTime(30000));expect(bus.channels).toHaveLength(2);expect(healthy.track).toHaveBeenCalledTimes(4);expect(old.track).not.toHaveBeenCalled();
+});
 it('uses Run21 gameplay start, including its intro, without requiring a phase',()=>{
  const b={startedAt:2500,deadline:10000,result:null};
  expect(roundGameplayRunning('run21',b,2499)).toBe(false);

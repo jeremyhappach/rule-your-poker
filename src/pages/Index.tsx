@@ -1,3 +1,4 @@
+import {ConnectivityDiagnostics} from '@/components/admin/ConnectivityDiagnostics';
 import {LobbyBanner,type LobbyMode} from '@/components/midnight/LobbyBanner';
 import {GameDefaultsConfig} from '@/components/GameDefaultsConfig';
 import {ArcadeSwitchboard} from '@/components/arcade/ArcadeSwitchboard';
@@ -625,6 +626,7 @@ const Index = ({lobbyMode='multiplayer'}:{lobbyMode?:LobbyMode}) => {
               <TabsContent value="admin" className="flex-1 min-h-0">
                 <ScrollArea className="h-full pr-4 overscroll-contain">
                   <div className="space-y-4 pt-2">
+                    <ConnectivityDiagnostics/>
                     <Run21Diagnostics/>
                     <Button variant="outline" onClick={() => setShowRecentLogins(true)}>Recent logins</Button>
                     <ArcadeOrderingPanel />
@@ -1028,10 +1030,10 @@ const Index = ({lobbyMode='multiplayer'}:{lobbyMode?:LobbyMode}) => {
 
       {/* Admin Player List Dialog */}
       {isAdmin && <RecentLoginsDialog open={showRecentLogins} onOpenChange={setShowRecentLogins}/>}
-      <AdminPlayerListDialog
+      {isAdmin && <AdminPlayerListDialog
         open={showAdminPlayerList}
         onOpenChange={setShowAdminPlayerList}
-      />
+      />}
     </div>
   );
 };

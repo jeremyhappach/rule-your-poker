@@ -15,7 +15,7 @@ import {ChildResults} from './ResultReview';
 import triRules from '@/lib/triTowers/rules-v2.json';
 import {WordsTurn} from './WordsTurn';
 const mock=vi.hoisted(()=>({snapshot:null as any,change:null as any,request:vi.fn(),rpc:vi.fn(),channel:vi.fn(),remove:vi.fn(),words:vi.fn(),audio:vi.fn(()=>vi.fn())}));
-vi.mock('@/lib/delayed/client',()=>({delayedRequest:mock.request,delayedRpc:mock.rpc,DelayedRequestError:class extends Error{},gameName:(s:string)=>s,signed:String}));
+vi.mock('@/lib/delayed/client',async original=>({...await original<typeof import('@/lib/delayed/client')>(),delayedRequest:mock.request,delayedRpc:mock.rpc,gameName:(s:string)=>s,signed:String}));
 vi.mock('@/lib/ptownWords/client',()=>({wordsRpc:mock.words}));
 vi.mock('@/integrations/supabase/client',()=>({supabase:{channel:(name:string)=>{mock.channel(name);const c={on:(_e:any,_f:any,cb:any)=>{mock.change=cb;return c;},subscribe:(cb:any)=>{cb?.('SUBSCRIBED');return c;}};return c;},removeChannel:mock.remove}}));
 vi.mock('@/lib/audio/platformAudio',()=>({platformAudio:{follow:mock.audio,request:mock.audio,present:vi.fn(),getSnapshot:()=>({userId:'user',enabled:true})}}));
@@ -299,4 +299,28 @@ for(const game of ['quintzee','boxdrop'])describe(game+' immediate bonus handoff
   expect(sent).toHaveLength(2);expect(sent[1][0]).toEqual(sent[0][0]);
   expect(screen.getByTestId('bonus-path').textContent).toBe('/delayed/match?review=child&finished=1');
  });
+});
+
+it('Words presence uses availability rather than the five-minute play clock',async()=>{
+ mock.snapshot={...words(),availabilityDeadline:259200000,deadline:301000,playDeadline:301000};mount(true);await flush();
+ expect(presence.publish.mock.lastCall?.[0]).toBe('delayed-playing:match:child:me:259200000');
+});
+it('automatically reconciles a lost Quintzee roll without remounting or changing its command',async()=>{
+ mock.snapshot=initial('quintzee');mount();await flush();
+ const accepted={...mock.snapshot,revision:2,board:{...mock.snapshot.board,rollSerial:2,rollsRemaining:1,dice:[1,3,4,5,6]}};
+ mock.request.mockRejectedValueOnce(new Error('lost response')).mockResolvedValue(accepted);
+ fireEvent.click(screen.getByRole('button',{name:/REROLL DICE/}));await flush();
+ const command=mock.request.mock.calls.filter(([b])=>b.op==='action')[0][0];
+ await tick(1000);await flush();
+ const actions=mock.request.mock.calls.filter(([b])=>b.op==='action');expect(actions).toHaveLength(2);expect(actions[1][0]).toEqual(command);
+ expect(sessionStorage.getItem('ptown:async-turn:request:me:child')).toBeNull();expect(screen.queryByRole('alert')).toBeNull();expect(mock.channel).toHaveBeenCalledTimes(1);
+});
+it('a concurrent state read cannot swallow a newly queued action',async()=>{
+ mock.snapshot=initial('quintzee');mount();await flush();
+ let finishRead!:(v:any)=>void;mock.request.mockImplementationOnce(()=>new Promise(r=>finishRead=r));
+ await receive(mock.snapshot);const next={...mock.snapshot,revision:2,board:{...mock.snapshot.board,rollSerial:2,rollsRemaining:1}};mock.request.mockResolvedValue(next);
+ fireEvent.click(screen.getByRole('button',{name:/REROLL DICE/}));await flush();
+ expect(mock.request.mock.calls.filter(([b])=>b.op==='action')).toHaveLength(1);
+ await act(async()=>finishRead(mock.snapshot));await flush();
+ expect(mock.request.mock.calls.filter(([b])=>b.op==='action')).toHaveLength(1);expect(sessionStorage.getItem('ptown:async-turn:request:me:child')).toBeNull();
 });

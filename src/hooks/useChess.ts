@@ -1,5 +1,6 @@
 import {createAuthoritativeSubscription,scheduleAuthoritativeBoundary,retireAcknowledgedCommand} from '@/lib/authoritativeSubscription';
 import {useCallback,useEffect,useRef,useState} from 'react';
+import {useAutomaticRecovery} from './useAutomaticRecovery';
 import {acceptChessSnapshot,type ChessSnapshot} from '@/lib/chess/client';
 import type {ChessIntent as Intent} from '@/lib/chess/rules';
 import {mayForfeitChess} from '@/lib/chess/rules';
@@ -7,6 +8,7 @@ import type {Command,ChessTransport} from '@/lib/chess/client';
 /** Pending UUID/payload survives uncertain replies. No client advances a turn. */
 export function useChess(id:string,userId:string,transport:ChessTransport,storageScope='ptown:chess:1'){
  const [snapshot,setSnapshot]=useState<ChessSnapshot|null>(null),[error,setError]=useState(''),[errorVersion,setErrorVersion]=useState(0),[pending,setPending]=useState(false),[connected,setConnected]=useState(false),[now,setNow]=useState(0);
+ const [uncertain,setUncertain]=useState(false);
  const latest=useRef<ChessSnapshot|null>(null),generation=useRef(0),flight=useRef<AbortController|null>(null),clock=useRef({server:0,local:0});
  const recoveryRef=useRef<ReturnType<typeof createAuthoritativeSubscription>|null>(null);
  const key=`${storageScope}:${userId}:${id}`;
@@ -20,12 +22,13 @@ export function useChess(id:string,userId:string,transport:ChessTransport,storag
     const response=await send(command);
     accept(response,token);
     if(freshId!==command.requestId||response.revision<=command.revision||latest.current!==response)accept(await load(),token);
-    if(token===generation.current)retireAcknowledgedCommand(key,saved);setError('');ok=true;}catch(e){if(/chess:|42501/.test((e as Error).message)){if(token===generation.current)retireAcknowledgedCommand(key,saved);accept(await load(),token);}throw e;}}
+    if(token===generation.current){retireAcknowledgedCommand(key,saved);setUncertain(false);}setError('');ok=true;}catch(e){if(/chess:|42501/.test((e as Error).message)){if(token===generation.current)retireAcknowledgedCommand(key,saved);accept(await load(),token);}throw e;}}
    else{accept(await load(),token);setError('');ok=true;}
-  }catch(e){if(token===generation.current&&flight.current===controller){setError((e as Error).message);setErrorVersion(n=>n+1);}}finally{clearTimeout(timeout);if(token===generation.current&&flight.current===controller){flight.current=null;setPending(!!sessionStorage.getItem(key));}}return ok;
+  }catch(e){if(token===generation.current&&flight.current===controller){setUncertain(!!sessionStorage.getItem(key));setError((e as Error).message);setErrorVersion(n=>n+1);}}finally{clearTimeout(timeout);if(token===generation.current&&flight.current===controller){flight.current=null;setPending(!!sessionStorage.getItem(key));}}return ok;
  },[key,transport,accept]);
+ useAutomaticRecovery(key,pending&&uncertain,()=>resolve());
  useEffect(()=>{const token=++generation.current;latest.current=null;flight.current=null;setSnapshot(null);setConnected(false);setError('');
-  const interrupt=()=>{flight.current?.abort();flight.current=null;};
+  const interrupt=()=>{flight.current?.abort();};
   const recovery=createAuthoritativeSubscription({isPaused:()=>!!latest.current?.paused,subscribe:transport.subscribe,load:transport.load,apply:v=>{accept(v,token);if(latest.current!==v)return false;setError('');return true;},connected:setConnected,error:e=>setError((e as Error).message),interrupt,recoverPending:async()=>{if(sessionStorage.getItem(key))await resolve();}});recoveryRef.current=recovery;
   const timer=setInterval(()=>setNow(clock.current.server+performance.now()-clock.current.local),100);
   const restored=()=>{void recovery.recover(true);};window.addEventListener('pageshow',restored);

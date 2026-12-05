@@ -1,6 +1,6 @@
 import {useEffect,useMemo} from 'react';
 import {useTriIntentBuffer} from './useTriIntentBuffer';
-import {delayedRequest,DelayedRequestError} from '@/lib/delayed/client';
+import {delayedRequest,definitiveDelayedRejection} from '@/lib/delayed/client';
 import {RejectedTriAction,UncertainTriAction,type IntentView} from '@/lib/triTowers/intentBuffer';
 import type {project} from '../../server/delayed/adapter';
 type Snapshot=Awaited<ReturnType<typeof project>>;
@@ -30,7 +30,7 @@ export function useAsyncTriInput({childId,userId,read,accept,available,now,enabl
   }catch(error){
    if(!lifetime.active)throw new UncertainTriAction('Turn closed before confirmation.');
    interruptAudio();
-   if(error instanceof DelayedRequestError&&error.status<500){
+   if(definitiveDelayedRejection(error)){
     // Restore authoritative state before clearing a rejected play and its queue.
     try{const value=await delayedRequest<Snapshot>({op:'state',childId});
      if(!lifetime.active)throw new UncertainTriAction('Turn closed before confirmation.');

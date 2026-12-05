@@ -1,3 +1,5 @@
+import {useAutomaticRecovery} from '@/hooks/useAutomaticRecovery';
+import {definitiveDelayedRejection} from '@/lib/delayed/client';
 import {QuintzeeRulesIcon} from '@/components/quintzee/QuintzeeRulesIcon';
 import {Drop357TurnBoard} from './Drop357TurnBoard';
 import type {DropCommand} from '@/lib/drop357/model';
@@ -134,25 +136,38 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
   available:!pending&&!request.current&&!error&&tab==='cards',now:()=>clock.current.at+performance.now()-clock.current.received,
   enabled:snapshot?.game==='tri-towers',interruptAudio});
  triController.current=snapshot?.game==='tri-towers'?triInput:null;
- const refresh=useCallback(async()=>{
+ const refreshCommand=useRef<Record<string,unknown>|null>(null);
+ const refreshFlight=useRef<Promise<boolean|void>|null>(null),refreshQueued=useRef(false),refreshLatest=useRef<()=>Promise<boolean|void>>();
+ const refresh=useCallback(()=>{
+  // A user action overtakes a background read; it never waits for another request.
+  if(refreshFlight.current&&request.current&&!refreshCommand.current){generation.current++;refreshFlight.current=null;refreshQueued.current=false;}
+  if(refreshFlight.current){if(!request.current)refreshQueued.current=true;return refreshFlight.current;}
+  refreshCommand.current=request.current;
+  const task=(async()=>{
   if(triController.current?.sent){await triController.current.recover();return;}
-  const epoch=++generation.current,command=request.current;try{
+  const epoch=generation.current,command=request.current;try{
   const value=await delayedRequest<Snapshot>(command??{op:'state',childId,...(latest.current?.flowVersion?{flowVersion:latest.current.flowVersion}:{}),...(latest.current&&['run21','tri-towers','quintzee','chucky-showdown'].includes(latest.current.game)?{game:latest.current.game}:{})});
-  if(epoch!==generation.current)return;accept(value,command);request.current=null;try{sessionStorage.removeItem(requestKey);}catch{}setPending(false);setError('');return true;
+  if(epoch!==generation.current)return;accept(value,command);if(request.current===command){request.current=null;try{sessionStorage.removeItem(requestKey);}catch{}setPending(false);}else refreshQueued.current=true;setError('');return true;
  }catch(e){if(epoch===generation.current){
   interruptAudio();
   const message=e instanceof Error?e.message:'Unable to reconnect.';
-  if(message==='delayed:stale_action'||message==='delayed:review_stale'||e instanceof DelayedRequestError&&e.status<500){
+  if(message==='delayed:stale_action'||message==='delayed:review_stale'||definitiveDelayedRejection(e)){
    request.current=null;try{sessionStorage.removeItem(requestKey);}catch{}setPending(false);
-   try{accept(await delayedRequest<Snapshot>({op:'state',childId}));setError('');}catch{setError('Unable to restore the latest turn.');}
+   try{const restored=await delayedRequest<Snapshot>({op:'state',childId});if(epoch!==generation.current)return;accept(restored);setError('');}catch{setError('Unable to restore the latest turn.');}
   }else setError(message);
- }}},[childId,accept,interruptAudio]);
+ }}})().finally(()=>{
+   if(refreshFlight.current!==task)return;refreshFlight.current=null;
+   if(refreshQueued.current){refreshQueued.current=false;void refreshLatest.current?.();}
+  });refreshFlight.current=task;return task;
+ },[childId,accept,interruptAudio]);
+ refreshLatest.current=refresh;
+ useAutomaticRecovery(requestKey,!!error,refresh);
  useEffect(()=>{void refresh();const channel=supabase.channel('delayed-turn:'+childId).on('postgres_changes',{event:'*',schema:'public',table:'delayed_match_updates',filter:'user_id=eq.'+userId},payload=>{
   if((payload.new as any).match_id===matchId&&!request.current&&!triController.current?.busy)void refresh();
- }).subscribe(status=>{if(status==='SUBSCRIBED'&&!request.current)void refresh();});
+ }).subscribe(status=>{if(status==='SUBSCRIBED'&&(!request.current||!refreshFlight.current))void refresh();else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')setError('Connection interrupted. Recovering automatically…');});
   const focus=()=>{if(document.hidden)interruptAudio();else void refresh();};document.addEventListener('visibilitychange',focus);window.addEventListener('online',focus);
-  window.addEventListener('offline',interruptAudio);window.addEventListener('pagehide',interruptAudio);
-  return()=>{generation.current++;void supabase.removeChannel(channel);document.removeEventListener('visibilitychange',focus);window.removeEventListener('online',focus);window.removeEventListener('offline',interruptAudio);window.removeEventListener('pagehide',interruptAudio);};
+  window.addEventListener('offline',interruptAudio);window.addEventListener('pagehide',interruptAudio);window.addEventListener('pageshow',focus);
+  return()=>{generation.current++;refreshQueued.current=false;refreshFlight.current=null;void supabase.removeChannel(channel);document.removeEventListener('visibilitychange',focus);window.removeEventListener('online',focus);window.removeEventListener('offline',interruptAudio);window.removeEventListener('pagehide',interruptAudio);window.removeEventListener('pageshow',focus);};
  },[childId,userId,matchId,refresh,interruptAudio]);
  useEffect(()=>{const timer=setInterval(()=>setNow(clock.current.at+performance.now()-clock.current.received),100);return()=>clearInterval(timer);},[]);
  const presentationSegment=continuedTurn?.segment??initialSegment.current;
@@ -163,7 +178,7 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
  const awaitingStart=!!snapshot&&snapshot.game==='quintzee'&&!snapshot.board&&!ended;
  // Empty presentation only. The existing server Start owns dealing, rolls and clocks.
  const board=(ended?result?.board:snapshot?.board) as any ?? (awaitingStart?{rules:snapshot!.config,phase:'ready',deadline:Date.parse(snapshot!.expiresAt),dice:[],held:[],rollsRemaining:3,rollSerial:0,scores:{},potentials:{},scoreBefore:snapshot!.totals[userId]??0,score:snapshot!.totals[userId]??0,result:null}:null);
- usePlayingPresence(snapshot&&roundGameplayRunning(snapshot.game,snapshot.board,now)&&tab==='cards'&&!ended&&!snapshot.held&&now<Date.parse(snapshot.expiresAt)&&!error?playingTopic(matchId,childId,userId,Date.parse(snapshot.expiresAt)):null,true);
+ usePlayingPresence(snapshot&&roundGameplayRunning(snapshot.game,snapshot.board,now)&&tab==='cards'&&!ended&&!snapshot.held&&now<Date.parse(snapshot.expiresAt)&&!error?playingTopic(matchId,childId,userId,Date.parse(snapshot.expiresAt)):null,true,refresh);
  const scores=Object.keys(snapshot?.totals??{}).map(id=>({id,name:participants.find(p=>p.id===id)?.name??(id===userId?'You':'Opponent'),score:snapshot!.totals[id],active:id===userId}));
  const displayRound=ended&&result?result.round:snapshot?.round;
  const announcedBonus=bonusIntro?.done&&bonusIntro.key===[matchId,childId,presentationSegment,displayRound].join(':');

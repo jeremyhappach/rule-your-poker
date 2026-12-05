@@ -1,3 +1,4 @@
+import {authorizeConnectivity} from '@/lib/connectivity/diagnostics';
 import {lazy,Suspense} from 'react';
 import {Navigate} from 'react-router-dom';
 import {syncPageSession} from '@/lib/pageSession';
@@ -23,6 +24,7 @@ export function AccountAccessGate({children}:{children:ReactNode}) {
  const [session,setSession]=useState<Session|null|undefined>();
  const [checkingAccess,setCheckingAccess]=useState(false),[checkingSession,setCheckingSession]=useState(true);
  const [access,setAccess]=useState<AccountAccess|null>(null),[error,setError]=useState('');
+ useEffect(()=>{authorizeConnectivity(!!access?.admin&&access.enabled&&!access.kid);return()=>authorizeConnectivity(false);},[access?.userId,access?.admin,access?.enabled,access?.kid]);
  const [dismissed,setDismissed]=useState(false),[sending,setSending]=useState(false),[message,setMessage]=useState('');
  const revision=useRef(0),identityRef=useRef<string|null|undefined>();
  const initialAttempt=useRef('');

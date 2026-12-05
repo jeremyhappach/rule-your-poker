@@ -12,7 +12,7 @@ import triRules from '@/lib/triTowers/rules-v2.json';
 import {DelayedTurn} from './DelayedTurn';
 const mocks=vi.hoisted(()=>({value:null as any,request:vi.fn(),change:null as any,
   requestAudio:vi.fn((_event:any)=>vi.fn()),follow:vi.fn((_event:any)=>vi.fn()),present:vi.fn()}));
-vi.mock('@/lib/delayed/client',()=>({delayedRequest:mocks.request,DelayedRequestError:class extends Error{},gameName:(s:string)=>s}));
+vi.mock('@/lib/delayed/client',async original=>({...await original<typeof import('@/lib/delayed/client')>(),delayedRequest:mocks.request,gameName:(s:string)=>s}));
 vi.mock('@/integrations/supabase/client',()=>({supabase:{channel:()=>{const c={on:(_e:any,_f:any,cb:any)=>{mocks.change=cb;return c;},subscribe:()=>c};return c;},removeChannel:vi.fn()}}));
 vi.mock('@/lib/delayed/playingPresence',()=>({usePlayingPresence:()=>{},roundGameplayRunning:()=>false,playingTopic:()=>null}));
 vi.mock('@/components/GameplaySoundButton',()=>({GameplaySoundButton:()=>null}));

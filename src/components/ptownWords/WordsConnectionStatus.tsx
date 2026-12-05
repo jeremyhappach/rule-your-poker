@@ -6,7 +6,7 @@ export function WordsConnectionStatus({connection,connected,error='',pending=fal
  if(connected&&!error)return null;
  const phase=connected?'connected':connection?.phase;
  const failed=phase==='failed',offline=phase==='offline';
- const message=failed?'Could not reconnect to Words. Check your connection and try again.'
+ const message=failed?'Still reconnecting to Words automatically. You can also retry now.'
   :offline?'Connection unavailable. Reconnect when you are back online.'
   :phase==='connecting'?'Connecting…':phase==='recovering'?'Reconnecting…':error||'Reconnecting…';
  const retry=failed||offline||!connection&&!connected||pending&&!!error;

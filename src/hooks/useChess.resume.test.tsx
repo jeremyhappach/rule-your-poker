@@ -23,3 +23,13 @@ it('replays the same uncertain open after background/resume instead of leaving m
  await act(async()=>{firstReply({...snapshot,revision:1});await flush();});expect(h.result.current.snapshot?.revision).toBe(2);
  expect(await open!).toBe(false);expect(sessionStorage.length).toBe(0);
 });
+
+it('automatically recovers a lost reply even when healthy snapshot updates clear the displayed error',async()=>{
+ const state=newChess({identity:{sessionId:'s',dealerGameId:'g',roundId:'g'},players:[{id:'a',userId:'a',name:'A',seat:1,isBot:false},{id:'b',userId:'b',name:'B',seat:2,isBot:false}],mode:'async',backgroundId:''},Date.now());
+ let snapshot={...state,id:'g',revision:1,viewerId:'a',canAct:true,serverAt:Date.now(),paused:false,pausedAt:null,finished:false,settled:false,settlement:null,financial:null} as ChessSnapshot;
+ let changed!:()=>void;const send=vi.fn<ChessTransport['send']>(async()=>snapshot);send.mockImplementationOnce(async()=>{snapshot={...snapshot,revision:2,opened:true};throw Error('reply lost');});
+ const transport:ChessTransport={load:async()=>snapshot,send,subscribe:(refresh,status)=>{changed=refresh;queueMicrotask(()=>status(true));return()=>{};}};
+ const h=renderHook(()=>useChess('g','a',transport));await act(flush);await act(async()=>{expect(await h.result.current.act({type:'open'})).toBe(false);});
+ await act(async()=>{changed();await flush();});expect(h.result.current.pending).toBe(true);
+ await act(async()=>vi.advanceTimersByTimeAsync(1000));expect(send).toHaveBeenCalledTimes(2);expect(send.mock.calls[1][0]).toEqual(send.mock.calls[0][0]);expect(h.result.current.pending).toBe(false);
+});

@@ -32,13 +32,12 @@ it('late command acknowledgement cannot delete a newer durable intent',()=>{
  sessionStorage.setItem('intent','request-B');retireAcknowledgedCommand('intent','request-A');expect(sessionStorage.getItem('intent')).toBe('request-B');
  retireAcknowledgedCommand('intent','request-B');expect(sessionStorage.getItem('intent')).toBeNull();
 });
-it('exhausts finite retries, then allows explicit recovery',async()=>{
- const f=fixture();await vi.advanceTimersByTimeAsync(30000);expect(f.channels).toHaveLength(3);
- expect(f.connectionState).toHaveBeenLastCalledWith({phase:'failed',message:'Live update subscription timed out'});
- expect(f.channels.every(c=>c.stop.mock.calls.length===1)).toBe(true);
- await vi.advanceTimersByTimeAsync(60000);expect(f.channels).toHaveLength(3);
- await f.subscription.recover();expect(f.channels).toHaveLength(4);f.channels[3].status(true);await flush();expect(f.connected).toHaveBeenLastCalledWith(true);
- expect(f.connectionState).toHaveBeenLastCalledWith({phase:'connected'});
+it('continues bounded ACK recovery with backoff and eventually reconnects automatically',async()=>{
+ const f=fixture();await vi.advanceTimersByTimeAsync(91000);
+ expect(f.channels.length).toBeGreaterThan(3);expect(f.channels.length).toBeLessThan(9);
+ expect(f.channels.slice(0,-1).every(c=>c.stop.mock.calls.length===1)).toBe(true);
+ f.channels.at(-1)!.status(true);await flush();expect(f.subscription.isReady()).toBe(true);
+ const count=f.load.mock.calls.length;await vi.advanceTimersByTimeAsync(120000);expect(f.load).toHaveBeenCalledTimes(count);
 });
 it('coalesces foreground signals while the replacement subscription is joining',async()=>{
  const f=fixture();f.channels[0].status(true);await flush();
@@ -49,12 +48,11 @@ it('coalesces foreground signals while the replacement subscription is joining',
  expect(f.channels).toHaveLength(2);expect(f.subscription.isReady()).toBe(false);
  f.channels[1].status(true);await flush();expect(f.subscription.isReady()).toBe(true);
 });
-it('does not silently restart exhausted snapshot recovery on paused checks or update events',async()=>{
- const load=vi.fn(async()=>1),f=fixture(load,()=>true);f.channels[0].status(true);await flush();
+it('continues failed snapshot recovery without a retry storm or manual intervention',async()=>{
+ const load=vi.fn(async()=>1),f=fixture(load);f.channels[0].status(true);await flush();
  load.mockRejectedValue(new Error('Connection unavailable'));f.channels[0].changed();await flush();
- await vi.advanceTimersByTimeAsync(3000);expect(f.connectionState).toHaveBeenLastCalledWith({phase:'failed',message:'Connection unavailable'});
- const count=load.mock.calls.length;f.channels[0].changed();await vi.advanceTimersByTimeAsync(60000);expect(load).toHaveBeenCalledTimes(count);
- load.mockResolvedValue(2);await f.subscription.recover();expect(f.subscription.isReady()).toBe(true);
+ await vi.advanceTimersByTimeAsync(60000);expect(load.mock.calls.length).toBeLessThan(12);
+ load.mockResolvedValue(2);await vi.advanceTimersByTimeAsync(30000);expect(f.subscription.isReady()).toBe(true);
 });
 it('requires a new ACK and snapshot after offline/online and ignores late reads after disposal',async()=>{
  const f=fixture();f.channels[0].status(true);await flush();

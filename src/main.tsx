@@ -75,6 +75,7 @@ bootstrapTableDemo();
 // ── Token refresh failure tracing ────────────────────────────
 // Listen for auth errors that indicate a refresh failure
 supabase.auth.onAuthStateChange((event, session) => {
+  if ((event === "TOKEN_REFRESHED" || event === "SIGNED_IN") && session) window.dispatchEvent(new Event("app:connectivity-restored"));
   platformAudio.setUser(session?.user?.id ?? null);
   setActivityUser(session?.user?.id ?? null);
   try {

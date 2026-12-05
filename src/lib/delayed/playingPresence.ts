@@ -43,8 +43,11 @@ export function usePlayingPresence(topic:string|null,publish=false,onReconnect?:
   const start=()=>{
    if(disposed||document.hidden||!navigator.onLine||channel)return;
    const current=supabase.channel(topic,{config:{private:true,presence:{key:crypto.randomUUID()}}});channel=current;
-   current.on('presence',{event:'sync'},read).subscribe(status=>{
+   current.on('presence',{event:'sync'},read).subscribe((status,error)=>{
     if(disposed||channel!==current)return;
+    // A retired availability window cannot be repaired by rejoining it. Ask
+    // the existing projection owner once, without disconnecting other channels.
+    if(status==='CHANNEL_ERROR'&&/unauthorized|permissions|not authorized/i.test(error?.message??'')){stop();onReconnect?.();return;}
     joined=status==='SUBSCRIBED';
     if(joined){leases=presenceLeases();beat();read();if(everConnected)onReconnect?.();everConnected=true;}else clear();
    });

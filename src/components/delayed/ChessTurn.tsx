@@ -1,3 +1,4 @@
+import {useRecoverableRead} from '@/hooks/useRecoverableRead';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Link,Navigate,useNavigate} from 'react-router-dom';
 import {ChevronLeft} from 'lucide-react';
@@ -13,12 +14,11 @@ type Props={childId:string;matchId:string;userId:string};
 export function ChessTurn(props:Props){
  const {childId,matchId,userId}=props;
  const transport=useMemo(()=>chessTransport(childId,userId,'async'),[childId,userId]);
- const [entry,setEntry]=useState<ChessSnapshot|null>(null),[error,setError]=useState(''),[attempt,setAttempt]=useState(0);
- useEffect(()=>{let cancelled=false;setEntry(null);setError('');
-  void inspectAsyncChess(childId).then(v=>{acceptChessSnapshot(null,v,childId);if(v.identity.sessionId!==matchId||v.viewerId!==userId)throw Error('Match identity mismatch.');if(!cancelled)setEntry(v);}).catch(e=>{if(!cancelled)setError((e as Error).message);});
-  return()=>{cancelled=true;};
- },[transport,childId,matchId,userId,attempt]);
- if(!entry||entry.identity.dealerGameId!==childId||entry.identity.sessionId!==matchId||entry.viewerId!==userId)return <main className="delayed-page"><Link to={'/delayed/'+matchId}>Match Home</Link><p role="status">{error||'Restoring Chess…'}</p>{error&&<button onClick={()=>setAttempt(n=>n+1)}>Retry</button>}</main>;
+ const {value:entry,error,retry}=useRecoverableRead(userId+':'+matchId+':'+childId,async()=>{
+  const v=await inspectAsyncChess(childId);acceptChessSnapshot(null,v,childId);
+  if(v.identity.sessionId!==matchId||v.viewerId!==userId)throw Error('Match identity mismatch.');return v;
+ });
+ if(!entry||entry.identity.dealerGameId!==childId||entry.identity.sessionId!==matchId||entry.viewerId!==userId)return <main className="delayed-page"><Link to={'/delayed/'+matchId}>Match Home</Link><p role="status">{error||'Restoring Chess…'}</p>{error&&<button onClick={()=>void retry()}>Retry</button>}</main>;
  if(entry.phase==='complete')return <FinishedChessTurn view={entry} matchId={matchId} childId={childId}/>;
  if(entry.finished)return <Navigate replace to={'/delayed/'+matchId+'?review='+childId}/>;
  if(entry.players[entry.turnIndex].id!==userId)return <ChessInspection view={entry} matchId={matchId}/>;

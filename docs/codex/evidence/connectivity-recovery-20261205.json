@@ -1,0 +1,80 @@
+{
+  "baseline": "9b56c8838452d4e81727eb7fe1a5c9128203b249",
+  "browser": {
+    "simulatedBackend": true,
+    "physicalAppleDevice": false,
+    "commits": 4,
+    "results": [
+      {
+        "device": "iphone-layout",
+        "loss": "before commit",
+        "recoveryMs": 11079,
+        "attempts": 2,
+        "confirmed": 1,
+        "diagnosticEvents": 8,
+        "horizontalOverflow": false
+      },
+      {
+        "device": "iphone-layout",
+        "loss": "after commit",
+        "recoveryMs": 11130,
+        "attempts": 2,
+        "confirmed": 1,
+        "diagnosticEvents": 8,
+        "horizontalOverflow": false
+      },
+      {
+        "device": "ipad-layout",
+        "loss": "before commit",
+        "recoveryMs": 11147,
+        "attempts": 2,
+        "confirmed": 1,
+        "diagnosticEvents": 8,
+        "horizontalOverflow": false
+      },
+      {
+        "device": "ipad-layout",
+        "loss": "after commit",
+        "recoveryMs": 11101,
+        "attempts": 2,
+        "confirmed": 1,
+        "diagnosticEvents": 8,
+        "horizontalOverflow": false
+      }
+    ]
+  },
+  "latency": {
+    "simulation": "20ms response, 50 measured samples after five warmups",
+    "before": {
+      "medianMs": 31.83,
+      "p95Ms": 33.53,
+      "requests": 55
+    },
+    "after": {
+      "medianMs": 31.67,
+      "p95Ms": 32.8,
+      "requests": 55
+    }
+  },
+  "physicalDevice": false,
+  "productionLatencyMeasured": false,
+  "validation": {
+    "typecheck": true,
+    "app": {
+      "passed": 4788,
+      "failed": 0,
+      "files": 622
+    },
+    "harness": {
+      "passed": 241,
+      "failed": 0
+    },
+    "releaseTooling": {
+      "passed": 46,
+      "failed": 0
+    },
+    "viteBuild": true,
+    "staticBytes": 93725018,
+    "sizeLimitBytes": 95000000
+  }
+}

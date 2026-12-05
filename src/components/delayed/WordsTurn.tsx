@@ -1,3 +1,4 @@
+import {useRecoverableRead} from '@/hooks/useRecoverableRead';
 import {ReviewGate} from './ResultReview';
 import type {Home} from '@/lib/delayed/client';
 import {WordsConnectionStatus} from '@/components/ptownWords/WordsConnectionStatus';
@@ -23,16 +24,13 @@ type WordsTurnProps={reviewHome?:Home;childId:string;matchId:string;userId:strin
 // establishes ownership. A saved command from another visit is not viewing.
 export function WordsTurn(props:WordsTurnProps){
  const {childId,matchId,userId}=props;
- const [entry,setEntry]=useState<View|null>(null),[error,setError]=useState(''),[attempt,setAttempt]=useState(0);
- useEffect(()=>{let cancelled=false;setEntry(null);setError('');
-  void wordsRpc<View>('delayed_words_inspect',{p_child:childId}).then(value=>{
-   acceptWordsSnapshot(null,value,childId);
-   if(value.identity.sessionId!==matchId||value.viewerId!==userId)throw Error('Match identity mismatch.');
-   if(!cancelled)setEntry(value);
-  }).catch(e=>{if(!cancelled)setError(e instanceof Error?e.message:'Unable to load Words.');});
-  return()=>{cancelled=true;};
- },[childId,matchId,userId,attempt]);
- if(!entry)return <main className="delayed-page"><Link to={'/delayed/'+matchId}>Match Home</Link><p role="status">{error||'Restoring Words…'}</p>{error&&<button onClick={()=>setAttempt(n=>n+1)}>Retry</button>}</main>;
+ const {value:entry,error,retry}=useRecoverableRead(userId+':'+matchId+':'+childId,async()=>{
+  const value=await wordsRpc<View>('delayed_words_inspect',{p_child:childId});
+  acceptWordsSnapshot(null,value,childId);
+  if(value.identity.sessionId!==matchId||value.viewerId!==userId)throw Error('Match identity mismatch.');
+  return value;
+ });
+ if(!entry)return <main className="delayed-page"><Link to={'/delayed/'+matchId}>Match Home</Link><p role="status">{error||'Restoring Words…'}</p>{error&&<button onClick={()=>void retry()}>Retry</button>}</main>;
  return entry.phase==='playing'&&!entry.finished&&entry.activePlayerId!==entry.viewerId
   ?<WordsInspection {...props} snapshot={entry}/>:props.reviewHome&&!entry.finished?<ReviewGate key={userId+':'+childId+':'+entry.turn} home={props.reviewHome} childId={childId} matchId={matchId} userId={userId}>{reviews=> <ActiveWordsTurn {...props} reviewedOpponentTurn={reviews.revealedThrough??-1}/>}</ReviewGate>:<ActiveWordsTurn {...props}/>;
 }
@@ -66,7 +64,7 @@ function ActiveWordsTurn({childId,matchId,userId,realMoney=false,sessionName='Ma
  useEffect(()=>{if(v?.finished&&!returnAfterWord.current)navigate('/delayed/'+matchId+'?review='+childId,{replace:true});},[v?.finished,matchId,childId,navigate]);
  useEffect(()=>{if(!v||v.phase==='complete'||v.paused||v.deadline===null)return;const timer=setTimeout(()=>void game.reconnect(),Math.max(0,Math.min(2147483647,v.deadline-v.serverAt+50)));return()=>clearTimeout(timer);},[v?.revision,v?.deadline,v?.paused]);
  useEffect(()=>{if(returnAt!==null&&game.now>=returnAt)navigate('/delayed/'+matchId+(v?.finished?'?review='+childId+'&finished=1':''),{replace:true});},[returnAt,game.now,v?.finished,matchId,childId,navigate]);
- usePlayingPresence(tab==='cards'&&v&&v.identity.sessionId===matchId&&v.canAct&&!v.paused&&!v.finished&&v.phase==='playing'&&game.connected&&game.now>=(v.movePresentation?.readyAt??0)&&v.deadline!==null&&game.now<v.deadline?playingTopic(matchId,childId,userId,v.deadline):null,true);
+ usePlayingPresence(tab==='cards'&&v&&v.identity.sessionId===matchId&&v.canAct&&!v.paused&&!v.finished&&v.phase==='playing'&&game.connected&&game.now>=(v.movePresentation?.readyAt??0)&&v.deadline!==null&&game.now<v.deadline?playingTopic(matchId,childId,userId,v.availabilityDeadline??v.deadline):null,true);
  if(!v)return <main className="delayed-page"><Link to={'/delayed/'+matchId}>Match Home</Link><WordsConnectionStatus connection={game.connection} connected={false} error={game.error} pending={game.pending} onReconnect={game.reconnect}/></main>;
  if(v.identity.sessionId!==matchId)return <p role="alert">Match identity mismatch.</p>;
  const panel=<WordsInformation view={v} matchId={matchId}/>;

@@ -1,4 +1,6 @@
 import {supabase} from '@/integrations/supabase/client';
+import {boundedAttempt,UncertainConnection} from '@/lib/connectivity/attempt';
+import {connectivityCaptureActive,connectivityMark} from '@/lib/connectivity/diagnostics';
 import {run21CaptureAttempt} from '@/lib/run21/localCapture';
 import {invalidateAsyncActivity} from './activityUpdates';
 export interface ChildSummary {holeResults?:{actor:string;hole:number;score:number;at:number}[];id:string;ordinal:number;game:'357-drop'|'five-alive'|'chess'|'crib-lab'|'chucky-showdown'|'run21'|'tri-towers'|'ptown-words'|'quintzee'|'boxdrop'|'mega-card-golf'|'take-two';stake:number;config:any;starter:string|null;actor:string|null;
@@ -18,24 +20,32 @@ export const gameName=(game:string)=>game==='357-drop'?'357 Drop':game==='five-a
 export const signed=(amount:number)=>amount>0?'+'+amount:amount<0?'−'+Math.abs(amount):'0';
 
 export class DelayedRequestError extends Error {constructor(message:string,readonly status:number){super(message);}}
+// Authentication, throttling and transport failures do not prove non-commit.
+export const definitiveDelayedRejection=(e:unknown)=>e instanceof DelayedRequestError&&[400,403,404,409,422].includes(e.status)&&e.message.startsWith('delayed:')&&!['delayed:request_failed','delayed:database_rejected','delayed:held','delayed:unavailable'].includes(e.message);
 export async function delayedRequest<T>(body:Record<string,unknown>):Promise<T>{
  const timing=body.game==='run21'?run21CaptureAttempt(body.requestId):undefined;
- let data:Awaited<ReturnType<typeof supabase.auth.getSession>>['data'];
- try{({data}=await supabase.auth.getSession());timing?.mark('sessionEnd');if(!data.session)throw Error('Sign in to continue.');}catch(e){timing?.failed();throw e;}
- const controller=body.game==='run21'?new AbortController():null;
- const timeout=controller?setTimeout(()=>controller.abort(),10000):undefined;
+ const attemptId=crypto.randomUUID(),kind=typeof body.game==='string'?body.game:'async';
+ connectivityMark('start',kind,body.requestId,attemptId);
  try{
+  return await boundedAttempt(async signal=>{
+  const {data}=await supabase.auth.getSession();timing?.mark('sessionEnd');
+  if(signal.aborted)throw new UncertainConnection();
+  if(!data.session)throw Error('Sign in to continue.');
+  connectivityMark('session',kind,body.requestId,attemptId);
   timing?.mark('dispatch');
-  const response=await fetch(body.game==='run21'?'/api/delayed-run21':'/api/delayed',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify(body),...(controller?{signal:controller.signal}:{})});
+  const response=await fetch(body.game==='run21'?'/api/delayed-run21':'/api/delayed',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token,'x-ptown-attempt':attemptId,...(connectivityCaptureActive()?{'x-ptown-diagnostics':'1'}:{})},body:JSON.stringify(body),signal});
   timing?.mark('headers',response.headers.get('x-vercel-id'));
+  connectivityMark('headers',kind,body.requestId,attemptId,response.headers.get('x-ptown-request-id')??response.headers.get('x-vercel-id'));
   const result=await response.json();timing?.mark('bodyJson');if(!response.ok||result.error)throw new DelayedRequestError(result.error??'Unable to restore turn.',response.status);
+  if(signal.aborted)throw new UncertainConnection();
   if(body.op==='action'||body.op==='start')invalidateAsyncActivity();
+  connectivityMark('complete',kind,body.requestId,attemptId);
   return result;
+  });
  }catch(error){
   timing?.failed();
-  // An abort is uncertain: DelayedTurn retains the original command for replay.
-  if(controller?.signal.aborted)throw Error('Connection timed out. Reconnect to confirm your move.');
+  connectivityMark(error instanceof UncertainConnection?'timeout':'failure',kind,body.requestId,attemptId);
   throw error;
- }finally{clearTimeout(timeout);}
+ }
 }
 export type AsyncCorrection={id:string;reason:string;at:string;reversed:boolean};

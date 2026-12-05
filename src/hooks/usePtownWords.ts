@@ -1,5 +1,7 @@
 import {createAuthoritativeSubscription,scheduleAuthoritativeBoundary,retireAcknowledgedCommand,type AuthoritativeConnectionState} from '@/lib/authoritativeSubscription';
 import {useCallback,useEffect,useRef,useState} from 'react';
+import {boundedAttempt} from '@/lib/connectivity/attempt';
+import {useAutomaticRecovery} from './useAutomaticRecovery';
 import {acceptWordsSnapshot,type WordsSnapshot,type Intent} from '@/lib/ptownWords/model';
 import type {Command,WordsTransport} from '@/lib/ptownWords/client';
 /** Pending UUID/payload survives uncertain replies. No client advances a turn. */
@@ -12,13 +14,14 @@ export function usePtownWords(id:string,userId:string,transport:WordsTransport,s
  const accept=useCallback((v:WordsSnapshot,token:number)=>{if(token!==generation.current||latest.current&&v.revision<latest.current.revision)return;const next=acceptWordsSnapshot(latest.current,v,id),local=performance.now(),server=latest.current?Math.max(next.serverAt,clock.current.server+local-clock.current.local):next.serverAt;latest.current=next;setSnapshot(next);clock.current={server,local};setNow(server);},[id]);
  const resolve=useCallback(async(freshId?:string)=>{if(flight.current)return false;const token=generation.current;flight.current=true;let ok=false;
   try{const saved=sessionStorage.getItem(key);setPending(!!saved);if(saved){try{const command=JSON.parse(saved) as Command;
-    const response=await transport.send(command);
+    const response=await boundedAttempt(()=>transport.send(command));
     accept(response,token);
-    if(freshId!==command.requestId||response.revision<=command.revision||latest.current!==response)accept(await transport.load(),token);
-    if(token===generation.current)retireAcknowledgedCommand(key,saved);setError('');ok=true;}catch(e){if(/ptown_words:|42501/.test((e as Error).message)){if(token===generation.current)retireAcknowledgedCommand(key,saved);accept(await transport.load(),token);}throw e;}}
-   else{accept(await transport.load(),token);setError('');ok=true;}
+    if(freshId!==command.requestId||response.revision<=command.revision||latest.current!==response)accept(await boundedAttempt(()=>transport.load()),token);
+    if(token===generation.current)retireAcknowledgedCommand(key,saved);setError('');ok=true;}catch(e){if(/ptown_words:|42501/.test((e as Error).message)){if(token===generation.current)retireAcknowledgedCommand(key,saved);accept(await boundedAttempt(()=>transport.load()),token);}throw e;}}
+   else{accept(await boundedAttempt(()=>transport.load()),token);setError('');ok=true;}
   }catch(e){if(token===generation.current){setError((e as Error).message);setErrorVersion(n=>n+1);}}finally{if(token===generation.current){flight.current=false;setPending(!!sessionStorage.getItem(key));}}return ok;
  },[key,transport,accept]);
+ useAutomaticRecovery(key,pending&&!!error,()=>resolve());
  useEffect(()=>{const token=++generation.current;latest.current=null;flight.current=false;setSnapshot(null);setConnected(false);setError('');
   const recovery=createAuthoritativeSubscription({isPaused:()=>!!latest.current?.paused,subscribe:transport.subscribe,load:transport.load,apply:v=>{accept(v,token);return latest.current===v;},connected:setConnected,connectionState:setConnection,error:()=>{},interrupt:()=>{},recoverPending:async()=>{if(sessionStorage.getItem(key))await resolve();}});recoveryRef.current=recovery;
   const timer=setInterval(()=>setNow(clock.current.server+performance.now()-clock.current.local),100);

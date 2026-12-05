@@ -1,3 +1,7 @@
+## 2026-12-05 — Recover uncertain commands without changing gameplay authority
+
+Connectivity attempts are bounded; failures retain immutable request UUID/payload and recover with controlled backoff. A timeout is not rollback evidence. Healthy actions gain no sequential reads. Presence authorization failures retire only their own obsolete channels. Server stage tracing is configurable and excludes gameplay payloads. No rule, settlement, reveal-policy or timer changes. See [evidence and acceptance](CONNECTIVITY_RECOVERY_20261205.md).
+
 ## 2026-12-04 — 357 Drop reuses sealed Async rounds and its Arcade rules
 
 New Async admissions freeze `357-drop/7` and use `delayed/sealed/1`. The adapter

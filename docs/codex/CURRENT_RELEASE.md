@@ -1,3 +1,30 @@
+# Connectivity recovery — December 5, 2026 — physical PWA smoke pending
+
+All 12 enabled Async games were audited. Shared transports now bound uncertain
+attempts and recover automatically with controlled backoff, retaining immutable
+commands. Words presence uses its availability deadline; obsolete denied channels
+retire individually. Non-admin lobby mounts no longer request admin balances.
+Shared Live Words/Chess and subscription owners receive the corresponding
+recovery corrections. Healthy actions keep their existing request count and
+Run21 performance path. No gameplay, timer, reveal, settlement or SQL changes.
+
+Server Auth/RPC/total waits are bounded at 3/6/8 seconds; client attempts at
+10 seconds. Configurable stage tracing and an admin opt-in capture correlate
+requests without gameplay payloads. The original 300-second Vercel stall cause
+remains unresolved; see the queued evidence follow-up.
+
+Qualification: TypeScript; 4,788 app cases; 241 harness cases; 46 release-tooling
+cases; Vite and the 95 MB size gate. Responsive Chrome fault tests recovered
+in 11.08–11.15 seconds with one simulated commit per immutable replay. Local
+healthy transport median was 31.83 ms before / 31.67 ms after (simulated backend,
+not production latency). Physical iPhone/iPad PWA acceptance is still required.
+
+Checkpoint: `connectivity-recovery-qualified-20261205`. Read
+[investigation, owners, limits and device steps](CONNECTIVITY_RECOVERY_20261205.md)
+and [measured evidence](evidence/connectivity-recovery-20261205.json).
+
+---
+
 # Async opponent score comparison — December 4, 2026 — published, physical smoke pending
 
 357 Drop and Chucky Showdown now keep both cumulative scores visible throughout

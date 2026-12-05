@@ -2,7 +2,8 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {supabase} from '@/integrations/supabase/client';
 import {arcadeRequest} from '@/lib/arcade/client';
-import {delayedRequest} from '@/lib/delayed/client';
+import {useAutomaticRecovery} from '@/hooks/useAutomaticRecovery';
+import {delayedRequest,definitiveDelayedRejection} from '@/lib/delayed/client';
 import {asyncRoundTitle,postRoundPath} from '@/lib/delayed/sealedRounds';
 import {Dialog,DialogContent,DialogDescription,DialogTitle} from '@/components/ui/dialog';
 import {AlertDialog,AlertDialogAction,AlertDialogCancel,AlertDialogContent,AlertDialogDescription,AlertDialogFooter,AlertDialogTitle} from '@/components/ui/alert-dialog';
@@ -34,6 +35,10 @@ export function FiveAliveSession({mode,id,userId,matchId,opponentName='Opponent'
  const presenting=useRef<Presentation|null>(null),presentationEpoch=useRef(0);
  const scoreRef=useRef<HTMLDivElement>(null);
  const latest=useRef<Snapshot|null>(null),generation=useRef(0),busy=useRef(false);
+ const commandKey='ptown:five-alive:pending:'+mode+':'+id+':'+userId;
+ const savedCommand=useRef<Record<string,unknown>|null>(null),readFlight=useRef<Promise<boolean>|null>(null);
+
+ const retireCommand=()=>{savedCommand.current=null;sessionStorage.removeItem(commandKey);setPending(false);};
  useEffect(()=>platformAudio.acquireGameplay(),[]);
  const showPresentation=useCallback((value:Presentation|null)=>{presenting.current=value;setPresentation(value);},[]);
  const clearPresentation=useCallback(()=>{presentationEpoch.current++;showPresentation(null);setSubmission(null);setAward(null);setAnimatedScore(null);setInvalidAttempt(undefined);},[showPresentation]);
@@ -70,29 +75,52 @@ export function FiveAliveSession({mode,id,userId,matchId,opponentName='Opponent'
   entryRound.current??=expectedRound??value.view.round;
   latest.current=value;setSnapshot(value);setError('');setConnectionBlocked(false);return true;
  },[id,mode,expectedRound]);
- const refresh=useCallback(async()=>{
-  const ticket=generation.current;
-  try{const value=await request({op:'state'});if(ticket===generation.current)return accept(value);}
-  catch(e){if(ticket===generation.current){setConnectionBlocked(true);setError(e instanceof Error?e.message:'Unable to restore the game.');}}
-  return false;
- },[request,accept]);
+ const refresh=useCallback(()=>{
+  if(busy.current)return Promise.resolve(false);
+  if(readFlight.current)return readFlight.current;
+  const ticket=generation.current,command=savedCommand.current;
+  if(command)setPending(true);
+  const task=(async()=>{
+   try{
+    let value:Snapshot;
+    try{value=await request(command??{op:'state'});
+     // A receipt proves the command; recovery then reads current authority.
+     // Duplicate receipts may predate a newer word or review on another device.
+     if(command)value=await request({op:'state'});
+    }
+    catch(e){if(!command||!definitiveDelayedRejection(e))throw e;
+     value=await request({op:'state'});
+    }
+    if(ticket!==generation.current)return false;
+    if(!accept(value))throw Error('Unable to admit the latest game.');
+    if(command===savedCommand.current&&command)retireCommand();
+    return true;
+   }catch(e){if(ticket===generation.current){setConnectionBlocked(true);setError(e instanceof Error?e.message:'Unable to restore the game.');}return false;}
+  })().finally(()=>{if(readFlight.current===task)readFlight.current=null;});
+  readFlight.current=task;return task;
+ },[request,accept,commandKey]);
+ useAutomaticRecovery(commandKey,mode==='async'&&connectionBlocked,refresh);
  useEffect(()=>{
+  savedCommand.current=null;if(mode==='async'&&!reviewOnly){try{const saved=JSON.parse(sessionStorage.getItem(commandKey)??'null');if(saved?.op==='action'&&typeof saved.requestId==='string'&&Number.isSafeInteger(saved.revision))savedCommand.current=saved;}catch{}}
   generation.current++;const ticket=generation.current;latest.current=null;entryRound.current=null;returnedToLobby.current=false;setSnapshot(null);clearPresentation();void refresh();
   const channel=supabase.channel('five-alive:'+mode+':'+id+':'+crypto.randomUUID())
    .on('postgres_changes',{event:'*',schema:'public',table:mode==='arcade'?'arcade_revisions':'delayed_match_updates',filter:mode==='arcade'?'run_id=eq.'+id:'user_id=eq.'+userId},()=>{if(generation.current===ticket)void refresh();})
    .subscribe(status=>{if(status==='SUBSCRIBED'&&generation.current===ticket)void refresh();});
   const recover=()=>{if(!['award','failure'].includes(presenting.current?.phase??''))clearPresentation();if(!document.hidden)void refresh();};
   window.addEventListener('online',recover);document.addEventListener('visibilitychange',recover);
-  return()=>{if(generation.current===ticket)generation.current=ticket+1;void supabase.removeChannel(channel);window.removeEventListener('online',recover);document.removeEventListener('visibilitychange',recover);};
- },[mode,id,userId,refresh,clearPresentation]);
+  return()=>{if(generation.current===ticket)generation.current=ticket+1;readFlight.current=null;void supabase.removeChannel(channel);window.removeEventListener('online',recover);document.removeEventListener('visibilitychange',recover);};
+ },[mode,id,userId,reviewOnly,commandKey,refresh,clearPresentation]);
  const act=useCallback(async(intent:{type:'guess';word:string}|{type:'abandon'})=>{
-  const current=latest.current;if(!current||reviewOnly||busy.current||presenting.current||connectionBlocked||current.held||current.terminal||current.status!=='active')return false;
+  const current=latest.current;if(!current||reviewOnly||busy.current||savedCommand.current||presenting.current||connectionBlocked||current.held||current.terminal||current.status!=='active')return false;
   if(mode==='async'&&current.orderedReviews&&current.wordReviews?.some(r=>!r.seen&&r.round<(entryRound.current??current.view.round)))return false;
   busy.current=true;setInvalidAttempt(undefined);setPending(true);setSubmission(current);const ticket=generation.current,epoch=presentationEpoch.current;
   const command=mode==='arcade'?{op:'action',requestId:crypto.randomUUID(),revision:current.revision,roundId:current.view.roundId,intent}
    :{op:'action',requestId:crypto.randomUUID(),revision:current.revision,segment:current.segment,intent};
+  if(mode==='async'){try{sessionStorage.setItem(commandKey,JSON.stringify(command));savedCommand.current=command;}catch{busy.current=false;setPending(false);setError('Site storage is unavailable. Enable it to recover guesses safely.');return false;}}
   try{const value=await request(command);if(ticket===generation.current){
    const admitted=accept(value);
+   if(!admitted)throw Error('Unable to admit the latest game.');
+   if(admitted&&mode==='async')retireCommand();
    if(admitted&&intent.type==='guess'&&epoch===presentationEpoch.current&&!document.hidden){
     // The server may already have advanced the word. Retain only this player's
     // committed row for presentation; latest.current remains the action authority.
@@ -115,6 +143,9 @@ export function FiveAliveSession({mode,id,userId,matchId,opponentName='Opponent'
   catch(e){
    if(ticket===generation.current){
     const message=e instanceof Error?e.message:'Unable to submit.';
+    if(mode==='async'&&!definitiveDelayedRejection(e)){setConnectionBlocked(true);setError('Connection uncertain. Recovering your guess automatically…');return false;}
+    if(mode==='async')retireCommand();
+    busy.current=false;
     const recovered=await refresh();if(ticket===generation.current){
      // Arcade's existing transport translates this rejection; Async preserves its code.
      const invalid=recovered&&latest.current?.revision===current.revision&&(message==='That word is not in the guess dictionary.'||/^(arcade|delayed|five_alive):invalid_guess$/.test(message));
@@ -122,7 +153,7 @@ export function FiveAliveSession({mode,id,userId,matchId,opponentName='Opponent'
      if(invalid){setInvalidAttempt(command.requestId);platformAudio.request({userId,id:`five-alive-invalid:${id}:${command.requestId}`,expiresAt:performance.now()+450,cue:fiveAliveInvalid});}
     }
    }return false;
-  }finally{if(ticket===generation.current){busy.current=false;setPending(false);setSubmission(null);}}
+  }finally{if(ticket===generation.current){busy.current=false;setPending(!!savedCommand.current);setSubmission(null);}}
  },[mode,id,userId,reviewOnly,request,accept,refresh,connectionBlocked,showPresentation]);
  const back=()=>navigate(mode==='arcade'?'/arcade/five-alive'+(snapshot?.status==='completed'?'?result='+id:''):'/delayed/'+matchId);
  const display=presentation?.snapshot??submission??snapshot;

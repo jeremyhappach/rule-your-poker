@@ -1,4 +1,6 @@
 import {subscribeAuthoritativeRecoverySnapshot} from './realtimeAuthoritativeCatchup';
+import {recoveryDelay} from './connectivity/attempt';
+import {connectivityMark} from './connectivity/diagnostics';
 
 export interface AuthoritativeConnectionState {
   phase: 'connecting' | 'recovering' | 'connected' | 'offline' | 'failed';
@@ -32,6 +34,7 @@ export function createAuthoritativeSubscription<T>(options: AuthoritativeSubscri
   const available = () => !document.hidden && navigator.onLine;
   const publishPhase = (next: AuthoritativeConnectionState['phase'], error?: unknown) => {
     phase = next;
+    if(next==='connected'||next==='recovering')connectivityMark(next==='connected'?'connected':'reconnecting','subscription');
     options.connectionState?.({phase, ...(error ? {message: error instanceof Error ? error.message : String(error)} : {})});
   };
   const publishReady = (value: boolean) => { ready = value; options.connected(value); if (value) publishPhase('connected'); };
@@ -48,17 +51,18 @@ export function createAuthoritativeSubscription<T>(options: AuthoritativeSubscri
     blocked(error);
     if (replace) { retire(); rebind = true; }
     if (!available()) return;
-    if (retries >= 2) { clearTimeout(retryTimer); retryTimer = undefined; publishPhase('failed', error); return; }
     if (retryTimer) return;
-    retries++;
+    const delay=recoveryDelay(retries++);
+    if(retries>=3)publishPhase('failed',error); // Manual retry remains secondary; the lane stays alive.
     retryTimer = setTimeout(() => {
       retryTimer = undefined;
       if (disposed || !available()) return;
       if (rebind) open(); else void refresh();
-    }, 1000);
+    }, delay);
   };
   function refresh(): Promise<boolean> {
-    if (disposed || !available() || phase === 'failed') return Promise.resolve(false);
+    if (disposed || !available()) return Promise.resolve(false);
+    if(retryTimer)return lane.running??Promise.resolve(false);
     const current = lane, token = generation;
     current.dirty = true;
     if (current.running) return current.running;
@@ -142,6 +146,8 @@ export function createAuthoritativeSubscription<T>(options: AuthoritativeSubscri
   };
   const visibility = () => { if (document.hidden) interrupt(); else resume(); };
   window.addEventListener('focus', resume); window.addEventListener('online', resume);
+  window.addEventListener('pageshow',resume);
+  const refreshedAuth=()=>{if(!ready||recovering)resume();};window.addEventListener('app:connectivity-restored',refreshedAuth);
   window.addEventListener('offline', interrupt); document.addEventListener('visibilitychange', visibility);
   const stopRecovery = subscribeAuthoritativeRecoverySnapshot(resume);
   // A missed resume can leave a healthy socket and a paused projection forever.
@@ -157,6 +163,7 @@ export function createAuthoritativeSubscription<T>(options: AuthoritativeSubscri
       disposed = true; retire();
       stopRecovery(); clearInterval(pausedCheck);
       window.removeEventListener('focus', resume); window.removeEventListener('online', resume);
+      window.removeEventListener('pageshow',resume);window.removeEventListener('app:connectivity-restored',refreshedAuth);
       window.removeEventListener('offline', interrupt); document.removeEventListener('visibilitychange', visibility);
     },
   };

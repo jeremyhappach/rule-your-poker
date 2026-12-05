@@ -4,7 +4,7 @@ import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import {useAsyncTriInput} from './useAsyncTriInput';
 import {DelayedRequestError} from '@/lib/delayed/client';
 const mock=vi.hoisted(()=>({request:vi.fn()}));
-vi.mock('@/lib/delayed/client',()=>({delayedRequest:mock.request,DelayedRequestError:class extends Error{constructor(message:string,public status:number){super(message);}}}));
+vi.mock('@/lib/delayed/client',async original=>({...await original<typeof import('@/lib/delayed/client')>(),delayedRequest:mock.request}));
 let current:any;
 const initial=()=>({id:'child',game:'tri-towers',segment:1,revision:1,actor:'me',terminal:false,held:false,expiresAt:new Date(100000).toISOString(),board:{phase:'playing',waste:4,cards:[5,6,7],removed:[],deadline:100000}});
 const advance=(index:number)=>({...current,revision:current.revision+1,board:{...current.board,waste:current.board.cards[index],removed:[...current.board.removed,index]}});
@@ -41,7 +41,7 @@ it('ignores a response after unmount and preserves its receipt for recovery',asy
  expect(current.revision).toBe(1);expect(sessionStorage.length).toBe(1);
 });
 it('ignores a rejected-move refresh that returns after unmount',async()=>{
- let resolve!:(s:any)=>void;mock.request.mockRejectedValueOnce(new DelayedRequestError('stale',409)).mockImplementationOnce(()=>new Promise(r=>resolve=r));
+ let resolve!:(s:any)=>void;mock.request.mockRejectedValueOnce(new DelayedRequestError('delayed:stale_action',409)).mockImplementationOnce(()=>new Promise(r=>resolve=r));
  const h=mount();act(()=>h.result.current.enqueue({type:'remove',index:0}));await flush();h.unmount();resolve({...initial(),revision:2});await flush();
  expect(current.revision).toBe(1);expect(sessionStorage.length).toBe(1);
 });

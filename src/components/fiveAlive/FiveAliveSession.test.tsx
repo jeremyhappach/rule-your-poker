@@ -1,3 +1,4 @@
+import {DelayedRequestError} from '@/lib/delayed/client';
 // @vitest-environment jsdom
 import {useEffect,useState} from 'react';
 import {afterEach,expect,it,vi} from 'vitest';
@@ -12,12 +13,12 @@ const {request,navigate,updates}=vi.hoisted(()=>({request:vi.fn(),navigate:vi.fn
 vi.mock('@/lib/audio/presentationSound',()=>({presentSound:vi.fn()}));
 vi.mock('react-router-dom',()=>({useNavigate:()=>navigate}));
 vi.mock('@/lib/arcade/client',()=>({arcadeRequest:request}));
-vi.mock('@/lib/delayed/client',()=>({delayedRequest:request,delayedRpc:vi.fn()}));
+vi.mock('@/lib/delayed/client',async original=>({...await original<typeof import('@/lib/delayed/client')>(),delayedRequest:request,delayedRpc:vi.fn()}));
 vi.mock('@/lib/audio/platformAudio',()=>({platformAudio:{acquireGameplay:()=>()=>{},request:vi.fn()}}));
 vi.mock('./FiveAliveAward',()=>({FiveAliveAward:({event,onDone}:{event:{word:string;points:number};onDone:()=>void})=><button data-testid="score-flight" onClick={onDone}>{event.word} +{event.points}</button>}));
 vi.mock('./FiveAliveOpponentReview',()=>({FiveAliveOpponentReview:({event,onDone}:any)=>{const [failed,setFailed]=useState(false);return <><div data-testid="opponent-review">{event.id}</div><button onClick={()=>void onDone().catch(()=>setFailed(true))}>{failed?'Retry review':'Finish review'}</button></>;}}));
 vi.mock('@/integrations/supabase/client',()=>({supabase:{channel:()=>({on(_event:unknown,_filter:unknown,callback:()=>void){updates.push(callback);return this;},subscribe(){return this;}}),removeChannel:vi.fn()}}));
-afterEach(()=>{cleanup();request.mockReset();vi.clearAllMocks();updates.length=0;});
+afterEach(()=>{cleanup();sessionStorage.clear();request.mockReset();vi.clearAllMocks();updates.length=0;});
 
 function finishTiles(container:HTMLElement){for(let i=0;i<5;i++){
  const tile=container.querySelector('[data-reveal="close"]')!;expect(tile).toBeTruthy();
@@ -177,7 +178,7 @@ it('restores only own completed guesses while the opponent is sealed, then admit
 });
 
 it.each(['arcade','async'] as const)('shakes a rejected %s word, plays its original cue and retains the editable draft',async mode=>{
- request.mockResolvedValueOnce(initial).mockRejectedValueOnce(new Error(mode==='arcade'?'That word is not in the guess dictionary.':'delayed:invalid_guess')).mockResolvedValue(initial);
+ request.mockResolvedValueOnce(initial).mockRejectedValueOnce(mode==='arcade'?new Error('That word is not in the guess dictionary.'):new DelayedRequestError('delayed:invalid_guess',409)).mockResolvedValue(initial);
  const {container}=render(<FiveAliveSession mode={mode} id="run" userId="user"/>);
  await screen.findByLabelText('Keyboard');for(const key of 'ZZZZZ')fireEvent.keyDown(window,{key});fireEvent.keyDown(window,{key:'Enter'});
  await screen.findByText('Not in the word list. Try another word.');
@@ -258,4 +259,26 @@ it.each([1,3])('play entry reviews earlier words but a completed final word retu
   expect(await screen.findByTestId('opponent-review')).toBeTruthy();
   expect(request.mock.calls.some(([body])=>body.op==='action')).toBe(false);
  }
+});
+
+it('automatically replays an uncertain Async guess using the persisted UUID and exact payload',async()=>{
+ vi.useFakeTimers();request.mockResolvedValue(initial);
+ render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match"/>);
+ await act(async()=>{await Promise.resolve();await Promise.resolve();});
+ request.mockRejectedValueOnce(Error('lost after commit')).mockResolvedValue(solved);
+ for(const letter of 'APPLE')fireEvent.keyDown(window,{key:letter});fireEvent.keyDown(window,{key:'Enter'});
+ await act(async()=>{await Promise.resolve();await Promise.resolve();});
+ const first=request.mock.calls.find(([b])=>b.op==='action')![0];expect(JSON.parse(sessionStorage.getItem('ptown:five-alive:pending:async:run:user')!)).toMatchObject({requestId:first.requestId,intent:first.intent});
+ await act(async()=>vi.advanceTimersByTimeAsync(1000));
+ const actions=request.mock.calls.filter(([b])=>b.op==='action');expect(actions).toHaveLength(2);expect(actions[1][0]).toEqual(first);expect(sessionStorage.getItem('ptown:five-alive:pending:async:run:user')).toBeNull();vi.useRealTimers();
+});
+
+it('recovery follows an old receipt with current authority before retiring the immutable guess',async()=>{
+ const command={op:'action',requestId:crypto.randomUUID(),revision:1,intent:{type:'guess',word:'STARE'}};
+ sessionStorage.setItem('ptown:five-alive:pending:async:run:user',JSON.stringify(command));
+ const old={...initial,revision:2},latest={...initial,revision:3,view:{...initial.view,current:{...initial.view.current,guesses:[{word:'STARE',feedback:['absent','absent','present','absent','correct']}]}}};
+ request.mockImplementation(async body=>body.op==='action'?old:latest);
+ render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match"/>);
+ await waitFor(()=>expect(sessionStorage.getItem('ptown:five-alive:pending:async:run:user')).toBeNull());
+ expect(request.mock.calls[0][0]).toMatchObject(command);expect(request.mock.calls[1][0].op).toBe('state');expect(screen.getByLabelText('Guess board').textContent).toContain('STARE');
 });
