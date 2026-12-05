@@ -1,3 +1,23 @@
+## Queued — Chucky Showdown Async opponent scores and final comparison — December 4, 2026
+
+Jeremy reports that Chucky Showdown has the same opponent-result presentation
+problem raised during the active 357 Drop Async polish investigation: his score
+is not visible during the opponent's reveal, and the flow reaches the game result
+without first showing a clear final score comparison.
+
+Expected: keep both cumulative scores visible during opponent playback, with the
+viewer's completed score readable and static. After the opponent's scoring
+presentation finishes, hold both final scores for comparison before the existing
+Game Complete sequence; retain the established Match Complete continuation.
+Reuse shared competitive presentation and preserve Chucky scoring, concealed
+unrevealed results, review acknowledgments, settlement and notifications.
+
+Context: Async opponent result playback and its ending transition. No specific
+match, device, round or finishing order was supplied. Provenance: Jeremy's direct
+follow-up in the 357 Drop Async polish chat on December 4, 2026. No duplicate open
+entry found. Queued behind the active 357 Drop correction; this capture does not
+authorize Chucky product changes or interrupt that task.
+
 ## In progress — Cross-game performance / sustained Async Run21 — December 3, 2026
 
 December 4 P0 update: the round ending 08:25:21 Central has 18 placements with
