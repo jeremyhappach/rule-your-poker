@@ -1,0 +1,45 @@
+{
+  "verifiedAt": "2026-12-05T00:11:42.459Z",
+  "deployment": "dpl_FPDpRxKf8WAzvsCTqkRHDBczTyFz",
+  "runtimeCommit": "85393c3bef59736f1e5066cbfb5cec1e8b260585",
+  "sites": [
+    {
+      "origin": "https://holm357.com",
+      "status": 200,
+      "manifest": {
+        "buildId": "85393c3bef59736f1e5066cbfb5cec1e8b260585",
+        "publishedAt": "2026-12-04T23:48:46.160Z",
+        "bundleFilename": "assets/index-rFQ8BfSf.js",
+        "deploymentId": ""
+      },
+      "bundleStatus": 200,
+      "bundleBytes": 4337769
+    },
+    {
+      "origin": "https://ptown-poker.vercel.app",
+      "status": 200,
+      "manifest": {
+        "buildId": "85393c3bef59736f1e5066cbfb5cec1e8b260585",
+        "publishedAt": "2026-12-04T23:48:46.160Z",
+        "bundleFilename": "assets/index-rFQ8BfSf.js",
+        "deploymentId": ""
+      },
+      "bundleStatus": 200,
+      "bundleBytes": 4337769
+    }
+  ],
+  "activation": {
+    "enabled": true,
+    "activatedAt": "2026-12-05T00:12:32.502981+00:00",
+    "clientCommit": "85393c3bef59736f1e5066cbfb5cec1e8b260585",
+    "realQualified": true,
+    "otherGameCapabilitiesPreserved": true,
+    "authenticatedCapabilitiesVerified": true
+  },
+  "worker": {
+    "name": "delayed-recovery",
+    "version": 8,
+    "status": "ACTIVE"
+  },
+  "physicalDeviceSmoke": "Pending iPhone/iPad, audio and push delivery"
+}

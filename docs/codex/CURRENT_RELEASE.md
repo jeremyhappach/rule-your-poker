@@ -1,4 +1,4 @@
-# 357 Drop Async — December 4, 2026 — qualified, publication pending
+# 357 Drop Async — December 4, 2026 — published and enabled, physical smoke pending
 
 357 Drop now uses the existing shared simultaneous-round framework for new
 single-game and multi-game Async matches. Three unchanged v7 rounds, concealed
@@ -7,20 +7,19 @@ canonical settlement and existing attention/push owners are preserved.
 Arcade reuses its original extracted board and keeps its existing lifecycle.
 
 Migration `20261204232617_drop357_async_sealed.sql` and recovery worker v8 are
-installed. Admission is separately gated until the matching client publishes.
+installed. New-match admission is enabled in both qualified money modes.
 Candidate/installed rollback proofs, independent submission races, zero-browser
 recovery, the full build and sixteen responsive layouts pass. Checkpoint:
 `drop357-async-20261204`. Physical iPhone/iPad, audio and push-delivery smoke
 remain pending. See [audit, ownership and qualification](DROP357_ASYNC.md).
 
 Release runtime commit `85393c3bef59736f1e5066cbfb5cec1e8b260585` is on
-`origin/main`. Vercel deployment `dpl_FPDpRxKf8WAzvsCTqkRHDBczTyFz` was still
-Building at the bounded release checkpoint. The superseded task preview and
-older queued production build were canceled to release the build slot.
-`private.delayed_drop357_release` remains disabled; 357 Drop is **not activated**.
-Resume only publication verification and admission activation after the matching
-build is Ready and both production manifests report the exact runtime commit.
-Do not repeat the completed migration or qualification work.
+`origin/main`. Vercel deployment `dpl_FPDpRxKf8WAzvsCTqkRHDBczTyFz` is Ready;
+both production aliases serve that exact commit and its JavaScript bundle.
+`private.delayed_drop357_release` is enabled and real-qualified. Authenticated
+capabilities expose v7; all other game capabilities are unchanged. Only the new
+admission gate was updated during activation. Existing matches were not modified.
+See [publication and activation receipt](evidence/drop357-async-production-20261204.json).
 
 ---
 

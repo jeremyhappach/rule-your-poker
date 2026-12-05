@@ -65,15 +65,17 @@ orders and both lobby types; verify wild/carry controls, Natty and result sounds
 rotation/touch responsiveness, background/reconnect, automatic opponent playback,
 final settlement and one actionable Async badge per match. Device performance,
 physical audio and push delivery are not claimed from Windows touch emulation.
-The release gate opens only after the matching production client is Ready.
+The release gate opened after the matching production client was verified Ready.
 
-## Publication handoff
+## Publication and activation
 
 Runtime commit `85393c3bef59736f1e5066cbfb5cec1e8b260585` is pushed to main.
-Deployment `dpl_FPDpRxKf8WAzvsCTqkRHDBczTyFz` is still Building at the bounded
-execution checkpoint; admission remains closed. Database/worker qualification is
-complete. Resume with this deployment and both aliases' `/build-manifest.json`,
-then open only `private.delayed_drop357_release` (`enabled`, `real_qualified`).
-The guarded activation command is prepared locally at
-`qualification.local/drop357-async/activate.sql` but has not been executed.
-Record the published identity and gate receipt before claiming activation.
+Deployment `dpl_FPDpRxKf8WAzvsCTqkRHDBczTyFz` is Ready. Both production
+aliases' `/build-manifest.json` and JavaScript bundle were verified. Recovery
+worker v8 is Active. The new release gate is enabled and real-qualified.
+The authenticated capabilities check exposes `357-drop/7` and proves all other
+game capabilities and metadata unchanged. Activation updated only the new gate.
+The first anonymous capabilities check returned null and rolled back; verification
+then used an existing eligible identity strictly for read-only capability checks.
+No account or match data was modified. See the
+[publication and activation receipt](evidence/drop357-async-production-20261204.json).
