@@ -11,6 +11,9 @@ export const isReviewedGame=(child:ChildSummary,userId:string)=>
 export const availableBonus=(child:ChildSummary,home:Home,now:number)=>
  child.bonusAvailable===true&&child.playable===true&&!home.held&&!home.removedAt&&turnDeadline(child)>now;
 
+const isOwnLobbyTurn=(child:ChildSummary,home:Home,userId:string,now:number)=>
+ availableBonus(child,home,now)||home.status==='active'&&!home.held&&!home.removedAt&&(simultaneousCard(child)?child.playable===true:child.actor===userId)&&isAvailableTurn(child,now);
+
 export function lobbyGameGroup(child:ChildSummary,home:Home,userId:string,now:number){
  if(availableBonus(child,home,now))return 0;
  if(isReviewedGame(child,userId))return 3;
@@ -21,7 +24,14 @@ export function lobbyGameGroup(child:ChildSummary,home:Home,userId:string,now:nu
 }
 
 export function orderedLobbyGames(home:Home,userId:string,now:number){
- return [...home.lineup].sort((a,b)=>lobbyGameGroup(a,home,userId,now)-lobbyGameGroup(b,home,userId,now)||a.ordinal-b.ordinal);
+ return [...home.lineup].sort((a,b)=>{
+  const group=lobbyGameGroup(a,home,userId,now)-lobbyGameGroup(b,home,userId,now);
+  if(group)return group;
+  const ownA=isOwnLobbyTurn(a,home,userId,now),ownB=isOwnLobbyTurn(b,home,userId,now);
+  if(ownA!==ownB)return ownA?-1:1;
+  // Equal deadlines (including two untimed games) retain lineup order.
+  return (ownA&&ownB?turnDeadline(a)-turnDeadline(b):0)||a.ordinal-b.ordinal;
+ });
 }
 
 export function matchLobbyStatus(home:Home,userId:string,now:number){

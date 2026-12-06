@@ -26,11 +26,11 @@ describe('shared v3 round presentation in both adapters',()=>{
   show(600);expect(ui.container.querySelector('[data-centered=true]')).toBeNull();expect(ui.getByLabelText('All three towers cleared')).toBeTruthy();
   show(2900);expect(ui.getByLabelText('Score 49600')).toBeTruthy();expect(calls('tri-count:')).toHaveLength(0);expect(ui.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('42');
   show(3200);expect(ui.queryByLabelText('All three towers cleared')).toBeNull();expect(ui.container.querySelector('[data-centered=true]')).toBeTruthy();
-  show(5200);expect(ui.getByLabelText('Score 79600')).toBeTruthy();expect(ui.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('42');
-  show(6350);expect(ui.getByLabelText('Score 86600')).toBeTruthy();expect(ui.getByLabelText('Draw stock, 0 stock cards remaining')).toBeTruthy();
+  show(5350);expect(ui.getByLabelText('Score 79600')).toBeTruthy();expect(ui.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('42');
+  show(6600);expect(ui.getByLabelText('Score 86600')).toBeTruthy();expect(ui.getByLabelText('Draw stock, 0 stock cards remaining')).toBeTruthy();
   expect(calls('tri-score:')).toHaveLength(1);
-  show(7400);expect(ui.getByLabelText('Score 87020')).toBeTruthy();expect(ui.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('0');expect(ui.container.querySelector('[data-centered=true]')).toBeTruthy();
-  show(7700);expect(ui.container.querySelector('[data-centered=true]')).toBeNull();expect(ui.container.querySelectorAll('[data-tower-award]')).toHaveLength(3);expect(calls('tri-clear:')).toHaveLength(1);
+  show(7650);expect(ui.getByLabelText('Score 87020')).toBeTruthy();expect(ui.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('0');expect(ui.container.querySelector('[data-centered=true]')).toBeTruthy();
+  show(7950);expect(ui.container.querySelector('[data-centered=true]')).toBeNull();expect(ui.container.querySelectorAll('[data-tower-award]')).toHaveLength(3);expect(calls('tri-clear:')).toHaveLength(1);
  });
  it('keeps the title visible well past the former 550ms cutoff',()=>{
   const ui=render(<TriTowersBoard {...props} now={1700} view={{...base,phase:'intro',deadline:2500}} roundLabel="BONUS ROUND" turnLabel="YOUR TURN"/>);

@@ -39,7 +39,7 @@ function acceptCommand(c:any){
  }
  return structuredClone(mocks.value);
 }
-function mount(autoStart=false){return render(<TooltipProvider><ResponsiveGeometryProvider><MemoryRouter initialEntries={['/turn']}><Routes><Route path="/turn" element={<DelayedTurn childId="child" matchId="match" userId="me" autoStart={autoStart}/>}/><Route path="/delayed/match" element={<p>Match home</p>}/></Routes></MemoryRouter></ResponsiveGeometryProvider></TooltipProvider>);}
+function mount(autoStart=false,entryConfirmed=false){return render(<TooltipProvider><ResponsiveGeometryProvider><MemoryRouter initialEntries={['/turn']}><Routes><Route path="/turn" element={<DelayedTurn childId="child" matchId="match" userId="me" autoStart={autoStart} entryConfirmed={entryConfirmed}/>}/><Route path="/delayed/match" element={<p>Match home</p>}/></Routes></MemoryRouter></ResponsiveGeometryProvider></TooltipProvider>);}
 async function flush(){await act(async()=>{await Promise.resolve();await Promise.resolve();});}
 async function step(ms:number){await act(async()=>vi.advanceTimersByTime(ms));}
 const placements=()=>mocks.follow.mock.calls.filter(([e]:any)=>e.id.startsWith('run21-swoosh:'));
@@ -129,4 +129,15 @@ it('sends qualified Take Score through the same original-request recovery flow',
  expect(JSON.parse(sessionStorage.getItem('ptown:async-turn:request:me:child')!)).toEqual(command);
  fireEvent.click(screen.getByRole('button',{name:'Reconnect'}));await flush();
  expect(mocks.request.mock.calls.at(-1)![0]).toEqual(command);expect(sessionStorage.getItem('ptown:async-turn:request:me:child')).toBeNull();
+});
+
+it.each(['run21','tri-towers','boxdrop'])('%s direct play entry starts once without a Your Turn/OK flash',async game=>{
+ mocks.value=snapshot(game);let release!:(value:unknown)=>void;
+ mocks.request.mockImplementationOnce(()=>new Promise(resolve=>{release=resolve;}));
+ const ui=mount(true,true);
+ expect(ui.queryByRole('button',{name:'OK'})).toBeNull();expect(ui.queryByText(/Your [Tt]urn/)).toBeNull();
+ await act(async()=>release(structuredClone(mocks.value)));await flush();
+ expect(mocks.request.mock.calls.filter(([c])=>c.intent?.type==='start')).toHaveLength(1);
+ expect(ui.queryByRole('button',{name:'OK'})).toBeNull();expect(ui.queryByText(/Your [Tt]urn/)).toBeNull();
+ await refresh();expect(mocks.request.mock.calls.filter(([c])=>c.intent?.type==='start')).toHaveLength(1);
 });

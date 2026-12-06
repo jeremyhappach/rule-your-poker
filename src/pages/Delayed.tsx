@@ -41,6 +41,7 @@ import '@/lib/delayed/delayed.css';
 import '@/components/delayed/matchLobby.css';
 
 export default function Delayed(){
+ const navigate=useNavigate();
  const {user,isReady}=useAuthGuard({pageLabel:'Delayed matches'}),{matchId,childId}=useParams(),[query]=useSearchParams();
  if(!isReady||!user)return <AsyncTurnEntry/>;
  if(matchId&&matchId!=='new'&&query.has('history'))return <CompletedMatchRecord key={user.id+':'+matchId+':'+(childId??query.get('game')??'')} matchId={matchId} userId={user.id} childId={childId??query.get('game')??undefined}/>;
@@ -48,7 +49,7 @@ export default function Delayed(){
  if(matchId&&query.has('results'))return <Navigate to={'/delayed/'+matchId} replace/>;
  if(matchId&&query.has('review'))return <ChildResults key={matchId+':'+query.get('review')+':'+query.get('postRound')} childId={query.get('review')!} matchId={matchId} userId={user.id}/>;
  if(matchId&&query.has('finale'))return <MatchFinale key={user.id+':'+matchId} matchId={matchId} userId={user.id}/>;
- return <main className="delayed-page delayed-match-page"><header><Link to="/delayed">Back to Lobby</Link><h1>Async Matches</h1><GameplaySoundButton/><NotificationBell/></header>
+ return <main className="delayed-page delayed-match-page"><header><button type="button" className="delayed-secondary async-round-action" onClick={()=>navigate('/delayed')}>Back to Lobby</button><h1>Async Matches</h1><GameplaySoundButton/><NotificationBell/></header>
   {matchId==='new'?<AsyncInvite key={user.id+':'+(query.get('runback')??'new')+':'+(query.get('draft')??'')} userId={user.id}/>:matchId?<MatchHome key={user.id+':'+matchId+':'+query.has('history')} id={matchId} userId={user.id}/>:<MatchList userId={user.id}/>}</main>;
 }
 function useUpdates(userId:string,matchId:string,refresh:()=>void|Promise<unknown>,enabled=true){
@@ -108,7 +109,7 @@ function MatchHome({id,userId}:{id:string;userId:string}){
   {home.held&&<p role="status">This match is on hold while a platform incident is reviewed.</p>}
   {home.correction?.reversed&&<p role="status">The previous result was reversed and the saved game was restored. Check the game’s turn and clock below. Earlier results remain in the audit history.</p>}
   {error&&<p role="alert">{error} <button onClick={refresh}>Refresh</button></p>}
-  <ul className="delayed-lineup" aria-label="Match games">{orderedLobbyGames(home,userId,now).map(c=>{const simultaneous=newSimultaneousCard(c,home),ours=simultaneousCard(c)?c.playable===true:c.actor===userId,deadline=ours?turnDeadline(c):opponentTurnDeadline(c),remaining=deadline-now;
+  <ul className="delayed-lineup" aria-label="Match games">{orderedLobbyGames(home,userId,home.serverAt).map(c=>{const simultaneous=newSimultaneousCard(c,home),ours=simultaneousCard(c)?c.playable===true:c.actor===userId,deadline=ours?turnDeadline(c):opponentTurnDeadline(c),remaining=deadline-now;
    const reviewed=isReviewedGame(c,userId)&&!c.bonusAvailable,expanded=expandedGame===c.id,panelId='completed-game-'+c.id;
    const timeoutLabel=c.result?.reason==='timeout_forfeit'?(c.game==='chess'?(home.players.find(p=>p.id!==c.result?.winner)?.name??'Player')+' timed out':'Forfeit'):'';
    const scores=c.game!=='chess'&&c.game!=='five-alive'&&home.acceptedAt&&c.scores&&<div className="delayed-scoreboard" aria-label="Game scores">{cardPlayers.map(p=><div key={p.id} data-player-id={p.id}><span>{p.name}{simultaneous&&(p.id===userId?' · You':' · Opponent')}{c.game!=='ptown-words'&&<small>{c.completedRounds?<>{c.completedRounds[p.id]??0} {(c.completedRounds[p.id]??0)===1?'round':'rounds'} completed</>:c.progress?.[p.id]??(c.terminal?'Complete':'')}</small>}</span><div className="async-score-value"><strong data-pending={c.scores?.[p.id]===null||undefined}>{c.scores?.[p.id]===null?'—':c.scores?.[p.id]?.toLocaleString()??'—'}</strong>{!!c.pendingResults?.[p.id]&&<em className="async-pending">{simultaneous?'Result sealed':'Pending'}</em>}</div></div>)}</div>;
@@ -126,7 +127,7 @@ function MatchHome({id,userId}:{id:string;userId:string}){
      home.status==='active'?<div className="delayed-turn-status" data-turn={!home.held&&remaining>0?(ours?'own':'opponent'):undefined}><p><strong>{home.held?'On hold':remaining<=0?'Deadline reached — awaiting server result':simultaneous?(ours?'Round '+(c.round??1)+' available':'Waiting for opponent.'):ours?'Your turn'+(now>=Date.parse(c.lastCallAt??'')?' · Last Call':''):c.game==='five-alive'?'Waiting on opponent.':"Opponent’s turn"}</strong>{!ours&&<PlayingNow matchId={id} childId={c.id} actor={simultaneous?home.players.find(p=>p.id!==userId)?.id??null:c.actor} deadline={Date.parse(c.expiresAt??'')} enabled={!historical&&!home.held&&!home.removedAt&&remaining>0} refresh={refresh}/>}</p>
       {c.untimed?<span>Untimed</span>:<time><Clock size={15}/>{turnTime(Number.isFinite(deadline)?new Date(deadline).toISOString():null,now)}</time>}
       {!ours&&c.game==='ptown-words'&&c.bagCount!==undefined&&<small>{c.bagCount} letters left in the bag</small>}
-      {ours&&!home.held&&remaining>0&&(simultaneousCard(c)?!finalReviewAvailable(c):!hasPendingReview(c,userId))&&<AsyncResultLink userId={userId} className="delayed-primary" state={turnEntryHint(home,c.id,userId)} to={'/delayed/'+id+'/play/'+c.id+(simultaneousCard(c)?'?round='+(c.round??1):'')}>{simultaneousCard(c)?'Play Round '+(c.round??1):c.startedAt?'Resume Turn':'Take Turn'}</AsyncResultLink>}
+      {ours&&!home.held&&remaining>0&&(simultaneousCard(c)?!finalReviewAvailable(c):!hasPendingReview(c,userId))&&<AsyncResultLink userId={userId} className="delayed-primary async-round-action" state={turnEntryHint(home,c.id,userId)} to={'/delayed/'+id+'/play/'+c.id+(simultaneousCard(c)?'?round='+(c.round??1):'')}>{simultaneousCard(c)?'Play Round '+(c.round??1):c.startedAt?'Resume Turn':'Take Turn'}</AsyncResultLink>}
       {simultaneous&&!ours&&!home.held&&remaining>0&&<small>{c.roundSubmitted?<>Round {c.round??1} submitted. Waiting for opponent.</>:'Your submitted rounds are complete.'}</small>}
       {!ours&&(c.game==='ptown-words'||c.game==='chess')&&!home.held&&<AsyncResultLink userId={userId} className="delayed-view-board" state={turnEntryHint(home,c.id,userId)} to={'/delayed/'+id+'/play/'+c.id}>View board</AsyncResultLink>}</div>:<p>Waiting for acceptance</p>}</>}
    {reviewed&&expanded&&c.flowVersion===SEALED_POLICY&&c.game!=='five-alive'&&!home.removedAt&&<AsyncResultLink userId={userId} className="delayed-secondary" to={'/delayed/'+id+'?review='+c.id+'&replay=1'}>Replay results</AsyncResultLink>}

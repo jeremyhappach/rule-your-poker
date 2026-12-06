@@ -127,12 +127,12 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
    // Review has released this continuation. Announce an unstarted competitive
    // bonus before issuing Start, so neither network speed nor a running clock
    // can consume the readable transition. Optional choices retain their owner.
-   if(hasCompletion&&autoStart&&value.flowVersion&&value.game==='tri-towers'&&!value.terminal&&value.actor===userId&&!value.board&&!request.current&&
+   if(hasCompletion&&autoStart&&!entryConfirmed&&value.flowVersion&&value.game==='tri-towers'&&!value.terminal&&value.actor===userId&&!value.board&&!request.current&&
     !value.optionalBonus&&'stages' in value.config&&value.round===Number(value.config.stages)+1&&Number(value.config.roundIntroMs)>0)
     setBonusIntro({key:[matchId,childId,value.segment,value.round].join(':'),duration:Number(value.config.roundIntroMs),done:false});
    if(value.terminal&&!value.bonusAvailable||value.actor!==userId)finish(value,false);
   }else if(value.board)setBonusIntro(current=>current&&!current.done?null:current);
- },[childId,matchId,userId,expectedRound,finish,hasCompletion,autoStart]);
+ },[childId,matchId,userId,expectedRound,finish,hasCompletion,autoStart,entryConfirmed]);
  const triInput=useAsyncTriInput({childId,userId,read:()=>latest.current,accept,
   available:!pending&&!request.current&&!error&&tab==='cards',now:()=>clock.current.at+performance.now()-clock.current.received,
   enabled:snapshot?.game==='tri-towers',interruptAudio});
@@ -264,8 +264,8 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
  const home=<Link aria-label="Match home" to={'/delayed/'+matchId}><AsyncSessionName realMoney={realMoney}>{participants.map(p=>p.name).join(' vs. ')||'Match home'}</AsyncSessionName></Link>;
  if(bonusIntroActive&&!ended)return <AsyncTurnStage matchId={matchId} title={asyncRoundTitle(snapshot?.round)}><span>Bonus Round</span><button className="async-result-ok" disabled={pending||!!error||snapshot?.held} onClick={()=>{setTurnConfirmed(true);setBonusIntro(value=>value?{...value,done:true}:value);}}>OK</button>{error&&<p role="alert">{error} <button onClick={()=>void refresh()}>Retry safely</button></p>}</AsyncTurnStage>;
  if(snapshot?.optionalBonus?.choice==='pending'&&snapshot.optionalBonus.actor===userId&&!ended)return <AsyncTurnStage matchId={matchId} title="Bonus round"><OptionalBonusDialog decision={snapshot.optionalBonus} actor={userId} playLabel="Play Bonus Round" skipLabel="Skip" disabled={pending||snapshot.held||now>=Date.parse(snapshot.expiresAt)} error={error} onReconnect={()=>void refresh()} onChoice={choice=>void act({type:choice==='play'?'bonus_play':'bonus_skip'})}/></AsyncTurnStage>;
- if(!snapshot||!board)return <AsyncTurnStage matchId={matchId} title={!snapshot&&onComplete?undefined:asyncRoundTitle(snapshot?.flowVersion?snapshot.round:expectedRound)}>
-  {autoStart&&!ended&&!error&&!snapshot?.held&&(!snapshot||now<Date.parse(snapshot.expiresAt))?<button className="async-result-ok" disabled={!snapshot||pending||turnConfirmed} onClick={()=>setTurnConfirmed(true)}>OK</button>:<>
+ if(!snapshot||!board)return <AsyncTurnStage matchId={matchId} title={entryConfirmed||!snapshot&&onComplete?undefined:asyncRoundTitle(snapshot?.flowVersion?snapshot.round:expectedRound)}>
+  {autoStart&&!ended&&!error&&!snapshot?.held&&(!snapshot||now<Date.parse(snapshot.expiresAt))?(!turnConfirmed&&<button className="async-result-ok" disabled={!snapshot||pending} onClick={()=>setTurnConfirmed(true)}>OK</button>):<>
   {error&&<p role="alert">{error} <button onClick={()=>void refresh()}>Retry safely</button></p>}
   {!snapshot?null:ended?<><h2>{snapshot.terminal?'Game complete':'Turn complete'}</h2>{result&&<p>Your round {result.round} score: {result.score.toLocaleString()}.</p>}
    <p>The result is provisional until every game in the match finishes.</p>{home}</>:<><p>Availability deadline: {new Date(snapshot.expiresAt).toLocaleString()}. Starting now also starts the normal gameplay clock.</p>

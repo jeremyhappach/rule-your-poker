@@ -18,11 +18,11 @@ try{
  assert.equal(await page.locator('.tri-bonus-flight').count(),1);
  assert.equal(await page.getByLabel('Score 49600',{exact:true}).count(),1);
  await page.screenshot({path:folder+'/tower-flight.png'});
- await page.clock.runFor(1850);
+ await page.clock.runFor(2000);
  assert.equal(await page.getByLabel('Score 79600',{exact:true}).count(),1);
- await page.clock.runFor(1166);
+ await page.clock.runFor(1266);
  assert.equal(await page.getByLabel('Draw stock, 0 stock cards remaining').count(),1);
- await page.clock.runFor(1400);
+ await page.clock.runFor(1450);
  assert.equal(await page.getByLabel('Score 87020',{exact:true}).count(),1);
  assert.equal(await page.locator('[data-centered=true]').count(),0);
  assert.equal(await page.getByLabel('Round highest streak 9').count(),1);

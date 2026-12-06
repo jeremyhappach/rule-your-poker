@@ -5,7 +5,7 @@ import {triCountWindow,TRI_ROUND_TIMELINE} from '@/lib/triTowers/roundTimeline';
 import type {ReviewEvent} from './reviews';
 import type {Home} from './client';
 import {takeTwoCountWindow} from '@/lib/takeTwo/roundPresentation';
-import {orderedTriScores,TRI_SCORE_END,TRI_SCORE_HOME} from '@/lib/triTowers/scoreSequence';
+import {orderedTriScores,TRI_SCORE_END,TRI_SCORE_HOME,TRI_TOWER_FLIGHT} from '@/lib/triTowers/scoreSequence';
 import {savedHolePresentation} from '@/lib/megaCardGolf/presentation';
 import {dropReplayPlan} from '@/lib/drop357/replayPresentation';
 export const ASYNC_SCORE_HOLD_MS=3000;
@@ -49,7 +49,7 @@ export function reviewSchedule(event:ReviewEvent,opponentPlayback=false){
  }
  const tri=event.receipt.game==='tri-towers',box=event.receipt.game==='boxdrop',clear=r?.reason===(box?'full_clear':'cleared');
  const celebration=clear?(tri?rules.clearCelebrationMs??0:box?3000:0):0;
- if(tri&&orderedTriScores(rules))return {duration:rules.holdMs+celebration,countStart:celebration+470,countEnd:celebration+TRI_SCORE_END,presentationEnd:celebration+TRI_SCORE_HOME,medal:0};
+ if(tri&&orderedTriScores(rules))return {duration:rules.holdMs+celebration,countStart:celebration+250+TRI_TOWER_FLIGHT,countEnd:celebration+TRI_SCORE_END,presentationEnd:celebration+TRI_SCORE_HOME,medal:0};
  const window=tri&&!['tri-towers/3','tri-towers/4','tri-towers/5'].includes(rules.version)?{start:0,end:2800}:triCountWindow(clear,celebration);
  return {duration:Math.max(window.end,tri?rules.holdMs+celebration:box?rules.holdMs:rules.resultMs),countStart:window.start,countEnd:window.end,presentationEnd:tri&&!['tri-towers/3','tri-towers/4','tri-towers/5'].includes(rules.version)?3100:celebration+TRI_ROUND_TIMELINE.homeAt,medal:0};
 }

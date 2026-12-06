@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import {describe,it,expect} from 'vitest';
-import {lobbyGameGroup,matchGameMix,matchLobbyStatus} from './lobbyPresentation';
+import {orderedLobbyGames,lobbyGameGroup,matchGameMix,matchLobbyStatus} from './lobbyPresentation';
 import type {ChildSummary,Home} from './client';
 const now=1800000000000;
 const child=(game:ChildSummary['game'],patch:Partial<ChildSummary>={}):ChildSummary=>({
@@ -101,4 +101,15 @@ it('summarizes the complete current lineup in ordinal order, including completed
  expect(matchGameMix([...lineup,child('chess',{ordinal:6})])).toContain(', P-Town Chess');
  expect(matchGameMix(lineup.filter(c=>c.game!=='tri-towers'))).toBe('2x Run21, P-Town Words');
  expect(matchGameMix([])).toBe('');
+});
+
+it('orders only my playable turns by their own deadlines, with stable ties and unchanged other status groups',()=>{
+ const own=(id:string,ordinal:number,ms:number,patch:Partial<ChildSummary>={})=>child('run21',{id,ordinal,actor:'a',playable:true,playableDeadline:new Date(now+ms).toISOString(),...patch});
+ const items=[child('boxdrop',{id:'waiting',ordinal:1}),own('later',2,90000),own('sooner',3,30000),own('tied',4,30000),own('untimed',5,0,{untimed:true}),
+ child('tri-towers',{id:'review',ordinal:6,terminal:true,viewed:false}),child('take-two',{id:'done',ordinal:7,terminal:true,viewed:true}),
+ own('sealed',8,20000,{actor:null,flowVersion:'delayed/sealed/1',opponentPlayableDeadline:new Date(now+999999).toISOString()}),
+ child('quintzee',{id:'waiting2',ordinal:9})];
+ const match=home(items),before=items.map(c=>c.id);
+ expect(orderedLobbyGames(match,'a',now).map(c=>c.id)).toEqual(['sealed','sooner','tied','later','untimed','review','waiting','waiting2','done']);
+ expect(items.map(c=>c.id)).toEqual(before);
 });

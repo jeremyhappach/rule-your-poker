@@ -74,7 +74,9 @@ export function ReviewGate({childId,matchId,userId,home,children,expectedRound}:
  useEffect(()=>{const channel=supabase.channel('review-gate:'+childId).on('postgres_changes',{event:'*',schema:'public',table:'delayed_match_updates',filter:'user_id=eq.'+userId},()=>void load()).subscribe();return()=>{void supabase.removeChannel(channel);};},[childId,userId,load]);
  useEffect(()=>{if(ready&&location.state?.asyncEntry)navigate(location.pathname+location.search,{replace:true,state:{...location.state,asyncEntry:undefined}});},[ready,location.state,location.pathname,location.search,navigate]);
  const event=state?latestTurnReview(state,state.orderedReviews?throughRound:Infinity):undefined;
- if(ready&&state)return <>{children(state,handoffConfirmed.current)}</>;
+ // A direct play entry already expresses intent to play. Only a result viewed
+ // during this visit needs the separate Your Turn confirmation.
+ if(ready&&state)return <>{children(state,handoffConfirmed.current||!reviewed.current)}</>;
  return error?<AsyncTurnStage matchId={matchId} title={error}><button onClick={()=>void load()}>Retry</button></AsyncTurnStage>:handoff?<AsyncTurnStage matchId={matchId} title="Your turn!"><button className="async-result-ok" onClick={()=>{handoffConfirmed.current=true;void load(true);}}>OK</button></AsyncTurnStage>:event&&home?<AttemptReview activeTurn initialPrior={state?.playbackStart?.id===event.id?state.playbackStart.elapsed:undefined} key={event.id} event={event} events={state!.events} home={home} {...{childId,matchId,userId}} onDone={()=>{reviewed.current=true;return load();}}/>:<AsyncTurnStage matchId={matchId}/>;
 }
 
@@ -211,8 +213,10 @@ export function ChildResults({childId,matchId,userId}:Identity){
  // An unfinished child with no review or continuation is a lobby return, never a tie.
  if(state.orderedReviews&&!child.terminal&&!event&&!child.playable&&!child.bonusAvailable&&!state.bonusAvailable)return <Navigate replace to={returnToLobbyPath(home)}/>;
  if(state.orderedReviews&&!finalReviewAvailable(child)&&child.playable)return <AsyncTurnStage matchId={matchId}>
-  <Link className="delayed-primary" to={'/delayed/'+matchId+'/play/'+childId+'?round='+child.round}>Play Round {child.round}</Link>
-  <Link className="delayed-secondary" to={returnToLobbyPath(home)}>Return to Lobby</Link>
+  <div className="async-round-actions">
+   <Link className="delayed-primary async-round-action" to={'/delayed/'+matchId+'/play/'+childId+'?round='+child.round}>Play Round {child.round}</Link>
+   <button type="button" className="delayed-secondary async-round-action" onClick={()=>navigate(returnToLobbyPath(home))}>Back to Lobby</button>
+  </div>
  </AsyncTurnStage>;
  const bonusKey=[matchId,childId,state.segment,child.round].join(':');
  const requiredBonus=state.orderedReviews&&bonusRoundAvailable(child,userId)&&!child.terminal&&!child.bonusAvailable&&!state.bonusAvailable;
@@ -220,7 +224,7 @@ export function ChildResults({childId,matchId,userId}:Identity){
   <button className="delayed-primary" disabled={state.held||home.held||Date.parse(state.expiresAt)<=state.serverAt} onClick={()=>setAdmittedBonus(bonusKey)}>Play Bonus Round</button>
   <Link className="delayed-secondary" to={returnToLobbyPath(home)}>Return to Lobby</Link>
  </AsyncTurnStage>;
- if(state.orderedReviews&&(child.bonusAvailable||state.bonusAvailable||!child.terminal&&child.playable))return <DelayedTurn key={childId+':continuation:'+child.round} {...{childId,matchId,userId}} expectedRound={child.round} players={home.players} realMoney={home.realMoney} autoStart startBonus={requiredBonus} onComplete={completeContinuation}/>;
+ if(state.orderedReviews&&(child.bonusAvailable||state.bonusAvailable||!child.terminal&&child.playable))return <DelayedTurn key={childId+':continuation:'+child.round} {...{childId,matchId,userId}} expectedRound={child.round} players={home.players} realMoney={home.realMoney} autoStart entryConfirmed={!played.current||admittedBonus===bonusKey} startBonus={requiredBonus} onComplete={completeContinuation}/>;
  if(wordsFinal&&!wordsAdjusted)return <div className="async-words-turn"><PtownWordsView gameplay={false} view={wordsFinal} displayScores={Object.keys(wordsScores).length?wordsScores:wordsFinal.preAdjustmentScores??wordsFinal.scores} terminalContent={<WordsEndSequence view={wordsFinal} mode="async" active={wordsTab==='cards'} onScores={setWordsScores} onComplete={()=>setWordsAdjusted(true)}/>} now={wordsFinal.serverAt} pending={false} connected error="" activeTab={wordsTab} setActiveTab={setWordsTab} panel={<p>Remaining tiles and final score adjustments</p>} navigation={<Link to={'/delayed/'+matchId}>Match home</Link>} sessionEnded={false} onIntent={async()=>false} onReconnect={noop}/></div>;
  return <div className="arcade-run" data-shell-presentation-mode="fullscreen"><FullscreenGameShell gameplay={false} title="Game result" description="" activeTab="cards" setActiveTab={noop} navigation={<>{child.game==='chess'&&<ChessHistoryButton mode="async" matchId={matchId} onOpenChange={setHistoryOpen}/>}<Link aria-label="Match home" to={'/delayed/'+matchId}><AsyncSessionName realMoney={home.realMoney}>{home.players.map(p=>p.name).join(' vs. ')}</AsyncSessionName></Link></>} panel={<p>Saved game result</p>} announcement={false}><div className="async-winner-overlay" data-winner={won||undefined}>
   {won&&!reduced&&play.elapsed<3000&&<Confetti identity={'child:'+childId+(final?.seen?':replay:'+playId:'')} userId={userId} winner={winner!}/>}<strong>Game Complete</strong>{child.game==='chess'&&(final?.receipt.reason??child.result?.reason)==='timeout_forfeit'&&<p>{home.players.find(p=>p.id!==winner)?.name??'Player'} timed out</p>}

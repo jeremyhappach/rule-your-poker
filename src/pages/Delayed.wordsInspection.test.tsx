@@ -48,11 +48,11 @@ it('ACKs the exact opponent turn only after its score presentation finishes',asy
  ui.unmount();
 });
 it.each(['/delayed/new','/delayed/match'])('returns directly to Async from %s despite deeper browser history',async path=>{
- mount(path);fireEvent.click(await screen.findByRole('link',{name:'Back to Lobby'}));expect(screen.getByRole('heading',{name:'Async lobby'})).toBeTruthy();expect(screen.queryByRole('heading',{name:'Live lobby'})).toBeNull();
+ mount(path);fireEvent.click(await screen.findByRole('button',{name:'Back to Lobby'}));expect(screen.getByRole('heading',{name:'Async lobby'})).toBeTruthy();expect(screen.queryByRole('heading',{name:'Live lobby'})).toBeNull();
 });
 it('returns from a nested Words board through match home to the Async lobby',async()=>{
  mount('/delayed/match/play/words');await screen.findByText("Opponent's Turn — View Only");fireEvent.click(screen.getAllByRole('link',{name:'Match Home'})[0]);
- fireEvent.click(await screen.findByRole('link',{name:'Back to Lobby'}));expect(screen.getByRole('heading',{name:'Async lobby'})).toBeTruthy();
+ fireEvent.click(await screen.findByRole('button',{name:'Back to Lobby'}));expect(screen.getByRole('heading',{name:'Async lobby'})).toBeTruthy();
 });
 // This integration includes the real three-second turn overlay and full board rendering.
 it('opens the committed board and own rack without gameplay, pending-command replay or subscriptions; returning refreshes ownership',async()=>{

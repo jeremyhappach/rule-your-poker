@@ -21,7 +21,7 @@ vi.mock('@/integrations/supabase/client',()=>({supabase:{channel:()=>{const c={o
 vi.mock('canvas-confetti',()=>({default:vi.fn()}));
 vi.mock('@/components/GameplaySoundButton',()=>({GameplaySoundButton:()=>null}));
 vi.mock('@/components/fiveAlive/FiveAliveSession',()=>({FiveAliveSession:()=> <h1>Five Alive review owner</h1>}));
-vi.mock('./DelayedTurn',()=>({DelayedTurn:({onComplete}:any)=><button onClick={onComplete}>Bonus gameplay owner</button>}));
+vi.mock('./DelayedTurn',()=>({DelayedTurn:({onComplete,entryConfirmed}:any)=><button data-entry-confirmed={entryConfirmed} onClick={onComplete}>Bonus gameplay owner</button>}));
 vi.mock('@/lib/audio/platformAudio',()=>({platformAudio:{request:vi.fn(()=>vi.fn()),follow:vi.fn(()=>vi.fn())}}));
 const event={id:'event',kind:'attempt',actor:'other',round:1,score:100,at:'2026-10-29T00:00:00Z',receipt:{game:'run21'},board:null,seen:false};
 const mount=(element:React.ReactNode,entry:string|{pathname:string;search?:string;state:unknown}='/review')=>render(<TooltipProvider><ResponsiveGeometryProvider><MemoryRouter initialEntries={[entry]}><Routes><Route path='/' element={<h1>Live lobby destination</h1>}/><Route path='/delayed' element={<h1>Async lobby destination</h1>}/><Route path='/review' element={element}/><Route path='/delayed/match' element={<h1>Match home destination</h1>}/><Route path='/delayed/match/play/child' element={<h1>Bonus gameplay destination</h1>}/></Routes></MemoryRouter></ResponsiveGeometryProvider></TooltipProvider>);
@@ -70,7 +70,7 @@ it.each(['quintzee','tri-towers','boxdrop'].flatMap(game=>[1,2].map(count=>({gam
 });
 it.each(['quintzee','tri-towers','boxdrop'])('%s admits required bonus only after Play',async game=>{
  requiredBonusFixture(game);mount(<ChildResults childId='child' matchId='match' userId='me'/>,'/review?postRound=2');await flush();await advance(15000);await flush();
- fireEvent.click(screen.getByRole('button',{name:'Play Bonus Round'}));expect(screen.getByText('Bonus gameplay owner')).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'Play Bonus Round'}));expect(screen.getByText('Bonus gameplay owner').getAttribute('data-entry-confirmed')).toBe('true');
 });
 it.each(['seen','unseen','stale','started'])('lobby bonus entry honors exact identity and prior review (%s)',async mode=>{
  requiredBonusFixture();mock.state.events[0].seen=mode!=='unseen';mock.state.started=mode==='started';
@@ -90,7 +90,7 @@ it.each([1,2])('automatically reviews eligible rounds, then waits for Play or Re
  expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack').map(c=>c[1].p_event)).toEqual(['first','second']);
  expect(mock.state.events[0].seen).toBe(false);expect(screen.getByRole('link',{name:'Play Round 3'}).getAttribute('href')).toBe('/delayed/match/play/child?round=3');
  await advance(60000);expect(screen.queryByText(/Your Turn|Bonus gameplay/)).toBeNull();
- fireEvent.click(screen.getByRole('link',{name:'Return to Lobby'}));expect(screen.getByText(count===1?'Async lobby destination':'Match home destination')).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'Back to Lobby'}));expect(screen.getByText(count===1?'Async lobby destination':'Match home destination')).toBeTruthy();
 });
 it.each([1,2].flatMap(count=>['absent','future','seen','unsubmitted'].map(mode=>({count,mode}))))('post-round $mode returns to the correct lobby ($count games) without playback or ACK',async({count,mode})=>{
  postRoundFixture();mock.home.lineup[0].playable=false;if(count===2)mock.home.lineup.push({...mock.home.lineup[0],id:'sibling'});
@@ -477,4 +477,13 @@ it.each(['tri-towers','run21'].flatMap(game=>[1,2].map(count=>({game,count}))))(
  expect(screen.queryByText('Game Complete')).toBeNull();expect(screen.queryByText('Tie · $0')).toBeNull();
  await advance(1500);expect(screen.getByText(count===1?'Async lobby destination':'Match home destination')).toBeTruthy();
  expect(mock.rpc.mock.calls.some(([name])=>name.includes('ack'))).toBe(false);
+});
+
+it.each([undefined,1,2,3])('direct entry for round %s admits play without a new confirmation when no review is owed',async round=>{
+ mock.state.events=[];mock.state.orderedReviews=round!==undefined;
+ Object.assign(mock.home.lineup[0],{terminal:false,round,flowVersion:round?'delayed/sealed/1':undefined});
+ mount(<ReviewGate home={mock.home} expectedRound={round} childId='child' matchId='match' userId='me'>{(_review,confirmed)=><h1 data-confirmed={confirmed}>Gameplay owner</h1>}</ReviewGate>);await flush();
+ expect(screen.getByText('Gameplay owner').getAttribute('data-confirmed')).toBe('true');
+ expect(screen.queryByRole('button',{name:'OK'})).toBeNull();
+ expect(mock.rpc.mock.calls.some(([name])=>/delayed_review_(begin|ack)/.test(name))).toBe(false);
 });

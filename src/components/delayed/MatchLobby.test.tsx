@@ -156,3 +156,18 @@ it.each(['me','other'])('keeps every game card player panel together with viewer
  }
  expect(mock.home.players).toEqual(original);
 });
+
+it('waits for the loaded lineup before showing deadline order, and keeps that order during clock ticks',async()=>{
+ vi.useFakeTimers();
+ try{
+  const base=mock.home.lineup[3];mock.home.lineup=[{...base,id:'later',ordinal:1,expiresAt:new Date(Date.now()+90000).toISOString()},
+   {...base,id:'sooner',ordinal:2,expiresAt:new Date(Date.now()+1000).toISOString()},mock.home.lineup[1]];
+  let release!:(value:unknown)=>void;mock.rpc.mockImplementationOnce(()=>new Promise(resolve=>{release=resolve;}));
+  const ui=mount();expect(ui.container.querySelectorAll('[data-child-id]')).toHaveLength(0);
+  await act(async()=>release(mock.home));await flush();
+  const order=()=>Array.from(ui.container.querySelectorAll('[data-child-id]'),c=>c.getAttribute('data-child-id'));
+  expect(order()).toEqual(['sooner','later','opponent']);
+  await act(async()=>{vi.advanceTimersByTime(2000);});expect(order()).toEqual(['sooner','later','opponent']);
+  expect(screen.getByRole('button',{name:'Back to Lobby'})).toBeTruthy();
+ }finally{vi.useRealTimers();}
+});

@@ -87,7 +87,7 @@ it('keeps one lobby parent card, returns to Async and labels the explicit Live a
  mount('/delayed');await screen.findByRole('link',{name:/vs. Opponent/});
  expect(document.querySelectorAll('.delayed-lineup>li')).toHaveLength(1);
  expect(screen.getByRole('link',{name:'New Match'}).getAttribute('href')).toBe('/delayed/new');
- expect(screen.getByRole('link',{name:'Back to Lobby'}).getAttribute('href')).toBe('/delayed');
+ expect(screen.getByRole('button',{name:'Back to Lobby'}).getAttribute('type')).toBe('button');
  expect(screen.getByRole('link',{name:'Live session archive'}).getAttribute('href')).toBe('/?sessions=completed');
  fireEvent.click(screen.getByRole('link',{name:'Live session archive'}));expect(screen.getByRole('heading',{name:'Multiplayer lobby'})).toBeTruthy();
 });

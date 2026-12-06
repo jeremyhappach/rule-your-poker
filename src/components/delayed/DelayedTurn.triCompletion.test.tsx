@@ -92,9 +92,9 @@ describe('async TriTowers attempt completion',()=>{
   await receive(finish());
   expect(ui.container.querySelector('[data-round-key]')?.getAttribute('data-round-key')).toBe(key);
   expect(ui.getByLabelText('All three towers cleared')).toBeTruthy();expect(ui.getByLabelText('You score 9200')).toBeTruthy();
-  await tick(5600);expect(ui.getByLabelText('You score 41200')).toBeTruthy();
-  await tick(2100);expect(ui.getByLabelText('You score 45780')).toBeTruthy();expect(ui.queryByText('Match destination')).toBeNull();
-  await tick(2999);expect(ui.queryByText('Match destination')).toBeNull();await tick(101);expect(ui.getByText('Match destination')).toBeTruthy();
+  await tick(5850);expect(ui.getByLabelText('You score 41200')).toBeTruthy();
+  await tick(1850);expect(ui.getByLabelText('You score 45780')).toBeTruthy();expect(ui.queryByText('Match destination')).toBeNull();
+  await tick(3249);expect(ui.queryByText('Match destination')).toBeNull();await tick(101);expect(ui.getByText('Match destination')).toBeTruthy();
   expect(mock.request.mock.calls.every(([body])=>body.op==='state')).toBe(true);
  });
  it('does not restart the sequence or replay audio for a duplicate result',async()=>{

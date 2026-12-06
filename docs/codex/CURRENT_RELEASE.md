@@ -1,3 +1,37 @@
+# Async polish — December 6, 2026 — qualified, physical smoke pending
+
+Direct lobby and Play Round entry proceed to gameplay after the existing
+review/turn checks, without a redundant Your Turn/OK. A result viewed during
+the current entry retains that confirmation. Explicit bonus choices retain
+their existing owner and no longer introduce a second confirmation.
+Play Round and Back to Lobby have at least 48px touch targets; Back to Lobby
+is a button. Playable match games sort by the viewer's earliest deadline,
+with stable ordinal ties and existing other-status groups. Sorting uses the
+loaded authoritative snapshot, so countdown ticks do not shuffle the lineup.
+
+Tri-Towers' shared v4/v5 score count now ends at 4.65 seconds and returns home
+by 4.95 seconds, within the unchanged five-second result window. Tower/stock
+visuals and audio use the same durations. Order, points, review ACKs, round
+identity, sealed results, optional bonus decisions, financial ownership,
+Words/Chess board handoffs, and frozen older rules remain unchanged. No SQL,
+production-data mutation, dependency or configuration change.
+
+Twelve actual-component browser cases pass at 390×844, 844×390 and 1280×800,
+including delayed reads, exact review-before-start ordering, one Start command,
+button geometry, lobby order and no horizontal overflow. The real Tri-Towers
+board passes the exact 49,600 → 79,600 → 86,600 → 87,020 sequence on phone
+and desktop, including stock countdown, badge flight and Hi Run. Browser
+fixtures use isolated simulated transport, not production gameplay writes.
+Full release build passes TypeScript, 4,842 app tests, 241 harness tests, 46
+release-tooling tests, Vite and the 95 MB size gate (93.744 MB). Checkpoint:
+async-polish-qualified-20261206. Physical acceptance remains Jeremy's smoke:
+enter an available turn, finish an opponent review, tap Play Round/Back to
+Lobby, inspect deadline ordering, and confirm the slightly slower Tri-Towers
+sequence on the phone. Local screenshots/logs are in qualification.local;
+reproducible fixtures are dev/async-polish and dev/tri-towers/score-sequence.
+
+---
+
 # Charlie’s Challenge independent difficulty — December 5, 2026 — published, physical smoke pending
 
 Game Defaults and the selection screen now expose independent Math Difficulty

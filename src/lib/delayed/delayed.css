@@ -69,3 +69,10 @@
 .async-notification-opponent { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .async-notification-turn time { flex: none; white-space: nowrap; color: hsl(var(--muted-foreground)); }
 .delayed-history-card-link{position:relative}.delayed-history-card-link button{position:relative;z-index:1}
+
+/* Shared touch targets for round continuation and match-lobby actions. */
+.async-round-actions{display:grid;gap:.75rem;width:min(100%,20rem)}
+.async-turn .async-round-action,.delayed-match-page .async-round-action{box-sizing:border-box;min-height:3rem;padding:.75rem 1.25rem;display:flex;align-items:center;justify-content:center;gap:.5rem;border:1px solid #718597;border-radius:.6rem;font-size:1rem;font-weight:750;line-height:1.4;text-decoration:none;touch-action:manipulation;cursor:pointer;margin:0}
+.async-round-actions .delayed-primary{background:#9ee5ce;color:#102d24;border-color:#b9f2df}
+.async-round-actions .delayed-secondary{background:#24384a;color:#f4f0df}
+.async-round-action:focus-visible{outline:2px solid #91e4d3;outline-offset:3px}
