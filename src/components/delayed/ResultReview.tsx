@@ -17,7 +17,6 @@ import {ChuckyRoundResult} from './ChuckyRoundResult';
 import ChuckyShowdownRules from '@/components/rules/ChuckyShowdownRules';
 import {AsyncSessionName} from './AsyncSessionName';
 import {MegaHoleReplay} from '@/components/megaCardGolf/MegaHoleReplay';
-import {MegaCompetitionScorecard} from '@/components/megaCardGolf/MegaCompetitionScorecard';
 import {RunbackLink} from './RunbackLink';
 import boxingWinner from '@/assets/async-finale/boxing-winner-cash-v1.jpg';
 import {AsyncTurnStage} from './AsyncTurnStage';
@@ -235,8 +234,6 @@ export function ChildResults({childId,matchId,userId}:Identity){
   <strong>{winner?(home.players.find(p=>p.id===winner)?.name??'Winner')+(child.game==='five-alive'?' won the $':' banked the $')+child.stake+' stake':'Tie · $0'}</strong>
   {error&&<p role="alert">{error}{automaticEnding&&<button onClick={()=>{setError('');setFinalRetry(n=>n+1);}}>Retry</button>}</p>}
   {<button className="async-result-ok" disabled={confirmed} onClick={()=>{setError('');setConfirmed(true);}}>{confirmed?'Working…':'OK'}</button>}
-  {['357-drop','chucky-showdown'].includes(child.game)&&home.players.every(p=>typeof child.scores?.[p.id]==='number')&&<AsyncScorePills userId={userId} label="Final scores" players={home.players.map(p=>({...p,score:child.scores![p.id]!,active:!winner||p.id===winner}))}/>}
-  {child.game==='mega-card-golf'&&<MegaCompetitionScorecard course={(child.config as any).course.name} holes={(child.config as any).course.holes} hole={(child.config as any).course.holes} players={home.players} results={child.holeResults??[]}/>}
  </div></FullscreenGameShell></div>;
 }
 
@@ -248,12 +245,13 @@ export function MatchFinale({matchId,userId}:{matchId:string;userId:string}){
  useEffect(()=>{let alive=true;ackGeneration.current++;setRunbackEligible(false);if(!prepared){setHome(null);setImageReady(false);}setError('');setAckError('');busy.current=false;void delayedRpc<Home>('delayed_history_detail',{p_match:matchId}).then(h=>{if(!alive)return;if(!mayViewFinale(h)){navigate('/delayed/'+matchId+(h.removedAt?'?history=1':''),{replace:true});return;}setHome(h);}).catch(()=>{if(alive)setError('Unable to load match result.');});return()=>{alive=false;ackGeneration.current++;};},[matchId,navigate]);
  const acknowledgeFinale=useCallback(()=>{if(!home||busy.current||document.hidden||!navigator.onLine)return;busy.current=true;setAckError('');const generation=ackGeneration.current;void (home.removedAt?Promise.resolve():delayedRpc('delayed_finale_ack',{p_match:matchId})).then(()=>delayedRpc<Home>('delayed_history_detail',{p_match:matchId})).then(fresh=>{if(generation===ackGeneration.current)setRunbackEligible(fresh.runbackEligible===true&&!fresh.removedAt);}).catch(()=>{if(generation!==ackGeneration.current)return;busy.current=false;setAckError('Unable to confirm viewing. Your saved results remain available.');});},[home,matchId]);
  const manualDismiss=home?.policyVersion===SEALED_POLICY&&!query.has('auto');
+ const showBreakdown=confirmed||!manualDismiss&&imageReady&&play.elapsed>=7500;
  useEffect(()=>{setConfirmed(false);},[matchId]);
- useEffect(()=>{if(manualDismiss?confirmed:imageReady&&play.done)acknowledgeFinale();},[manualDismiss,confirmed,imageReady,play.done,acknowledgeFinale]);
+ useEffect(()=>{if(confirmed||!manualDismiss&&imageReady&&play.done)acknowledgeFinale();},[confirmed,manualDismiss,imageReady,play.done,acknowledgeFinale]);
  if(error)return <main className="delayed-page"><p role="alert">{error}</p><Link to={'/delayed/'+matchId}>Match home</Link></main>;
  if(!home)return <AsyncTurnStage matchId={matchId} title="Loading match finale…"/>;
  const winner=home.net===0?null:home.net>0?userId:home.players.find(p=>p.id!==userId)!.id;
- return <div className="arcade-run" data-shell-presentation-mode="fullscreen"><FullscreenGameShell gameplay={false} title="Match complete" description="" activeTab="cards" setActiveTab={noop} navigation={<>{home.lineup.some(c=>c.game==='chess')&&<ChessHistoryButton mode="async" matchId={matchId}/>}<Link aria-label="Match home" to={'/delayed/'+matchId}><AsyncSessionName realMoney={home.realMoney}>{home.players.map(p=>p.name).join(' vs. ')}</AsyncSessionName></Link></>} panel={<p>Match results</p>} announcement={false}><div className="async-finale" data-phase={manualDismiss?(confirmed?'breakdown':'ring'):imageReady&&play.elapsed>=7500?'breakdown':imageReady&&play.elapsed>=7000?'fade':'ring'}>
+ return <div className="arcade-run" data-shell-presentation-mode="fullscreen"><FullscreenGameShell gameplay={false} title="Match complete" description="" activeTab="cards" setActiveTab={noop} navigation={<>{home.lineup.some(c=>c.game==='chess')&&<ChessHistoryButton mode="async" matchId={matchId}/>}<Link aria-label="Match home" to={'/delayed/'+matchId}><AsyncSessionName realMoney={home.realMoney}>{home.players.map(p=>p.name).join(' vs. ')}</AsyncSessionName></Link></>} panel={<p>Match results</p>} announcement={false}><div className="async-finale" data-phase={showBreakdown?'breakdown':!manualDismiss&&imageReady&&play.elapsed>=7000?'fade':'ring'}>
   {home.net>0&&!reduced&&<Confetti identity={'match:'+matchId+(home.finaleViewed?':replay:'+playId:'')} userId={userId} winner={winner!}/>}<figure className="async-boxing" data-outcome={winner?'decisive':'draw'}>
    <div className="async-boxing-scene"><img src={winner?boxingWinner:boxingDraw} onLoad={()=>setImageReady(true)} onError={()=>setError('Unable to load the match artwork. The saved results remain available.')} alt={winner?home.players.find(p=>p.id===winner)?.name+' wins the match':'Match drawn'} decoding="async"/>
     {winner&&<span className="async-cash-label" aria-label={'Net winnings $'+Math.abs(home.net).toLocaleString()} style={{'--cash-chars':Math.max(4,('$'+Math.abs(home.net).toLocaleString()).length)} as CSSProperties}>{'$'+Math.abs(home.net).toLocaleString()}</span>}
@@ -261,8 +259,8 @@ export function MatchFinale({matchId,userId}:{matchId:string;userId:string}){
    </div>
   </figure><strong>{winner?home.players.find(p=>p.id===winner)?.name+' wins '+money(Math.abs(home.net)):'Draw · $0'}</strong>
   {home.realMoney&&home.receipt&&<p>Balances have been settled</p>}
-  {manualDismiss&&!confirmed&&<button className="async-result-ok" onClick={()=>setConfirmed(true)}>OK</button>}
+  {!showBreakdown&&<button className="async-result-ok" onClick={()=>setConfirmed(true)}>OK</button>}
   <ol className="async-finale-breakdown">{home.lineup.map(c=><li key={c.id}>{c.ordinal}. {c.game}{c.game==='chess'&&c.result?.reason==='timeout_forfeit'?' · '+(home.players.find(p=>p.id!==c.result?.winner)?.name??'Player')+' timed out':''} · {c.result?.delta?c.result.delta>0?'W':'L':'T'} {money(c.result?.delta??0)}</li>)}</ol>
-  {(manualDismiss?confirmed:imageReady&&play.elapsed>=7500)&&<div className="async-finale-exit">{ackError&&<p role="alert">{ackError} <button onClick={acknowledgeFinale}>Retry acknowledgement</button></p>}<div className="delayed-actions">{runbackEligible&&<RunbackLink matchId={matchId} returnTo={'/delayed/'+matchId+'?finale=1'} primary/>}<Link className={runbackEligible?'delayed-secondary':'delayed-primary'} to={returnToLobbyPath(home)}>Return to Lobby</Link></div></div>}
+  {showBreakdown&&<div className="async-finale-exit">{ackError&&<p role="alert">{ackError} <button onClick={acknowledgeFinale}>Retry acknowledgement</button></p>}<div className="delayed-actions">{runbackEligible&&<RunbackLink matchId={matchId} returnTo={'/delayed/'+matchId+'?finale=1'} primary/>}<Link className={runbackEligible?'delayed-secondary':'delayed-primary'} to={returnToLobbyPath(home)}>Return to Lobby</Link></div></div>}
  </div></FullscreenGameShell></div>;
 }

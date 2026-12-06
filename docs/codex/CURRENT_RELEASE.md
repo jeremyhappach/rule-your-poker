@@ -1,3 +1,29 @@
+# Async final-result consistency — December 6, 2026 — physical smoke pending
+
+Game Complete now uses the shared result presentation for Mega Card Golf,
+357 Drop and Chucky Showdown, without an extra Golf scorecard or final-score
+pills. Gameplay and opponent round-review score comparisons remain intact.
+Match Over offers OK on automatic, direct and legacy entries; it opens the
+existing breakdown and return controls through the same acknowledgement owner.
+The existing automatic progression, manual hold, retry and dedupe guards remain.
+No rules, financial, database or historical-result changes are included.
+
+Qualification: 151 focused result/replay/finale tests, 4,858 application tests,
+241 harness tests, 46 release-tooling tests, TypeScript, production build and
+the 95 MB gate pass (93.747 MB). Twelve actual-component browser cases cover
+all three game results and direct/automatic Match Over at phone portrait,
+landscape and desktop sizes, including one acknowledgement per presentation.
+The isolated browser transport makes no production writes. Reproducible check:
+`dev/async-polish/results-browser.mjs`; screenshots/logs:
+`qualification.local/async-result-polish/`. The reused browser fixture gained
+its missing command-rejection export to match current component imports.
+
+Owner smoke: finish each game's Async result, confirm the extra display is gone,
+then tap OK on Match Over to reveal the breakdown and return controls.
+Checkpoint: `async-result-polish-20261206`.
+
+---
+
 # Tri Towers bonus-round return — December 6, 2026 — physical smoke pending
 
 Bonus gameplay hosted inside saved results now uses the prepared destination

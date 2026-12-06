@@ -20,7 +20,7 @@ try{for(const [game,bonus] of chuckyOnly?[['chucky-showdown',false]]:[['357-drop
  const home=()=>({id:'match',policyVersion:'delayed/sealed/1',status:round===3?'settled':'active',revision:round,offerHash:'fixture',organizer:'me',opponent:'other',players:[{id:'me',name:'Hap'},{id:'other',name:'Opponent'}],createdAt:new Date().toISOString(),acceptedAt:new Date().toISOString(),invitationExpiresAt:future,realMoney:false,net:own()===after()?0:own()>after()?5:-5,reviewsComplete:finalSeen,finaleViewed:finaleSeen,receipt:round===3?{match_id:'match'}:null,completed:round===3?1:0,unsettled:round===3?0:5,exposure:5,serverAt:Date.now(),lineup:[{id:'child',ordinal:1,game,stake:5,config:rules,terminal:round===3,regularComplete:round===3,regularRounds:3,round:Math.min(round+1,3),playable:round<3,flowVersion:'delayed/sealed/1',actor:'me',completedRounds:{me:round,other:round},scores:{me:own(),other:seen.has(round)?after():1000*(round-1)},pendingResults:{other:seen.has(round)?0:1},reviewCount:seen.has(round)?0:1,expiresAt:future,result:round===3&&finalSeen?{winner:winner(),delta:5}:null}]});
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',async route=>{const url=new URL(route.request().url());if(url.hostname!=='127.0.0.1')return route.abort();
-  if(url.pathname.endsWith('/dev/async-combined/review-transport.ts'))return route.fulfill({contentType:'text/javascript',body:transport});
+  if(url.pathname.endsWith('/dev/async-combined/review-transport.ts'))return route.fulfill({contentType:'text/javascript',body:transport+'export const definitiveDelayedRejection=()=>false;'});
   if(url.pathname!=='/fixture-review-api')return route.continue();const b=route.request().postDataJSON();calls.push(b);let value;
   if(b.name==='delayed_home'||b.name==='delayed_history_detail')value=home();
   else if(b.name==='delayed_reviews')value={orderedReviews:true,events:[...Array.from({length:round-1},(_,i)=>({...event(),id:'prior'+i,round:i+1,score:1000,board:null,seen:true})),event(),...(round===3?[{id:'final',kind:'child',seen:finalSeen,receipt:{game,winner:winner()}}]:[])],terminal:round===3,actor:'me',revision:round,segment:round*2,expiresAt:future,serverAt:Date.now()};
@@ -47,10 +47,10 @@ try{for(const [game,bonus] of chuckyOnly?[['chucky-showdown',false]]:[['357-drop
  }
  assert(!seen.has(2));releaseAck();await expect(page.getByRole('link',{name:'Play Round 3',exact:true})).toBeVisible();assert(seen.has(2));
  round=3;await page.goto('http://127.0.0.1:15459/review?mode=child&postRound=3');await expect(active).toBeVisible();await expect(active).toHaveText(after().toLocaleString(),{timeout:15000});
- await expect(page.getByText('Game Complete',{exact:true})).toBeVisible({timeout:10000});await expect(page.getByLabel('Final scores')).toContainText(own().toLocaleString());await expect(page.getByLabel('Final scores')).toContainText(after().toLocaleString());
+ await expect(page.getByText('Game Complete',{exact:true})).toBeVisible({timeout:10000});await expect(page.getByLabel('Final scores')).toHaveCount(0);await expect(page.locator('.async-score-comparison')).toHaveCount(0);
  await expect(page.locator('.async-finale')).toBeVisible({timeout:12000});assert(finalSeen);assert(!calls.some(c=>c.op==='action'));
  await expect.poll(()=>finaleSeen,{timeout:12000}).toBe(true);assert.deepEqual(errors,[]);
- evidence.push({game,bonus,layouts:4,staticOwnScore:true,priorOpponentScore:true,incremental:true,finalComparison:true,directMatchFinale:true,errors});console.log('PASS',game,'bonus='+bonus);await page.close();
+ evidence.push({game,bonus,layouts:4,staticOwnScore:true,priorOpponentScore:true,incremental:true,consistentGameComplete:true,directMatchFinale:true,errors});console.log('PASS',game,'bonus='+bonus);await page.close();
 }
 writeFileSync(resolve(out,chuckyOnly?'browser-chucky-landscape.json':'browser.json'),JSON.stringify({environment:'Windows Edge touch emulation; native route components, isolated fixture API; acknowledgment response held only for responsive captures',evidence},null,2));console.log('PASS',evidence.length*4,'phone/tablet layouts, score playback and direct finales');
 }finally{await browser.close();await server.close();}
