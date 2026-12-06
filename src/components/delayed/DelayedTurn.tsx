@@ -84,7 +84,9 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
  const failedExit=useRef<Snapshot|null>(null);
  const finish=useCallback((value:Snapshot,finished=true)=>{
   if(returned.current)return;returned.current=true;
-  if(completion.current){void completion.current();return;}
+  if(completion.current){
+   void Promise.resolve().then(()=>completion.current?.()).catch(()=>{failedExit.current=value;setError('Unable to prepare saved results. Retry safely.');});return;
+  }
   const completed=finished&&initialRound.current!==null&&value.ownResults.some(r=>r.round===initialRound.current);
   const path=value.flowVersion&&completed?postRoundPath(matchId,childId,initialRound.current!):'/delayed/'+matchId+(!value.flowVersion&&value.terminal&&!value.bonusAvailable?'?review='+childId+(finished?'&finished=1':''):'');
   void prepareAsyncTransition(path,userId).then(state=>navigate(state?.asyncDestination??path,{replace:true,state})).catch(()=>{failedExit.current=value;setError('Unable to prepare saved results. Retry safely.');});

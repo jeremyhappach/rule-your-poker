@@ -20,6 +20,7 @@ beforeEach(()=>{vi.stubGlobal('Image',class{onload:any;set src(_s:string){queueM
  Object.defineProperty(document,'hidden',{configurable:true,value:false});Object.defineProperty(navigator,'onLine',{configurable:true,value:true});
  window.matchMedia=vi.fn().mockReturnValue({matches:false,addEventListener(){},removeEventListener(){}});global.ResizeObserver=class{observe(){}disconnect(){}unobserve(){}} as any;
  mock.rpc.mockReset();mock.rpc.mockImplementation(async(name,args)=>{
+  if(name==='delayed_lobby')return {serverAt:Date.now(),matches:[structuredClone(mock.home)],badge:{basis:'actionable-matches/1',count:0,version:1}};
   if(name==='delayed_reviews')return structuredClone(mock.state);
   if(name==='delayed_review_begin')return {elapsed:mock.prior,seen:false};
   if(name==='delayed_review_ack'){const e=mock.state.events.find((e:any)=>e.id===args.p_event);e.seen=true;if(e.kind==='attempt')mock.home.lineup[0].scores.other=(e.round-1)*1000+e.score;return;}

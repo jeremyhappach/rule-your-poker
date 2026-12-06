@@ -1,3 +1,35 @@
+# Tri Towers bonus-round return — December 6, 2026 — physical smoke pending
+
+Bonus gameplay hosted inside saved results now uses the prepared destination
+handoff before leaving its completed board. The former direct navigation remounted
+ChildResults without data and exposed “Loading saved result…”. Single-game returns
+also prepare the actual Async lobby list and badge; mixed matches carry their
+ready match-home data. Failed reads retain the board and can retry without another
+game action. Prepared lobby data is scoped to its account and route visit, with
+existing revision and badge protections retained.
+
+Scores, rules, bonuses, review ACKs, settlement and historical data are unchanged;
+there is no SQL change. Focused checks pass 146 cases. Six actual-route browser
+cases cover phone/desktop, single/mixed matches, delayed reads and failed-read
+retry: the same board survives preparation, no saved-result or lobby loading
+flash occurs, and exactly one gameplay command is sent. Reproducible fixture:
+`dev/tri-bonus-return/browser.mjs`; local receipts and screenshots:
+`qualification.local/tri-bonus-return/`.
+
+TypeScript, 241 harness tests, 46 release-tooling tests, the Vite production
+bundle and 95 MB gate pass (93.747 MB). The final full application run passed
+4,849/4,850: an unrelated one-second Farkle settings lookup timed out under
+parallel load; all 20 settings tests pass on isolated rerun and also passed in
+the preceding full run. No Farkle source or timing assertions changed. The
+earlier replay-fixture failures were corrected by supplying the newly required
+read-only lobby response; all 22 replay cases then passed.
+
+Owner smoke: finish a Tri Towers bonus and confirm the completed game stays
+visible until the lobby appears ready. Physical phone acceptance remains pending.
+Checkpoint: `tri-bonus-return-20261206`.
+
+---
+
 # 5Alive Async round polish — December 6, 2026 — physical smoke pending
 
 Direct lobby entry skips 5Alive's redundant Your Turn/OK. Own counted totals

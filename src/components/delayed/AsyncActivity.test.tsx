@@ -23,6 +23,13 @@ beforeEach(()=>{serverVersion=1000;badge.sync.mockReset();badge.value=undefined;
  return {data:{serverAt:Date.now(),matches:mock.homes,badge:badge.value??{basis:'actionable-matches/1',count:mock.homes.filter(h=>matchLobbyStatus(h,'me',Date.now()).actionable).length,version:++serverVersion}},error:null};
 });});afterEach(cleanup);
 function Fixture({userId='me'}:{userId?:string}){return <MemoryRouter initialEntries={['/delayed']}><AsyncActivityProvider userId={userId}><LobbyBanner/><MatchList userId={userId}/></AsyncActivityProvider></MemoryRouter>;}
+it.each(['me','different-user'])('admits prepared lobby cards only for their account (%s)',async seedUser=>{
+ mock.rpc.mockImplementation(()=>new Promise(()=>{}));
+ const prepared={userId:seedUser,matchId:'match',home:home('match'),lobby:{matches:[home('prepared')],serverAt:Date.now(),badge:{basis:'actionable-matches/1',count:0,version:1}}};
+ render(<MemoryRouter initialEntries={[{pathname:'/delayed',state:{asyncPrepared:prepared}}]}><AsyncActivityProvider userId='me'><MatchList userId='me'/></AsyncActivityProvider></MemoryRouter>);
+ expect(!!screen.queryByText('vs. prepared')).toBe(seedUser==='me');
+ expect(!!screen.queryByText('Loading matches…')).toBe(seedUser!=='me');
+});
 it('first reveals the Async count and styling together after a delayed authoritative response',async()=>{
  let release!:(v:any)=>void;mock.rpc.mockImplementation(()=>new Promise(resolve=>release=resolve));render(<Fixture/>);await act(async()=>{});
  expect(screen.queryByRole('link',{name:'Async'})).toBeNull();expect(document.querySelector('.midnight-match')).toBeNull();

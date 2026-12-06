@@ -1,4 +1,4 @@
-import {prepareReview,prepareFinaleArt,prepareAsyncTransition,preparedTransition,type PreparedReviews} from '@/lib/delayed/preparedTransition';
+import {prepareReview,prepareFinaleArt,prepareAsyncTransition,prepareLobbyReturn,preparedTransition,type PreparedReviews} from '@/lib/delayed/preparedTransition';
 import {usePresentedScoreAudio} from '@/hooks/usePresentedScoreAudio';
 import {SEALED_POLICY,finalReviewAvailable,bonusRoundAvailable,postRoundPath,returnToLobbyPath} from '@/lib/delayed/sealedRounds';
 import {Drop357Replay} from './Drop357Replay';
@@ -169,7 +169,7 @@ export function ChildResults({childId,matchId,userId}:Identity){
   // Five Alive's review RPC already returns only paired completed words; its
   // home projection does not expose the shared adapters' completedRounds map.
   const postRoundAvailable=postRound!==null&&r.orderedReviews&&(current?.game==='five-alive'||(current?.completedRounds?.[userId]??0)>=postRound);
-  if(h.removedAt||!current||!(postRoundAvailable||postRound===null&&finalReviewAvailable(current))){navigate(returnToLobbyPath(h),{replace:true});return;}
+  if(h.removedAt||!current||!(postRoundAvailable||postRound===null&&finalReviewAvailable(current))){const prepared=await prepareLobbyReturn(h,userId);if(ticket===generation.current)navigate(prepared.asyncDestination,{replace:true,state:prepared});return;}
   const next=nextReview(r,h);
   // A lobby Start is consent only for this exact still-unstarted turn, and only
   // when its prerequisite results were already acknowledged before this visit.
@@ -178,16 +178,15 @@ export function ChildResults({childId,matchId,userId}:Identity){
   const childGame=h.lineup.find(c=>c.id===childId)?.game,words=childGame==='ptown-words';
    let holdChess=false;if(childGame==='chess'&&!query.has('chess-reviewed')){const saved=await delayedRpc<any[]>('chess_history',{p_mode:'async',p_match:matchId,p_id:childId});if(saved[0]?.state.phase==='complete'){const v=saved[0].state;setChessReview({...v,id:childId,revision:0,serverAt:h.serverAt,canAct:false,paused:false,pausedAt:null,finished:true,settled:true,settlement:null,financial:{balances:{},resultId:null,batch:null}});holdChess=true;}}
   if(words){const snapshot=r.finalBoard??await delayedRpc<WordsSnapshot>('delayed_words_inspect',{p_child:childId});setWordsFinal(snapshot);setWordsReview(wordsFinalReview(r.events,snapshot,childId,matchId,userId));}
+  if(r.orderedReviews&&!next&&!current.terminal&&!current.playable&&!current.bonusAvailable&&!r.bonusAvailable){const prepared=await prepareLobbyReturn(h,userId);if(ticket===generation.current)navigate(prepared.asyncDestination,{replace:true,state:prepared});return;}
   const ready=next?await prepareReview(r,next.round):r;if(ticket!==generation.current)return;setHome(h);setState(ready);setError('');
    if(r.orderedReviews){
     // Certain-winner settlement can precede the optional bonus. Finish the
     // opponent review, then honor the viewer's server-owned choice before ACK.
     const bonusAvailable=r.bonusAvailable===true||current.bonusAvailable===true;
     setOverlay(!next&&current.terminal&&!bonusAvailable);
-    if(!next&&!current.terminal&&!current.playable)navigate(returnToLobbyPath(h),{replace:true});
    }else setOverlay(holdChess?false:words?played.current:query.has('finished')||!r.events.some(e=>e.kind==='attempt')||played.current);
  }catch{if(ticket===generation.current)setError('Unable to restore saved results.');if(requireSuccess)throw Error('Unable to restore saved results.');}},[matchId,childId,userId,navigate,query,nextReview,postRound,bonusEntry]);
- const resumeReview=useCallback(async()=>{await load();},[load]);
  useEffect(()=>{setChessContinued(query.has('chess-reviewed'));setHistoryOpen(false);void load();return()=>{generation.current++;};},[load]);
  useEffect(()=>{if(home?.receipt)void prepareFinaleArt(home).catch(()=>{});},[home?.receipt,home?.net]);
  const final=state?.events.find(e=>e.kind==='child'),child=home?.lineup.find(c=>c.id===childId),winner=final?.receipt.winner??child?.result?.winner,won=winner===userId;
@@ -198,7 +197,12 @@ export function ChildResults({childId,matchId,userId}:Identity){
  const manualDismiss=home?.policyVersion===SEALED_POLICY&&!automaticEnding;
  const overlayPlaying=overlay&&!reviewingFiveAlive&&(!wordsReview||wordsAdjusted);
  const reduced=useReduced(),play=usePlayback(reduced?1200:6000,overlayPlaying?'overlay:'+childId:'waiting',overlayPlaying),busy=useRef(false);
- const completeContinuation=useCallback(()=>child?.terminal?resumeReview():navigate(postRoundPath(matchId,childId,child!.round!),{replace:true}),[child?.terminal,child?.round,resumeReview,navigate,matchId,childId]);
+ const completeContinuation=useCallback(async()=>{
+  if(child?.terminal){await load(true);return;}
+  const ticket=generation.current,path=postRoundPath(matchId,childId,child!.round!);
+  const prepared=await prepareAsyncTransition(path,userId);
+  if(ticket===generation.current)navigate(prepared.asyncDestination??path,{replace:true,state:prepared});
+ },[child?.terminal,child?.round,load,navigate,matchId,childId,userId]);
  useEffect(()=>{if(wordsReview&&!wordsAdjusted||reviewingFiveAlive||historyOpen||!overlay||(manualDismiss?!confirmed:!confirmed&&!play.done)||busy.current||!home||document.hidden||!navigator.onLine)return;busy.current=true;void (final?delayedRpc('delayed_review_ack',{p_event:final.id}):Promise.resolve())
   .then(()=>delayedRpc<Home>('delayed_home',{p_match:matchId}))
   .then(async fresh=>{const path='/delayed/'+matchId+(mayViewFinale(fresh)?'?finale=1'+(automaticEnding?'&auto=1':''):'');const state=await prepareAsyncTransition(path,userId);navigate(state?.asyncDestination??path,{replace:true,state});})

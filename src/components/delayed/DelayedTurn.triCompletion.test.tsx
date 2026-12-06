@@ -28,6 +28,15 @@ async function tick(ms:number){await act(async()=>{vi.advanceTimersByTime(ms);})
 beforeEach(()=>{vi.useFakeTimers({toFake:['setInterval','clearInterval','setTimeout','clearTimeout','Date','performance']});vi.clearAllMocks();mock.snapshot=initial();mock.request.mockImplementation(async()=>structuredClone(mock.snapshot));Object.defineProperty(document,'hidden',{configurable:true,value:false});Object.defineProperty(window,'matchMedia',{configurable:true,value:()=>({matches:false,addEventListener(){},removeEventListener(){}})});});
 afterEach(()=>{cleanup();vi.useRealTimers();});
 describe('async TriTowers attempt completion',()=>{
+ it('retains the completed board on a failed continuation and retries without another game action',async()=>{
+  continuationDone.mockRejectedValueOnce(Error('Offline')).mockResolvedValue(undefined);
+  const ui=mount(true);await flush();await receive(finish());await tick(11000);await flush();
+  const retained=ui.container.querySelector('.tri-shared-board');expect(retained).toBeTruthy();
+  expect(ui.getByText(/Unable to prepare saved results/)).toBeTruthy();
+  fireEvent.click(ui.getByRole('button',{name:/Reconnect|Retry/}));await flush();
+  expect(continuationDone).toHaveBeenCalledTimes(2);expect(ui.container.querySelector('.tri-shared-board')).toBe(retained);
+  expect(mock.request.mock.calls.every(([body])=>body.op==='state')).toBe(true);
+ });
  it.each(['intro','ready'])('both qualifiers see a full bonus transition before Start, even if its response arrives in %s',async phase=>{
   mock.snapshot={...initial(),flowVersion:'delayed/sealed/1',round:3,segment:5,board:null,totals:{me:80000,other:80000}};
   mock.request.mockImplementation(async(body:any)=>{
