@@ -1,3 +1,20 @@
+# 5Alive Async round polish — December 6, 2026 — physical smoke pending
+
+Direct lobby entry skips 5Alive's redundant Your Turn/OK. Own counted totals
+remain stable through route preparation and opponent review; only the opponent's
+score box counts. The compact score calculation fits one mobile line. Completed
+review stays mounted until Play Round/Back to Lobby is ready, including safe
+retry after a failed destination read. Shared game flows, Arcade, rules,
+privacy, review ACKs and settlement remain intact; no database change.
+
+199 focused tests and six actual-route browser scenarios pass across narrow
+phone, portrait, landscape and desktop, with delayed reads and retry coverage.
+Full release qualification and exact-commit production verification are recorded
+in the delivery report. Checkpoint: five-alive-async-polish-20261206.
+See [causes, evidence and owner smoke](FIVE_ALIVE_ASYNC_ROUND_POLISH.md).
+
+---
+
 # Async polish — December 6, 2026 — qualified, physical smoke pending
 
 Direct lobby and Play Round entry proceed to gameplay after the existing

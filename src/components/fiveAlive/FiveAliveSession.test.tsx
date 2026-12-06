@@ -7,12 +7,13 @@ import {act,cleanup,fireEvent,render,screen,waitFor} from '@testing-library/reac
 import {FiveAliveSession} from './FiveAliveSession';
 import {endAnimation} from './animationTestEvent';
 import {platformAudio} from '@/lib/audio/platformAudio';
+import {prepareAsyncTransition} from '@/lib/delayed/preparedTransition';
 import {fiveAliveInvalid} from './fiveAliveAudio';
-vi.mock('./FiveAliveInterlude',()=>({FiveAliveIntro:({onDone}:any)=>{useEffect(onDone,[onDone]);return null;},FiveAliveFailure:({answer,onDone}:any)=><button onClick={onDone}>You failed! {answer}</button>}));
+vi.mock('./FiveAliveInterlude',()=>({FiveAliveIntro:({onDone}:any)=>{intro();useEffect(onDone,[onDone]);return null;},FiveAliveFailure:({answer,onDone}:any)=><button onClick={onDone}>You failed! {answer}</button>}));
 
-const {request,navigate,updates}=vi.hoisted(()=>({request:vi.fn(),navigate:vi.fn(),updates:[] as (()=>void)[]}));
+const {request,navigate,updates,intro}=vi.hoisted(()=>({request:vi.fn(),navigate:vi.fn(),intro:vi.fn(),updates:[] as (()=>void)[]}));
 vi.mock('@/lib/audio/presentationSound',()=>({presentSound:vi.fn()}));
-vi.mock('react-router-dom',()=>({useNavigate:()=>navigate}));
+vi.mock('react-router-dom',()=>({useNavigate:()=>navigate,useLocation:()=>({state:null})}));
 vi.mock('@/lib/arcade/client',()=>({arcadeRequest:request}));
 vi.mock('@/lib/delayed/client',async original=>({...await original<typeof import('@/lib/delayed/client')>(),delayedRequest:request,delayedRpc:vi.fn()}));
 vi.mock('@/lib/audio/platformAudio',()=>({platformAudio:{acquireGameplay:()=>()=>{},request:vi.fn()}}));
@@ -55,7 +56,7 @@ it('shows a completed run and returns to its leaderboard receipt',async()=>{
 it('returns an already submitted private word to the match lobby without opponent review',async()=>{
  request.mockResolvedValue({...initial,segment:2,wordReviews:[{id:'prior',round:1,seen:true}],view:{...initial.view,round:2,ownScore:800,opponentScore:800,current:{completed:true,waiting:true},ownResult:{answer:'APPLE',difficulty:1,score:800,solved:true,guesses:[apple]},revealed:[{own:{answer:'BREAD',score:800},opponent:{answer:'BREAD',score:800}}]}});
  render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match"/>);
- await waitFor(()=>expect(navigate).toHaveBeenCalledWith('/delayed/match',{replace:true,state:{asyncPrepared:{matchId:'match'}}}));
+ await waitFor(()=>expect(navigate).toHaveBeenCalledWith('/delayed/match',{replace:true,state:expect.objectContaining({asyncPrepared:{matchId:'match'}})}));
  expect(screen.queryByTestId('opponent-review')).toBeNull();
  expect(screen.queryByLabelText('Keyboard')).toBeNull();
 });
@@ -101,13 +102,13 @@ it.each([[false,false],[true,false],[true,true]])('async own word completion ent
  await waitFor(()=>expect(container.querySelector('[data-reveal="close"]')).toBeTruthy());finishTiles(container);
  expect(navigate).not.toHaveBeenCalled();expect(screen.queryByTestId('opponent-review')).toBeNull();
  fireEvent.click(screen.getByTestId('score-flight'));
- await waitFor(()=>expect(navigate).toHaveBeenCalledWith('/delayed/match?review=run&postRound='+(terminal?3:1),{replace:true,state:{asyncPrepared:{matchId:'match'}}}));
+ await waitFor(()=>expect(navigate).toHaveBeenCalledWith('/delayed/match?review=run&postRound='+(terminal?3:1),{replace:true,state:expect.objectContaining({asyncPrepared:{matchId:'match'}})}));
  expect(screen.queryByTestId('opponent-review')).toBeNull();expect(screen.queryByText('Word 2 of 3')).toBeNull();
 });
 it('refreshing a submitted word URL returns home without reviewing the newly completed pair',async()=>{
  request.mockResolvedValue({...solved,orderedReviews:true,wordReviews:[{id:'review-1',round:1,seen:false}],view:{...solved.view,revealed:[{own:result,opponent:result}]}});
  render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match" expectedRound={1}/>);
- await waitFor(()=>expect(navigate).toHaveBeenCalledWith('/delayed/match',{replace:true,state:{asyncPrepared:{matchId:'match'}}}));
+ await waitFor(()=>expect(navigate).toHaveBeenCalledWith('/delayed/match',{replace:true,state:expect.objectContaining({asyncPrepared:{matchId:'match'}})}));
  expect(screen.queryByTestId('opponent-review')).toBeNull();expect(screen.queryByLabelText('Keyboard')).toBeNull();
 });
 it('holds realtime advancement during submission and discards an interrupted reveal on reconnect',async()=>{
@@ -186,7 +187,7 @@ it.each(['arcade','async'] as const)('shakes a rejected %s word, plays its origi
  expect(container.querySelector('.five-alive-row:first-child.five-alive-invalid')).toBeTruthy();
  expect([...container.querySelectorAll('.five-alive-row:first-child .five-alive-tile')].map(tile=>tile.textContent).join('')).toBe('ZZZZZ');
  expect(screen.getByText('+1000')).toBeTruthy();expect(container.querySelector('[data-reveal]')).toBeNull();
- expect(platformAudio.request).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({userId:'user',cue:fiveAliveInvalid}));
+ expect(vi.mocked(platformAudio.request).mock.calls.filter(([r])=>r.cue===fiveAliveInvalid)).toHaveLength(1);expect(platformAudio.request).toHaveBeenCalledWith(expect.objectContaining({userId:'user',cue:fiveAliveInvalid}));
  fireEvent.keyDown(window,{key:'Backspace'});fireEvent.keyDown(window,{key:'A'});
  expect([...container.querySelectorAll('.five-alive-row:first-child .five-alive-tile')].map(tile=>tile.textContent).join('')).toBe('ZZZZA');
 });
@@ -224,7 +225,7 @@ it.each([1,2,3])('explicit review admits an ACK-only disclosed score for word %s
  await screen.findByTestId('opponent-review');
  const after={...before,reviewRevision:101,wordReviews:before.wordReviews.map(r=>({...r,seen:true})),view:{...before.view,opponentScore:round*800}};
  request.mockResolvedValue(after);fireEvent.click(screen.getByRole('button',{name:'Finish review'}));
- await waitFor(()=>expect(screen.queryByTestId('opponent-review')).toBeNull());
+ await waitFor(()=>expect(onReviewsComplete).toHaveBeenCalled());
  expect(screen.queryByText(/State changed unexpectedly/)).toBeNull();
  expect(onReviewsComplete).toHaveBeenCalled();expect(navigate).not.toHaveBeenCalled();
 });
@@ -255,7 +256,7 @@ it.each([1,3])('play entry reviews earlier words but a completed final word retu
  request.mockResolvedValue(completedAsyncWord(round));
  render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match"/>);
  await waitFor(()=>expect(request).toHaveBeenCalled());
- if(round===3)await waitFor(()=>expect(navigate).toHaveBeenCalledWith('/delayed/match',{replace:true,state:{asyncPrepared:{matchId:'match'}}}));
+ if(round===3)await waitFor(()=>expect(navigate).toHaveBeenCalledWith('/delayed/match',{replace:true,state:expect.objectContaining({asyncPrepared:{matchId:'match'}})}));
  else {
   expect(await screen.findByTestId('opponent-review')).toBeTruthy();
   expect(request.mock.calls.some(([body])=>body.op==='action')).toBe(false);
@@ -282,4 +283,29 @@ it('recovery follows an old receipt with current authority before retiring the i
  render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match"/>);
  await waitFor(()=>expect(sessionStorage.getItem('ptown:five-alive:pending:async:run:user')).toBeNull());
  expect(request.mock.calls[0][0]).toMatchObject(command);expect(request.mock.calls[1][0].op).toBe('state');expect(screen.getByLabelText('Guess board').textContent).toContain('STARE');
+});
+
+it('direct Async entry never mounts the separate Your Turn confirmation',async()=>{
+ request.mockResolvedValue({...initial,orderedReviews:true,wordReviews:[]});
+ render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match"/>);
+ await screen.findByLabelText('Keyboard');expect(intro).not.toHaveBeenCalled();
+});
+it('retains the banked score while destination preparation is delayed',async()=>{
+ let release!:(value:any)=>void;vi.mocked(prepareAsyncTransition).mockImplementationOnce(()=>new Promise(resolve=>{release=resolve;}));
+ request.mockResolvedValueOnce(initial).mockResolvedValue({...solved,orderedReviews:true,wordReviews:[],view:{...solved.view,revealed:[{own:result,opponent:result}]}});
+ const {container}=render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match"/>);
+ await screen.findByLabelText('Keyboard');for(const letter of 'APPLE')fireEvent.keyDown(window,{key:letter});fireEvent.keyDown(window,{key:'Enter'});
+ await waitFor(()=>expect(container.querySelector('[data-reveal="close"]')).toBeTruthy());finishTiles(container);
+ fireEvent.click(screen.getByTestId('score-flight'));await act(async()=>{});
+ expect(container.querySelector('.five-alive-score strong')?.textContent).toBe('800');expect(navigate).not.toHaveBeenCalled();
+ await act(async()=>release({asyncPrepared:{matchId:'match'}}));expect(navigate).toHaveBeenCalledTimes(1);
+});
+it('retains the reviewed board until the post-review destination has finished loading',async()=>{
+ const before=completedAsyncWord(1);
+ request.mockResolvedValueOnce(before).mockResolvedValue({...before,reviewRevision:101,wordReviews:before.wordReviews.map(r=>({...r,seen:true})),view:{...before.view,opponentScore:800}});
+ let release!:()=>void;const done=vi.fn(()=>new Promise<void>(resolve=>{release=resolve;}));
+ render(<FiveAliveSession mode="async" id="run" userId="user" matchId="match" reviewOnly onReviewsComplete={done}/>);
+ await screen.findByTestId('opponent-review');fireEvent.click(screen.getByRole('button',{name:'Finish review'}));await waitFor(()=>expect(done).toHaveBeenCalledTimes(1));
+ expect(screen.getByTestId('opponent-review')).toBeTruthy();expect(intro).not.toHaveBeenCalled();expect(screen.queryByLabelText('Keyboard')).toBeNull();
+ await act(async()=>release());
 });

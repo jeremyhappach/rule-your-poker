@@ -162,7 +162,7 @@ export function ChildResults({childId,matchId,userId}:Identity){
   const through=h.lineup.find(c=>c.id===childId)?.completedRounds?.[userId]??postRound??Infinity;
   return r.orderedReviews&&replayFrom!==null?r.events.filter(e=>e.kind==='attempt'&&e.round>=replayFrom&&e.round<=through&&!replayed.current.has(e.id)).sort((a,b)=>a.round-b.round)[0]:latestTurnReview(r,r.orderedReviews?through:Infinity);
  },[replayFrom,childId,userId,postRound]);
- const load=useCallback(async()=>{const ticket=++generation.current;try{const [h,r]=await Promise.all([delayedRpc<Home>('delayed_home',{p_match:matchId}),delayedRpc<Reviews>('delayed_reviews',{p_child:childId})]);if(ticket!==generation.current)return;
+ const load=useCallback(async(requireSuccess=false)=>{const ticket=++generation.current;try{const [h,r]=await Promise.all([delayedRpc<Home>('delayed_home',{p_match:matchId}),delayedRpc<Reviews>('delayed_reviews',{p_child:childId})]);if(ticket!==generation.current)return;
   const current=h.lineup.find(c=>c.id===childId);
   // Submission admits automatic playback only through the viewer's completed
   // round. The current unsubmitted opponent round remains sealed.
@@ -186,13 +186,13 @@ export function ChildResults({childId,matchId,userId}:Identity){
     setOverlay(!next&&current.terminal&&!bonusAvailable);
     if(!next&&!current.terminal&&!current.playable)navigate(returnToLobbyPath(h),{replace:true});
    }else setOverlay(holdChess?false:words?played.current:query.has('finished')||!r.events.some(e=>e.kind==='attempt')||played.current);
- }catch{if(ticket===generation.current)setError('Unable to restore saved results.');}},[matchId,childId,userId,navigate,query,nextReview,postRound,bonusEntry]);
+ }catch{if(ticket===generation.current)setError('Unable to restore saved results.');if(requireSuccess)throw Error('Unable to restore saved results.');}},[matchId,childId,userId,navigate,query,nextReview,postRound,bonusEntry]);
  const resumeReview=useCallback(async()=>{await load();},[load]);
  useEffect(()=>{setChessContinued(query.has('chess-reviewed'));setHistoryOpen(false);void load();return()=>{generation.current++;};},[load]);
  useEffect(()=>{if(home?.receipt)void prepareFinaleArt(home).catch(()=>{});},[home?.receipt,home?.net]);
  const final=state?.events.find(e=>e.kind==='child'),child=home?.lineup.find(c=>c.id===childId),winner=final?.receipt.winner??child?.result?.winner,won=winner===userId;
  const reviewingFiveAlive=child?.game==='five-alive'&&!fiveAliveReviewed;
- const finishFiveAlive=useCallback(async()=>{played.current=true;await load();setFiveAliveReviewed(true);},[load]);
+ const finishFiveAlive=useCallback(async()=>{played.current=true;await load(true);setFiveAliveReviewed(true);},[load]);
  const [confirmed,setConfirmed]=useState(false),[finalRetry,setFinalRetry]=useState(0);
  const automaticEnding=state?.orderedReviews===true&&replayFrom===null;
  const manualDismiss=home?.policyVersion===SEALED_POLICY&&!automaticEnding;
