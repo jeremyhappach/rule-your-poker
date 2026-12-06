@@ -1,3 +1,22 @@
+# Async Run21 / Tri-Towers responsiveness — December 6, 2026 — local, deployment held
+
+Based on verified production `1831f56dc6bff22ad0992b2d5973cdc6860451c7`.
+Async Run21 gains a cancelable pointer-down lane highlight; Async Tri-Towers
+gains pending-stock feedback without changing its upcard/count before confirmation.
+Unchanged card art skips clock-only renders. Existing commands, recovery, rules,
+round/bonus flow, auth, RPCs and database ownership are unchanged.
+
+The supplied physical iPhone baseline remains 617 ms / 566.5 ms median
+tap-to-confirmed-DOM across 13 / 16 placements. No physical after capture or
+Tri-Towers baseline exists. Controlled desktop checks reduce unchanged card-art
+renders from 120/300 per second to zero; they do not demonstrate a meaningful
+end-to-end latency improvement or explain 2–3 second stalls. Deployment requires
+Jeremy's separate approval. TypeScript, 229 focused tests, before/after browser
+checks and Vite/size validation pass (93,745,053 bytes). See
+[scope, evidence and acceptance](ASYNC_RESPONSIVENESS_20261206.md).
+
+---
+
 # Async polish — December 6, 2026 — qualified, physical smoke pending
 
 Direct lobby and Play Round entry proceed to gameplay after the existing

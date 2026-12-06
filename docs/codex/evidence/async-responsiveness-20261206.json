@@ -1,0 +1,273 @@
+{
+  "baselineCommit": "1831f56dc6bff22ad0992b2d5973cdc6860451c7",
+  "physicalAfterAvailable": false,
+  "tailStallsExplained": false,
+  "physicalIPhoneBaseline": [
+    {
+      "startedUTC": "2026-12-06T14:40:44Z",
+      "n": 13,
+      "medianTapToDOM": 617,
+      "medianFetchToHeaders": 485,
+      "medianSession": 9
+    },
+    {
+      "startedUTC": "2026-12-06T15:18:42Z",
+      "n": 16,
+      "medianTapToDOM": 566.5,
+      "medianFetchToHeaders": 444.5,
+      "medianSession": 8,
+      "matchedConnectivityRequests": 16,
+      "serverStageDurationsAvailable": false
+    }
+  ],
+  "before": [
+    {
+      "game": "run21",
+      "environment": "Windows desktop Edge; touch emulation; NOT physical iPhone",
+      "viewports": [
+        "390x844",
+        "844x390",
+        "820x1180"
+      ],
+      "responseDelayMs": 450,
+      "idleOneSecondCardRenders": [
+        {
+          "run21": 120,
+          "tri": 0
+        },
+        {
+          "run21": 120,
+          "tri": 0
+        },
+        {
+          "run21": 120,
+          "tri": 0
+        }
+      ],
+      "clockBefore": 96082.10009765625,
+      "clockAfter": 93072.2001953125,
+      "press": {
+        "shadow": "rgb(9, 14, 22) 0px 0px 0px 1px inset, rgba(0, 0, 0, 0.8) 2px 2px 8px 0px inset, rgba(0, 0, 0, 0.6) -2px -2px 5px 0px inset, rgba(0, 0, 0, 0.733) 0px 3px 8px 0px, rgba(228, 183, 94, 0.333) 0px 0px 4px 0px",
+        "outline": "none"
+      },
+      "pending": {
+        "busy": null,
+        "opacity": "1"
+      },
+      "commands": 2,
+      "mutations": 2,
+      "keyboard": true,
+      "errors": [],
+      "samples": [
+        {
+          "control": ".run21-column",
+          "tapToDOM": null,
+          "pendingDOM": null,
+          "pressFrame": null,
+          "fetchToHeaders": null
+        },
+        {
+          "control": ".run21-column",
+          "tapToDOM": 490.7,
+          "pendingDOM": 14.1,
+          "pressFrame": null,
+          "fetchToHeaders": 466.4
+        }
+      ]
+    },
+    {
+      "game": "tri-towers",
+      "environment": "Windows desktop Edge; touch emulation; NOT physical iPhone",
+      "viewports": [
+        "390x844",
+        "844x390",
+        "820x1180"
+      ],
+      "responseDelayMs": 450,
+      "idleOneSecondCardRenders": [
+        {
+          "run21": 0,
+          "tri": 300
+        },
+        {
+          "run21": 0,
+          "tri": 300
+        },
+        {
+          "run21": 0,
+          "tri": 300
+        }
+      ],
+      "clockBefore": 119.419,
+      "clockAfter": 116.4182001953125,
+      "press": {
+        "shadow": "none",
+        "outline": "none"
+      },
+      "pending": {
+        "busy": null,
+        "opacity": "1"
+      },
+      "commands": 4,
+      "mutations": 4,
+      "keyboard": true,
+      "errors": [],
+      "samples": [
+        {
+          "control": ".tri-stock",
+          "tapToDOM": null,
+          "pendingDOM": null,
+          "pressFrame": null,
+          "fetchToHeaders": null
+        },
+        {
+          "control": ".tri-stock",
+          "tapToDOM": 492.8,
+          "pendingDOM": null,
+          "pressFrame": null,
+          "fetchToHeaders": 465.7
+        },
+        {
+          "control": "[data-tri-card=\"19\"]",
+          "tapToDOM": null,
+          "pendingDOM": 7.6,
+          "pressFrame": null,
+          "fetchToHeaders": 456
+        },
+        {
+          "control": "[data-tri-card=\"20\"]",
+          "tapToDOM": 864.4,
+          "pendingDOM": 5.8,
+          "pressFrame": null,
+          "fetchToHeaders": 471.8
+        }
+      ]
+    }
+  ],
+  "after": [
+    {
+      "game": "run21",
+      "environment": "Windows desktop Edge; touch emulation; NOT physical iPhone",
+      "viewports": [
+        "390x844",
+        "844x390",
+        "820x1180"
+      ],
+      "responseDelayMs": 450,
+      "idleOneSecondCardRenders": [
+        {
+          "run21": 0,
+          "tri": 0
+        },
+        {
+          "run21": 0,
+          "tri": 0
+        },
+        {
+          "run21": 0,
+          "tri": 0
+        }
+      ],
+      "clockBefore": 96183.80004882812,
+      "clockAfter": 93071.5,
+      "press": {
+        "pressed": "true",
+        "shadow": "rgb(255, 243, 177) 0px 0px 0px 2px inset",
+        "outline": "none"
+      },
+      "pending": {
+        "busy": null,
+        "opacity": "1"
+      },
+      "commands": 2,
+      "mutations": 2,
+      "keyboard": true,
+      "errors": [],
+      "samples": [
+        {
+          "control": ".run21-column",
+          "tapToDOM": null,
+          "pendingDOM": null,
+          "pressFrame": 8,
+          "fetchToHeaders": null
+        },
+        {
+          "control": ".run21-column",
+          "tapToDOM": 489.4,
+          "pendingDOM": 14.3,
+          "pressFrame": null,
+          "fetchToHeaders": 463.6
+        }
+      ]
+    },
+    {
+      "game": "tri-towers",
+      "environment": "Windows desktop Edge; touch emulation; NOT physical iPhone",
+      "viewports": [
+        "390x844",
+        "844x390",
+        "820x1180"
+      ],
+      "responseDelayMs": 450,
+      "idleOneSecondCardRenders": [
+        {
+          "run21": 0,
+          "tri": 0
+        },
+        {
+          "run21": 0,
+          "tri": 0
+        },
+        {
+          "run21": 0,
+          "tri": 0
+        }
+      ],
+      "clockBefore": 119.42769995117187,
+      "clockAfter": 116.41730004882812,
+      "press": {
+        "shadow": "none",
+        "outline": "none"
+      },
+      "pending": {
+        "busy": "true",
+        "pending": "true",
+        "opacity": "0.65"
+      },
+      "commands": 4,
+      "mutations": 4,
+      "keyboard": true,
+      "errors": [],
+      "samples": [
+        {
+          "control": ".tri-stock",
+          "tapToDOM": null,
+          "pendingDOM": null,
+          "pressFrame": null,
+          "fetchToHeaders": null
+        },
+        {
+          "control": ".tri-stock",
+          "tapToDOM": 487,
+          "pendingDOM": 6.9,
+          "pressFrame": null,
+          "fetchToHeaders": 466.8
+        },
+        {
+          "control": "[data-tri-card=\"19\"]",
+          "tapToDOM": null,
+          "pendingDOM": 10.7,
+          "pressFrame": null,
+          "fetchToHeaders": 466.2
+        },
+        {
+          "control": "[data-tri-card=\"20\"]",
+          "tapToDOM": 853.9,
+          "pendingDOM": 6.2,
+          "pressFrame": null,
+          "fetchToHeaders": 468.4
+        }
+      ]
+    }
+  ]
+}

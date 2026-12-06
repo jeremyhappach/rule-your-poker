@@ -46,6 +46,7 @@
 .tri-bonus-flight{position:absolute;z-index:45;pointer-events:none;transform:translate(-50%,-50%);font-size:clamp(1.2rem,5cqw,2rem);font-weight:900;color:#fff0a1;text-shadow:0 2px 1px #714718,1px 0 #714718,-1px 0 #714718}
 .tri-tower-award[data-counted=true]{opacity:.6;filter:saturate(.4)}
 .async-turn .tri-card[data-pending=true]{outline:none}
+.async-turn .tri-stock[data-pending=true] .tri-card-art{opacity:.65;filter:saturate(.65)}
 .async-turn .tri-card[data-pending=true]:focus-visible{outline:3px solid #ffdc89;outline-offset:1px}
 .tri-input-status{position:absolute;bottom:1%;left:5%;width:90%;z-index:55;background:#172c3aeb;color:#fff;padding:.25rem .5rem;text-align:center;font-size:clamp(.7rem,2.3cqw,.95rem)}
 .tri-input-status button{margin-left:.5rem;text-decoration:underline}

@@ -3,6 +3,7 @@ import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import {cleanup,fireEvent,render} from '@testing-library/react';
 import {TriTowersBoard} from './TriTowersBoard';
 import rules from '@/lib/triTowers/rules-v2.json';
+import {cardName} from '@/lib/triTowers/model';
 const sound=vi.hoisted(()=>vi.fn());
 vi.mock('@/lib/audio/presentationSound',()=>({presentSound:sound}));
 vi.mock('@/components/PlayingCard',()=>({PlayingCard:()=>null}));
@@ -27,4 +28,18 @@ it('checks against the queued upcard, preserving a rapid valid chain and ignorin
 });
 it.each([{replay:true},{paused:true},{connected:false},{presentationActive:false},{canAct:false},{view:{...view,phase:'intro' as const}}])('unavailable gameplay stays silent: %j',overrides=>{
  const h=render(<TriTowersBoard {...props} {...overrides}/>);fireEvent.click(h.container.querySelector('[data-tri-card="2"]')!);expect(sound).not.toHaveBeenCalled();expect(props.onIntent).not.toHaveBeenCalled();
+});
+it('shows an opted-in stock request without changing the upcard, stock count or score before confirmation',()=>{
+ const board={...view,stockRemaining:12},input={sent:{intent:{type:'draw'}},uncertain:false,pendingCards:[],interrupt:vi.fn()} as any;
+ const h=render(<TriTowersBoard {...props} view={board} input={input} pendingStockFeedback/>);
+ const stock=()=>h.getByLabelText(/Draw stock/);
+ expect(stock().getAttribute('aria-busy')).toBe('true');expect(stock().getAttribute('data-pending')).toBe('true');
+ expect(stock().textContent).toBe('12');expect(h.getByLabelText('Waste '+cardName(4))).toBeTruthy();expect(props.onIntent).not.toHaveBeenCalled();
+ h.rerender(<TriTowersBoard {...props} view={{...board,stockRemaining:11,waste:5}} input={{...input,sent:null}} pendingStockFeedback/>);
+ expect(stock().getAttribute('aria-busy')).toBeNull();expect(stock().textContent).toBe('11');expect(h.getByLabelText('Waste '+cardName(5))).toBeTruthy();
+});
+it.each([{pendingStockFeedback:false},{replay:true},{paused:true},{connected:false},{presentationActive:false},{canAct:false},{input:{sent:{intent:{type:'draw'}},uncertain:true,pendingCards:[],interrupt:vi.fn()} as any}])('does not show pending stock outside admitted Async play: %j',overrides=>{
+ const input={sent:{intent:{type:'draw'}},uncertain:false,pendingCards:[],interrupt:vi.fn()} as any;
+ const h=render(<TriTowersBoard {...props} view={{...view,stockRemaining:12}} input={input} pendingStockFeedback {...overrides}/>);
+ expect(h.getByLabelText(/Draw stock/).getAttribute('data-pending')).toBeNull();
 });

@@ -1,4 +1,4 @@
-import {useEffect,useLayoutEffect,useRef,useState,type CSSProperties,type ReactNode} from 'react';
+import {memo,useEffect,useLayoutEffect,useRef,useState,type CSSProperties,type ReactNode} from 'react';
 import {audioTrace} from '@/lib/audio/audioTrace';
 import {presentSound} from '@/lib/audio/presentationSound';
 import {PlayingCard} from '@/components/PlayingCard';
@@ -20,14 +20,15 @@ import tower from '@/assets/cartoon/tower.webp';
 import './triTowersScene.css';
 const ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K'] as const;
 const suits=['♠','♥','♦','♣'] as const;
-function TowerCard({card,tableau=false,badge}:{card:number|null;tableau?:boolean;badge?:ReactNode}){
+// Keep unchanged cards out of the presentation clock's render work.
+const TowerCard=memo(function TowerCard({card,tableau=false,stockCount}:{card:number|null;tableau?:boolean;stockCount?:number}){
  const ref=useRef<HTMLSpanElement>(null),[width,setWidth]=useState(32);
  useLayoutEffect(()=>{const observer=new ResizeObserver(([entry])=>setWidth(Math.min(entry.contentRect.width,entry.contentRect.height/1.5)));if(ref.current)observer.observe(ref.current);return()=>observer.disconnect();},[]);
- return <span ref={ref} className="tri-card-art"><span style={{position:'relative',display:'block',width,height:width*1.5}}><PlayingCard frontStyle="cartoon" cartoonLayout={tableau?'tableau':'standard'} card={card===null?undefined:{rank:ranks[card%13],suit:suits[Math.floor(card/13)]}} isHidden={card===null} faceFillPx={width} size="sm" style={{width,height:width*1.5}}/>{badge}</span></span>;
-}
+ return <span ref={ref} className="tri-card-art"><span style={{position:'relative',display:'block',width,height:width*1.5}}><PlayingCard frontStyle="cartoon" cartoonLayout={tableau?'tableau':'standard'} card={card===null?undefined:{rank:ranks[card%13],suit:suits[Math.floor(card/13)]}} isHidden={card===null} faceFillPx={width} size="sm" style={{width,height:width*1.5}}/>{stockCount!==undefined&&<span className="tri-stock-count" aria-hidden="true">{stockCount}</span>}</span></span>;
+});
 export type TriTowersBoardView=Pick<Projection,'rules'|'phase'|'cards'|'removed'|'waste'|'stockRemaining'|'run'|'deadline'|'highRun'>;
-interface Props {replay?:boolean;reviewAudio?:boolean;view:TriTowersBoardView;canAct:boolean;onIntent:(intent:Intent)=>void;result:Parameters<typeof TriTowersStageResult>[0]['result']|null;roundKey:string;now?:number;paused?:boolean;highRun?:number;scores?:TriScore[];takeScore?:ReactNode;userId?:string;connected?:boolean;presentationActive?:boolean;roundLabel?:string;turnLabel?:string;showRoundIntro?:boolean;liveEntry?:boolean;recoveryEpoch?:number;input?:TriIntentBuffer;diagnosticRevision?:number}
-export function TriTowersBoard({replay=false,reviewAudio=false,view:v,canAct,onIntent,result,roundKey,now=0,paused=false,highRun=v.highRun,scores=[],takeScore,userId='',connected=true,presentationActive=true,roundLabel='ROUND 1',turnLabel,showRoundIntro=true,liveEntry=false,recoveryEpoch=0,input,diagnosticRevision}:Props){
+interface Props {pendingStockFeedback?:boolean;replay?:boolean;reviewAudio?:boolean;view:TriTowersBoardView;canAct:boolean;onIntent:(intent:Intent)=>void;result:Parameters<typeof TriTowersStageResult>[0]['result']|null;roundKey:string;now?:number;paused?:boolean;highRun?:number;scores?:TriScore[];takeScore?:ReactNode;userId?:string;connected?:boolean;presentationActive?:boolean;roundLabel?:string;turnLabel?:string;showRoundIntro?:boolean;liveEntry?:boolean;recoveryEpoch?:number;input?:TriIntentBuffer;diagnosticRevision?:number}
+export function TriTowersBoard({pendingStockFeedback=false,replay=false,reviewAudio=false,view:v,canAct,onIntent,result,roundKey,now=0,paused=false,highRun=v.highRun,scores=[],takeScore,userId='',connected=true,presentationActive=true,roundLabel='ROUND 1',turnLabel,showRoundIntro=true,liveEntry=false,recoveryEpoch=0,input,diagnosticRevision}:Props){
  const root=useRef<HTMLDivElement>(null),v2=isV2(v.rules),awards=towerAwards(v.removed,v.rules);
  const previous=useRef({roundKey,cleared:v.removed.filter(i=>i<3)});
  const fresh=previous.current.roundKey===roundKey?awards.filter(a=>!previous.current.cleared.includes(a.tower)).map(a=>a.tower):[];
@@ -69,6 +70,7 @@ export function TriTowersBoard({replay=false,reviewAudio=false,view:v,canAct,onI
  },[roundKey,dealtCount,flip,dealing,replay,motion.reduced,motion.introAdmitted]);
  useLayoutEffect(()=>triPaintTiming(roundKey+':'+diagnosticRevision),[roundKey,diagnosticRevision]);
  const canAttempt=canAct&&!replay&&connected&&presentationActive&&!paused&&(v.phase==='playing'||v2&&v.phase==='ready');
+ const pendingStock=pendingStockFeedback&&canAttempt&&!input?.uncertain&&input?.sent?.intent.type==='draw';
  const invalid=()=>presentSound('triInvalid',`${roundKey}:${crypto.randomUUID()}`,root.current);
  const attemptCard=(index:number)=>{
   if(!canAttempt||input?.pendingCards.includes(index))return;
@@ -99,7 +101,7 @@ export function TriTowersBoard({replay=false,reviewAudio=false,view:v,canAct,onI
   <div className="tri-deck-row">
    <div className="tri-run"><strong>CURRENT RUN</strong><output aria-label="Current removal streak">{v.run}</output></div>
    <div className="tri-waste" aria-label={`Waste ${cardName(v.waste)}`}><div className="tri-upcard-flip" style={{visibility:flip===0?'hidden':'visible',transform:`scaleX(${Math.abs(1-flip*2)})`}}><TowerCard card={flip<.5?null:v.waste}/></div></div>
-   <button className="tri-stock" style={{opacity:deal('stock')}} data-empty={stockShown===0} disabled={!canAttempt} onClick={()=>{if(!canAttempt)return;if(v.stockRemaining===0)invalid();else onIntent({type:'draw'});}} aria-label={`Draw stock, ${stockShown} stock cards remaining`}><TowerCard card={null} badge={<span className="tri-stock-count" aria-hidden="true">{stockShown}</span>}/></button>
+   <button className="tri-stock" style={{opacity:deal('stock')}} data-empty={stockShown===0} data-pending={pendingStock||undefined} aria-busy={pendingStock||undefined} disabled={!canAttempt} onClick={()=>{if(!canAttempt)return;if(v.stockRemaining===0)invalid();else onIntent({type:'draw'});}} aria-label={`Draw stock, ${stockShown} stock cards remaining`}><TowerCard card={null} stockCount={stockShown}/></button>
   </div>
   {modern&&result&&(!motion.admitted||result.reason!=='cleared'||motion.elapsed>=(v.rules.clearCelebrationMs??0))&&<div className="tri-round-summary" role="status"><strong>{result.reason==='cleared'?'All towers cleared':result.reason==='ready_timeout'?'Round not started':result.reason==='timeout'?'Time expired':'Round complete'}</strong><span>{result.timeBonus>0&&`Time +${result.timeBonus.toLocaleString()}`}{result.timeBonus>0&&!!result.stockBonus?' · ':''}{!!result.stockBonus&&`Stock +${result.stockBonus.toLocaleString()}`}</span></div>}
   {modern&&motion.admitted&&result?.reason==='cleared'&&motion.elapsed<(v.rules.clearCelebrationMs??4000)&&<TriAllClear root={root} elapsed={motion.elapsed} opacity={motion.timeline.crest} reduced={motion.reduced}/>}

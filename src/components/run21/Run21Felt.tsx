@@ -1,7 +1,7 @@
 import {pendingPlacement,type PendingRun21Action} from '@/lib/run21/actionPresentation';
 import {hasRun21PlacementCapture,run21CaptureInput,run21CaptureMark} from '@/lib/run21/localCapture';
 import {run21ConfirmationId,run21InputTiming,run21Timing,run21TimingEnabled} from '@/lib/run21/diagnostics';
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { memo, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {createPortal} from 'react-dom';
 import { PlayingCard } from '@/components/PlayingCard';
 import type { Suit as DisplaySuit } from '@/lib/cardUtils';
@@ -24,7 +24,8 @@ import {Run21RoundIntro} from './Run21RoundIntro';
 import {Run21PlayerPane} from './Run21PlayerPane';
 
 const SUITS: Record<Card['suit'],DisplaySuit>={hearts:'♥',diamonds:'♦',clubs:'♣',spades:'♠'};
-export function Run21Card({card}:{card:Card|null}) {
+// Clock ticks do not change card art. Resize and preference updates still render.
+export const Run21Card=memo(function Run21Card({card}:{card:Card|null}) {
   const ref=useRef<HTMLSpanElement>(null);
   const [width,setWidth]=useState(24);
   useLayoutEffect(()=>{
@@ -35,8 +36,8 @@ export function Run21Card({card}:{card:Card|null}) {
   return <span ref={ref} className="run21-card" aria-label={card?`${card.rank} of ${card.suit}`:'Card back'}>
     <PlayingCard frontStyle="cartoon" card={card?{rank:card.rank,suit:SUITS[card.suit]}:undefined} isHidden={!card} faceFillPx={width} size="sm" style={{width,height:width*1.5}} />
   </span>;
-}
-function Run21ColumnCards({cards,pending=false}:{cards:Card[];pending?:boolean}){
+});
+const Run21ColumnCards=memo(function Run21ColumnCards({cards,pending=false}:{cards:Card[];pending?:boolean}){
   const ref=useRef<HTMLSpanElement>(null);
   const [size,setSize]=useState({width:24,height:36});
   const config=useCardFrontDesign();
@@ -50,8 +51,9 @@ function Run21ColumnCards({cards,pending=false}:{cards:Card[];pending?:boolean})
   return <span ref={ref} className="run21-column-stack">
     {cards.map((card,index)=><span key={`${card.rank}:${card.suit}`} className="run21-stacked-card" data-pending={pending&&index===cards.length-1||undefined} style={{zIndex:index,top:index*fan.step,width:fan.width,height:fan.height}}><Run21Card card={card}/></span>)}
   </span>;
-}
+});
 interface Props {
+  pressFeedback?:boolean;
   captureScope?:string;captureRequestId?:string;
   layout?: 'table' | 'fullscreen';
   acceptedEvents?: BoardFeedbackEvent[];
@@ -65,10 +67,11 @@ interface Props {
   solo?: boolean;
 }
 /** Slot contents only. The canonical shell owns the table, seats, HUD and lifecycle. */
-export function Run21Felt({view,now,acceptedEvents,onIntent,pending=false,placement=null,showPendingStatus=true,geometry,drawLayer,drawRect,hideScoring=false,solo=false,layout='table',playerId=displayedPlayerId(view),captureScope,captureRequestId}:Props) {
+export function Run21Felt({pressFeedback=false,view,now,acceptedEvents,onIntent,pending=false,placement=null,showPendingStatus=true,geometry,drawLayer,drawRect,hideScoring=false,solo=false,layout='table',playerId=displayedPlayerId(view),captureScope,captureRequestId}:Props) {
   const feedback=useRef(new Exact21Feedback());
   const [pulses,setPulses]=useState<Record<number,number>>({});
   const scope=JSON.stringify([view.identity??view.presentationKey,view.roundId,playerId]);
+  const [pressed,setPressed]=useState<{scope:string;column:number}|null>(null);
   useLayoutEffect(()=>{
     const next=feedback.current.accept(scope,playerId,acceptedEvents??[]);
     if(next!==null)setPulses(current=>Object.keys(next).length?{...current,...next}:{});
@@ -123,9 +126,12 @@ export function Run21Felt({view,now,acceptedEvents,onIntent,pending=false,placem
         return <div className="run21-board-group" key={id}>
           {visibleBoard?<div className="run21-columns">{visibleBoard.columns.map((column,index)=>
             <button key={index} type="button" className="run21-column" aria-label={`Place in column ${index+1}, total ${total(confirmedBoard!.columns[index],view.config.target).value}`}
+              data-pressed={pressFeedback&&active&&pressed?.scope===scope&&pressed.column===index||undefined}
               aria-disabled={view.revealed||!active||!legal.includes(index)}
               disabled={view.revealed||!active||!legal.includes(index)}
-              onPointerDown={e=>{run21InputTiming('pointerdown',e.timeStamp);if(captureScope)run21CaptureInput(captureScope,e.timeStamp,'pointer');}} onPointerUp={e=>run21InputTiming('pointerup',e.timeStamp)}
+              onPointerDown={e=>{run21InputTiming('pointerdown',e.timeStamp);if(captureScope)run21CaptureInput(captureScope,e.timeStamp,'pointer');if(pressFeedback&&e.isPrimary&&e.button===0&&active&&legal.includes(index))setPressed({scope,column:index});}}
+              onPointerUp={e=>{run21InputTiming('pointerup',e.timeStamp);if(pressFeedback)setPressed(null);}}
+              onPointerCancel={()=>{if(pressFeedback)setPressed(null);}} onPointerLeave={()=>{if(pressFeedback)setPressed(null);}}
               onClick={e=>{run21InputTiming('click-handler',e.timeStamp);if(captureScope)run21CaptureInput(captureScope,e.timeStamp,'click');if(!view.revealed&&active&&legal.includes(index))onIntent?.({type:'place',column:index});}}>
               {id===playerId&&pulses[index]!==undefined&&<span key={pulses[index]} aria-hidden="true" className="run21-exact21" data-run21-exact21={pulses[index]} onAnimationEnd={()=>setPulses(current=>current[index]===pulses[index]?Object.fromEntries(Object.entries(current).filter(([key])=>+key!==index)):current)}/>}
               <span className="run21-column-total" data-complete={total(confirmedBoard!.columns[index],view.config.target).value===view.config.target||undefined}>{total(confirmedBoard!.columns[index],view.config.target).value}</span>
