@@ -1,3 +1,4 @@
+import {authorizeTriCapture,startTriCapture,exportTriCapture,triCaptureState} from '@/lib/triTowers/localCapture';
 vi.mock('@/lib/delayed/preparedTransition',()=>({prepareAsyncTransition:vi.fn(async()=>({}))}));
 vi.mock('@/lib/delayed/playingPresence',async importOriginal=>({...await importOriginal<typeof import('@/lib/delayed/playingPresence')>(),usePlayingPresence:()=>false}));
 // @vitest-environment jsdom
@@ -11,7 +12,7 @@ const mock=vi.hoisted(()=>({snapshot:null as any,change:null as null|((p:any)=>v
 vi.mock('@/lib/delayed/client',async original=>({...await original<typeof import('@/lib/delayed/client')>(),delayedRequest:mock.request,gameName:()=> 'TriTowers'}));
 vi.mock('@/integrations/supabase/client',()=>({supabase:{channel:()=>{const channel={on:(_e:any,_f:any,cb:any)=>{mock.change=cb;return channel;},subscribe:()=>channel};return channel;},removeChannel:vi.fn()}}));
 vi.mock('@/lib/canonicalShell/FullscreenGameShell',()=>({FullscreenGameShell:({children,navigation}:any)=><main>{navigation}{children}</main>}));
-vi.mock('@/lib/audio/platformAudio',()=>({platformAudio:{follow:mock.audio}}));
+vi.mock('@/lib/audio/platformAudio',()=>({platformAudio:{follow:mock.audio,present:vi.fn()}}));
 vi.mock('@/components/PlayingCard',()=>({PlayingCard:()=> <span/>}));
 globalThis.ResizeObserver=class{observe(){}disconnect(){}unobserve(){}} as any;
 const rules={...baseRules,version:'tri-towers/5',holdMs:5000,roundIntroMs:2500,clearCelebrationMs:3000};
@@ -126,4 +127,26 @@ describe('async TriTowers attempt completion',()=>{
  it('returns immediately for a forfeit without a completed attempt',async()=>{
   const ui=mount();await flush();await receive({...finish(),terminal:true,ownResults:[]});expect(ui.getByText('Match destination')).toBeTruthy();
  });
+});
+
+
+it('Async diagnostic observes pending and authoritative DOM without changing the stock command or board',async()=>{
+ sessionStorage.clear();authorizeTriCapture(true);
+ let reply!:(value:any)=>void;const ui=mount();await flush();
+ act(()=>{startTriCapture();});mock.request.mockImplementationOnce(()=>new Promise(resolve=>{reply=resolve;}));
+ const stock=ui.getByLabelText(/Draw stock/);fireEvent.pointerDown(stock);fireEvent.click(stock);await flush();
+ const command=mock.request.mock.calls.at(-1)![0];expect(command).toMatchObject({op:'action',game:'tri-towers',revision:47,segment:1,intent:{type:'draw'}});
+ expect(ui.getByLabelText(/Draw stock, 6/)).toBeTruthy();expect(ui.getByLabelText('Waste 2 of spades')).toBeTruthy();
+ let row=JSON.parse(exportTriCapture()).actions[0];expect(row.requestId).toBe(command.requestId);expect(row.category).toBe('stock-draw');expect(row.marksMs.feedbackDOM).toBeDefined();expect(row.marksMs.accepted).toBeUndefined();
+ await act(async()=>reply({...initial(),revision:48,serverAt:10400,board:{...board,waste:2,stockRemaining:5}}));await flush();
+ row=JSON.parse(exportTriCapture()).actions[0];expect(row.marksMs.pointer).toBeDefined();expect(row.marksMs.click).toBeDefined();expect(row.marksMs.requestAdmission).toBeDefined();expect(row.marksMs.accepted).toBeDefined();expect(row.marksMs.confirmedDOM).toBeDefined();expect(ui.getByLabelText(/Draw stock, 5/)).toBeTruthy();
+ expect(mock.request.mock.calls.filter(([b])=>b.op==='action')).toHaveLength(1);ui.unmount();expect(triCaptureState().status).toBe('game-unmounted');authorizeTriCapture(false);
+});
+
+it('records bonus pointer/click through the existing dialog portal without changing its choice',async()=>{
+ sessionStorage.clear();authorizeTriCapture(true);mock.snapshot={...initial(),optionalBonus:{actor:'me',choice:'pending'},board:null};
+ const ui=mount();await flush();act(()=>{startTriCapture();});
+ const choice=ui.getByRole('button',{name:'Play Bonus Round'});fireEvent.pointerDown(choice);fireEvent.click(choice);await flush();
+ const row=JSON.parse(exportTriCapture()).actions[0];expect(row.category).toBe('bonus-action');expect(row.marksMs.pointer).toBeDefined();expect(row.marksMs.click).toBeDefined();expect(mock.request.mock.calls.filter(([b])=>b.op==='action').map(([b])=>b.intent)).toEqual([{type:'bonus_play'}]);
+ ui.unmount();authorizeTriCapture(false);
 });

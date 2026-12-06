@@ -200,3 +200,105 @@ can establish component behavior/render counts only, not physical responsiveness
 
 The installed PWA cannot measure an unpublished local branch. No physical after
 result or resolution of 2–3 second stalls is claimed. Deployment remains held.
+
+## Async Tri-Towers client capture follow-up — December 6
+
+Implemented on `codex/async-responsiveness-20261206`, starting at
+`d78598d54463dd89ee80fac4c932796e6dae5e97`. The pre-existing server-confirmation
+evidence JSON is preserved separately. No server-stage instrumentation, changes
+to authority/recovery, or production writes. Publication is still held.
+
+The existing admin account owner authorizes a separate opt-in capture. Settings
+→ Admin → Tri-Towers Diagnostics provides Start, Stop, Copy, Share, JSON Download
+and Clear controls. Capture is off by default, local and memory-only. It never
+enables Connectivity's server-diagnostic header itself or uploads a report.
+Signing out/access loss clears it; leaving the game stops it but keeps the export.
+
+Each action uses an opaque command request ID and up to four transport attempt
+IDs/server IDs. Queued actions are associated by intent object identity, without
+copying, retaining or serializing their payloads. An unsent/cancelled intention
+may have no request ID. Recovery retains the existing immutable command; this
+observer never retries. Non-Async callers do not opt into the board hooks.
+
+Timeline marks include pointer event time, click capture handling, intent handling,
+frozen-request admission, session retrieval, dispatch, headers, JSON completion,
+response admission/acceptance, confirmed DOM, and two-frame paint opportunity.
+Transport events come from the existing Connectivity mark sites via a passive
+local observer; dispatch and body-JSON completion are added there once. Both
+exports retain the same request/attempt/server identifiers. No fetch wrapper,
+second request, payload capture, authorization check or shared middleware edit.
+
+Feedback is the first observed pending/confirmed DOM feedback, not proof of
+physical pixels. Paint is explicitly an opportunity after two animation-frame
+callbacks, not a physical display measurement. CSS transition/animation events
+and existing presentation admission booleans describe score, reveal, transition
+and celebration spans without recording any displayed values. Interrupted or
+missing ends are not reported as successful completion. Instant changes have no
+invented animation duration. Repeated CSS cancellations during moving score pills
+are separate from the enclosing presentation span.
+
+Capture admits at most 64 actions over 20 minutes. At the action limit, existing
+action windows drain before stopping; a 65th action is not captured. Each action
+has at most 48 animation spans and eight longest frame gaps above 50 ms, plus
+count/max summaries. Frames run only during input/actions and the immediate
+animation window, with a 250 ms tail and a 30-second safety bound. A late accepted
+recovery can open a new bounded presentation window. Hidden intervals are excluded
+and flagged. Stop, Clear, timeout, access loss and game unmount cancel sampling,
+listeners and timers. Idle armed capture has only its expiry timer; disabled
+capture has no frame loop or recurring work. Instrumentation overhead is bounded,
+not claimed to be zero or measured on an iPhone.
+
+### Files and behavior
+
+| Files | Change |
+|---|---|
+| `src/lib/triTowers/localCapture.ts` | Bounded scalar-only capture, command association, shared transport observer, frame summaries and JSON export |
+| `src/hooks/useTriLocalCapture.ts` | Async input/DOM/animation observation and unmount cleanup |
+| `src/components/admin/TriTowersDiagnostics.tsx` | In-app opt-in, stop, copy/share/download/clear and active indicator |
+| `src/components/admin/Run21Diagnostics.tsx`, `src/pages/Index.tsx` | Reuse existing account-owner lifecycle and diagnostics location |
+| `src/components/delayed/DelayedTurn.tsx`, `src/hooks/useAsyncTriInput.ts` | Observe intent→immutable command→accepted response→DOM; carry diagnostic ID separately from the gameplay command |
+| `src/components/triTowers/TriTowersBoard.tsx` | Async-only input, pending feedback and existing animation observation; no visual/rule edits |
+| `src/lib/connectivity/diagnostics.ts`, `src/lib/delayed/client.ts` | Passive observers and two missing client marks; existing transport/headers/recovery unchanged |
+| `src/lib/triTowers/localCapture.test.ts`, `src/hooks/useTriLocalCapture.test.tsx`, `src/components/admin/TriTowersDiagnostics.test.tsx`, `src/components/delayed/DelayedTurn.triCompletion.test.tsx` | Bounds, stop/unmount, visibility, cancellation, privacy, IDs, retries, bonus portal, pending/confirmed stock and export coverage |
+| `dev/async-responsiveness/tri-capture.tsx`, `dev/async-responsiveness/tri-capture.mjs` | Isolated actual-component browser proof using simulated HTTP receipts |
+| `docs/codex/evidence/tri-towers-client-capture-20261206.json` | Sanitized desktop fixture trace; not physical-device evidence |
+
+### Validation
+
+322 tests pass across 31 relevant files: capture/UI/hooks, Tri-Towers presentation,
+Async entry/audio/completion, immutable input recovery, Connectivity transport,
+snapshot/bonus admission and existing Run21 capture. `tsgo` is not installed in
+this checkout; no dependency was installed. The installed TypeScript compiler
+passes `node node_modules/typescript/bin/tsc -p tsconfig.app.json --noEmit`.
+Vite production build and the existing 95 MB size gate pass.
+
+`node dev/async-responsiveness/tri-capture.mjs` verifies the actual capture controls
+and Async board at a 390×844 desktop touch viewport, with export controls also
+checked at 820×1180. It exercises a stock draw, two queued card plays and Take
+Score through the real client transport with isolated 450 ms HTTP responses.
+All four commands have matching request/attempt/server IDs, expected timeline
+marks, frame summaries and successful score/transition presentation spans.
+Stock/cards remain unchanged until confirmation, four actions send four commands,
+and unmount freezes the export. No page errors. This is a simulated desktop check,
+not a speed improvement or an iPhone/iPad measurement.
+
+### Installed iPhone/iPad PWA smoke (pending)
+
+1. After a separately approved build is available, verify its build ID. Record
+   device model, iOS/iPadOS version, network and whether Reduce Motion is enabled.
+   For comparable Run21 work retain the same iPhone/network conditions.
+2. In the installed PWA, open Settings → Admin → Tri-Towers Diagnostics and tap
+   **Start Tri-Towers capture**. Close Settings and enter an Async Tri-Towers round.
+   No URL flags are needed. Connectivity capture is optional for a separate ID
+   export; this task adds no server timings.
+3. Draw stock, play cards including two quick legal taps, and finish using normal
+   play or Take Score. Observe pending feedback, authoritative changes and the
+   score/transition sequence. Exercise a bonus choice when offered naturally.
+4. Returning from the game stops capture. Reopen the same diagnostics panel and
+   use **Share timings** or **Download timings** (`tri-towers-timings.json`). Copy
+   and selectable JSON are fallbacks. Export before reload/close/sign-out. Use
+   **Stop capture** for an early stop, or **Clear capture** to discard memory.
+5. Confirm IDs and distinct boundaries, missing/interrupted spans, hidden flags
+   and frame-gap summaries. Compare client confirmation separately from feedback
+   and animation duration. Do not infer server/database execution from a client
+   fetch interval. No physical validation or resolution of long stalls is claimed.

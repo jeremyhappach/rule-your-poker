@@ -33,10 +33,11 @@ export async function delayedRequest<T>(body:Record<string,unknown>):Promise<T>{
   if(!data.session)throw Error('Sign in to continue.');
   connectivityMark('session',kind,body.requestId,attemptId);
   timing?.mark('dispatch');
+  if(kind==='tri-towers')connectivityMark('dispatch',kind,body.requestId,attemptId);
   const response=await fetch(body.game==='run21'?'/api/delayed-run21':'/api/delayed',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token,'x-ptown-attempt':attemptId,...(connectivityCaptureActive()?{'x-ptown-diagnostics':'1'}:{})},body:JSON.stringify(body),signal});
   timing?.mark('headers',response.headers.get('x-vercel-id'));
   connectivityMark('headers',kind,body.requestId,attemptId,response.headers.get('x-ptown-request-id')??response.headers.get('x-vercel-id'));
-  const result=await response.json();timing?.mark('bodyJson');if(!response.ok||result.error)throw new DelayedRequestError(result.error??'Unable to restore turn.',response.status);
+  const result=await response.json();timing?.mark('bodyJson');if(kind==='tri-towers')connectivityMark('bodyJson',kind,body.requestId,attemptId);if(!response.ok||result.error)throw new DelayedRequestError(result.error??'Unable to restore turn.',response.status);
   if(signal.aborted)throw new UncertainConnection();
   if(body.op==='action'||body.op==='start')invalidateAsyncActivity();
   connectivityMark('complete',kind,body.requestId,attemptId);

@@ -1,5 +1,6 @@
 import {useAsyncActivity} from '@/components/delayed/AsyncActivity';
 import {ConnectivityDiagnostics} from '@/components/admin/ConnectivityDiagnostics';
+import {TriTowersDiagnostics} from '@/components/admin/TriTowersDiagnostics';
 import {LobbyBanner,type LobbyMode} from '@/components/midnight/LobbyBanner';
 import {GameDefaultsConfig} from '@/components/GameDefaultsConfig';
 import {ArcadeSwitchboard} from '@/components/arcade/ArcadeSwitchboard';
@@ -630,6 +631,7 @@ const Index = ({lobbyMode='multiplayer'}:{lobbyMode?:LobbyMode}) => {
                   <div className="space-y-4 pt-2">
                     <ConnectivityDiagnostics/>
                     <Run21Diagnostics/>
+                    <TriTowersDiagnostics/>
                     <Button variant="outline" onClick={() => setShowRecentLogins(true)}>Recent logins</Button>
                     <ArcadeOrderingPanel />
                     {/* Under Maintenance Toggle */}

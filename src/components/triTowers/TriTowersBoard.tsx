@@ -15,6 +15,7 @@ import {useTriCardAudio} from '@/hooks/useTriCardAudio';
 import {orderedTriScores,triLiveScore,triScorePlan} from '@/lib/triTowers/scoreSequence';
 import {useTriScoreSequence} from './useTriScoreSequence';
 import {TriBonusFlight} from './TriBonusFlight';
+import {cancelTriCaptureInput,triCaptureInputEvent,useTriCaptureBoard} from '@/hooks/useTriLocalCapture';
 import type {TriTowersStageResult} from './TriTowersStageResult';
 import tower from '@/assets/cartoon/tower.webp';
 import './triTowersScene.css';
@@ -27,8 +28,8 @@ const TowerCard=memo(function TowerCard({card,tableau=false,stockCount}:{card:nu
  return <span ref={ref} className="tri-card-art"><span style={{position:'relative',display:'block',width,height:width*1.5}}><PlayingCard frontStyle="cartoon" cartoonLayout={tableau?'tableau':'standard'} card={card===null?undefined:{rank:ranks[card%13],suit:suits[Math.floor(card/13)]}} isHidden={card===null} faceFillPx={width} size="sm" style={{width,height:width*1.5}}/>{stockCount!==undefined&&<span className="tri-stock-count" aria-hidden="true">{stockCount}</span>}</span></span>;
 });
 export type TriTowersBoardView=Pick<Projection,'rules'|'phase'|'cards'|'removed'|'waste'|'stockRemaining'|'run'|'deadline'|'highRun'>;
-interface Props {pendingStockFeedback?:boolean;replay?:boolean;reviewAudio?:boolean;view:TriTowersBoardView;canAct:boolean;onIntent:(intent:Intent)=>void;result:Parameters<typeof TriTowersStageResult>[0]['result']|null;roundKey:string;now?:number;paused?:boolean;highRun?:number;scores?:TriScore[];takeScore?:ReactNode;userId?:string;connected?:boolean;presentationActive?:boolean;roundLabel?:string;turnLabel?:string;showRoundIntro?:boolean;liveEntry?:boolean;recoveryEpoch?:number;input?:TriIntentBuffer;diagnosticRevision?:number}
-export function TriTowersBoard({pendingStockFeedback=false,replay=false,reviewAudio=false,view:v,canAct,onIntent,result,roundKey,now=0,paused=false,highRun=v.highRun,scores=[],takeScore,userId='',connected=true,presentationActive=true,roundLabel='ROUND 1',turnLabel,showRoundIntro=true,liveEntry=false,recoveryEpoch=0,input,diagnosticRevision}:Props){
+interface Props {asyncCapture?:boolean;captureRequestId?:string;pendingStockFeedback?:boolean;replay?:boolean;reviewAudio?:boolean;view:TriTowersBoardView;canAct:boolean;onIntent:(intent:Intent)=>void;result:Parameters<typeof TriTowersStageResult>[0]['result']|null;roundKey:string;now?:number;paused?:boolean;highRun?:number;scores?:TriScore[];takeScore?:ReactNode;userId?:string;connected?:boolean;presentationActive?:boolean;roundLabel?:string;turnLabel?:string;showRoundIntro?:boolean;liveEntry?:boolean;recoveryEpoch?:number;input?:TriIntentBuffer;diagnosticRevision?:number}
+export function TriTowersBoard({asyncCapture=false,captureRequestId,pendingStockFeedback=false,replay=false,reviewAudio=false,view:v,canAct,onIntent,result,roundKey,now=0,paused=false,highRun=v.highRun,scores=[],takeScore,userId='',connected=true,presentationActive=true,roundLabel='ROUND 1',turnLabel,showRoundIntro=true,liveEntry=false,recoveryEpoch=0,input,diagnosticRevision}:Props){
  const root=useRef<HTMLDivElement>(null),v2=isV2(v.rules),awards=towerAwards(v.removed,v.rules);
  const previous=useRef({roundKey,cleared:v.removed.filter(i=>i<3)});
  const fresh=previous.current.roundKey===roundKey?awards.filter(a=>!previous.current.cleared.includes(a.tower)).map(a=>a.tower):[];
@@ -71,6 +72,10 @@ export function TriTowersBoard({pendingStockFeedback=false,replay=false,reviewAu
  useLayoutEffect(()=>triPaintTiming(roundKey+':'+diagnosticRevision),[roundKey,diagnosticRevision]);
  const canAttempt=canAct&&!replay&&connected&&presentationActive&&!paused&&(v.phase==='playing'||v2&&v.phase==='ready');
  const pendingStock=pendingStockFeedback&&canAttempt&&!input?.uncertain&&input?.sent?.intent.type==='draw';
+ const capturing=useTriCaptureBoard(root,asyncCapture,captureRequestId,input,pendingStock,connected&&presentationActive&&!paused,{
+  score:sequencing&&!!sequence&&sequence.timerProgress<1,reveal:dealing&&motion.introAdmitted&&!motion.reduced,
+  transition:pillFraction>0,celebration:motion.admitted&&result?.reason==='cleared'&&motion.elapsed<(v.rules.clearCelebrationMs??0),
+ });
  const invalid=()=>presentSound('triInvalid',`${roundKey}:${crypto.randomUUID()}`,root.current);
  const attemptCard=(index:number)=>{
   if(!canAttempt||input?.pendingCards.includes(index))return;
@@ -81,7 +86,7 @@ export function TriTowersBoard({pendingStockFeedback=false,replay=false,reviewAu
   if(card===null||waste!=null&&!adjacent(card,waste)){invalid();return;}
   onIntent({type:'remove',index});
  };
- return <div ref={root} className="tri-shared-board" data-round-key={roundKey} data-stage-result={result?.id} data-dealing={dealing} data-result-elapsed={result?.elapsed}>
+ return <div ref={root} onPointerCancelCapture={capturing?cancelTriCaptureInput:undefined} onPointerDownCapture={capturing?e=>triCaptureInputEvent(e,'pointer'):undefined} onClickCapture={capturing?e=>triCaptureInputEvent(e,'click'):undefined} className="tri-shared-board" data-round-key={roundKey} data-stage-result={result?.id} data-dealing={dealing} data-result-elapsed={result?.elapsed}>
   <div className="tri-gameplay-top">
    <div className="tri-take-slot tri-actions">{takeScore}</div>
    <div className="tri-score-group" aria-label="Game scores" data-players={scores.length}>{scores.map(item=><TriScorePill key={item.id} item={item} root={root} fraction={item.active?pillFraction:0} value={displayScore(item)}/>)}</div>

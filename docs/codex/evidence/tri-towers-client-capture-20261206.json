@@ -1,0 +1,533 @@
+{
+  "environment": "Desktop Edge touch emulation; NOT physical iPhone/iPad",
+  "responseDelayMs": 450,
+  "commands": 4,
+  "errors": [],
+  "trace": {
+    "version": "tri-towers-client-local/1",
+    "mode": "async",
+    "status": "game-unmounted",
+    "startedUTC": "2026-12-06T17:28:15.554Z",
+    "limits": {
+      "actions": 64,
+      "minutes": 20,
+      "attemptsPerAction": 4,
+      "frameWindowMs": 30000,
+      "longGapThresholdMs": 50,
+      "longestGapsPerAction": 8,
+      "animationSpansPerAction": 48
+    },
+    "note": "Local milliseconds. Missing marks mean not observed. Feedback/confirmed DOM are DOM observations, not proof of visible pixels. Paint opportunity is two requestAnimationFrame callbacks after DOM commit, not proof of physical pixels. Frame gaps are sampled callback intervals, not browser long-task entries; hidden periods are excluded. Body read and JSON parse are combined. Network spans include server execution; no server-stage timings are available. Animation boundaries are observed presentation/CSS events; missing or interrupted ends are not successful completion.",
+    "actions": [
+      {
+        "number": 1,
+        "category": "stock-draw",
+        "requestId": "84d70b76-750d-4842-8f81-f5cadca4eb77",
+        "hidden": false,
+        "marksMs": {
+          "pointer": 732.4,
+          "click": 775.2,
+          "intentHandling": 775.5,
+          "requestAdmission": 777.1,
+          "feedbackDOM": 782.3,
+          "admissionStart": 1250.8,
+          "accepted": 1250.9,
+          "confirmedDOM": 1253.9,
+          "paintOpportunity": 1281
+        },
+        "attempts": [
+          {
+            "attemptId": "3bceae4b-8139-4caf-b07f-adecf3e66e7a",
+            "serverId": "a1fa5a37-4fcc-4b98-8606-bd8a85ab8bab",
+            "marksMs": {
+              "sessionStart": 777.2,
+              "sessionEnd": 787.6,
+              "dispatch": 787.7,
+              "headers": 1250.3,
+              "bodyJson": 1250.7,
+              "complete": 1250.8
+            },
+            "durationsMs": {
+              "session": 10.4,
+              "fetchToHeaders": 462.6,
+              "bodyAndJSON": 0.4
+            }
+          }
+        ],
+        "durationsMs": {
+          "pointerToClick": 42.8,
+          "clickToFeedbackDOM": 7.1,
+          "clickToRequestAdmission": 1.9,
+          "acceptanceToDOM": 3,
+          "DOMToPaintOpportunity": 27.1,
+          "pointerToConfirmedDOM": 521.5
+        },
+        "animations": [
+          {
+            "kind": "reveal",
+            "source": "css",
+            "startMs": 1280.9,
+            "endMs": 1447.2,
+            "interrupted": false
+          },
+          {
+            "kind": "reveal",
+            "source": "css",
+            "startMs": 1480.6,
+            "endMs": 1613.6,
+            "interrupted": false
+          }
+        ],
+        "frames": {
+          "samples": 62,
+          "longGaps": 0,
+          "maxGapMs": 40,
+          "longest": []
+        }
+      },
+      {
+        "number": 2,
+        "category": "card-play",
+        "requestId": "168b53c8-a45b-41dc-af35-fae8acebbc57",
+        "hidden": false,
+        "marksMs": {
+          "pointer": 1302.2,
+          "click": 1334.1,
+          "intentHandling": 1334.4,
+          "requestAdmission": 1334.7,
+          "feedbackDOM": 1337.1,
+          "admissionStart": 1828.1,
+          "accepted": 1828.2,
+          "confirmedDOM": 1832.3,
+          "paintOpportunity": 1848.2
+        },
+        "attempts": [
+          {
+            "attemptId": "45c5cf01-e32d-477f-9ccd-14f1f0cdca27",
+            "serverId": "fa4041cf-db5b-4682-aa13-f065c2cae0d6",
+            "marksMs": {
+              "sessionStart": 1334.7,
+              "sessionEnd": 1365.6,
+              "dispatch": 1365.7,
+              "headers": 1827.5,
+              "bodyJson": 1828,
+              "complete": 1828
+            },
+            "durationsMs": {
+              "session": 30.9,
+              "fetchToHeaders": 461.8,
+              "bodyAndJSON": 0.5
+            }
+          }
+        ],
+        "durationsMs": {
+          "pointerToClick": 31.9,
+          "clickToFeedbackDOM": 3,
+          "clickToRequestAdmission": 0.6,
+          "acceptanceToDOM": 4.1,
+          "DOMToPaintOpportunity": 15.9,
+          "pointerToConfirmedDOM": 530.1
+        },
+        "animations": [
+          {
+            "kind": "reveal",
+            "source": "css",
+            "startMs": 1848.1,
+            "endMs": 1848.1,
+            "interrupted": true
+          },
+          {
+            "kind": "reveal",
+            "source": "css",
+            "startMs": 1848.2,
+            "endMs": 1982.3,
+            "interrupted": false
+          }
+        ],
+        "frames": {
+          "samples": 52,
+          "longGaps": 0,
+          "maxGapMs": 40,
+          "longest": []
+        }
+      },
+      {
+        "number": 3,
+        "category": "card-play",
+        "requestId": "22b02e00-5ffb-4dcb-b7de-de61f6889cca",
+        "hidden": false,
+        "marksMs": {
+          "pointer": 1454.5,
+          "click": 1472,
+          "intentHandling": 1472.2,
+          "feedbackDOM": 1475.9,
+          "requestAdmission": 1828.4,
+          "admissionStart": 2301.7,
+          "accepted": 2301.7,
+          "confirmedDOM": 2305.4,
+          "paintOpportunity": 2330
+        },
+        "attempts": [
+          {
+            "attemptId": "7ef601fc-f42b-4bc0-baeb-a3b52ff39e40",
+            "serverId": "e2d2c7ca-81d1-4b6a-b866-069812957198",
+            "marksMs": {
+              "sessionStart": 1828.4,
+              "sessionEnd": 1834.4,
+              "dispatch": 1834.4,
+              "headers": 2300.9,
+              "bodyJson": 2301.4,
+              "complete": 2301.6
+            },
+            "durationsMs": {
+              "session": 6,
+              "fetchToHeaders": 466.5,
+              "bodyAndJSON": 0.5
+            }
+          }
+        ],
+        "durationsMs": {
+          "pointerToClick": 17.5,
+          "clickToFeedbackDOM": 3.9,
+          "clickToRequestAdmission": 356.4,
+          "acceptanceToDOM": 3.7,
+          "DOMToPaintOpportunity": 24.6,
+          "pointerToConfirmedDOM": 850.9
+        },
+        "animations": [
+          {
+            "kind": "reveal",
+            "source": "css",
+            "startMs": 2318.9,
+            "endMs": 2446.9,
+            "interrupted": false
+          }
+        ],
+        "frames": {
+          "samples": 74,
+          "longGaps": 0,
+          "maxGapMs": 33.2,
+          "longest": []
+        }
+      },
+      {
+        "number": 4,
+        "category": "take-score",
+        "requestId": "58dc3fd0-bd12-47f8-860d-0940f6e1183f",
+        "hidden": false,
+        "marksMs": {
+          "pointer": 2403,
+          "click": 2418,
+          "intentHandling": 2418.1,
+          "requestAdmission": 2418.5,
+          "admissionStart": 2895.3,
+          "accepted": 2895.4,
+          "confirmedDOM": 2899.7,
+          "feedbackDOM": 2899.7,
+          "paintOpportunity": 2918.3
+        },
+        "attempts": [
+          {
+            "attemptId": "067a8e31-c9fc-40a8-abb7-0265c6e9a9ad",
+            "serverId": "4b8dd263-62c6-47ba-9002-68a25f2a7ba4",
+            "marksMs": {
+              "sessionStart": 2418.6,
+              "sessionEnd": 2431.1,
+              "dispatch": 2431.1,
+              "headers": 2894.7,
+              "bodyJson": 2895.2,
+              "complete": 2895.3
+            },
+            "durationsMs": {
+              "session": 12.5,
+              "fetchToHeaders": 463.6,
+              "bodyAndJSON": 0.5
+            }
+          }
+        ],
+        "durationsMs": {
+          "pointerToClick": 15,
+          "clickToFeedbackDOM": 481.7,
+          "clickToRequestAdmission": 0.5,
+          "acceptanceToDOM": 4.3,
+          "DOMToPaintOpportunity": 18.6,
+          "pointerToConfirmedDOM": 496.7
+        },
+        "animations": [
+          {
+            "kind": "score",
+            "source": "presentation",
+            "startMs": 2901.9,
+            "endMs": 7563.7,
+            "interrupted": false
+          },
+          {
+            "kind": "transition",
+            "source": "presentation",
+            "startMs": 2901.9,
+            "endMs": 7865.3,
+            "interrupted": false
+          },
+          {
+            "kind": "reveal",
+            "source": "css",
+            "startMs": 2918.3,
+            "endMs": 3077.8,
+            "interrupted": false
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 2918.3,
+            "endMs": 2918.3,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 2918.3,
+            "endMs": 2952.9,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 2953,
+            "endMs": 2963.2,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 2963.2,
+            "endMs": 2982.6,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 2982.6,
+            "endMs": 2996.6,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 2996.7,
+            "endMs": 3013.2,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 3013.3,
+            "endMs": 3039.3,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 3039.3,
+            "endMs": 3077.5,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 3077.6,
+            "endMs": 3083,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 3083.1,
+            "endMs": 3096.9,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 3096.9,
+            "endMs": 3113,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 3113,
+            "endMs": 3129.8,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 3129.8,
+            "endMs": 3146.7,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 3146.8,
+            "endMs": 3163.6,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 3163.6,
+            "endMs": 3179.7,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 3179.8,
+            "endMs": 3247,
+            "interrupted": false
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 7595.1,
+            "endMs": 7612.1,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 7612.1,
+            "endMs": 7628.5,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 7628.6,
+            "endMs": 7645.2,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 7645.2,
+            "endMs": 7661.9,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 7661.9,
+            "endMs": 7678.5,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 7678.5,
+            "endMs": 7695.2,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 7695.2,
+            "endMs": 7711.8,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 7711.8,
+            "endMs": 7728.4,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 7728.4,
+            "endMs": 7745.1,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 7745.1,
+            "endMs": 7761.8,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 7761.8,
+            "endMs": 7778.6,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 7778.6,
+            "endMs": 7795.1,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 7795.2,
+            "endMs": 7811.7,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 7811.7,
+            "endMs": 7828.5,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 7828.6,
+            "endMs": 7845.3,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 7845.3,
+            "endMs": 7862.3,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 7862.3,
+            "endMs": 7878.6,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 7878.6,
+            "endMs": 7895.5,
+            "interrupted": true
+          },
+          {
+            "kind": "transition",
+            "source": "css",
+            "startMs": 7895.6,
+            "endMs": 7962.4,
+            "interrupted": false
+          }
+        ],
+        "frames": {
+          "samples": 348,
+          "longGaps": 0,
+          "maxGapMs": 38.5,
+          "longest": []
+        }
+      }
+    ]
+  }
+}

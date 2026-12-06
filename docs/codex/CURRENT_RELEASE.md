@@ -1,3 +1,21 @@
+# Async Tri-Towers client diagnostics — December 6, 2026 — local, deployment held
+
+Adds an admin opt-in capture under Settings → Admin → Tri-Towers Diagnostics,
+alongside Run21. Memory-only, 64 actions / 20 minutes; stops on game unmount or
+Stop/Clear/access loss. Records input, queued-command admission, shared transport
+marks/IDs, accepted response and DOM, two-frame paint opportunity, observed
+animation spans and bounded frame-gap summaries. No cards, scores, names, match
+IDs or gameplay payloads are exported. No gameplay, animation, auth, middleware,
+RPC, database or recovery behavior changes. Server execution remains inseparable
+from transport time in this client trace. No latency improvement is claimed.
+
+TypeScript, 322 focused tests, and actual-component desktop touch/HTTP fixture
+verification pass. Physical iPhone/iPad smoke is pending; no publication is
+authorized. See the client-diagnostics follow-up in
+[ASYNC_RESPONSIVENESS_20261206.md](ASYNC_RESPONSIVENESS_20261206.md).
+
+---
+
 # Async Run21 / Tri-Towers responsiveness — December 6, 2026 — local, deployment held
 
 Based on verified production `1831f56dc6bff22ad0992b2d5973cdc6860451c7`.

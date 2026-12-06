@@ -2,12 +2,13 @@ import {useLayoutEffect,useState,useSyncExternalStore} from 'react';
 import {useAccountAccess} from '@/lib/accountAccessContext';
 import {authorizeRun21Capture,clearRun21Capture,exportRun21Capture,run21CaptureState,run21CaptureVersion,startRun21Capture,subscribeRun21Capture} from '@/lib/run21/localCapture';
 import {Button} from '@/components/ui/button';
+import {authorizeTriCapture} from '@/lib/triTowers/localCapture';
 
 /** Existing account-access authority; no diagnostic auth request or persistence. */
 export function Run21CaptureOwner(){
  const account=useAccountAccess(),access=account?.access;
  const permitted=!!access?.admin&&access.enabled&&!access.kid;
- useLayoutEffect(()=>{authorizeRun21Capture(permitted);return()=>authorizeRun21Capture(false);},[permitted,access?.userId]);
+ useLayoutEffect(()=>{authorizeRun21Capture(permitted);authorizeTriCapture(permitted);return()=>{authorizeRun21Capture(false);authorizeTriCapture(false);};},[permitted,access?.userId]);
  return null;
 }
 function useCapture(){useSyncExternalStore(subscribeRun21Capture,run21CaptureVersion,run21CaptureVersion);return run21CaptureState();}
