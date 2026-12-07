@@ -1,4 +1,4 @@
-import {prepareReview,prepareFinaleArt,prepareAsyncTransition,preparedTransition,type PreparedReviews} from '@/lib/delayed/preparedTransition';
+import {prepareReview,prepareFinaleArt,prepareAsyncTransition,prepareLobbyReturn,preparedTransition,type PreparedReviews} from '@/lib/delayed/preparedTransition';
 import {usePresentedScoreAudio} from '@/hooks/usePresentedScoreAudio';
 import {SEALED_POLICY,finalReviewAvailable,bonusRoundAvailable,postRoundPath,returnToLobbyPath} from '@/lib/delayed/sealedRounds';
 import {Drop357Replay} from './Drop357Replay';
@@ -17,7 +17,6 @@ import {ChuckyRoundResult} from './ChuckyRoundResult';
 import ChuckyShowdownRules from '@/components/rules/ChuckyShowdownRules';
 import {AsyncSessionName} from './AsyncSessionName';
 import {MegaHoleReplay} from '@/components/megaCardGolf/MegaHoleReplay';
-import {MegaCompetitionScorecard} from '@/components/megaCardGolf/MegaCompetitionScorecard';
 import {RunbackLink} from './RunbackLink';
 import boxingWinner from '@/assets/async-finale/boxing-winner-cash-v1.jpg';
 import {AsyncTurnStage} from './AsyncTurnStage';
@@ -162,14 +161,14 @@ export function ChildResults({childId,matchId,userId}:Identity){
   const through=h.lineup.find(c=>c.id===childId)?.completedRounds?.[userId]??postRound??Infinity;
   return r.orderedReviews&&replayFrom!==null?r.events.filter(e=>e.kind==='attempt'&&e.round>=replayFrom&&e.round<=through&&!replayed.current.has(e.id)).sort((a,b)=>a.round-b.round)[0]:latestTurnReview(r,r.orderedReviews?through:Infinity);
  },[replayFrom,childId,userId,postRound]);
- const load=useCallback(async()=>{const ticket=++generation.current;try{const [h,r]=await Promise.all([delayedRpc<Home>('delayed_home',{p_match:matchId}),delayedRpc<Reviews>('delayed_reviews',{p_child:childId})]);if(ticket!==generation.current)return;
+ const load=useCallback(async(requireSuccess=false)=>{const ticket=++generation.current;try{const [h,r]=await Promise.all([delayedRpc<Home>('delayed_home',{p_match:matchId}),delayedRpc<Reviews>('delayed_reviews',{p_child:childId})]);if(ticket!==generation.current)return;
   const current=h.lineup.find(c=>c.id===childId);
   // Submission admits automatic playback only through the viewer's completed
   // round. The current unsubmitted opponent round remains sealed.
   // Five Alive's review RPC already returns only paired completed words; its
   // home projection does not expose the shared adapters' completedRounds map.
   const postRoundAvailable=postRound!==null&&r.orderedReviews&&(current?.game==='five-alive'||(current?.completedRounds?.[userId]??0)>=postRound);
-  if(h.removedAt||!current||!(postRoundAvailable||postRound===null&&finalReviewAvailable(current))){navigate(returnToLobbyPath(h),{replace:true});return;}
+  if(h.removedAt||!current||!(postRoundAvailable||postRound===null&&finalReviewAvailable(current))){const prepared=await prepareLobbyReturn(h,userId);if(ticket===generation.current)navigate(prepared.asyncDestination,{replace:true,state:prepared});return;}
   const next=nextReview(r,h);
   // A lobby Start is consent only for this exact still-unstarted turn, and only
   // when its prerequisite results were already acknowledged before this visit.
@@ -178,27 +177,31 @@ export function ChildResults({childId,matchId,userId}:Identity){
   const childGame=h.lineup.find(c=>c.id===childId)?.game,words=childGame==='ptown-words';
    let holdChess=false;if(childGame==='chess'&&!query.has('chess-reviewed')){const saved=await delayedRpc<any[]>('chess_history',{p_mode:'async',p_match:matchId,p_id:childId});if(saved[0]?.state.phase==='complete'){const v=saved[0].state;setChessReview({...v,id:childId,revision:0,serverAt:h.serverAt,canAct:false,paused:false,pausedAt:null,finished:true,settled:true,settlement:null,financial:{balances:{},resultId:null,batch:null}});holdChess=true;}}
   if(words){const snapshot=r.finalBoard??await delayedRpc<WordsSnapshot>('delayed_words_inspect',{p_child:childId});setWordsFinal(snapshot);setWordsReview(wordsFinalReview(r.events,snapshot,childId,matchId,userId));}
+  if(r.orderedReviews&&!next&&!current.terminal&&!current.playable&&!current.bonusAvailable&&!r.bonusAvailable){const prepared=await prepareLobbyReturn(h,userId);if(ticket===generation.current)navigate(prepared.asyncDestination,{replace:true,state:prepared});return;}
   const ready=next?await prepareReview(r,next.round):r;if(ticket!==generation.current)return;setHome(h);setState(ready);setError('');
    if(r.orderedReviews){
     // Certain-winner settlement can precede the optional bonus. Finish the
     // opponent review, then honor the viewer's server-owned choice before ACK.
     const bonusAvailable=r.bonusAvailable===true||current.bonusAvailable===true;
     setOverlay(!next&&current.terminal&&!bonusAvailable);
-    if(!next&&!current.terminal&&!current.playable)navigate(returnToLobbyPath(h),{replace:true});
    }else setOverlay(holdChess?false:words?played.current:query.has('finished')||!r.events.some(e=>e.kind==='attempt')||played.current);
- }catch{if(ticket===generation.current)setError('Unable to restore saved results.');}},[matchId,childId,userId,navigate,query,nextReview,postRound,bonusEntry]);
- const resumeReview=useCallback(async()=>{await load();},[load]);
+ }catch{if(ticket===generation.current)setError('Unable to restore saved results.');if(requireSuccess)throw Error('Unable to restore saved results.');}},[matchId,childId,userId,navigate,query,nextReview,postRound,bonusEntry]);
  useEffect(()=>{setChessContinued(query.has('chess-reviewed'));setHistoryOpen(false);void load();return()=>{generation.current++;};},[load]);
  useEffect(()=>{if(home?.receipt)void prepareFinaleArt(home).catch(()=>{});},[home?.receipt,home?.net]);
  const final=state?.events.find(e=>e.kind==='child'),child=home?.lineup.find(c=>c.id===childId),winner=final?.receipt.winner??child?.result?.winner,won=winner===userId;
  const reviewingFiveAlive=child?.game==='five-alive'&&!fiveAliveReviewed;
- const finishFiveAlive=useCallback(async()=>{played.current=true;await load();setFiveAliveReviewed(true);},[load]);
+ const finishFiveAlive=useCallback(async()=>{played.current=true;await load(true);setFiveAliveReviewed(true);},[load]);
  const [confirmed,setConfirmed]=useState(false),[finalRetry,setFinalRetry]=useState(0);
  const automaticEnding=state?.orderedReviews===true&&replayFrom===null;
  const manualDismiss=home?.policyVersion===SEALED_POLICY&&!automaticEnding;
  const overlayPlaying=overlay&&!reviewingFiveAlive&&(!wordsReview||wordsAdjusted);
  const reduced=useReduced(),play=usePlayback(reduced?1200:6000,overlayPlaying?'overlay:'+childId:'waiting',overlayPlaying),busy=useRef(false);
- const completeContinuation=useCallback(()=>child?.terminal?resumeReview():navigate(postRoundPath(matchId,childId,child!.round!),{replace:true}),[child?.terminal,child?.round,resumeReview,navigate,matchId,childId]);
+ const completeContinuation=useCallback(async()=>{
+  if(child?.terminal){await load(true);return;}
+  const ticket=generation.current,path=postRoundPath(matchId,childId,child!.round!);
+  const prepared=await prepareAsyncTransition(path,userId);
+  if(ticket===generation.current)navigate(prepared.asyncDestination??path,{replace:true,state:prepared});
+ },[child?.terminal,child?.round,load,navigate,matchId,childId,userId]);
  useEffect(()=>{if(wordsReview&&!wordsAdjusted||reviewingFiveAlive||historyOpen||!overlay||(manualDismiss?!confirmed:!confirmed&&!play.done)||busy.current||!home||document.hidden||!navigator.onLine)return;busy.current=true;void (final?delayedRpc('delayed_review_ack',{p_event:final.id}):Promise.resolve())
   .then(()=>delayedRpc<Home>('delayed_home',{p_match:matchId}))
   .then(async fresh=>{const path='/delayed/'+matchId+(mayViewFinale(fresh)?'?finale=1'+(automaticEnding?'&auto=1':''):'');const state=await prepareAsyncTransition(path,userId);navigate(state?.asyncDestination??path,{replace:true,state});})
@@ -231,8 +234,6 @@ export function ChildResults({childId,matchId,userId}:Identity){
   <strong>{winner?(home.players.find(p=>p.id===winner)?.name??'Winner')+(child.game==='five-alive'?' won the $':' banked the $')+child.stake+' stake':'Tie · $0'}</strong>
   {error&&<p role="alert">{error}{automaticEnding&&<button onClick={()=>{setError('');setFinalRetry(n=>n+1);}}>Retry</button>}</p>}
   {<button className="async-result-ok" disabled={confirmed} onClick={()=>{setError('');setConfirmed(true);}}>{confirmed?'Working…':'OK'}</button>}
-  {['357-drop','chucky-showdown'].includes(child.game)&&home.players.every(p=>typeof child.scores?.[p.id]==='number')&&<AsyncScorePills userId={userId} label="Final scores" players={home.players.map(p=>({...p,score:child.scores![p.id]!,active:!winner||p.id===winner}))}/>}
-  {child.game==='mega-card-golf'&&<MegaCompetitionScorecard course={(child.config as any).course.name} holes={(child.config as any).course.holes} hole={(child.config as any).course.holes} players={home.players} results={child.holeResults??[]}/>}
  </div></FullscreenGameShell></div>;
 }
 
@@ -244,12 +245,13 @@ export function MatchFinale({matchId,userId}:{matchId:string;userId:string}){
  useEffect(()=>{let alive=true;ackGeneration.current++;setRunbackEligible(false);if(!prepared){setHome(null);setImageReady(false);}setError('');setAckError('');busy.current=false;void delayedRpc<Home>('delayed_history_detail',{p_match:matchId}).then(h=>{if(!alive)return;if(!mayViewFinale(h)){navigate('/delayed/'+matchId+(h.removedAt?'?history=1':''),{replace:true});return;}setHome(h);}).catch(()=>{if(alive)setError('Unable to load match result.');});return()=>{alive=false;ackGeneration.current++;};},[matchId,navigate]);
  const acknowledgeFinale=useCallback(()=>{if(!home||busy.current||document.hidden||!navigator.onLine)return;busy.current=true;setAckError('');const generation=ackGeneration.current;void (home.removedAt?Promise.resolve():delayedRpc('delayed_finale_ack',{p_match:matchId})).then(()=>delayedRpc<Home>('delayed_history_detail',{p_match:matchId})).then(fresh=>{if(generation===ackGeneration.current)setRunbackEligible(fresh.runbackEligible===true&&!fresh.removedAt);}).catch(()=>{if(generation!==ackGeneration.current)return;busy.current=false;setAckError('Unable to confirm viewing. Your saved results remain available.');});},[home,matchId]);
  const manualDismiss=home?.policyVersion===SEALED_POLICY&&!query.has('auto');
+ const showBreakdown=confirmed||!manualDismiss&&imageReady&&play.elapsed>=7500;
  useEffect(()=>{setConfirmed(false);},[matchId]);
- useEffect(()=>{if(manualDismiss?confirmed:imageReady&&play.done)acknowledgeFinale();},[manualDismiss,confirmed,imageReady,play.done,acknowledgeFinale]);
+ useEffect(()=>{if(confirmed||!manualDismiss&&imageReady&&play.done)acknowledgeFinale();},[confirmed,manualDismiss,imageReady,play.done,acknowledgeFinale]);
  if(error)return <main className="delayed-page"><p role="alert">{error}</p><Link to={'/delayed/'+matchId}>Match home</Link></main>;
  if(!home)return <AsyncTurnStage matchId={matchId} title="Loading match finale…"/>;
  const winner=home.net===0?null:home.net>0?userId:home.players.find(p=>p.id!==userId)!.id;
- return <div className="arcade-run" data-shell-presentation-mode="fullscreen"><FullscreenGameShell gameplay={false} title="Match complete" description="" activeTab="cards" setActiveTab={noop} navigation={<>{home.lineup.some(c=>c.game==='chess')&&<ChessHistoryButton mode="async" matchId={matchId}/>}<Link aria-label="Match home" to={'/delayed/'+matchId}><AsyncSessionName realMoney={home.realMoney}>{home.players.map(p=>p.name).join(' vs. ')}</AsyncSessionName></Link></>} panel={<p>Match results</p>} announcement={false}><div className="async-finale" data-phase={manualDismiss?(confirmed?'breakdown':'ring'):imageReady&&play.elapsed>=7500?'breakdown':imageReady&&play.elapsed>=7000?'fade':'ring'}>
+ return <div className="arcade-run" data-shell-presentation-mode="fullscreen"><FullscreenGameShell gameplay={false} title="Match complete" description="" activeTab="cards" setActiveTab={noop} navigation={<>{home.lineup.some(c=>c.game==='chess')&&<ChessHistoryButton mode="async" matchId={matchId}/>}<Link aria-label="Match home" to={'/delayed/'+matchId}><AsyncSessionName realMoney={home.realMoney}>{home.players.map(p=>p.name).join(' vs. ')}</AsyncSessionName></Link></>} panel={<p>Match results</p>} announcement={false}><div className="async-finale" data-phase={showBreakdown?'breakdown':!manualDismiss&&imageReady&&play.elapsed>=7000?'fade':'ring'}>
   {home.net>0&&!reduced&&<Confetti identity={'match:'+matchId+(home.finaleViewed?':replay:'+playId:'')} userId={userId} winner={winner!}/>}<figure className="async-boxing" data-outcome={winner?'decisive':'draw'}>
    <div className="async-boxing-scene"><img src={winner?boxingWinner:boxingDraw} onLoad={()=>setImageReady(true)} onError={()=>setError('Unable to load the match artwork. The saved results remain available.')} alt={winner?home.players.find(p=>p.id===winner)?.name+' wins the match':'Match drawn'} decoding="async"/>
     {winner&&<span className="async-cash-label" aria-label={'Net winnings $'+Math.abs(home.net).toLocaleString()} style={{'--cash-chars':Math.max(4,('$'+Math.abs(home.net).toLocaleString()).length)} as CSSProperties}>{'$'+Math.abs(home.net).toLocaleString()}</span>}
@@ -257,8 +259,8 @@ export function MatchFinale({matchId,userId}:{matchId:string;userId:string}){
    </div>
   </figure><strong>{winner?home.players.find(p=>p.id===winner)?.name+' wins '+money(Math.abs(home.net)):'Draw · $0'}</strong>
   {home.realMoney&&home.receipt&&<p>Balances have been settled</p>}
-  {manualDismiss&&!confirmed&&<button className="async-result-ok" onClick={()=>setConfirmed(true)}>OK</button>}
+  {!showBreakdown&&<button className="async-result-ok" onClick={()=>setConfirmed(true)}>OK</button>}
   <ol className="async-finale-breakdown">{home.lineup.map(c=><li key={c.id}>{c.ordinal}. {c.game}{c.game==='chess'&&c.result?.reason==='timeout_forfeit'?' · '+(home.players.find(p=>p.id!==c.result?.winner)?.name??'Player')+' timed out':''} · {c.result?.delta?c.result.delta>0?'W':'L':'T'} {money(c.result?.delta??0)}</li>)}</ol>
-  {(manualDismiss?confirmed:imageReady&&play.elapsed>=7500)&&<div className="async-finale-exit">{ackError&&<p role="alert">{ackError} <button onClick={acknowledgeFinale}>Retry acknowledgement</button></p>}<div className="delayed-actions">{runbackEligible&&<RunbackLink matchId={matchId} returnTo={'/delayed/'+matchId+'?finale=1'} primary/>}<Link className={runbackEligible?'delayed-secondary':'delayed-primary'} to={returnToLobbyPath(home)}>Return to Lobby</Link></div></div>}
+  {showBreakdown&&<div className="async-finale-exit">{ackError&&<p role="alert">{ackError} <button onClick={acknowledgeFinale}>Retry acknowledgement</button></p>}<div className="delayed-actions">{runbackEligible&&<RunbackLink matchId={matchId} returnTo={'/delayed/'+matchId+'?finale=1'} primary/>}<Link className={runbackEligible?'delayed-secondary':'delayed-primary'} to={returnToLobbyPath(home)}>Return to Lobby</Link></div></div>}
  </div></FullscreenGameShell></div>;
 }

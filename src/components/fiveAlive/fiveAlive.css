@@ -84,6 +84,12 @@
 .five-alive-result-dialog>.five-alive{width:100%;flex:1}
 .five-alive-result-dialog>button{top:.8rem;right:.8rem;color:#fff4d2}
 
+/* Only the opponent's score box counts; arithmetic stays beside the board. */
+.five-alive-opponent-calculation{width:100%;flex:none;color:#ffe5a0}
+.five-alive-review-label{width:100%;flex:none}
+.five-alive-score-line-compact{white-space:nowrap;overflow-wrap:normal;text-align:center}
+.five-alive-review-intro{display:flex;flex-direction:column;align-items:center;gap:.4rem;text-align:center}
+
 /* Opponent answer letters enter only after the successful row finishes flipping. */
 .five-alive-revealed-answer{animation:five-alive-answer-drop .28s ease-out both}
 @keyframes five-alive-answer-drop{from{transform:translateY(-100%);opacity:0}to{transform:translateY(0);opacity:1}}

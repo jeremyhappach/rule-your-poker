@@ -32,14 +32,15 @@ it('does not pull the user back after they leave during preparation',async()=>{
 });
 
 it.each(['tri-towers','run21'].flatMap(game=>[1,2].map(count=>({game,count}))))('$game keeps the outgoing round until it can return directly to the lobby ($count games)',async({game,count})=>{
- let releaseHome!:(v:unknown)=>void,releaseReviews!:(v:unknown)=>void;
- rpc.mockImplementation((name:string)=>new Promise(resolve=>{if(name==='delayed_home')releaseHome=resolve;if(name==='delayed_reviews')releaseReviews=resolve;}));
+ let releaseHome!:(v:unknown)=>void,releaseReviews!:(v:unknown)=>void,releaseLobby!:(v:unknown)=>void;
+ rpc.mockImplementation((name:string)=>new Promise(resolve=>{if(name==='delayed_home')releaseHome=resolve;if(name==='delayed_reviews')releaseReviews=resolve;if(name==='delayed_lobby')releaseLobby=resolve;}));
  const home={id:'m',lineup:[{id:'c',game,terminal:false,playable:false,completedRounds:{me:1,other:0}}]};if(count===2)home.lineup.push({...home.lineup[0],id:'sibling'});
  function MatchRoute(){const location=useLocation();return <div>{location.search?'Wrong result route':'Match lobby'}</div>;}
  render(<MemoryRouter><Routes><Route path='/' element={<main>Own completed round<AsyncResultLink userId='me' to='/delayed/m?review=c&postRound=1'>Finish round</AsyncResultLink></main>}/><Route path='/delayed' element={<h1>Async lobby</h1>}/><Route path='/delayed/m' element={<MatchRoute/>}/></Routes></MemoryRouter>);
  fireEvent.click(screen.getByText('Finish round'));expect(screen.getByText('Own completed round')).toBeTruthy();
  await act(async()=>releaseHome(home));expect(screen.getByText('Own completed round')).toBeTruthy();
  await act(async()=>releaseReviews({orderedReviews:true,events:[],terminal:false}));
+ if(count===1){expect(screen.getByText('Own completed round')).toBeTruthy();await act(async()=>releaseLobby({matches:[home],serverAt:Date.now(),badge:{basis:'actionable-matches/1',count:0,version:1}}));}
  expect(screen.getByText(count===1?'Async lobby':'Match lobby')).toBeTruthy();expect(screen.queryByText('Wrong result route')).toBeNull();
  expect(rpc.mock.calls.some(([name])=>name==='delayed_review_begin'||name==='delayed_review_ack')).toBe(false);
 });

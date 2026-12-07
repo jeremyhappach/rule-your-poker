@@ -5,11 +5,12 @@ import {platformAudio} from '@/lib/audio/platformAudio';
 import {boxingBellCue} from '@/lib/run21/boxingBell';
 import {run21FailureCueAt} from '@/lib/run21/failureCue';
 
-export function FiveAliveIntro({identity,title,matchId,userId,bell=false,required=false,onDone}:{identity:string;title:string;matchId?:string;userId:string;bell?:boolean;required?:boolean;onDone:()=>void}){
+export function FiveAliveIntro({identity,title,matchId,userId,bell=false,required=false,inline=false,onDone}:{identity:string;title:string;matchId?:string;userId:string;bell?:boolean;required?:boolean;inline?:boolean;onDone:()=>void}){
  const play=usePlayback(1800,identity);
  useEffect(()=>{if(bell&&!document.hidden)return platformAudio.request({userId,id:'five-alive-intro:'+identity,expiresAt:performance.now()+1800,cue:boxingBellCue});},[bell,identity,userId]);
  useEffect(()=>{if(!required&&play.done)onDone();},[required,play.done,onDone]);
- return <AsyncTurnStage matchId={matchId} title={title}><button className="async-result-ok" onClick={onDone}>OK</button></AsyncTurnStage>;
+ const ok=<button className="async-result-ok" onClick={onDone}>OK</button>;
+ return inline?<div className="five-alive-review-intro" role="status"><strong>{title}</strong>{ok}</div>:<AsyncTurnStage matchId={matchId} title={title}>{ok}</AsyncTurnStage>;
 }
 
 /** Local accepted-result presentation; it never submits or settles a game. */

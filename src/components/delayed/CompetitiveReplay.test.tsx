@@ -20,6 +20,7 @@ beforeEach(()=>{vi.stubGlobal('Image',class{onload:any;set src(_s:string){queueM
  Object.defineProperty(document,'hidden',{configurable:true,value:false});Object.defineProperty(navigator,'onLine',{configurable:true,value:true});
  window.matchMedia=vi.fn().mockReturnValue({matches:false,addEventListener(){},removeEventListener(){}});global.ResizeObserver=class{observe(){}disconnect(){}unobserve(){}} as any;
  mock.rpc.mockReset();mock.rpc.mockImplementation(async(name,args)=>{
+  if(name==='delayed_lobby')return {serverAt:Date.now(),matches:[structuredClone(mock.home)],badge:{basis:'actionable-matches/1',count:0,version:1}};
   if(name==='delayed_reviews')return structuredClone(mock.state);
   if(name==='delayed_review_begin')return {elapsed:mock.prior,seen:false};
   if(name==='delayed_review_ack'){const e=mock.state.events.find((e:any)=>e.id===args.p_event);e.seen=true;if(e.kind==='attempt')mock.home.lineup[0].scores.other=(e.round-1)*1000+e.score;return;}
@@ -65,7 +66,7 @@ it.each(['357-drop','chucky-showdown'].flatMap(game=>['win','loss','tie'].flatMa
  if(!opponentFirst){const events=mock.state.events;mock.state.events=[];mock.home.lineup[0].terminal=false;mock.home.lineup[0].regularComplete=false;mock.home.lineup[0].playable=false;mock.home.lineup[0].completedRounds.other=2;const waiting=mount('/review?postRound=3');await flush();expect(screen.getByText('Async lobby')).toBeTruthy();waiting.unmount();mock.state.events=events;Object.assign(mock.home.lineup[0],{terminal:true,regularComplete:true,completedRounds:{me:3,other:3}});}
  const ui=mount(opponentFirst?'/review?postRound=3':'/review');await flush();await tick(3000+f.duration+2950);expect(screen.queryByText('Game Complete')).toBeNull();
  expect(ui.container.querySelector('.async-score-comparison')?.textContent).toContain(f.own.toLocaleString());expect(ui.container.querySelector('.async-score-comparison')?.textContent).toContain(f.after.toLocaleString());
- await tick(100);await flush();expect(screen.getByText('Game Complete')).toBeTruthy();expect(screen.getByLabelText('Final scores').textContent).toContain(f.own.toLocaleString());expect(screen.getByLabelText('Final scores').textContent).toContain(f.after.toLocaleString());
+ await tick(100);await flush();expect(screen.getByText('Game Complete')).toBeTruthy();expect(screen.queryByLabelText('Final scores')).toBeNull();expect(ui.container.querySelector('.async-score-comparison')).toBeNull();
  await tick(6050);await flush();expect(screen.queryByText('Match lobby')).toBeNull();expect(ui.container.querySelector('.async-finale')).toBeTruthy();
  fireEvent.load(ui.container.querySelector('.async-boxing img')!);await tick(7550);await flush();expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_finale_ack')).toHaveLength(1);
  expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack').map(c=>c[1].p_event)).toEqual(['current','final']);

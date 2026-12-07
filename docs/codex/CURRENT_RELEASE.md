@@ -1,3 +1,17 @@
+# Async responsiveness and Tri-Towers diagnostics — December 7, 2026 — qualified, physical smoke pending
+
+Jeremy approved publication of the held responsiveness and client-diagnostic
+commits. Integration preserves current main `f709f0a61` (5Alive continuity,
+Tri-Towers bonus return, and shared final results). This approval supersedes
+the historical deployment holds below. Combined-source qualification passes: TypeScript, 4,884 application tests,
+241 harness tests, 46 release-tooling tests, production build/size gate and both
+responsiveness/diagnostics desktop browser fixtures.
+Physical iPhone/iPad acceptance and server-confirmed latency improvement remain
+unproven. No server, auth, RPC or database changes are included.
+Checkpoint: `async-responsiveness-diagnostics-20261207`.
+
+---
+
 # Async Tri-Towers client diagnostics — December 6, 2026 — local, deployment held
 
 Adds an admin opt-in capture under Settings → Admin → Tri-Towers Diagnostics,
@@ -32,6 +46,81 @@ end-to-end latency improvement or explain 2–3 second stalls. Deployment requir
 Jeremy's separate approval. TypeScript, 229 focused tests, before/after browser
 checks and Vite/size validation pass (93,745,053 bytes). See
 [scope, evidence and acceptance](ASYNC_RESPONSIVENESS_20261206.md).
+
+---
+
+# Async final-result consistency — December 6, 2026 — physical smoke pending
+
+Game Complete now uses the shared result presentation for Mega Card Golf,
+357 Drop and Chucky Showdown, without an extra Golf scorecard or final-score
+pills. Gameplay and opponent round-review score comparisons remain intact.
+Match Over offers OK on automatic, direct and legacy entries; it opens the
+existing breakdown and return controls through the same acknowledgement owner.
+The existing automatic progression, manual hold, retry and dedupe guards remain.
+No rules, financial, database or historical-result changes are included.
+
+Qualification: 151 focused result/replay/finale tests, 4,858 application tests,
+241 harness tests, 46 release-tooling tests, TypeScript, production build and
+the 95 MB gate pass (93.747 MB). Twelve actual-component browser cases cover
+all three game results and direct/automatic Match Over at phone portrait,
+landscape and desktop sizes, including one acknowledgement per presentation.
+The isolated browser transport makes no production writes. Reproducible check:
+`dev/async-polish/results-browser.mjs`; screenshots/logs:
+`qualification.local/async-result-polish/`. The reused browser fixture gained
+its missing command-rejection export to match current component imports.
+
+Owner smoke: finish each game's Async result, confirm the extra display is gone,
+then tap OK on Match Over to reveal the breakdown and return controls.
+Checkpoint: `async-result-polish-20261206`.
+
+---
+
+# Tri Towers bonus-round return — December 6, 2026 — physical smoke pending
+
+Bonus gameplay hosted inside saved results now uses the prepared destination
+handoff before leaving its completed board. The former direct navigation remounted
+ChildResults without data and exposed “Loading saved result…”. Single-game returns
+also prepare the actual Async lobby list and badge; mixed matches carry their
+ready match-home data. Failed reads retain the board and can retry without another
+game action. Prepared lobby data is scoped to its account and route visit, with
+existing revision and badge protections retained.
+
+Scores, rules, bonuses, review ACKs, settlement and historical data are unchanged;
+there is no SQL change. Focused checks pass 146 cases. Six actual-route browser
+cases cover phone/desktop, single/mixed matches, delayed reads and failed-read
+retry: the same board survives preparation, no saved-result or lobby loading
+flash occurs, and exactly one gameplay command is sent. Reproducible fixture:
+`dev/tri-bonus-return/browser.mjs`; local receipts and screenshots:
+`qualification.local/tri-bonus-return/`.
+
+TypeScript, 241 harness tests, 46 release-tooling tests, the Vite production
+bundle and 95 MB gate pass (93.747 MB). The final full application run passed
+4,849/4,850: an unrelated one-second Farkle settings lookup timed out under
+parallel load; all 20 settings tests pass on isolated rerun and also passed in
+the preceding full run. No Farkle source or timing assertions changed. The
+earlier replay-fixture failures were corrected by supplying the newly required
+read-only lobby response; all 22 replay cases then passed.
+
+Owner smoke: finish a Tri Towers bonus and confirm the completed game stays
+visible until the lobby appears ready. Physical phone acceptance remains pending.
+Checkpoint: `tri-bonus-return-20261206`.
+
+---
+
+# 5Alive Async round polish — December 6, 2026 — physical smoke pending
+
+Direct lobby entry skips 5Alive's redundant Your Turn/OK. Own counted totals
+remain stable through route preparation and opponent review; only the opponent's
+score box counts. The compact score calculation fits one mobile line. Completed
+review stays mounted until Play Round/Back to Lobby is ready, including safe
+retry after a failed destination read. Shared game flows, Arcade, rules,
+privacy, review ACKs and settlement remain intact; no database change.
+
+199 focused tests and six actual-route browser scenarios pass across narrow
+phone, portrait, landscape and desktop, with delayed reads and retry coverage.
+Full release qualification and exact-commit production verification are recorded
+in the delivery report. Checkpoint: five-alive-async-polish-20261206.
+See [causes, evidence and owner smoke](FIVE_ALIVE_ASYNC_ROUND_POLISH.md).
 
 ---
 

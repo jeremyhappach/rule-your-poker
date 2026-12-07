@@ -6,9 +6,20 @@ import boxingDraw from '@/assets/async-finale/boxing-draw-v1.jpg';
 import {wordsRpc} from '@/lib/ptownWords/client';
 import {inspectAsyncChess,type ChessSnapshot} from '@/lib/chess/client';
 import type {WordsSnapshot} from '@/lib/ptownWords/model';
+import {validBadge,type BadgeSnapshot} from '@/lib/webPush/appBadge';
 
 export type PreparedReviews=Reviews&{playbackStart?:{id:string;elapsed:number}};
-export type PreparedTransition={userId:string;matchId:string;childId?:string;home:Home;reviews?:PreparedReviews;artReady?:boolean;entry?:WordsSnapshot|ChessSnapshot;chessFinal?:ChessSnapshot};
+export type PreparedLobby={serverAt:number;matches:Home[];badge:BadgeSnapshot};
+export type PreparedTransition={userId:string;matchId:string;childId?:string;home:Home;reviews?:PreparedReviews;artReady?:boolean;entry?:WordsSnapshot|ChessSnapshot;chessFinal?:ChessSnapshot;lobby?:PreparedLobby};
+export async function prepareLobbyReturn(home:Home,userId:string){
+ const path=returnToLobbyPath(home),data:PreparedTransition={userId,matchId:home.id,home};
+ if(path==='/delayed'){
+  const lobby=await delayedRpc<PreparedLobby>('delayed_lobby');
+  if(!Array.isArray(lobby.matches)||!Number.isFinite(lobby.serverAt)||!validBadge(lobby.badge))throw Error('Invalid lobby response');
+  data.lobby=lobby;
+ }
+ return {asyncPrepared:data,asyncDestination:path};
+}
 export async function prepareReview(reviews:Reviews,through=Infinity):Promise<PreparedReviews>{
  const event=latestTurnReview(reviews,through);
  if(!event)return reviews;
@@ -39,7 +50,7 @@ export async function prepareAsyncTransition(path:string,userId:string):Promise<
   // A submitted round can have no eligible opponent result. Resolve the same
   // lobby destination here, while the outgoing round is still mounted.
   if(url.searchParams.has('postRound')&&r.orderedReviews&&child&&!child.terminal&&!child.playable&&!child.bonusAvailable&&!r.bonusAvailable&&!latestTurnReview(r,through))
-   return {asyncPrepared:{userId,matchId,home},asyncDestination:returnToLobbyPath(home)};
+   return prepareLobbyReturn(home,userId);
   data.reviews=await prepareReview(r,through);
   if(game==='ptown-words'&&!r.finalBoard)data.reviews.finalBoard=await wordsRpc<WordsSnapshot>('delayed_words_inspect',{p_child:childId});
   if(game==='chess'&&!url.searchParams.has('chess-reviewed')){

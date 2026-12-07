@@ -302,3 +302,24 @@ not a speed improvement or an iPhone/iPad measurement.
    and frame-gap summaries. Compare client confirmation separately from feedback
    and animation duration. Do not infer server/database execution from a client
    fetch interval. No physical validation or resolution of long stalls is claimed.
+
+
+## Approved production integration — December 7, 2026
+
+Jeremy approved production publication of the held responsiveness and diagnostic
+work. Current main `f709f0a61a1da3f8b92fb32a85f5b6b3fd52d38d` was merged into
+the candidate without rewriting either history. Application/test merges were
+clean; release-note additions were combined, retaining every newer entry.
+The newer 5Alive continuity, Tri-Towers bonus-return recovery and shared final
+results remain intact. The unrelated cribbage snapshot edit in the main checkout
+and the pre-existing untracked server-confirmation evidence are preserved.
+
+Combined-source qualification: TypeScript, 4,884 application tests, 241 harness
+tests, 46 release-tooling tests, Vite production build and 95 MB gate pass.
+Both desktop fixtures pass: zero clock-only card renders, unchanged authoritative
+pending values, exact command counts and correlation IDs, complete capture
+timelines, and unmount cleanup. These remain simulated desktop checks, not
+physical-device acceptance or evidence of lower server-confirmed latency.
+Local logs: `qualification.local/async-responsiveness/production-*-20261207.log`;
+checkpoint tag: `async-responsiveness-diagnostics-20261207`. The December 7
+production approval supersedes the historical deployment holds above.

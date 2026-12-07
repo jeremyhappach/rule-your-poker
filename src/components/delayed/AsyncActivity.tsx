@@ -6,6 +6,7 @@ import {matchLobbyStatus} from '@/lib/delayed/lobbyPresentation';
 import {onAsyncActivityInvalidated} from '@/lib/delayed/activityUpdates';
 import {syncAppBadge,validBadge,type BadgeSnapshot} from '@/lib/webPush/appBadge';
 import {coalescedRefresh} from '@/lib/delayed/coalescedRefresh';
+import type {PreparedTransition} from '@/lib/delayed/preparedTransition';
 
 type State={listKey?:string;userId:string|null;homes:Home[];loaded:boolean;error:string;serverAt:number;receivedAt:number;badge?:BadgeSnapshot;nextDeadline?:number|null};
 const empty=(userId:string|null):State=>({userId,homes:[],loaded:false,error:'',serverAt:0,receivedAt:0});
@@ -16,6 +17,15 @@ export const useAsyncActionCount=()=>useAsyncActivity()?.count??0;
 export function AsyncActivityProvider({userId,authResolved=true,children}:{userId:string|null;authResolved?:boolean;children:ReactNode}){
  const [state,setState]=useState(()=>empty(userId)),[,tick]=useState(0),epoch=useRef(0);
  const location=useLocation();
+ const prepared=location.state?.asyncPrepared as PreparedTransition|undefined,seed=prepared?.userId===userId&&location.pathname==='/delayed'?prepared.lobby:undefined;
+ // Admit a freshly prepared return before the lobby's first render. Ordinary
+ // visits still wait for their own read; another account cannot reuse this seed.
+ if(seed&&Array.isArray(seed.matches)&&Number.isFinite(seed.serverAt)&&validBadge(seed.badge)&&state.listKey!==location.key){
+  const prior=state.userId===userId?state:empty(userId);
+  setState({userId,listKey:location.key,homes:seed.matches.map(home=>{
+   const old=prior.homes.find(h=>h.id===home.id);return old&&old.revision>home.revision?{...old,attention:home.attention}:home;
+  }),loaded:true,error:'',serverAt:seed.serverAt,receivedAt:performance.now(),badge:prior.badge&&prior.badge.version>=seed.badge.version?prior.badge:seed.badge});
+ }
  const currentUser=useRef(userId);currentUser.current=userId;
  const listVisible=location.pathname==='/'||location.pathname==='/delayed';
  const visit=useRef(location.key);visit.current=location.key;

@@ -18,7 +18,7 @@ export const roundReviews={...resultReviews,terminal:false,events:[]};
 const wait=()=>new Promise(resolve=>setTimeout(resolve,delay));
 export async function rpc(name:string,args:any={}){
  trace.calls.push({name,args,at:performance.now()});
- if(['tri-towers','run21'].includes(query.get('game')??'')){await wait();return name==='delayed_home'?roundHome:name==='delayed_reviews'?roundReviews:{};}
+ if(['tri-towers','run21'].includes(query.get('game')??'')){await wait();return name==='delayed_home'?roundHome:name==='delayed_reviews'?roundReviews:name==='delayed_lobby'?{serverAt:Date.now(),matches:[roundHome],badge:{basis:'actionable-matches/1',count:0,version:1}}:{};}
  if(query.get('game')==='result'){
   await wait();if(name==='delayed_reviews')return resultReviews;
   if(name==='delayed_review_ack'){ack=true;return {};}

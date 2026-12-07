@@ -28,7 +28,7 @@ const mount=(element:React.ReactNode,entry:string|{pathname:string;search?:strin
 beforeEach(()=>{vi.useFakeTimers();vi.setSystemTime(new Date('2026-10-29T15:00:00Z'));Object.defineProperty(document,'hidden',{configurable:true,value:false});Object.defineProperty(navigator,'onLine',{configurable:true,value:true});vi.stubGlobal('Image',class {onload:any;onerror:any;set src(_value:string){queueMicrotask(()=>this.onload?.());}});window.matchMedia=vi.fn().mockReturnValue({matches:false,addEventListener(){},removeEventListener(){}});global.ResizeObserver=class{observe(){}disconnect(){}unobserve(){}} as any;
  mock.state={events:[structuredClone(event)],terminal:false,actor:'me',segment:2,revision:2,started:false,expiresAt:new Date(Date.now()+3600000).toISOString(),held:false,serverAt:Date.now()};
  mock.home={id:'match',status:'settled',organizer:'me',opponent:'other',players:[{id:'me',name:'Hap'},{id:'other',name:'Other'}],net:-5,reviewsComplete:true,receipt:{match_id:'match'},lineup:[{id:'child',game:'run21',stake:5,ordinal:1,terminal:true,result:{winner:'other',delta:-5}}]};
- mock.rpc.mockReset();mock.rpc.mockImplementation(async(name:string,args:any)=>{if(name==='delayed_reviews')return structuredClone(mock.state);if(name==='delayed_review_begin')return {elapsed:0,seen:false};if(name==='delayed_review_ack'){mock.state.events.find((e:any)=>e.id===args.p_event).seen=true;return;}if(name==='delayed_home'||name==='delayed_history_detail')return mock.home;});
+ mock.rpc.mockReset();mock.rpc.mockImplementation(async(name:string,args:any)=>{if(name==='delayed_lobby')return {serverAt:Date.now(),matches:[mock.home],badge:{basis:'actionable-matches/1',count:0,version:1}};if(name==='delayed_reviews')return structuredClone(mock.state);if(name==='delayed_review_begin')return {elapsed:0,seen:false};if(name==='delayed_review_ack'){mock.state.events.find((e:any)=>e.id===args.p_event).seen=true;return;}if(name==='delayed_home'||name==='delayed_history_detail')return mock.home;});
 });
 afterEach(()=>{if(mock.home.policyVersion!=='delayed/sealed/1'){expect(platformAudio.request).not.toHaveBeenCalled();expect(platformAudio.follow).not.toHaveBeenCalled();}cleanup();vi.clearAllMocks();vi.useRealTimers();vi.unstubAllGlobals();});
 const flush=async()=>act(async()=>{await Promise.resolve();await Promise.resolve();});
@@ -59,6 +59,22 @@ function requiredBonusFixture(game='quintzee'){
  postRoundFixture();Object.assign(mock.home.lineup[0],{game,regularComplete:true,regularRounds:2,round:3,segment:7,completedRounds:{me:2,other:2}});
  mock.state.segment=3;mock.state.events[0].round=2;
 }
+it.each([1,2])('keeps the played bonus mounted through destination preparation (%s games)',async count=>{
+ requiredBonusFixture('tri-towers');mock.state.events=[];
+ if(count===2)mock.home.lineup.push({...mock.home.lineup[0],id:'sibling'});
+ mount(<ChildResults childId='child' matchId='match' userId='me'/>,'/review?postRound=2');await flush();
+ fireEvent.click(screen.getByRole('button',{name:'Play Bonus Round'}));
+ const owner=screen.getByText('Bonus gameplay owner');
+ let releaseHome!:(v:any)=>void,releaseReviews!:(v:any)=>void,releaseLobby!:(v:any)=>void;
+ mock.rpc.mockImplementation((name:string)=>new Promise(resolve=>{if(name==='delayed_home')releaseHome=resolve;if(name==='delayed_reviews')releaseReviews=resolve;if(name==='delayed_lobby')releaseLobby=resolve;}));
+ fireEvent.click(owner);await flush();expect(screen.getByText('Bonus gameplay owner')).toBe(owner);
+ const fresh=structuredClone(mock.home);Object.assign(fresh.lineup[0],{playable:false,round:3,completedRounds:{me:3,other:2}});
+ await act(async()=>releaseHome(fresh));expect(screen.getByText('Bonus gameplay owner')).toBe(owner);
+ await act(async()=>releaseReviews({...mock.state,events:[]}));
+ if(count===1){expect(screen.getByText('Bonus gameplay owner')).toBe(owner);await act(async()=>releaseLobby({serverAt:Date.now(),matches:[fresh],badge:{basis:'actionable-matches/1',count:0,version:1}}));}
+ expect(screen.getByText(count===1?'Async lobby destination':'Match home destination')).toBeTruthy();
+ expect(mock.rpc.mock.calls.some(([name])=>name==='delayed_review_ack'||name==='delayed_review_begin')).toBe(false);
+});
 it.each(['quintzee','tri-towers','boxdrop'].flatMap(game=>[1,2].map(count=>({game,count}))))('$game waits after review and defers to the correct lobby ($count games)',async({game,count})=>{
  requiredBonusFixture(game);if(count===2)mock.home.lineup.push({...mock.home.lineup[0],id:'sibling'});
  mount(<ChildResults childId='child' matchId='match' userId='me'/>,'/review?postRound=2');await flush();
@@ -113,10 +129,42 @@ it.each([false,true])('post-round final review automatically ends the game witho
  await advance(6000);await flush();expect(screen.getByText('Match home destination')).toBeTruthy();
  expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack').map(c=>c[1].p_event)).toEqual(['event','final']);
 });
+it.each(['mega-card-golf','357-drop','chucky-showdown'])('%s uses the shared game completion without an extra score display',async game=>{
+ mock.state.terminal=true;mock.state.events=[{id:'final',kind:'child',receipt:{winner:'other'},seen:false}];
+ Object.assign(mock.home.lineup[0],{game,scores:{me:100,other:200},config:{course:{name:'Test course',holes:9}},holeResults:[]});
+ const ui=mount(<ChildResults childId='child' matchId='match' userId='me'/>);await flush();
+ expect(screen.getByText('Game Complete')).toBeTruthy();expect(screen.getByText('Other banked the $5 stake')).toBeTruthy();
+ expect(screen.getByRole('button',{name:'OK'})).toBeTruthy();
+ expect(ui.container.querySelector('.mega-competition-scorecard,.async-score-comparison')).toBeNull();
+ expect(mock.rpc.mock.calls.some(c=>c[0]==='delayed_review_ack')).toBe(false);
+});
+it.each([true,false].flatMap(sealed=>[true,false].map(auto=>({sealed,auto}))))('match finale OK advances once (sealed=$sealed, auto=$auto)',async({sealed,auto})=>{
+ if(sealed)mock.home.policyVersion='delayed/sealed/1';
+ const ui=mount(<MatchFinale matchId='match' userId='me'/>,auto?'/review?auto=1':'/review');await flush();
+ fireEvent.load(ui.container.querySelector('img')!);
+ expect(mock.rpc.mock.calls.some(c=>c[0]==='delayed_finale_ack')).toBe(false);
+ fireEvent.click(screen.getByRole('button',{name:'OK'}));await flush();
+ expect(ui.container.querySelector('.async-finale')?.getAttribute('data-phase')).toBe('breakdown');
+ expect(screen.getByRole('link',{name:'Return to Lobby'})).toBeTruthy();
+ await advance(10000);expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_finale_ack')).toHaveLength(1);
+});
+it('match finale OK keeps a failed acknowledgement retryable',async()=>{
+ const rpc=mock.rpc.getMockImplementation()!;let failed=false;
+ mock.rpc.mockImplementation((name,args)=>{if(name==='delayed_finale_ack'&&!failed){failed=true;return Promise.reject(Error('lost acknowledgement'));}return rpc(name,args);});
+ mount(<MatchFinale matchId='match' userId='me'/>,'/review?auto=1');await flush();
+ fireEvent.click(screen.getByRole('button',{name:'OK'}));await flush();
+ expect(screen.getByRole('link',{name:'Return to Lobby'})).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'Retry acknowledgement'}));await flush();
+ expect(screen.queryByRole('alert')).toBeNull();expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_finale_ack')).toHaveLength(2);
+});
 it('automatically advances the match finale after its existing presentation',async()=>{
  mock.home.policyVersion='delayed/sealed/1';const ui=mount(<MatchFinale matchId='match' userId='me'/>,'/review?auto=1');await flush();
+ expect(screen.getByRole('button',{name:'OK'})).toBeTruthy();
  fireEvent.load(ui.container.querySelector('img')!);await advance(7600);await flush();
  expect(screen.queryByRole('button',{name:'OK'})).toBeNull();expect(screen.getByRole('link',{name:'Return to Lobby'})).toBeTruthy();
+ Object.defineProperty(document,'hidden',{configurable:true,value:true});await act(async()=>document.dispatchEvent(new Event('visibilitychange')));
+ expect(ui.container.querySelector('.async-finale')?.getAttribute('data-phase')).toBe('breakdown');
+ expect(screen.getByRole('link',{name:'Return to Lobby'})).toBeTruthy();
  expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_finale_ack')).toHaveLength(1);
 });
 it('new-match settlement stays visible until OK and acknowledges exactly once',async()=>{
