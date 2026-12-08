@@ -39,6 +39,16 @@ it('re-exports the identical handler and scopes cle1 to the two regional aliases
  expect(config.regions).toBeUndefined();expect(config.functions['api/delayed.ts']).toBeUndefined();
 });
 
+it('rejects the Preview GET check before handler authentication, body parsing or gameplay and preserves correlation',async()=>{
+ const {req,res}=fixture(),attemptId='00000000-0000-4000-8000-000000000001';
+ await delayedTri({...req,method:'GET',body:'not-json',headers:{...req.headers,'x-ptown-attempt':attemptId,'x-ptown-diagnostics':'1'}} as any,res as any);
+ expect(res.statusCode).toBe(405);expect(res.end).toHaveBeenCalledExactlyOnceWith(JSON.stringify({error:'delayed:method'}));
+ expect(mock.auth).not.toHaveBeenCalled();expect(mock.operation).not.toHaveBeenCalled();expect(mock.rpc).not.toHaveBeenCalled();
+ const serverId=res.setHeader.mock.calls.find(([name])=>name==='x-ptown-request-id')![1];
+ expect(console.warn).toHaveBeenCalledWith(expect.objectContaining({event:'ptown_connectivity',requestId:serverId,attemptId}));
+ expect(vi.getTimerCount()).toBe(0);
+});
+
 describe.each(delayedRoutes)('%s handler parity',(url,handler)=>{
  it.each(['method','origin','missing-token','expired-token'])('preserves %s rejection before gameplay',async reason=>{
   const {req,res}=fixture();

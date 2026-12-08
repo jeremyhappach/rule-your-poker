@@ -83,6 +83,10 @@ export default defineConfig(({ mode }) => {
     },
     define: {
       __RUN21_APP_TEST_LANE__: JSON.stringify(run21AppTestLane),
+      __TRI_TOWERS_CONNECTION_CHECK__: JSON.stringify(
+        process.env.VERCEL === '1' && process.env.VERCEL_ENV === 'preview' &&
+        process.env.VERCEL_GIT_COMMIT_REF === 'codex/async-responsiveness-20261206'
+      ),
       // Legacy short hash kept for existing consumers (buildMeta, cribbage
       // scoring trace, etc). Now sourced from the same authoritative pipeline.
       __BUILD_HASH__: JSON.stringify(effectiveShortSha),

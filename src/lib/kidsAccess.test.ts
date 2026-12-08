@@ -51,3 +51,13 @@ it.each(['/api/delayed','/api/delayed-run21','/api/delayed-tri-towers'])('%s pre
   if(state!=='enabled')expect(response.headers.get('x-ptown-request-id')).toBe(response.headers.get('x-ptown-gate-id'));
  }
 });
+
+it.each(['missing','expired','kid','disabled','enabled'])('preserves normal %s access validation for the bodyless Preview GET',async state=>{
+ vi.spyOn(console,'warn').mockImplementation(()=>{});
+ const fetcher=vi.fn().mockResolvedValueOnce(state==='expired'?Response.json({error:'expired'},{status:401}):Response.json({id:user}))
+  .mockResolvedValueOnce(Response.json({userId:user,enabled:state!=='disabled',kid:state==='kid',revision:2}));vi.stubGlobal('fetch',fetcher);
+ const response=await middleware(new Request('https://app.test/api/delayed-tri-towers',{method:'GET',headers:state==='missing'?{}:{authorization:'Bearer jwt'}}));
+ expect(response.status).toBe(state==='missing'||state==='expired'?401:state==='enabled'?200:403);
+ expect(response.headers.get('x-middleware-next')).toBe(state==='enabled'?'1':null);
+ expect(fetcher).toHaveBeenCalledTimes(state==='missing'?0:state==='expired'?1:2);
+});

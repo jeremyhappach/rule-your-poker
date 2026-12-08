@@ -16,9 +16,17 @@ physical-device latency comparison was run. Vercel execution region and benefit
 remain unverified until the hosted comparison. Jeremy has authorized a protected,
 feature-branch Preview using production Supabase for one disposable test match
 with the designated Hap and Happach Gmail accounts. Production publication remains
-prohibited. Preview preparation is pending a branch-scoped server credential;
-Vercel's existing sensitive key cannot be read or copied. Do not play until the
-intended build, normal access guards and actual `cle1` execution are verified.
+prohibited. The branch-scoped Preview credential is now configured. An approved
+Settings → Admin connection check is compiled only for this exact Vercel Preview
+branch. It sends one authenticated, diagnostic GET to the unchanged alias;
+normal account access checks run, then the handler rejects the method before
+body parsing or gameplay. It displays correlation IDs without claiming a region,
+does not retry, and aborts on timeout/unmount. No auth, middleware, RPC, database
+or gameplay code changes are included. Local qualification covers the Preview
+gate, single-request behavior, cleanup, method rejection and access outcomes.
+Do not play until the intended build and actual handler `cle1` execution are
+verified in runtime logs. An unauthenticated probe reached only account middleware
+in `iad1`; that is not evidence of the handler's execution region.
 Prior prototype/evidence is retained outside the regional-change commit.
 
 ---
