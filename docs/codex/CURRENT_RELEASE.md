@@ -1,4 +1,4 @@
-# Push login-session recovery — December 8, 2026 — local correction, publication held
+# Push login-session recovery — December 8, 2026 — approved release, phone smoke pending
 
 Read-only production investigation isolates Hap's missing alerts to enabled Apple
 subscription `e1b77cb9-5fba-4475-bdc2-a97a4cec908f`, still bound to deleted auth
@@ -69,12 +69,21 @@ The existing notification-preferences, lifecycle/onboarding and badge suites pas
 `VITE_ASYNC_PUSH_ENABLED=true` pass. Build warnings are existing Browserslist and
 chunking warnings. No dependency installation was performed.
 
-Production publication and state changes remain held by Jeremy's explicit request.
-No test push, production write, migration, push to GitHub or deployment occurred.
+Approved release qualification also passes the complete `npm run build` gate:
+4,889 application tests, 241 harness tests, 46 release-tooling tests, TypeScript,
+Vite and the 95 MB size gate (93,763,045 bytes). The earlier push-enabled Vite
+build and 69-test push suite remain passing. Release checkpoint:
+`push-session-recovery-20261208`; the checkpoint includes this approval/evidence
+record in addition to implementation `a9ee27f51`.
+
+Jeremy approved publication and the scoped device-binding renewal on December 8,
+after reviewing implementation commit `a9ee27f51752d5f27a3a95144aa55dbded926ba3`.
+This supersedes the investigation's production hold. No test push, production
+write, migration, push to GitHub or deployment occurred during investigation.
 No manual SQL repair is proposed: a current phone session must prove ownership of
 its own actual PushManager subscription; another session must not be guessed.
 
-After deployment approval, opening the updated installed PWA will use the existing
+After publication, opening the updated installed PWA will use the existing
 authenticated `async_push_subscribe` operation. If Hap still holds the recorded
 endpoint, the affected row is exactly subscription
 `e1b77cb9-5fba-4475-bdc2-a97a4cec908f`, user
