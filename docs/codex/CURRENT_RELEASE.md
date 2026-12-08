@@ -1,4 +1,16 @@
-# Push login-session recovery — December 8, 2026 — approved release, phone smoke pending
+# Push login-session recovery — December 8, 2026 — published, phone smoke pending
+
+Release `ffd948b83b2cbaa418f6d82e6bfc55e75f680819` reached Vercel READY in
+deployment `dpl_6zCph2YqK8XDDKR7mr3o6rphQMS5`. At 9:33 AM Central the public
+`holm357.com/build-manifest.json` identified that exact commit, its bundle
+returned 200 with the push client present, and the worker still matched source.
+The original stale subscription was not manually edited. A newer Hap Apple
+subscription, `a3971681-455b-4a3d-81d8-2e04de19ed15`, created at 7:22 AM Central,
+has a valid session and five provider-accepted deliveries, latest event at
+9:12:40 AM. These predate publication and do not establish acceptance of this
+fix or physical display. Reopen the installed PWA to load the preventive
+session-renewal correction; owner observation of a fresh cycle remains pending.
+No test pushes, historical replay, migration or manual production repair ran.
 
 Read-only production investigation isolates Hap's missing alerts to enabled Apple
 subscription `e1b77cb9-5fba-4475-bdc2-a97a4cec908f`, still bound to deleted auth
