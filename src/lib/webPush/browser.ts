@@ -1,11 +1,12 @@
 import {supabase} from '@/integrations/supabase/client';
 import {delayedRpc} from '@/lib/delayed/client';
 import {createDeviceController} from './controller.mjs';
+import {pushSession} from './device.mjs';
 import {diagnosticUser,diagnosticUntil,pushSnapshot} from './diagnostics.mjs';
 
 export const pushEnabled=import.meta.env.VITE_ASYNC_PUSH_ENABLED==='true';
 const storageKey='ptown:push-device:v1';
-type Binding={userId:string;id:string;binding:string};
+type Binding={userId:string;id:string;binding:string;sessionId?:string};
 let registration:Promise<ServiceWorkerRegistration>|undefined;
 export function binding():Binding|null{try{return JSON.parse(localStorage.getItem(storageKey)??'null');}catch{return null;}}
 function environment(){const nav=navigator as Navigator&{standalone?:boolean};return {
@@ -32,7 +33,7 @@ const controller=createDeviceController({environment,load:binding,
  subscription:async()=> (await prepare())?.pushManager.getSubscription()??null,
  configured:()=>pushEnabled&&!!import.meta.env.VITE_WEB_PUSH_PUBLIC_KEY,
  gesture:()=>navigator.userActivation?.isActive===true,requestPermission:()=>Notification.requestPermission(),
- sessionUser:async()=>{const {data,error}=await supabase.auth.getSession();if(error)throw error;return data.session?.user.id??null;},
+ session:async()=>{const {data,error}=await supabase.auth.getSession();if(error)throw error;return pushSession(data.session);},
  subscribe:async()=>{const reg=await prepare();if(!reg)throw Error('Push setup unavailable.');
   const bytes=Uint8Array.from(atob(import.meta.env.VITE_WEB_PUSH_PUBLIC_KEY.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
   return await reg.pushManager.getSubscription()??reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes});},

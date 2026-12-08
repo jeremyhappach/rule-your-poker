@@ -1,3 +1,12 @@
+/** Client change-detection only; the subscribe RPC verifies the JWT/session. */
+export function pushSession(session){
+ try{
+  const claims=JSON.parse(atob(session.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
+  if(claims.sub!==session.user.id||typeof claims.session_id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(claims.session_id))return null;
+  return {userId:session.user.id,sessionId:claims.session_id};
+ }catch{return null;}
+}
+
 /** Browser permission and application preference are intentionally independent. */
 export function deviceStatus(env, subscribed = false) {
   if (env.ios && !env.standalone) return 'home-screen';

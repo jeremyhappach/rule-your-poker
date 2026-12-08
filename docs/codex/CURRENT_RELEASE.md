@@ -1,3 +1,100 @@
+# Push login-session recovery — December 8, 2026 — local correction, publication held
+
+Read-only production investigation isolates Hap's missing alerts to enabled Apple
+subscription `e1b77cb9-5fba-4475-bdc2-a97a4cec908f`, still bound to deleted auth
+session `63f27c5c-813a-4070-8ce6-6492c96650ff`. New events are created and then
+skipped at claim with zero provider attempts. The last provider-accepted Hap event
+was December 2 at approximately 7:04 PM Central; the first subsequent recorded
+skip was 7:50 PM. The exact reason the old auth session disappeared is not known.
+Other accounts have provider-accepted deliveries on December 8; this is not a
+demonstrated global sender outage.
+
+## Production path and evidence
+
+Inspection used owned Supabase project `xvhmbuppghwmwpwrkzao` and published
+Vercel commit `bba2d0e1b233b7691438540d8f0a1d750dd6a813`, deployment
+`dpl_BBcmaZEKmpV52FJr7Vx8d7ENWF9g`. The supplied original workspace is detached
+at October commit `a150cd6ae`; its unrelated changes were preserved. The isolated
+candidate branch is `codex/push-session-recovery`, based on current main.
+
+| Stage | Observed evidence on December 8 |
+| --- | --- |
+| Creation | Deferred match/child triggers call the shared push owner. 46 attention events had been created since 00:00 UTC at the initial inspection. |
+| Attention and deduplication | `push_sync` uses `async_match_attention`, the locked `(match_id,user_id)` episode, false-to-true attention edges and a unique `(match_id,user_id,epoch,kind)` event key. All Hap episode active flags matched authoritative attention. |
+| Outbox and scheduler | No pending/sending backlog at inspection. Minute cron `ptown-async-push-delivery` is active. Recent runs succeeded; the past-day API logs show 1,468 claim requests, 33 authorizations and 33 receipts, all HTTP 200, with no subscribe request in that window. |
+| Provider | Other devices recorded `sent` on both Apple and FCM on December 8. `deliverOne` records sent only for provider 2xx; 404/410 disables the endpoint, while 429/5xx retries. No global provider/configuration failure is demonstrated. Provider acceptance is not physical display proof. |
+| Hap eligibility | Latest examined missed event `116e37d0-887a-4bf7-b807-acdc0ff87718`, match `2709417e-bd7b-4015-a956-dde522a23e90`, had an enabled preference, current attention epoch and one outstanding turn. Quiet hours and foreground suppression were false. Its subscription's auth session was absent. |
+| Read-only isolation | Evaluating `push_eligible` on that real event/subscription returned false. Evaluating the same composite subscription with only its session ID replaced by an existing same-account session returned true. This was a SELECT over an in-memory composite; no record changed. The replacement was diagnostic, not a proposed manually selected device session. |
+| Installed PWA | Published `/ptown-push-sw.js` matched current main after newline normalization: SHA-256 `25c0a0ec3f5476edb99f00cb07b59228611a332935ccc1797fdf5a39f630e7ac`. Registration uses `updateViaCache:none`; the worker checks binding, serializes receipt/display, and keeps retries silent. No physical-device worker state is remotely available; the old scoped phone diagnostics expired in November. Hap's zero-attempt misses stop before this stage. |
+
+All five saved quiet-hour preferences were disabled. Foreground suppression is
+intentional for active accounts; its presence source expires after ten seconds.
+The demonstrated missed event was not foreground-suppressed. The source's
+November 30 attention-latch change and December 2 kid-account exclusion preserve
+the session guard; Hap is not a kid account. Vercel's retained 50-minute runtime
+log search had no matching lines; the earlier-day window was unavailable on the
+Hobby plan. Database receipts and Supabase API logs supply the transport evidence.
+
+## Local correction and preserve list
+
+`src/lib/webPush/controller.mjs` renews a locally enabled, still-present browser
+subscription when its authenticated login session changes (including same-account
+auth events). `browser.ts` supplies that session identity; `device.mjs` extracts
+only the identity for change detection. The existing subscribe RPC remains the
+authority and verifies JWT/session ownership. No token is persisted in push state.
+Legacy local bindings renew once; ordinary token refreshes and repeated wakes do
+not register again. The existing origin lock serializes tabs. Account switches,
+explicit disable and session changes invalidate stale work. Transient failures
+preserve enrollment for the next ordinary auth/visibility/online wake.
+
+Unchanged same-account/server bindings do not message the worker or erase its
+receipts/displayed alerts. A real session replacement uses the existing server
+binding rotation. Permission prompts remain gesture-only, and missing browser
+subscriptions still require the existing Enable on this device action.
+
+No SQL/RPC, queue, attention epoch, match preference, quiet-hour, foreground,
+provider, worker, gameplay or financial behavior is changed. Old skipped events
+remain skipped. No backfill or latch reset is proposed. One notification per
+match attention cycle remains intact; recovery does not send a missed-event burst.
+
+## Qualification and production boundary
+
+The new same-account-login regression failed on the original controller
+(`registered` remained 1 instead of becoming 2) and passes with the correction.
+`node --test dev/web-push/*.test.mjs`: 69 passing tests, including renewal,
+legacy bindings, unchanged worker receipts, account/session races, two tabs,
+explicit disable, offline/worker retry, provider responses and duplicate alerts.
+The existing notification-preferences, lifecycle/onboarding and badge suites pass
+18 tests. `npm run typecheck` and a production Vite build with
+`VITE_ASYNC_PUSH_ENABLED=true` pass. Build warnings are existing Browserslist and
+chunking warnings. No dependency installation was performed.
+
+Production publication and state changes remain held by Jeremy's explicit request.
+No test push, production write, migration, push to GitHub or deployment occurred.
+No manual SQL repair is proposed: a current phone session must prove ownership of
+its own actual PushManager subscription; another session must not be guessed.
+
+After deployment approval, opening the updated installed PWA will use the existing
+authenticated `async_push_subscribe` operation. If Hap still holds the recorded
+endpoint, the affected row is exactly subscription
+`e1b77cb9-5fba-4475-bdc2-a97a4cec908f`, user
+`d7dc1928-3727-4351-b0ff-0e80c81c2953`: `session_id` becomes that phone request's
+verified JWT session ID, `binding` rotates through the existing RPC, and the
+endpoint/keys/user/disabled=false are retained from the current enabled device.
+Events, delivery receipts and match-attention records are not repaired or replayed.
+If the phone no longer has a subscription, the app clears its stale local setup
+and Jeremy must explicitly enable that device; no automatic new subscription is
+created. Current physical device state remains unverified.
+
+Acceptance after authorized publication: reopen Hap's installed PWA, inspect the
+new server binding/session, clear a match's current attention normally, background
+the app and observe one fresh opponent-driven attention cycle. Further work in the
+same uncleared cycle must not re-alert; a later fully cleared/rearmed cycle may.
+Use owner-authorized natural gameplay only; no unsolicited real-user test pushes.
+Physical iPhone display remains Jeremy's acceptance gate.
+
+---
+
 # Chess timer defaults — December 7, 2026 — qualified, owner smoke pending
 
 Chess gains an off-by-default play timer with a configurable 30–3600 second

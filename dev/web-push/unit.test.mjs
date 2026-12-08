@@ -1,9 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createECDH,randomBytes,createHmac,createDecipheriv,createPublicKey,verify} from 'node:crypto';
-import {deviceStatus,enableFromGesture,authorizedDestination} from '../../src/lib/webPush/device.mjs';
+import {deviceStatus,enableFromGesture,authorizedDestination,pushSession} from '../../src/lib/webPush/device.mjs';
 import {deliverOne} from '../../server/webPush/worker.mjs';
 import {pushRequest,createTransport} from '../../server/webPush/transport.mjs';
+
+test('push synchronization follows login identity, not refreshed access tokens, and rejects missing or mismatched claims',()=>{
+ const sid='11111111-1111-4111-8111-111111111111',user={id:'owner'};
+ const session=claims=>({user,access_token:'header.'+Buffer.from(JSON.stringify(claims)).toString('base64url')+'.signature'});
+ assert.deepEqual(pushSession(session({sub:'owner',session_id:sid,exp:1})),{userId:'owner',sessionId:sid});
+ assert.deepEqual(pushSession(session({sub:'owner',session_id:sid,exp:2})),{userId:'owner',sessionId:sid});
+ for(const value of [null,{user,access_token:'invalid'},session({sub:'other',session_id:sid}),session({sub:'owner'}),session({sub:'owner',session_id:12})])assert.equal(pushSession(value),null);
+});
 test('permission states include iOS installed requirement, denial, revocation and unsupported',()=>{
  const e={ios:false,standalone:false,secure:true,supported:true,permission:'default'};
  assert.equal(deviceStatus(e),'permission-needed');assert.equal(deviceStatus({...e,ios:true}),'home-screen');
