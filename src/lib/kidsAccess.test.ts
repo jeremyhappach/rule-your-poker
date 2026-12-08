@@ -34,3 +34,20 @@ it('keeps the healthy outer gate at the existing two requests with no routine tr
  const fetcher=network(false);vi.stubGlobal('fetch',fetcher);const logs=vi.spyOn(console,'warn').mockImplementation(()=>{});
  const response=await middleware(new Request('https://app.test/api/delayed',{method:'POST',headers:{authorization:'Bearer jwt'},body:'{}'}));expect(response.headers.get('x-middleware-next')).toBe('1');expect(response.headers.get('x-ptown-gate-id')).toBeTruthy();expect(fetcher).toHaveBeenCalledTimes(2);expect(logs).not.toHaveBeenCalled();
 });
+
+it.each(['/api/delayed','/api/delayed-run21','/api/delayed-tri-towers'])('%s preserves every account-gate outcome, including forged game hints',async path=>{
+ vi.spyOn(console,'warn').mockImplementation(()=>{});
+ for(const state of ['missing','expired','kid','disabled','enabled','unavailable']){
+  const fetcher=vi.fn();
+  if(state==='expired')fetcher.mockResolvedValueOnce(Response.json({error:'expired'},{status:401}));
+  else if(state==='unavailable')fetcher.mockRejectedValueOnce(Error('offline'));
+  else fetcher.mockResolvedValueOnce(Response.json({id:user})).mockResolvedValueOnce(Response.json({userId:user,enabled:state!=='disabled',kid:state==='kid',revision:2}));
+  vi.stubGlobal('fetch',fetcher);
+  const response=await middleware(new Request('https://app.test'+path,{method:'POST',headers:state==='missing'?{}:{authorization:'Bearer jwt'},body:JSON.stringify({game:'river-city-run',op:'action',actor:'forged'})}));
+  expect(response.status).toBe(state==='missing'||state==='expired'?401:state==='kid'||state==='disabled'?403:state==='unavailable'?503:200);
+  expect(response.headers.get('x-middleware-next')).toBe(state==='enabled'?'1':null);
+  expect(fetcher).toHaveBeenCalledTimes(state==='missing'?0:state==='expired'||state==='unavailable'?1:2);
+  expect(response.headers.get('x-ptown-gate-id')).toBeTruthy();
+  if(state!=='enabled')expect(response.headers.get('x-ptown-request-id')).toBe(response.headers.get('x-ptown-gate-id'));
+ }
+});

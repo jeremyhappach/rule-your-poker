@@ -19,6 +19,9 @@
     "api/delayed-run21.ts": {
       "regions": ["cle1"]
     },
+    "api/delayed-tri-towers.ts": {
+      "regions": ["cle1"]
+    },
     "api/web-push.ts": {
       "maxDuration": 60
     },

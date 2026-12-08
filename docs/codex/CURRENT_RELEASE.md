@@ -1,3 +1,28 @@
+# Async Tri-Towers regional experiment — December 7, 2026 — Preview test approved
+
+On `codex/async-responsiveness-20261206`, base `65147ccb29cc3be4d55b61fed5a2186933cf61d9`,
+the new `/api/delayed-tri-towers` directly re-exports the existing delayed handler
+and alone adds a `cle1` region override. Requests carrying `game: tri-towers` use
+the alias; Run21 keeps its own regional route and unhinted bootstrap/restoration
+stays on `/api/delayed`. Auth/access, payloads, immutable commands, deadlines,
+recovery, RPCs, rules, scoring, settlement and responses are unchanged.
+
+Local qualification: 253 focused checks, TypeScript, 4,964 application tests,
+241 harness tests, 46 release-tooling tests and production build/size gate pass
+(93,760,879 bytes, below 95 MB). Two stale legacy server-test expectations were
+updated to the already-existing `delayed_tri_bonus_step`; sealed dispatch now has
+explicit coverage. Auth/RPC parity uses local mocks; no live database proof or
+physical-device latency comparison was run. Vercel execution region and benefit
+remain unverified until the hosted comparison. Jeremy has authorized a protected,
+feature-branch Preview using production Supabase for one disposable test match
+with the designated Hap and Happach Gmail accounts. Production publication remains
+prohibited. Preview preparation is pending a branch-scoped server credential;
+Vercel's existing sensitive key cannot be read or copied. Do not play until the
+intended build, normal access guards and actual `cle1` execution are verified.
+Prior prototype/evidence is retained outside the regional-change commit.
+
+---
+
 # Async responsiveness and Tri-Towers diagnostics — December 7, 2026 — qualified, physical smoke pending
 
 Jeremy approved publication of the held responsiveness and client-diagnostic
