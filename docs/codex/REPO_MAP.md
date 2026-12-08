@@ -1,3 +1,13 @@
+# Configurable Chess play timer
+
+`supabase/chess/timer-defaults.sql` owns versioned real-money admission defaults,
+timer/availability guards and the immutable one-match timer audit.
+`timer-match-repair.sql` is the exact approved restored-match override.
+`src/lib/chess/rules.ts` shares timer eligibility with `ChessView.tsx`;
+`GameDefaultsConfig.tsx` saves the admin settings. Proof and browser entry points
+are `dev/chess/timer-{proof,browser}.mjs`.
+See [qualification](CHESS_TIMER_DEFAULTS.md).
+
 ## December 5 Async continuity ownership
 
 `delayed/useWordsHandoff.ts` owns only saved public board playback, camera/overlay

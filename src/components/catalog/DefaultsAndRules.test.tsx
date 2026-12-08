@@ -12,6 +12,20 @@ import {reset,writes} from '../../../dev/lobby-catalog/mockSupabase';
 beforeEach(()=>{reset();vi.stubGlobal("ResizeObserver",class {observe(){} unobserve(){} disconnect(){}});});afterEach(cleanup);
 function category(name:string){fireEvent.mouseDown(screen.getByRole('tab',{name}),{button:0,ctrlKey:false});}
 describe('defaults persistence and rules versions',()=>{
+ it('defaults Chess timer off, validates duration and persists the toggle with bot difficulty',async()=>{
+  reset([{...defaultsFixture.defaults[0],game_type:'chess',chess_bot_difficulty:'medium'} as typeof defaultsFixture.defaults[number]]);
+  render(<GameDefaultsConfig open onOpenChange={()=>{}}/>);await screen.findByRole('combobox',{name:'Game'});category('Other');
+  fireEvent.change(screen.getByRole('combobox',{name:'Game'}),{target:{value:'chess'}});
+  expect(screen.getByLabelText('Real-money turn timer').getAttribute('aria-checked')).toBe('false');
+  expect(screen.queryByLabelText('Turn duration (seconds)')).toBeNull();
+  fireEvent.click(screen.getByLabelText('Real-money turn timer'));
+  fireEvent.change(screen.getByLabelText('Turn duration (seconds)'),{target:{value:'29'}});
+  fireEvent.click(screen.getByRole('button',{name:'Save Defaults'}));expect(writes).toHaveLength(0);
+  fireEvent.change(screen.getByLabelText('Turn duration (seconds)'),{target:{value:'120'}});
+  fireEvent.click(screen.getByLabelText('Real-money turn timer'));
+  fireEvent.click(screen.getByRole('button',{name:'Save Defaults'}));
+  await waitFor(()=>expect(writes).toContainEqual(expect.objectContaining({key:'chess',patch:expect.objectContaining({chess_timer_enabled:false,chess_turn_seconds:120,chess_bot_difficulty:'medium'})})));
+ });
  it('saves independent Charlie defaults without writing other games and restores them on reopen',async()=>{
   reset([{...defaultsFixture.defaults[0],game_type:'charlies-challenge',charlie_math_difficulty:'standard',charlie_gameplay_difficulty:'standard'} as typeof defaultsFixture.defaults[number]]);
   const first=render(<GameDefaultsConfig open onOpenChange={()=>{}}/>);await screen.findByRole('combobox',{name:'Game'});category('Other');fireEvent.change(screen.getByRole('combobox',{name:'Game'}),{target:{value:'charlies-challenge'}});

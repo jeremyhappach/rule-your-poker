@@ -28,6 +28,8 @@ import { useHarnessesMode } from '@/lib/debugHarness/useGlobalDebugMode';
 
 
 interface GameDefaults {
+  chess_timer_enabled?: boolean;
+  chess_turn_seconds?: number;
   charlie_math_difficulty?:string;
   charlie_gameplay_difficulty?:string;
   chess_bot_difficulty?: 'easy' | 'medium' | 'expert';
@@ -215,6 +217,10 @@ export function GameDefaultsConfig({ open, onOpenChange }: GameDefaultsConfigPro
         if(!validWordsTurnSeconds(Number(defaultConfig.words_turn_seconds??300)))validationErrors.push('Words turn duration must be a whole number from 30 to 3600 seconds.');
         continue;
       }
+      if(gameType==='chess'){
+        if(!Number.isInteger(Number(defaultConfig.chess_turn_seconds??300))||Number(defaultConfig.chess_turn_seconds??300)<30||Number(defaultConfig.chess_turn_seconds??300)>3600)validationErrors.push('Chess turn duration must be a whole number from 30 to 3600 seconds.');
+        continue;
+      }
       if(gameType==='chucky-showdown'){
         const seconds=Number(defaultConfig.decision_timer_seconds);
         if(!Number.isInteger(seconds)||seconds<5||seconds>60)validationErrors.push('Chucky Showdown needs a whole number from 5 to 60 seconds.');
@@ -388,6 +394,11 @@ export function GameDefaultsConfig({ open, onOpenChange }: GameDefaultsConfigPro
         }
         if(defaultConfig.game_type==='ptown-words'){
           const {error}=await supabase.from('game_defaults').update({ante_amount:defaultConfig.ante_amount,words_timer_enabled:defaultConfig.words_timer_enabled??true,words_turn_seconds:Number(defaultConfig.words_turn_seconds??300)}).eq('game_type','ptown-words');
+          if(error)throw error;
+          continue;
+        }
+        if(defaultConfig.game_type==='chess'){
+          const {error}=await supabase.from('game_defaults').update({ante_amount:defaultConfig.ante_amount,chess_bot_difficulty:defaultConfig.chess_bot_difficulty??'medium',chess_timer_enabled:defaultConfig.chess_timer_enabled??false,chess_turn_seconds:Number(defaultConfig.chess_turn_seconds??300)}).eq('game_type','chess').select('id').single();
           if(error)throw error;
           continue;
         }
@@ -1130,6 +1141,9 @@ export function GameDefaultsConfig({ open, onOpenChange }: GameDefaultsConfigPro
         {(d.words_timer_enabled??true)&&<><Label htmlFor="words-duration">Turn duration (seconds)</Label><Input id="words-duration" type="number" min={WORDS_TURN_SECONDS.min} max={WORDS_TURN_SECONDS.max} step={1} value={d.words_turn_seconds??300} onChange={e=>updateDefault('ptown-words','words_turn_seconds',e.target.value)}/></>}
         <p className="text-xs text-muted-foreground">Applies to new Live games. Async timing stays unchanged.</p></div>:null;}
       if(selectedGameType==='chess') {const d=getDefaultByType('chess');return d?<div className="space-y-2">
+        <Label htmlFor="chess-timer">Real-money turn timer</Label><Switch id="chess-timer" checked={d.chess_timer_enabled??false} onCheckedChange={checked=>updateDefault('chess','chess_timer_enabled',checked)}/>
+        {(d.chess_timer_enabled??false)&&<><Label htmlFor="chess-duration">Turn duration (seconds)</Label><Input id="chess-duration" type="number" min={30} max={3600} step={1} value={d.chess_turn_seconds??300} onChange={e=>updateDefault('chess','chess_turn_seconds',e.target.value)}/></>}
+        <p className="text-xs text-muted-foreground">Applies to new real-money Live and Async games. Play-money games remain untimed. Async allows 72 hours to open each turn; with this timer off, an opened turn has no time limit.</p>
         <Label className="block" htmlFor="chess-bot-difficulty">Bot difficulty</Label><select className="block h-10 w-full rounded-md border border-input bg-background px-3 text-sm" id="chess-bot-difficulty" value={d.chess_bot_difficulty??'medium'} onChange={e=>updateDefault('chess','chess_bot_difficulty',e.target.value)}><option value="easy">Easy</option><option value="medium">Medium</option><option value="expert">Expert</option></select>
         <p className="text-xs text-muted-foreground">Default: Medium. New bot games use this level; games in progress keep their starting difficulty.</p></div>:null;}
       if(selectedGameType==='battle-31') {const d=getDefaultByType('battle-31');return d?<details className="catalog-settings-group" open><summary>Timing</summary><div className="space-y-2">

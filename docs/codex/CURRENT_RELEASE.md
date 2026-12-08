@@ -1,3 +1,24 @@
+# Chess timer defaults — December 7, 2026 — qualified, owner smoke pending
+
+Chess gains an off-by-default play timer with a configurable 30–3600 second
+duration for new real-money Live and Async games. Settings freeze at admission;
+existing games retain their configuration, and play-money Chess remains untimed.
+Async retains 72 hours to open a turn; an opened turn has no limit when off.
+
+Jeremy's 59-move match against mcru81 was restored through the existing audited
+correction, with the $5 result reversed on both accounts. The separately approved
+timer override preserves that board and finances. Migration `20261208030734`
+stages admission until the matching client is published, followed by the exact
+audited match override.
+
+Candidate/installed rollback financial and timer proofs, 124 focused checks,
+TypeScript, 4,889 app tests, 241 harness tests, 46 release-tool tests, the full
+build/95 MB gate and actual-component phone/desktop browser checks pass.
+Physical owner smoke remains pending. See [scope, audit and evidence](CHESS_TIMER_DEFAULTS.md).
+Checkpoint: `chess-timer-default-off-20261207`.
+
+---
+
 # Async responsiveness and Tri-Towers diagnostics — December 7, 2026 — qualified, physical smoke pending
 
 Jeremy approved publication of the held responsiveness and client-diagnostic

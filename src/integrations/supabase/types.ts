@@ -1510,6 +1510,8 @@ export type Database = {
           chucky_second_to_last_delay_seconds: number
           created_at: string
           debug_harness: string
+          chess_timer_enabled: boolean
+          chess_turn_seconds: number
           words_timer_enabled: boolean
           words_turn_seconds: number
           decision_timer_seconds: number
@@ -1564,6 +1566,8 @@ export type Database = {
           chucky_second_to_last_delay_seconds?: number
           created_at?: string
           debug_harness?: string
+          chess_timer_enabled?: boolean
+          chess_turn_seconds?: number
           words_timer_enabled?: boolean
           words_turn_seconds?: number
           decision_timer_seconds?: number
@@ -1618,6 +1622,8 @@ export type Database = {
           chucky_second_to_last_delay_seconds?: number
           created_at?: string
           debug_harness?: string
+          chess_timer_enabled?: boolean
+          chess_turn_seconds?: number
           words_timer_enabled?: boolean
           words_turn_seconds?: number
           decision_timer_seconds?: number
