@@ -72,7 +72,7 @@ export function AsyncInvite({userId=''}:{userId?:string}){
   busy.current=true;setPending(true);setError('');request.current??=source?draftId:crypto.randomUUID();
   try{
    const payload=draft?.submission??{p_request:request.current,p_opponent:opponent!.id,p_real_money:realMoney,
-    p_lineup:lineup.map(({game,stake,config,triMode})=>({game,stake:Number(stake),...(game==="tri-towers"?{triMode:triMode??"friendly_fast"}:{}),...(source||game==='mega-card-golf'?{config}:{} )}))};
+    p_lineup:lineup.map(({game,stake,config})=>({game,stake:Number(stake),...(source||game==='mega-card-golf'?{config}:{} )}))};
    if(source&&draft){const sending={...draft,lineup,opponent:opponent!,realMoney,submission:payload};saveRunback(userId,draftId,sending);setDraft(sending);}
    await delayedRpc<string>('delayed_create',payload);
    if(source&&draft)saveRunback(userId,draftId,{...draft,lineup,opponent:opponent!,realMoney,submission:payload,sent:true});

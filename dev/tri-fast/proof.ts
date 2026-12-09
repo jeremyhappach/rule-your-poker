@@ -17,6 +17,7 @@ const val=async(sql:string,args:any[]=[])=> (await c.query(sql,args)).rows[0]?.v
 const migration=readFileSync('supabase/migrations/20261209011056_tri_towers_friendly_fast.sql','utf8');
 const a=randomUUID(),b=randomUUID(),outsider=randomUUID();
 async function fixture(mode='friendly_fast',real=false){
+ if(await val("SELECT to_regclass('private.tri_play_default') IS NOT NULL v"))await c.query('UPDATE private.tri_play_default SET mode=$1 WHERE singleton',[mode]);
  await c.query("SELECT set_config('request.jwt.claim.sub',$1,true)",[a]);
  const match=await rpc('delayed_create',{p_request:randomUUID(),p_opponent:b,p_real_money:real,p_lineup:[{game:'tri-towers',stake:7,triMode:mode}]});
  const hash=await val('SELECT offer_hash v FROM private.delayed_matches WHERE id=$1',[match]);
@@ -145,7 +146,7 @@ async function suite(){
   pass((real?'real':'play')+' money '+(tie?'tie':'winner')+': all-clear/stock/time bonuses, earned bonus round, canonical chips, settlement fault rollback, single settlement and late replay');
  }
 }
-if(process.argv[1]?.endsWith('proof.ts'))try{
+if(/(^|[\\/])proof\.ts$/.test(process.argv[1]??''))try{
  await c.query('BEGIN');
  await c.query(migration);
  await suite();

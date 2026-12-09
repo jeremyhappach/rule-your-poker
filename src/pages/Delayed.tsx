@@ -120,7 +120,6 @@ function MatchHome({id,userId}:{id:string;userId:string}){
      </span>}}/>
      <div id={panelId} hidden={!expanded} className="async-completed-details">{scores}{c.game==='five-alive'&&expanded&&<FiveAliveMatchWords key={c.id} childId={c.id} revision={c.revision} opponentName={home.players.find(p=>p.id!==userId)?.name??'Opponent'}/>}{c.game==='chess'&&<ChessHistoryButton mode="async" matchId={id} id={c.id}/>} {timeoutLabel&&<p>{timeoutLabel}</p>}</div>
     </>:<><AsyncGameHeader game={c.game} name={gameName(c.game)} stake={c.stake}/>
-     {c.game==='tri-towers'&&<p>{c.triMode==='friendly_fast'?'Friendly / Fast · Deck available on each player’s device. For trusted games; server verifies scores.':'Server-Enforced · Hidden cards stay on the server.'}</p>}
     {scores}
     {c.game==='five-alive'&&home.acceptedAt&&<FiveAliveMatchWords key={c.id} childId={c.id} revision={c.revision} opponentName={home.players.find(p=>p.id!==userId)?.name??'Opponent'}/>}
     {!home.removedAt&&(simultaneousCard(c)?finalReviewAvailable(c)&&(hasPendingReview(c,userId)||c.playable||c.bonusAvailable):hasPendingReview(c,userId))&&<AsyncResultLink userId={userId} className="delayed-primary" state={bonusRoundAvailable(c,userId)?{asyncBonusEntry:{childId:c.id,round:c.round,segment:c.segment}}:undefined} to={'/delayed/'+id+'?review='+c.id}>{simultaneousCard(c)?finalReviewLabel(c,userId):c.terminal?'View Game Results':'View Round Results'}</AsyncResultLink>}

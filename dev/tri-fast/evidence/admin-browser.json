@@ -1,0 +1,50 @@
+[
+  {
+    "kind": "arcade",
+    "mode": "friendly_fast",
+    "measurements": [
+      128,
+      67,
+      121
+    ],
+    "errors": [],
+    "scoreSound": [
+      "tri-score:23279cdf-1718-49a0-bd15-497e800feb2d:1:23279cdf-1718-49a0-bd15-497e800feb2d:1"
+    ]
+  },
+  {
+    "kind": "arcade",
+    "mode": "server_enforced",
+    "measurements": [
+      861,
+      699,
+      694
+    ],
+    "errors": [],
+    "scoreSound": []
+  },
+  {
+    "kind": "live",
+    "mode": "friendly_fast",
+    "measurements": [
+      127,
+      87,
+      81
+    ],
+    "errors": [],
+    "scoreSound": [
+      "tri-score:df59c76d-a3f6-4fdd-b409-5413f7fb50c0:dac9fe28-d098-4edf-b52c-ada4ef546639:33842a83-ffa1-47d1-99fe-fff8eeb44dbd:1:df59c76d-a3f6-4fdd-b409-5413f7fb50c0:dac9fe28-d098-4edf-b52c-ada4ef546639:33842a83-ffa1-47d1-99fe-fff8eeb44dbd:1"
+    ]
+  },
+  {
+    "kind": "live",
+    "mode": "server_enforced",
+    "measurements": [
+      844,
+      712,
+      716
+    ],
+    "errors": [],
+    "scoreSound": []
+  }
+]

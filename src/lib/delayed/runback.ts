@@ -21,7 +21,7 @@ export function reconstructRunback(home:Home,userId:string):RunbackDraft{
  const id=home.organizer===userId?home.opponent:home.organizer;
  return {source:home.id,realMoney:home.realMoney,policyVersion:home.policyVersion??'unknown',
   opponent:{id,name:home.players.find(p=>p.id===id)?.name??'Original opponent',isHuman:home.opponentEligible===true},
-  lineup:[...home.lineup].sort((a,b)=>a.ordinal-b.ordinal).map(c=>({key:crypto.randomUUID(),game:c.game,stake:String(c.stake),config:structuredClone(c.config??null),...(c.game==='tri-towers'?{triMode:c.triMode??'server_enforced' as const}:{})}))};
+  lineup:[...home.lineup].sort((a,b)=>a.ordinal-b.ordinal).map(c=>({key:crypto.randomUUID(),game:c.game,stake:String(c.stake),config:structuredClone(c.config??null)}))};
 }
 function canonical(value:unknown):string{
  if(Array.isArray(value))return '['+value.map(canonical).join(',')+']';

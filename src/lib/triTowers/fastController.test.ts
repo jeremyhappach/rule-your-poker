@@ -1,9 +1,8 @@
 import {describe,it,expect,vi,afterEach} from 'vitest';
 import {webcrypto} from 'node:crypto';
 import {FastController} from './fastController';
-import {predictFastMove,fastVisible,type FastBoard,type FastAction} from './fastRules';
+import {predictFastMove,fastVisible,fastPendingView,type FastBoard,type FastAction} from './fastRules';
 import {openFastEnvelope,type FastEnvelope} from './fastCrypto';
-import {readTriMode,saveTriMode} from './fastMode';
 import rules from './rules-v4.json';
 const at=100000;
 const board=():FastBoard=>({rules:{...rules,version:'tri-towers/5'},deck:Array.from({length:52},(_,i)=>i),removed:[],cursor:29,waste:17,score:100,scoreBefore:0,run:0,highRun:0,phase:'playing',deadline:at+120000,event:{label:'Stock drawn',points:0}});
@@ -25,9 +24,9 @@ function fixture(send=vi.fn(async()=>({ack:1,snapshot:{}}))){
 }
 afterEach(()=>{vi.unstubAllGlobals();vi.useRealTimers();});
 describe('Tri-Towers fast play',()=>{
- it('defaults Friendly/Fast and persists an explicit device preference',()=>{
-  const data=new Map<string,string>(),storage={getItem:(k:string)=>data.get(k)??null,setItem:(k:string,v:string)=>{data.set(k,v);}};
-  expect(readTriMode(storage)).toBe('friendly_fast');saveTriMode('server_enforced',storage);expect(readTriMode(storage)).toBe('server_enforced');
+ it('keeps a local result provisional until authoritative acceptance',()=>{
+  const done=predictFastMove(board(),{type:'take_score'},at);const pending=fastPendingView(done,220000);
+  expect(pending.phase).toBe('playing');expect(pending).not.toHaveProperty('result');expect(pending.score).toBe(100);expect(pending.deadline).toBe(220000);
  });
  it('v5 requires Take Score after exhausted stock, and checks hidden/exposed legality',()=>{
   const b=board();b.cursor=52;b.waste=8;b.removed=Array.from({length:27},(_,i)=>i);

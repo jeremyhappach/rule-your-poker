@@ -1,3 +1,5 @@
+Admin-controlled Tri-Towers Fast Local across Async, Arcade and live: [TRITOWERS_ADMIN_FAST_PLAY.md](TRITOWERS_ADMIN_FAST_PLAY.md).
+
 Local Chess / Words integration, confirmed house rules, validation and held release: [CHESS_WORDS_LAUNCH_POLISH.md](CHESS_WORDS_LAUNCH_POLISH.md).
 
 Consolidated Quintzee/optional-bonus/Run21 release, financial proof and rollback:

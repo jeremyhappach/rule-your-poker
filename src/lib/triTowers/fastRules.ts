@@ -40,3 +40,12 @@ export function fastVisible(b:FastBoard){
  const {deck,cursor,...visible}=b;
  return {...visible,cards:deck.slice(0,28).map((card,i)=>exposed(b.removed,i)?card:null),stockRemaining:52-cursor};
 }
+/** Keep completion provisional until the canonical result is admitted. This also
+ * preserves the playing -> result edge used by the shared count-up and audio. */
+export function fastPendingView(b:FastBoard,playDeadline=b.deadline){
+ const visible=fastVisible(b);
+ if(b.phase!=='stage_complete')return visible;
+ const {result,...rest}=visible;
+ return {...rest,phase:'playing' as const,deadline:playDeadline,
+  score:b.score-Number(result?.timeBonus??0)-Number(result?.stockBonus??0)};
+}

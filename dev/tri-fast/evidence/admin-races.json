@@ -1,0 +1,6 @@
+{
+  "checks": [
+    "arcade: independent connections serialize duplicates and reject divergent action journals",
+    "live: independent connections serialize duplicates and reject divergent action journals"
+  ]
+}

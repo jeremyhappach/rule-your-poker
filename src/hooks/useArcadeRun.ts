@@ -1,3 +1,4 @@
+import {useTriLocal} from './useTriLocal';
 import {confirmedArcadePass} from '@/lib/arcade/passPresentation';
 import {useRun21Action} from './useRun21Action';
 import {UncertainRun21Action} from '@/lib/run21/actionPresentation';
@@ -47,7 +48,10 @@ export function useArcadeRun<T extends ArcadeRunSnapshot=ArcadeSnapshot>(runId:s
   try{const value=await arcadeRequest<T>({op:'state',runId,...(trackRoundPresentation?{game:'tri-towers'}:state.current?.game==='run21'?{game:'run21'}:{})});if(current===generation.current)accept(value,recovery,requestEpoch);}
   catch(e){if(current===generation.current){interrupt();setError(e instanceof Error?e.message:'Connection lost.');}}
  },[runId,accept,interrupt,trackRoundPresentation]);
- const intentView=(value:T|null)=>{if(!trackRoundPresentation||!value)return null;const s=value as unknown as TriArcadeSnapshot,v=s.view;if(!['tri-towers/3','tri-towers/4','tri-towers/5'].includes(v.rules?.version))return null;return {scope:runId+':'+v.roundId,actor:runId,roundId:v.roundId,revision:s.revision,phase:v.phase,waste:v.waste,cards:v.cards,removed:v.removed,allowed:s.status==='active'&&!error&&!document.hidden&&navigator.onLine&&anchor.current.server+performance.now()-anchor.current.local<v.deadline};};
+ const triSnapshot=trackRoundPresentation?snapshot as unknown as TriArcadeSnapshot:null;
+ const fastPlaying=triSnapshot?.triMode==='friendly_fast'&&triSnapshot.view.phase==='playing'&&triSnapshot.status==='active';
+ const local=useTriLocal({kind:'arcade',sessionId:runId,roundKey:triSnapshot?.view.roundId??'',enabled:!!fastPlaying,now:()=>anchor.current.server+performance.now()-anchor.current.local,accept});
+ const intentView=(value:T|null)=>{if(!trackRoundPresentation||!value)return null;const s=value as unknown as TriArcadeSnapshot,v=s.view;if(!['tri-towers/3','tri-towers/4','tri-towers/5'].includes(v.rules?.version))return null;return {scope:runId+':'+v.roundId,actor:runId,roundId:v.roundId,revision:s.revision,phase:v.phase,waste:v.waste,cards:v.cards,removed:v.removed,allowed:!(s.triMode==='friendly_fast'&&v.phase==='playing')&&s.status==='active'&&!error&&!document.hidden&&navigator.onLine&&anchor.current.server+performance.now()-anchor.current.local<v.deadline};};
  const buffer=useTriIntentBuffer('arcade:'+runId,()=>intentView(state.current),async command=>{
   const scope=generation.current,requestEpoch=epoch.current;
   try{const value=await arcadeRequest<T>({op:'action',game:'tri-towers',runId,requestId:command.requestId,revision:command.revision,roundId:command.roundId,intent:command.intent});
@@ -95,7 +99,9 @@ export function useArcadeRun<T extends ArcadeRunSnapshot=ArcadeSnapshot>(runId:s
   return()=>clearTimeout(timer);
  },[snapshot?.revision,snapshot?.dueAt,refresh]);
  const act=useCallback(async(intent:ArcadeRunIntent)=>{
-  if(trackRoundPresentation&&intentView(state.current)){buffer.enqueue(intent as import('@/lib/triTowers/intentBuffer').BufferedIntent);return;}
+  if(fastPlaying&&['remove','draw','take_score'].includes(intent.type)){local.enqueue(intent as import('@/lib/triTowers/fastRules').FastAction);return;}
+  if(fastPlaying){await local.controller.flush();if(local.controller.pending||local.controller.blocked)return;}
+  if(trackRoundPresentation&&!fastPlaying&&intentView(state.current)){buffer.enqueue(intent as import('@/lib/triTowers/intentBuffer').BufferedIntent);return;}
   const current=state.current;if(!current||busy.current)return;
   if(current.game==='run21'){
    const view=(current as unknown as ArcadeSnapshot).view,id=view.viewerId,board=id?view.boards[id]:null;
@@ -112,8 +118,9 @@ export function useArcadeRun<T extends ArcadeRunSnapshot=ArcadeSnapshot>(runId:s
   try{const value=await arcadeRequest<T>({op:'action',runId,requestId:crypto.randomUUID(),revision:current.revision,roundId:current.view.roundId,intent});if(scope===generation.current)accept(value,false,requestEpoch);}
   catch(e){if(scope===generation.current){interrupt();await refresh(true);setError(e instanceof Error?e.message:'Action failed.');}}
   finally{if(scope===generation.current){busy.current=false;setPending(false);}}
- },[runId,accept,refresh,interrupt,trackRoundPresentation,buffer,run21Action.submit]);
- const input=intentView(snapshot)?buffer:undefined;
- return {snapshot,passReceipt,error:error||run21Action.error,pending:pending||!!input?.busy||run21Action.pending,placement:run21Action.placement,now,act,refresh:async()=>{await run21Action.recover();await refresh();},completedOnEntry,completionLive,presentationEpoch,audioEpoch,interruptPresentation:interrupt,input,recoverInput:async()=>{buffer.interrupt();await buffer.recover();await refresh(true);}};
+ },[runId,accept,refresh,interrupt,trackRoundPresentation,buffer,run21Action.submit,fastPlaying,local]);
+ const input=!fastPlaying&&intentView(snapshot)?buffer:undefined;
+ const displayed=fastPlaying&&local.board&&snapshot?{...snapshot,view:{...snapshot.view,...local.board}} as T:snapshot;
+ return {snapshot:displayed,passReceipt,error:error||run21Action.error||(fastPlaying&&local.controller.blocked?local.error:''),pending:pending||!!input?.busy||run21Action.pending||!!fastPlaying&&(local.controller.blocked||local.controller.finishedLocally),placement:run21Action.placement,now,act,refresh:async()=>{await run21Action.recover();await refresh();},completedOnEntry,completionLive,presentationEpoch,audioEpoch,interruptPresentation:interrupt,input,recoverInput:async()=>{local.recover();buffer.interrupt();await buffer.recover();await refresh(true);}};
 }
 

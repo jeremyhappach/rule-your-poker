@@ -21,7 +21,6 @@ import {localTurnPresentation} from '@/lib/delayed/turnAudio';
 import {useAsyncTriInput} from '@/hooks/useAsyncTriInput';
 import {useTriFast} from '@/hooks/useTriFast';
 import type {FastEnvelope} from '@/lib/triTowers/fastCrypto';
-import {modeLabel,FAST_DISCLOSURE,ENFORCED_DISCLOSURE} from '@/lib/triTowers/fastMode';
 import type {TriIntentBuffer} from '@/lib/triTowers/intentBuffer';
 import {useRun21PlacementAudio} from '@/hooks/useRun21PlacementAudio';
 import {useRun21Bell} from '@/hooks/useRun21Bell';
@@ -342,7 +341,6 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
    {view?<><Run21SpaceScene/><Run21Felt pressFeedback solo layout="fullscreen" view={view} now={now} onIntent={i=>void act(i)} pending={!canAct} placement={placement} showPendingStatus={!freshAction.current||performance.now()-freshAction.current.startedAt>=1000} hideScoring={!!medal}
     captureScope={run21CaptureScope(childId,snapshot.round)} captureRequestId={captureConfirmation.current?.revision===snapshot.revision?captureConfirmation.current.requestId:undefined}/></>:
     <div className="tri-game" data-tri-towers data-phase={board.phase}>
-     <small title={snapshot.triMode==='friendly_fast'?FAST_DISCLOSURE:ENFORCED_DISCLOSURE}>{modeLabel(snapshot.triMode)}</small>
      {isFast&&(fast.controller.message||fast.controller.finishedLocally)&&<p role="status">{fast.controller.message||'Verifying round result…'}{' '}{fast.controller.blocked?<button onClick={()=>window.location.reload()}>Reload saved moves</button>:fast.controller.pending&&<button onClick={()=>void fast.controller.flush()}>Retry saved moves</button>}</p>}
      <TriTowersBoard asyncCapture captureRequestId={captureConfirmation.current?.requestId} pendingStockFeedback input={isFast?undefined:triInput} view={board} now={now} canAct={canAct} roundKey={childId+':'+presentationSegment} result={triResult} showRoundIntro={!announcedBonus}
      userId={userId} liveEntry={audio.liveEntry} recoveryEpoch={audio.epoch} connected={!error} presentationActive={tab==='cards'} paused={snapshot.held} roundLabel={'ROUND '+displayRound} scores={scores.map(item=>item.active?{...item,score:board.score}:item)}

@@ -1,0 +1,13 @@
+{
+  "database": "tri_fast_1796839820406",
+  "checks": [
+    "Async existing regression and financial suite",
+    "admin-only reads/writes and concurrent settings CAS",
+    "Async ignores player overrides and retains admission snapshot",
+    "Arcade server_enforced: admission stability, hidden cards, owner access, replay and result flow",
+    "Arcade friendly_fast: admission stability, hidden cards, owner access, replay and result flow",
+    "Live server_enforced: authority, hidden deck, continuation, earned bonus and replay-safe canonical settlement",
+    "Live friendly_fast: authority, hidden deck, continuation, earned bonus and replay-safe canonical settlement",
+    "live winner changes actual canonical chips +5/-5 with balanced financial constraints"
+  ]
+}

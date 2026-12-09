@@ -5,6 +5,7 @@ import {TriTowersBoard} from './TriTowersBoard';
 import {useTriLiveEntry} from '@/hooks/useTriLiveEntry';
 import {triDealProgress,triResultTimeline} from '@/lib/triTowers/roundTimeline';
 import rulesV2 from '@/lib/triTowers/rules-v2.json';
+import {fastPendingView} from '@/lib/triTowers/fastRules';
 import type {TriTowersBoardView} from './TriTowersBoard';
 const audio=vi.hoisted(()=>({request:vi.fn(),present:vi.fn(),getSnapshot:()=>({userId:'user',enabled:true}),follow:vi.fn((_event:any)=>vi.fn())}));
 vi.mock('@/lib/audio/platformAudio',()=>({platformAudio:audio}));
@@ -19,6 +20,16 @@ beforeEach(()=>{vi.clearAllMocks();Object.defineProperty(document,'hidden',{conf
 afterEach(cleanup);
 
 describe('shared v3 round presentation in both adapters',()=>{
+ it.each(['Async','Arcade','live'])('%s Fast Local waits for acceptance before count-up and sound',()=>{
+  const r={...rules,version:'tri-towers/5',clearCelebrationMs:3000};
+  const pending=fastPendingView({rules:r,deck:Array.from({length:52},(_,i)=>i),removed:Array.from({length:28},(_,i)=>i),cursor:45,waste:1,run:9,highRun:9,score:87020,scoreBefore:0,phase:'stage_complete',deadline:10000,event:{label:'Finished',points:7420},result:{...result,score:87020,timeBonus:420,stockBonus:7000}},44000);
+  const ui=render(<TriTowersBoard {...props} view={{...base,rules:r}}/>);
+  ui.rerender(<TriTowersBoard {...props} canAct={false} view={pending}/>);
+  expect(ui.container.querySelector('[data-stage-result]')).toBeNull();expect(calls('tri-score:')).toHaveLength(0);
+  ui.rerender(<TriTowersBoard {...props} canAct={false} view={{...pending,phase:'stage_complete',deadline:10000}} now={2300} result={{...result,elapsed:300,score:87020,stockBonus:7000,timeBonus:420}}/>);
+  expect(calls('tri-score:')).toHaveLength(1);expect(calls('tri-clear:')).toHaveLength(1);
+  expect(ui.getByLabelText('All three towers cleared')).toBeTruthy();
+ });
  it.each(['arcade','multiplayer'])('%s: v4 gives the celebration three dedicated seconds before the full normal result sequence',mode=>{
   const view={...base,removed:[1,0,2],stockRemaining:7,rules:{...rules,version:'tri-towers/4',clearCelebrationMs:3000}},scores=mode==='arcade'?props.scores:[...props.scores,{id:'other',score:500,active:false}];
   const ui=render(<TriTowersBoard {...props} scores={scores} view={view}/>),end={...view,phase:'stage_complete' as const,deadline:10000};

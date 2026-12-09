@@ -1,3 +1,4 @@
+import {useTriLocal} from './useTriLocal';
 import {useEffect,useRef,useState,useCallback} from 'react';
 import {subscribeAuthoritativeRecoverySnapshot} from '@/lib/realtimeAuthoritativeCatchup';
 import {supabase} from '@/integrations/supabase/client';
@@ -20,7 +21,9 @@ export function useTriTowers(dealerGameId:string){
     if(latest.current&&value.revision>latest.current.revision&&(recovery||requestEpoch!==epoch.current))setPresentationEpoch(n=>n+1);
     latest.current=value;setView(value);clock.current={server:value.serverAt,local:performance.now()};setNow(value.serverAt);setError('');
   },[dealerGameId]);
-  const intentView=(v:Projection|null)=>v&&['tri-towers/3','tri-towers/4','tri-towers/5'].includes(v.rules?.version)?{scope:[dealerGameId,v.identity.roundId,v.activePlayerId,v.stage].join(':'),actor:v.viewerId??'',roundId:v.identity.roundId,revision:v.revision,phase:v.phase,waste:v.waste,cards:v.cards,removed:v.removed,allowed:connected&&!error&&v.canAct&&!v.paused&&!document.hidden&&navigator.onLine&&clock.current.server+performance.now()-clock.current.local<v.deadline}:null;
+  const local=useTriLocal({kind:'live',sessionId:dealerGameId,roundKey:view?[view.identity.roundId,view.activePlayerId,view.stage].join(':'):'',enabled:view?.triMode==='friendly_fast'&&view.phase==='playing'&&view.canAct&&!view.paused,now:()=>clock.current.server+performance.now()-clock.current.local,accept});
+  const fastPlaying=view?.triMode==='friendly_fast'&&view.phase==='playing'&&view.canAct;
+  const intentView=(v:Projection|null)=>v&&['tri-towers/3','tri-towers/4','tri-towers/5'].includes(v.rules?.version)?{scope:[dealerGameId,v.identity.roundId,v.activePlayerId,v.stage].join(':'),actor:v.viewerId??'',roundId:v.identity.roundId,revision:v.revision,phase:v.phase,waste:v.waste,cards:v.cards,removed:v.removed,allowed:!(v.triMode==='friendly_fast'&&v.phase==='playing')&&connected&&!error&&v.canAct&&!v.paused&&!document.hidden&&navigator.onLine&&clock.current.server+performance.now()-clock.current.local<v.deadline}:null;
   const buffer=useTriIntentBuffer('multiplayer:'+dealerGameId,()=>intentView(latest.current),async c=>{
     const requestEpoch=epoch.current;
     try{const response=await submit({dealerGameId,requestId:c.requestId,revision:c.revision,intent:c.intent as Intent});accept(response,false,requestEpoch);triTiming('snapshot-accepted',c.requestId,undefined,c.scope+':'+response.revision);return intentView(response)!;}
@@ -63,6 +66,7 @@ export function useTriTowers(dealerGameId:string){
   },[dealerGameId,view?.identity.roundId,view?.phase,view?.deadline,view?.paused]);
   const act=async(intent:Intent)=>{
     if(!connected||error||document.hidden||!navigator.onLine||latest.current?.paused||clock.current.server+performance.now()-clock.current.local>=(latest.current?.deadline??0))return;
+    if(fastPlaying&&['remove','draw','take_score'].includes(intent.type)){local.enqueue(intent as import('@/lib/triTowers/fastRules').FastAction);return;}
     if(intentView(latest.current)&&intent.type!=='bonus_play'&&intent.type!=='bonus_skip'){buffer.enqueue(intent);return;}
     const current=latest.current;if(!current?.canAct||inFlight.current)return;
     const id=dealerGameId,requestEpoch=epoch.current,command:Command={dealerGameId:id,requestId:crypto.randomUUID(),revision:current.revision,intent};
@@ -71,6 +75,7 @@ export function useTriTowers(dealerGameId:string){
     catch(e){if(scope.current===id){setError((e as Error).message);setRetry(v=>v+1);}}
     finally{if(scope.current===id){inFlight.current=false;setPending(false);}}
   };
-  const input=intentView(view)?buffer:undefined;
-  return {view:view?.identity.dealerGameId===dealerGameId?view:null,now,pending:pending||!!input?.busy,error,connected,act,input,presentationEpoch,reconnect:()=>{interrupt();buffer.interrupt();void buffer.recover().then(()=>setRetry(v=>v+1));}};
+  const input=!fastPlaying&&intentView(view)?buffer:undefined;
+  const displayed=fastPlaying&&local.board&&view?{...view,...local.board,canAct:!local.controller.blocked&&!local.controller.finishedLocally,scores:{...view.scores,[view.activePlayerId!]:local.board.score}}:view;
+  return {view:displayed?.identity.dealerGameId===dealerGameId?displayed:null,now,pending:pending||!!input?.busy||!!fastPlaying&&local.controller.blocked,error:error||(fastPlaying&&local.controller.blocked?local.error:''),connected,act,input,presentationEpoch,reconnect:()=>{local.recover();interrupt();buffer.interrupt();void buffer.recover().then(()=>setRetry(v=>v+1));}};
 }

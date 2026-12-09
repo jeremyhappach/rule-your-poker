@@ -1,3 +1,9 @@
+# Tri-Towers admin Fast Local — December 9, 2026 — qualified for direct Production release
+
+Admin-controlled Fast Local / Server-Enforced now freezes on new Async, Arcade and live admissions. Existing games retain their mode. All three Fast Local adapters persist ordered actions and use canonical v5 server replay before accepting results. Local completion now waits for validation before the normal count-up and sounds. Player mode controls and device preferences are removed.
+
+Build, focused regressions, local database/financial/concurrency proofs and automated browser checks pass. [Scope, qualification and migration](TRITOWERS_ADMIN_FAST_PLAY.md). Deployment receipt is retained under the release worktree’s ignored qualification directory.
+
 # Tri-Towers Friendly / Fast — December 8, 2026 — verified locally, publication held
 
 New Async Tri-Towers invitations now freeze Friendly / Fast or Server-Enforced

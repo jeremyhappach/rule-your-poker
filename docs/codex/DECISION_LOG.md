@@ -1,3 +1,7 @@
+## December 9, 2026 — Tri-Towers server-controlled Fast Local default
+
+Jeremy authorized one admin default across Async, Arcade and live, replacing the device preference and invitation selector. Freeze it at admission and retain existing sessions. Share the durable action controller and AES-GCM transport, but preserve each lifecycle’s canonical replay/result/financial owner. Only server-validated results admit the normal score animation. Device encryption remains casual deterrence. See `TRITOWERS_ADMIN_FAST_PLAY.md`.
+
 ## 2026-12-08 — Explicit Friendly Tri-Towers disclosure with canonical replay
 
 Only explicitly selected new Async Tri-Towers games disclose an encrypted full

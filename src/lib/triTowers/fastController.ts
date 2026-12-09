@@ -62,6 +62,7 @@ export class FastController {
    else {this.failures++;this.message='Moves are saved on this device. Reconnecting to verify them…';}
   }}finally{this.syncing=false;this.changed();if(this.active&&!this.blocked&&this.failures<3&&this.actions.length>this.ack)this.schedule();}
  }
+ get playDeadline(){return this.initial?.deadline??0;}
  get pending(){return this.actions.length>this.ack;}
  get finishedLocally(){return this.board?.phase==='stage_complete';}
  recover(){if(!this.blocked)return this.flush();}

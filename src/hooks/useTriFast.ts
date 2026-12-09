@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useReducer,useRef} from 'react';
 import {FastController} from '@/lib/triTowers/fastController';
 import {IndexedFastJournal} from '@/lib/triTowers/fastJournal';
-import {fastVisible,type FastAction} from '@/lib/triTowers/fastRules';
+import {fastPendingView,type FastAction} from '@/lib/triTowers/fastRules';
 import type {FastEnvelope} from '@/lib/triTowers/fastCrypto';
 import {delayedRequest,definitiveDelayedRejection} from '@/lib/delayed/client';
 import type {project} from '../../server/delayed/adapter';
@@ -19,5 +19,5 @@ export function useTriFast({childId,userId,envelope,now,accept}:{childId:string;
   window.addEventListener('online',flush);window.addEventListener('pagehide',flush);document.addEventListener('visibilitychange',flush);
   return()=>{controller.close();window.removeEventListener('online',flush);window.removeEventListener('pagehide',flush);document.removeEventListener('visibilitychange',flush);};
  },[controller]);
- return {controller,board:controller.board?fastVisible(controller.board):null,enqueue:(i:FastAction)=>controller.enqueue(i)};
+ return {controller,board:controller.board?fastPendingView(controller.board,controller.playDeadline):null,enqueue:(i:FastAction)=>controller.enqueue(i)};
 }

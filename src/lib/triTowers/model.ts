@@ -19,6 +19,7 @@ export interface State {
   scores:Record<string,number>;stages:StageResult[];event:{label:string;points:number};
 }
 export interface Projection extends Omit<State,'deck'> {
+  triMode?:import('./fastMode').TriMode;
   highRun?:number;
   financial?:{balances:Record<string,number>;resultId:string|null;batch:import('@/lib/canonicalShell/ChipPresentationLedger').ChipPresentationBatch|null};
   cards:(number|null)[];stockRemaining:number;activePlayerId:string|null;viewerId:string|null;

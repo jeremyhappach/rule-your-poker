@@ -1,3 +1,7 @@
+## Admin-controlled Tri-Towers Fast Local (December 9, 2026)
+
+`TriTowersPlaySettings.tsx` and `tri_towers_play_default` own the admin setting. Admission freezes it in Async children, Arcade runs and trusted live configuration. `api/tri-fast.ts` / `server/triFast.ts` wrap service-only live/Arcade journal RPCs; `useTriLocal.ts` adapts the existing durable `FastController` for their production hooks. `fastPendingView` preserves the accepted-result transition for shared animation/audio. Async retains its sealed journal owner. See `TRITOWERS_ADMIN_FAST_PLAY.md`.
+
 # Tri-Towers Friendly / Fast ownership
 
 `src/lib/triTowers/fastMode.ts` owns the local creation preference and disclosure;
