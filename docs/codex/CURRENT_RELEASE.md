@@ -1,8 +1,10 @@
-# Tri-Towers admin Fast Local — December 9, 2026 — qualified for direct Production release
+# Tri-Towers admin Fast Local — December 9, 2026 — published and automated smoke passed
 
 Admin-controlled Fast Local / Server-Enforced now freezes on new Async, Arcade and live admissions. Existing games retain their mode. All three Fast Local adapters persist ordered actions and use canonical v5 server replay before accepting results. Local completion now waits for validation before the normal count-up and sounds. Player mode controls and device preferences are removed.
 
-Build, focused regressions, local database/financial/concurrency proofs and automated browser checks pass. [Scope, qualification and migration](TRITOWERS_ADMIN_FAST_PLAY.md). Deployment receipt is retained under the release worktree’s ignored qualification directory.
+Runtime `86d5514a8899f10b14d18b83539d930ef90093e4` is Ready on `holm357.com` and `ptown-poker.vercel.app`, deployed directly from byte-verified local source. Production migration `20261209181517` matches the reviewed SQL; the admin default is Fast Local. All 391 existing Tri-Towers Arcade runs and six existing live matches retained Server-Enforced at migration verification.
+
+The production build passed typecheck, 4,924 application tests, 241 harness tests, 46 release-tooling tests and bundle gates. Local database/financial/concurrency and browser gameplay proofs passed both modes across Async, Arcade and live. Production manifests, startup, three route admissions and API authentication boundaries passed without live synthetic gameplay or financial writes; the error-log scan was empty. Previous deployment `dpl_HSDmBAtxYEYf6QLZgWp53y8x55jJ` remains Ready. Older clients cannot resume new Fast Local journals, so rollback must retain a compatible client for those sessions. [Scope and qualification](TRITOWERS_ADMIN_FAST_PLAY.md); [production receipt](evidence/tri-towers-admin-fast-production-20261209.json).
 
 # Tri-Towers Friendly / Fast — December 8, 2026 — verified locally, publication held
 

@@ -1,3 +1,20 @@
+# Tri-Towers admin Fast Local — December 9, 2026 — automated release smoke passed
+
+Runtime `86d5514a8899f10b14d18b83539d930ef90093e4`, checkpoint
+`tri-towers-admin-fast-production-20261209`, is Ready on both production domains.
+Migration `20261209181517` is applied with the reviewed SQL checksum. Admin-only
+Fast Local / Server-Enforced defaults freeze at Async, Arcade and live admission;
+existing sessions retain their mode. Server-validated results admit the normal
+score count-up and sounds. Typecheck, 4,924 application, 241 harness and 46
+release-tooling tests and production build passed. Local actual SQL, financial,
+concurrency and browser gameplay proofs passed both modes across all three
+lifecycles. Production startup, route/auth boundaries, bundle identity and a
+read-only canonical v5 rules check passed; runtime error scan was empty. No live
+synthetic gameplay or financial writes were used. Prior production is retained;
+older clients cannot resume the new journal protocol. See the
+[production receipt](evidence/tri-towers-admin-fast-production-20261209.json) and
+[qualification](TRITOWERS_ADMIN_FAST_PLAY.md).
+
 # Scoped performance release — December 3, 2026 — published emulated smoke passed
 
 Runtime `6ccb1f4506`, checkpoint `performance-fixes-20261203`, is Ready on both

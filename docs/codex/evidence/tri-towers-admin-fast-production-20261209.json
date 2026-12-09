@@ -1,0 +1,50 @@
+{
+  "date": "2026-12-09",
+  "commit": "86d5514a8899f10b14d18b83539d930ef90093e4",
+  "branch": "codex/tri-towers-admin-fast-all-modes",
+  "source": "Direct local Git archive; all 6986 source files matched committed Git blob hashes",
+  "deployment": {
+    "id": "dpl_2nNGoj2xLiSafqi9vibRpWrym39a",
+    "url": "https://ptown-poker-7ihrpe8ly-jeremy-8e2b.vercel.app",
+    "target": "production",
+    "state": "READY",
+    "domains": ["https://holm357.com", "https://ptown-poker.vercel.app"],
+    "bothServedManifestsMatchCommit": true
+  },
+  "migration": {
+    "project": "ptown-poker-prod",
+    "projectId": "xvhmbuppghwmwpwrkzao",
+    "version": "20261209181517",
+    "name": "tri_towers_admin_fast_all_modes",
+    "source": "supabase/migrations/20261209175912_tri_towers_admin_fast_all_modes.sql",
+    "sha256": "35744cc785a35f680593e4e113229d7049f19cc63d45eb96c57470734b95b329",
+    "historyAndCommittedSqlMatch": true,
+    "adminDefault": "friendly_fast",
+    "defaultRevision": 0,
+    "existingServerEnforcedAtVerification": {"arcadeRuns": 391, "liveMatches": 6}
+  },
+  "validation": {
+    "productionBuild": {"applicationTests": 4924, "harnessTests": 241, "releaseToolingTests": 46, "typecheck": "passed", "viteAndSizeGate": "passed"},
+    "localGameplay": "Both modes in Async, Arcade and live; canonical v5 SQL, durable journals, recovery, concurrent submissions, bonuses, financial settlement, accepted score animation and audio",
+    "productionReadOnlyRules": "Canonical unique deck, draw, take_score, time bonus, completion, hidden-card projection and all three admission-default owners passed",
+    "productionBrowser": "Mobile Edge startup and Async, Arcade and live route authentication boundaries passed",
+    "productionApi": "delayed, arcade and tri-fast reject unauthenticated requests with account:authentication_required",
+    "browserPageErrors": [],
+    "browserServerErrors": [],
+    "productionRuntimeErrorScan": "No error/fatal logs found for this deployment in the 15-minute scan ending 2026-12-09T18:29:21Z",
+    "liveSyntheticGameplayOrFinancialWrites": false
+  },
+  "previousDeployment": {
+    "id": "dpl_HSDmBAtxYEYf6QLZgWp53y8x55jJ",
+    "url": "https://ptown-poker-br9zsjs2a-jeremy-8e2b.vercel.app",
+    "commit": "7c0017d3eb95f749384e8de1ff426c559212b9aa",
+    "retainedState": "READY",
+    "limitation": "Older clients cannot resume initialized new live/Arcade Fast Local journals; rollback must retain compatible session support"
+  },
+  "integrityLimits": [
+    "A determined device owner can inspect the Fast Local deck; AES-GCM is casual deterrence only",
+    "The initial action establishes the trusted server clock; subsequent ordinary actions play locally",
+    "Actions received after server deadlines are rejected, including delayed offline submissions"
+  ],
+  "pushMergePrOrPreview": false
+}

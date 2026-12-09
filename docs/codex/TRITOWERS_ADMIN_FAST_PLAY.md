@@ -58,6 +58,16 @@ before the server result arrived.
 
 ## Validation and release
 
+- Published runtime `86d5514a8899f10b14d18b83539d930ef90093e4` is Ready on
+  `holm357.com` and `ptown-poker.vercel.app`. The Vercel production build passed
+  the final 4,924 application, 241 harness and 46 release-tooling tests,
+  typecheck and bundle gates. Production migration history records
+  `20261209181517` / `tri_towers_admin_fast_all_modes`; its SQL SHA-256 is
+  `35744cc785a35f680593e4e113229d7049f19cc63d45eb96c57470734b95b329`.
+  Both served manifests match the commit, startup and route/API authentication
+  checks pass, and the runtime error scan is empty. Complete gameplay proofs
+  used local fixtures and actual SQL; production gameplay/financial data was
+  not synthesized. See the [production receipt](evidence/tri-towers-admin-fast-production-20261209.json).
 - Full `npm run build`: typecheck, 4,919 application tests, 241 harness tests,
   46 release-tooling tests, production Vite bundle and 95 MB limit passed.
 - Five additional service regressions and final targeted admin/presentation/live
