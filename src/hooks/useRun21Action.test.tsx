@@ -5,6 +5,16 @@ import {useRun21Action} from './useRun21Action';
 import {UncertainRun21Action,type PendingRun21Action} from '@/lib/run21/actionPresentation';
 const command:PendingRun21Action={requestId:'request-1',roundId:'round-1',playerId:'player-1',revision:7,runRevision:9,intent:{type:'place',column:2}};
 afterEach(()=>{cleanup();sessionStorage.clear();vi.restoreAllMocks();});
+it.each(['arcade:a','multiplayer:a'])('%s current per-request recovery is not a durable Fast journal when storage fails',async scope=>{
+ vi.spyOn(Storage.prototype,'setItem').mockImplementation(()=>{throw Error('quota');});
+ const send=vi.fn().mockRejectedValue(new UncertainRun21Action('offline'));
+ const first=renderHook(()=>useRun21Action(scope,true,send));
+ await act(()=>first.result.current.submit(command));
+ expect(send).toHaveBeenCalledWith(command);expect(first.result.current.pending).toBe(true);
+ first.unmount();
+ const resumed=vi.fn(),fresh=renderHook(()=>useRun21Action(scope,true,resumed));
+ expect(fresh.result.current.pending).toBe(false);expect(resumed).not.toHaveBeenCalled();
+});
 it('keeps one immutable request through uncertainty, blocks replacements, and resolves the original on retry',async()=>{
  const send=vi.fn().mockRejectedValueOnce(new UncertainRun21Action('lost')).mockResolvedValueOnce(undefined);
  const {result}=renderHook(()=>useRun21Action('arcade:a',true,send));

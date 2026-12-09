@@ -10,7 +10,7 @@ const pass=(s:string)=>{checks.push(s);console.log('PASS',s);};
 const actor=async(id:string)=>{await c.query("SELECT set_config('request.jwt.claim.sub',$1,true)",[id]);};
 async function reject(fn:()=>Promise<unknown>,pattern:RegExp){await c.query('SAVEPOINT negative');try{await assert.rejects(fn,pattern);}finally{await c.query('ROLLBACK TO negative');}}
 async function defaults(mode:string){await c.query('UPDATE private.tri_play_default SET mode=$1 WHERE singleton',[mode]);}
-const deck=()=>{const d=Array.from({length:52},(_,i)=>i);clearOrder.forEach((x,i)=>d[x]=i+1);d[28]=29;d[29]=0;return d;};
+const deck=()=>{const d=Array.from({length:52},(_,i)=>i);clearOrder.forEach((x,i)=>d[x]=i+1);d[28]=0;d[29]=29;return d;};
 async function arcade(mode:string){
  await defaults(mode);
  await c.query("UPDATE private.arcade_rulesets SET enabled=(id='tri-towers/5') WHERE game='tri-towers'");
@@ -22,6 +22,7 @@ async function arcade(mode:string){
 async function arcadeReady(id:string,clear=false){
  await c.query("UPDATE private.arcade_runs SET state=jsonb_set(jsonb_set(state,'{board,phase}','\"ready\"'),'{board,deadline}',to_jsonb(floor(extract(epoch FROM clock_timestamp())*1000)::bigint+30000)) WHERE id=$1",[id]);
  if(clear)await c.query("UPDATE private.arcade_runs SET state=jsonb_set(state,'{board,deck}',$2::jsonb) WHERE id=$1",[id,JSON.stringify(deck())]);
+ if(clear)await c.query("UPDATE private.arcade_runs SET state=jsonb_set(state,'{board,waste}','0') WHERE id=$1",[id]);
  const row=await val('SELECT to_jsonb(r) v FROM private.arcade_runs r WHERE id=$1',[id]);
  return (await rpc('arcade_tri_step',{p_actor:a,p_run:id,p_revision:row.revision,p_round:row.state.roundId,p_request:randomUUID(),p_action:'draw'})).projection;
 }
@@ -39,6 +40,7 @@ async function live(mode:string){
 async function liveReady(id:string,clear=false){
  await c.query("UPDATE private.tri_towers_matches SET state=jsonb_set(jsonb_set(state,'{phase}','\"ready\"'),'{deadline}',to_jsonb(floor(extract(epoch FROM clock_timestamp())*1000)::bigint+30000)) WHERE dealer_game_id=$1",[id]);
  if(clear)await c.query("UPDATE private.tri_towers_matches SET state=jsonb_set(state,'{deck}',$2::jsonb) WHERE dealer_game_id=$1",[id,JSON.stringify(deck())]);
+ if(clear)await c.query("UPDATE private.tri_towers_matches SET state=jsonb_set(state,'{waste}','0') WHERE dealer_game_id=$1",[id]);
  const row=await val('SELECT to_jsonb(m) v FROM private.tri_towers_matches m WHERE dealer_game_id=$1',[id]);
  const who=row.state.players[row.state.turnIndex].userId;await actor(who);
  const projection=await rpc('tri_towers_present_celebration',{p_dealer_game_id:id,p_revision:row.revision,p_request_id:randomUUID(),p_action:'draw'});
@@ -159,4 +161,4 @@ if(process.argv[1]?.endsWith('admin-proof.ts'))try{
  writeFileSync('qualification.local/tri-fast/admin-sql-evidence.json',JSON.stringify({database,checks},null,2));
 }finally{await c.query('ROLLBACK');await c.end();}
 
-export {arcade,arcadeReady,live,liveReady,actor,finishLocal};
+export {arcade,arcadeReady,live,liveReady,actor,finishLocal,allModes};

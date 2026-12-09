@@ -24,6 +24,17 @@ function fixture(send=vi.fn(async()=>({ack:1,snapshot:{}}))){
 }
 afterEach(()=>{vi.unstubAllGlobals();vi.useRealTimers();});
 describe('Tri-Towers fast play',()=>{
+ it('never acknowledges an unseen remote tail just because a local tail has the same length',async()=>{
+  let resolve!:(v:any)=>void;
+  const f=fixture(vi.fn(()=>new Promise<any>(r=>{resolve=r;})));
+  await f.c.restore(await envelope());f.c.enqueue({type:'draw'});
+  await vi.waitFor(()=>expect(f.c.pending).toBe(true));
+  const flight=f.c.flush();f.c.enqueue({type:'draw'});
+  await vi.waitFor(()=>expect(f.c.board?.cursor).toBe(31));
+  resolve({ack:2,snapshot:{revision:3}});await flight;
+  expect(f.c.blocked).toBe(true);expect(f.c.ack).toBe(0);expect(f.accept).not.toHaveBeenCalled();
+  expect([...f.store.rows.values()][0]).toHaveLength(2);f.c.close();
+ });
  it('keeps a local result provisional until authoritative acceptance',()=>{
   const done=predictFastMove(board(),{type:'take_score'},at);const pending=fastPendingView(done,220000);
   expect(pending.phase).toBe('playing');expect(pending).not.toHaveProperty('result');expect(pending.score).toBe(100);expect(pending.deadline).toBe(220000);

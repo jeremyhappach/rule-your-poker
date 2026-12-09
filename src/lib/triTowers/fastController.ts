@@ -30,7 +30,7 @@ export class FastController {
    if(!this.active)return;
    this.envelope=envelope;this.initial=value.board;this.actions=saved.actions;this.ack=envelope.ack;
    this.replay();this.blocked=false;this.message='';this.changed();
-   if(this.actions.length>this.ack)this.schedule();
+   if(this.actions.length>this.ack)void this.flush();
   }).catch(e=>this.fail(e));
   await this.chain;
  }
@@ -55,7 +55,9 @@ export class FastController {
   try{
    const result=await this.io.send(round,sent);
    if(!this.active)return;
-   if(!Number.isSafeInteger(result.ack)||result.ack<sent.length||result.ack>this.actions.length){this.fail(Error('The saved journal changed on another device. Reload safely.'));return;}
+   // A count alone cannot verify a tail written by another device while this
+   // request was in flight. Reopen and compare its actual accepted intentions.
+   if(!Number.isSafeInteger(result.ack)||result.ack!==sent.length){this.fail(Error('The saved journal changed on another device. Reload safely.'));return;}
    this.ack=Math.max(this.ack,result.ack);this.failures=0;this.message='';this.io.accept(result.snapshot);
   }catch(e){if(this.active){
    if(this.io.reject(e))this.fail(e);

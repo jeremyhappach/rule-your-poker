@@ -38,9 +38,10 @@ async function playing(child:string,who=a,clear=false){
  await c.query("UPDATE private.delayed_children SET state=jsonb_set(state,ARRAY['parts',$2,'board','deadline'],to_jsonb(floor(extract(epoch FROM clock_timestamp())*1000)::bigint-1)) WHERE id=$1",[child,who]);
  await state(child,who);
  if(clear){
-  const deck=Array.from({length:52},(_,i)=>i);clearOrder.forEach((index,i)=>deck[index]=i+1);deck[28]=29;deck[29]=0;
+  const deck=Array.from({length:52},(_,i)=>i);clearOrder.forEach((index,i)=>deck[index]=i+1);deck[28]=0;deck[29]=29;
   await c.query("UPDATE private.delayed_children SET state=jsonb_set(state,ARRAY['parts',$2,'board','deck'],$3::jsonb) WHERE id=$1",[child,who,JSON.stringify(deck)]);
  }
+ if(clear)await c.query("UPDATE private.delayed_children SET state=jsonb_set(state,ARRAY['parts',$2,'board','waste'],'0') WHERE id=$1",[child,who]);
  return action(child,who,'draw');
 }
 async function savepointReject(run:()=>Promise<unknown>,pattern:RegExp){

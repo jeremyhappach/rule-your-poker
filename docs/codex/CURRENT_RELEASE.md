@@ -1,3 +1,22 @@
+# Tri-Towers click start and Fast recovery — December 9, 2026 — qualified for Production
+
+The v5 opening discard stays empty until the deck is clicked. That click reveals
+the reserved first card immediately; the server starts the clock on receipt,
+without consuming another card or applying a draw penalty. Validation helper
+text is removed, errors no longer shift the board, and canonical count-up,
+bonuses, sounds and completion remain intact.
+
+Fast recovery now compares JSONB actions independent of object-key order and
+rejects acknowledgement counts that would falsely accept an unseen remote tail.
+Same-device durable actions are resubmitted immediately on restore. Other
+devices recover only the server-accepted prefix; expired unsent actions cannot
+be backdated. Run21 Fast remains disabled because its single sessionStorage
+request path does not meet the durable unsent-journal gate.
+
+Full build and focused client/SQL/browser/financial checks pass. See
+[exact recovery outcomes, Run21 blocker and qualification](TRITOWERS_START_RECOVERY.md).
+No production test rounds, traces, account switching or historical repairs.
+
 # Tri-Towers admin Fast Local — December 9, 2026 — published and automated smoke passed
 
 Admin-controlled Fast Local / Server-Enforced now freezes on new Async, Arcade and live admissions. Existing games retain their mode. All three Fast Local adapters persist ordered actions and use canonical v5 server replay before accepting results. Local completion now waits for validation before the normal count-up and sounds. Player mode controls and device preferences are removed.

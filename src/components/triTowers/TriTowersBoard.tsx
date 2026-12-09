@@ -59,7 +59,13 @@ export function TriTowersBoard({asyncCapture=false,captureRequestId,pendingStock
  const displayRemaining=sequencing?result!.timeBonus/v.rules.timePerSecond*1000*(1-sequence!.timerProgress):modern&&v.phase==='stage_complete'?motion.drainRemaining:remaining,dots=dotClock(displayRemaining,full);
  const dealing=modern&&v.phase==='intro',dealElapsed=(v.rules.roundIntroMs??2500)-remaining;
  const deal=(index:number|'stock'|'upcard')=>dealing&&!motion.reduced?triDealProgress(dealElapsed,index):1;
- const flip=deal('upcard');
+ const clickStart=v.rules.version==='tri-towers/5'&&(v.phase==='intro'||v.phase==='ready');
+ const [opening,setOpening]=useState<string|null>(null);
+ const openingVisible=opening===roundKey&&clickStart;
+ const displayStock=stockShown+(clickStart&&!openingVisible?1:0);
+ useEffect(()=>setOpening(null),[roundKey,recoveryEpoch]);
+ useEffect(()=>{if(!connected||paused||!presentationActive)setOpening(null);},[connected,paused,presentationActive,recoveryEpoch]);
+ const flip=clickStart?openingVisible?1:0:deal('upcard');
  const dealAudio=useRef({scope:roundKey,count:0,flipped:false});
  const dealtCount=dealing?v.cards.filter((_,i)=>deal(i)>0).length+(deal('stock')>0?1:0):0;
  useLayoutEffect(()=>{
@@ -78,7 +84,7 @@ export function TriTowersBoard({asyncCapture=false,captureRequestId,pendingStock
  });
  const invalid=()=>presentSound('triInvalid',`${roundKey}:${crypto.randomUUID()}`,root.current);
  const attemptCard=(index:number)=>{
-  if(!canAttempt||input?.pendingCards.includes(index))return;
+  if(!canAttempt||clickStart||input?.pendingCards.includes(index))return;
   // Match the existing ordered buffer's expected upcard without reducing gameplay.
   // A pending draw has no public successor yet: leave that wait to the buffer.
   const waste=input?.busy?v.cards[input.pendingCards.at(-1)??-1]:v.waste;
@@ -96,17 +102,17 @@ export function TriTowersBoard({asyncCapture=false,captureRequestId,pendingStock
    <div className="tri-castle" aria-hidden="true">{[0,1,2].map(i=><img key={i} src={tower} alt="" draggable={false} style={{left:`${(position(i).x+.485)*10}%`}}/>)}</div>
    {awards.map((a,i)=><span key={`${roundKey}:${a.tower}`} className="tri-tower-award" data-animate={animated.includes(a.tower)} data-tower-award={a.tower} data-counted={ordered&&!!result&&(!sequencing||i<sequence!.paid)} style={{left:`${(position(a.tower).x+.485)*10}%`}} aria-label={`Tower ${a.tower+1} bonus ${a.amount}`}>+{a.amount/1000}K</span>)}
    {v.cards.map((card,i)=>{if(v.removed.includes(i))return null;const pos=position(i),legal=card!==null&&adjacent(card,v.waste);
-    return <button key={`${roundKey}:${i}`} className="tri-card" style={{'--x':pos.x,'--y':pos.y,opacity:deal(i),...(dealing?{transform:`translateY(${(1-deal(i))*-45}%) scale(${.85+.15*deal(i)})`}:{} )} as CSSProperties} data-tri-card={i} data-pending={input?.pendingCards.includes(i)} data-exposed={card!==null} data-legal={legal} aria-label={card===null?`Covered card ${i+1}`:`Remove ${cardName(card)}`} disabled={!canAttempt} onPointerDown={e=>triInputTiming('pointerdown',e.timeStamp)} onPointerUp={e=>triInputTiming('pointerup',e.timeStamp)} onClick={e=>{triInputTiming('click-handler',e.timeStamp);triTiming('intent',roundKey);attemptCard(i);}}><TowerCard card={card} tableau/></button>;
+    return <button key={`${roundKey}:${i}`} className="tri-card" style={{'--x':pos.x,'--y':pos.y,opacity:deal(i),...(dealing?{transform:`translateY(${(1-deal(i))*-45}%) scale(${.85+.15*deal(i)})`}:{} )} as CSSProperties} data-tri-card={i} data-pending={input?.pendingCards.includes(i)} data-exposed={card!==null} data-legal={legal} aria-label={card===null?`Covered card ${i+1}`:`Remove ${cardName(card)}`} disabled={!canAttempt||clickStart} onPointerDown={e=>triInputTiming('pointerdown',e.timeStamp)} onPointerUp={e=>triInputTiming('pointerup',e.timeStamp)} onClick={e=>{triInputTiming('click-handler',e.timeStamp);triTiming('intent',roundKey);attemptCard(i);}}><TowerCard card={card} tableau/></button>;
    })}
   </div></div>
-  {modern&&(v.phase==='ready'||v.phase==='intro')?<div className="tri-dot-clock tri-ready-text">{v.phase==='ready'&&<small>{paused?'Paused · ':''}Play a card or draw · {Math.ceil(remaining/1000)}s</small>}</div>:<div className="tri-dot-clock" role="progressbar" aria-label={v.phase==='stage_complete'?'Round timer completion':v.phase==='ready'?'Ready time remaining':'Round time remaining'} aria-valuemin={0} aria-valuemax={full/1000} aria-valuenow={Math.min(full,displayRemaining)/1000} aria-valuetext={`${paused?'Paused · ':''}${Math.ceil(displayRemaining/1000)} seconds remaining`} data-tone={dots.tone} data-intro={v.phase==='intro'}>
+  {modern&&(v.phase==='ready'||v.phase==='intro')?<div className="tri-dot-clock tri-ready-text">{v.phase==='ready'&&<small>{paused?'Paused · ':''}{clickStart?'Click deck to start.':'Play a card or draw'} · {Math.ceil(remaining/1000)}s</small>}</div>:<div className="tri-dot-clock" role="progressbar" aria-label={v.phase==='stage_complete'?'Round timer completion':v.phase==='ready'?'Ready time remaining':'Round time remaining'} aria-valuemin={0} aria-valuemax={full/1000} aria-valuenow={Math.min(full,displayRemaining)/1000} aria-valuetext={`${paused?'Paused · ':''}${Math.ceil(displayRemaining/1000)} seconds remaining`} data-tone={dots.tone} data-intro={v.phase==='intro'}>
    <CountdownDots remaining={displayRemaining} duration={full}/>
    {(paused||v.phase==='ready')&&<small>{paused?'Paused':`Ready · ${Math.ceil(remaining/1000)}s`}</small>}
   </div>}
   <div className="tri-deck-row">
    <div className="tri-run"><strong>CURRENT RUN</strong><output aria-label="Current removal streak">{v.run}</output></div>
-   <div className="tri-waste" aria-label={`Waste ${cardName(v.waste)}`}><div className="tri-upcard-flip" style={{visibility:flip===0?'hidden':'visible',transform:`scaleX(${Math.abs(1-flip*2)})`}}><TowerCard card={flip<.5?null:v.waste}/></div></div>
-   <button className="tri-stock" style={{opacity:deal('stock')}} data-empty={stockShown===0} data-pending={pendingStock||undefined} aria-busy={pendingStock||undefined} disabled={!canAttempt} onClick={()=>{if(!canAttempt)return;if(v.stockRemaining===0)invalid();else onIntent({type:'draw'});}} aria-label={`Draw stock, ${stockShown} stock cards remaining`}><TowerCard card={null} stockCount={stockShown}/></button>
+   <div className="tri-waste" aria-label={clickStart&&!openingVisible?'Empty discard pile':`Waste ${cardName(v.waste)}`}>{clickStart&&!openingVisible?<div className="tri-discard-outline">{v.phase==='ready'&&<span>Click deck to start.</span>}</div>:<div className="tri-upcard-flip" style={{visibility:flip===0?'hidden':'visible',transform:`scaleX(${Math.abs(1-flip*2)})`}}><TowerCard card={flip<.5?null:v.waste}/></div>}</div>
+   <button className="tri-stock" style={{opacity:deal('stock')}} data-empty={displayStock===0} data-pending={pendingStock||undefined} aria-busy={pendingStock||undefined} disabled={!canAttempt||openingVisible} onClick={()=>{if(!canAttempt||openingVisible)return;if(clickStart){setOpening(roundKey);presentSound('flip',roundKey+':opening-upcard',root.current);onIntent({type:'draw'});}else if(v.stockRemaining===0)invalid();else onIntent({type:'draw'});}} aria-label={`Draw stock, ${displayStock} stock cards remaining`}><TowerCard card={null} stockCount={displayStock}/></button>
   </div>
   {modern&&result&&(!motion.admitted||result.reason!=='cleared'||motion.elapsed>=(v.rules.clearCelebrationMs??0))&&<div className="tri-round-summary" role="status"><strong>{result.reason==='cleared'?'All towers cleared':result.reason==='ready_timeout'?'Round not started':result.reason==='timeout'?'Time expired':'Round complete'}</strong><span>{result.timeBonus>0&&`Time +${result.timeBonus.toLocaleString()}`}{result.timeBonus>0&&!!result.stockBonus?' · ':''}{!!result.stockBonus&&`Stock +${result.stockBonus.toLocaleString()}`}</span></div>}
   {modern&&motion.admitted&&result?.reason==='cleared'&&motion.elapsed<(v.rules.clearCelebrationMs??4000)&&<TriAllClear root={root} elapsed={motion.elapsed} opacity={motion.timeline.crest} reduced={motion.reduced}/>}

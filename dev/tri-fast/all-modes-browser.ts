@@ -29,12 +29,14 @@ try{
   let id:string,who=a;
   if(kind==='arcade'){id=await arcade(mode);await arcadeReady(id,true);}
   else{const f=await live(mode);id=f.dealer;who=(await liveReady(id,true)).who;}
-  if(mode==='friendly_fast'){
+  {
    if(kind==='arcade')await c.query("UPDATE private.arcade_runs SET state=jsonb_set(state,'{board,phase}','\"ready\"') WHERE id=$1",[id]);
    else await c.query("UPDATE private.tri_towers_matches SET state=jsonb_set(state,'{phase}','\"ready\"') WHERE dealer_game_id=$1",[id]);
   }
   props={kind,id,actor:who};
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),errors:string[]=[],requests:any[]=[];
+  page.setDefaultTimeout(15000);
+  console.log('Checking',kind,mode);
   let delay=600,drop=false;
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',async route=>{
@@ -53,8 +55,14 @@ try{
    }catch(e){await route.fulfill({status:409,json:{error:(e as Error).message}});}
   });
   await page.goto(origin+'/turn',{waitUntil:'domcontentloaded'});
-  try{await page.locator('[data-tri-card="18"]:enabled').waitFor({timeout:12000});}
+  try{await page.locator('.tri-stock:enabled').waitFor({timeout:12000});}
   catch(e){console.log({kind,mode,errors,body:await page.locator('body').innerText()});throw e;}
+  assert.equal(await page.locator('.tri-discard-outline').count(),1);
+  const startAt=Date.now();await page.locator('.tri-stock').click();
+  await page.locator('.tri-waste .tri-upcard-flip').waitFor();
+  const firstCardMs=Date.now()-startAt;assert(firstCardMs<450);
+  console.log('First card',firstCardMs);
+  await page.locator('[data-tri-card="18"]:enabled').waitFor();
   if(mode==='friendly_fast'){await page.locator('[data-tri-card="18"]').click();await page.waitForFunction(()=>!document.querySelector('[data-tri-card="18"]'));await page.locator('[data-tri-card="19"]:enabled').waitFor();}
   const measurements=[];
   for(const index of mode==='friendly_fast'?[19,20,21]:[18,19,20]){
@@ -64,18 +72,22 @@ try{
   if(mode==='friendly_fast'){
    assert(measurements.every(n=>n<450));assert.equal(requests.filter(r=>r.op==='action'||r.args?.p_action).length,1);
    drop=true;await page.waitForTimeout(1100);
+   console.log('Recovering journal',kind);
    await page.locator('[data-tri-card="22"]').click();await page.waitForFunction(()=>!document.querySelector('[data-tri-card="22"]'));
    await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>!document.querySelector('[data-tri-card="22"]')&&!!document.querySelector('[data-tri-card="23"]:enabled'));
    await page.waitForTimeout(1600);
-   const accepted:any=await val('SELECT actions v FROM private.tri_local_rounds WHERE session_id=$1 AND actor=$2',[id,who]);assert.equal(accepted.length,4);
+   const accepted:any=await val('SELECT actions v FROM private.tri_local_rounds WHERE session_id=$1 AND actor=$2',[id,who]);assert.equal(accepted.length,5);
    // Preserve playing until acceptance, then use the normal count-up and sounds.
+   const before=await page.locator('.tri-deck-row').boundingBox();
    await page.getByRole('button',{name:'Take Score',exact:true}).click();
    await page.waitForTimeout(150);assert.equal(await page.locator('[data-stage-result]').count(),0);
+   assert.deepEqual(await page.locator('.tri-deck-row').boundingBox(),before);
    await page.locator('[data-stage-result]').waitFor();
+   console.log('Accepted result',kind);
    await page.waitForFunction(()=>(window as any).__sounds.some((id:string)=>id.startsWith('tri-score:')));
    assert.equal(await page.locator('[data-centered=true]').count(),1);
   }else{assert(measurements.every(n=>n>=550));assert.equal(requests.filter(r=>r.path==='/api/tri-fast').length,0);}
-  assert.deepEqual(errors,[]);results.push({kind,mode,measurements,errors,scoreSound:await page.evaluate(()=>(window as any).__sounds)});
+  assert.deepEqual(errors,[]);results.push({kind,mode,firstCardMs,measurements,errors,scoreSound:await page.evaluate(()=>(window as any).__sounds)});
   await page.screenshot({path:'qualification.local/tri-fast/'+kind+'-'+mode+'.png'});await page.close();await c.query('ROLLBACK TO browser_case');
  }
  writeFileSync('qualification.local/tri-fast/all-browser-evidence.json',JSON.stringify(results,null,2));console.log(JSON.stringify(results));

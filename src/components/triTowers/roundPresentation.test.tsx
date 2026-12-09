@@ -20,6 +20,24 @@ beforeEach(()=>{vi.clearAllMocks();Object.defineProperty(document,'hidden',{conf
 afterEach(cleanup);
 
 describe('shared v3 round presentation in both adapters',()=>{
+ it.each(['Async','Arcade','live'])('%s click-start has an empty discard and immediate first card through a delayed handshake',()=>{
+  const ready={...base,rules:{...rules,version:'tri-towers/5'},phase:'ready' as const,removed:[],deadline:31000};
+  const onIntent=vi.fn(),ui=render(<TriTowersBoard {...props} onIntent={onIntent} view={{...ready,phase:'intro'}}/>);
+  expect(ui.container.querySelector('.tri-waste [data-card-back]')).toBeNull();
+  ui.rerender(<TriTowersBoard {...props} onIntent={onIntent} view={ready}/>);
+  expect(ui.getByLabelText('Empty discard pile')).toBeTruthy();
+  const controls=ui.container.querySelector('.tri-deck-row');
+  act(()=>ui.getByLabelText('Draw stock, 18 stock cards remaining').click());
+  expect(onIntent).toHaveBeenCalledExactlyOnceWith({type:'draw'});
+  expect(ui.container.querySelector('.tri-waste [data-card-back=false]')).toBeTruthy();
+  ui.rerender(<TriTowersBoard {...props} onIntent={onIntent} now={1600} canAct={false} view={ready}/>);
+  expect(ui.container.querySelector('.tri-waste [data-card-back=false]')).toBeTruthy();
+  expect(ui.container.querySelector('.tri-deck-row')).toBe(controls);
+  expect(ui.queryByRole('progressbar')).toBeNull();
+  ui.rerender(<TriTowersBoard {...props} onIntent={onIntent} view={{...ready,phase:'playing',deadline:121600}} now={1600}/>);
+  expect(ui.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('120');
+  expect(ui.container.querySelector('.tri-deck-row')).toBe(controls);
+ });
  it.each(['Async','Arcade','live'])('%s Fast Local waits for acceptance before count-up and sound',()=>{
   const r={...rules,version:'tri-towers/5',clearCelebrationMs:3000};
   const pending=fastPendingView({rules:r,deck:Array.from({length:52},(_,i)=>i),removed:Array.from({length:28},(_,i)=>i),cursor:45,waste:1,run:9,highRun:9,score:87020,scoreBefore:0,phase:'stage_complete',deadline:10000,event:{label:'Finished',points:7420},result:{...result,score:87020,timeBonus:420,stockBonus:7000}},44000);
