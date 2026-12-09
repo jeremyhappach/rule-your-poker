@@ -21,6 +21,7 @@ export interface State {
  completed:boolean; winner:string|null; segmentStartedAt:number|null;
 }
 export interface Child {
+ tri_mode?:import('../../src/lib/triTowers/fastMode.js').TriMode;
  sealed?:boolean;partRevision?:number;bonusAvailable?:boolean;
  id:string; match_id:string; game_type:Game; config:Config|Record<string,any>;
  starter:string; actor:string; segment:number; revision:number; terminal:boolean;
@@ -157,6 +158,7 @@ export async function project(row:Child,viewer:string,rpc:Rpc,prepared?:{visible
  let board:unknown=null;
  if(viewer===row.actor&&s.board)board=prepared?prepared.visible:s.game==='mega-card-golf'?projectPlayerHole(s.board as MegaRun,Number(row.server_at)):s.game==='run21'?structuredClone(s.board):await sqlBoard(s,'visible',row.config,row.server_at,rpc);
  return {id:row.id,matchId:row.match_id,game:row.game_type,config:row.config,revision:row.revision,segment:row.segment,...(row.sealed?{flowVersion:'delayed/sealed/1'}:{}),
+  ...(row.game_type==='tri-towers'?{triMode:row.tri_mode??'server_enforced' as const}:{}),fast:undefined as import('../../src/lib/triTowers/fastCrypto.js').FastEnvelope|undefined,
   actor:row.actor,round:s.round,board,totals,pendingResults,reviewRevision:row.reviewed?.length??0,terminal:row.terminal,...(row.sealed?{bonusAvailable:row.bonusAvailable===true}:{}),held:!!row.held,expiresAt:row.expires_at,serverAt:Number(row.server_at),
   holeResults:s.game==='mega-card-golf'?s.attempts.filter(a=>disclosed(a.actor,a)).map(a=>({actor:a.actor,hole:a.round,score:a.score,at:a.at})):[],
   ownResults:await Promise.all(s.attempts.filter(a=>a.actor===viewer).map(async (a,index)=>({round:a.round,score:a.score,at:a.at,result:s.game==='mega-card-golf'?completedHole(a.board as MegaRun):a.board.result,

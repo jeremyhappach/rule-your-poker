@@ -1,0 +1,11 @@
+{
+  "checks": [
+    "round 1 simultaneous independent boards accept peer revision changes",
+    "round 1 concurrent duplicates have no second mutation",
+    "round 1 divergent same-player journals serialize and reject the fork",
+    "round 2 simultaneous independent boards accept peer revision changes",
+    "round 2 concurrent duplicates have no second mutation",
+    "round 2 divergent same-player journals serialize and reject the fork",
+    "concurrent final submissions settle once, balance canonical chips and permit immutable terminal replay"
+  ]
+}

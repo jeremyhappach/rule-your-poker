@@ -1,3 +1,16 @@
+# Tri-Towers Friendly / Fast ownership
+
+`src/lib/triTowers/fastMode.ts` owns the local creation preference and disclosure;
+`AsyncLineupEditor.tsx` selects the explicit invitation mode. `fastRules.ts` is
+the production-v5 local predictor; `fastJournal.ts`, `fastController.ts` and
+`useTriFast.ts` own durable intents, memory-only board state and bounded delivery.
+`DelayedTurn.tsx` preserves the canonical shell/snapshot and completion owners.
+`server/delayed/triFast.ts` wraps the service-only round envelope; `service.ts`
+routes checkpoints to SQL. Migration `20261209011056_tri_towers_friendly_fast.sql`
+owns immutable mode/journal admission and replay through existing v5 and sealed
+commit functions. Local qualification lives in `dev/tri-fast/`. See
+[release boundary and evidence](TRITOWERS_FAST_PLAY.md).
+
 # Configurable Chess play timer
 
 `supabase/chess/timer-defaults.sql` owns versioned real-money admission defaults,

@@ -1,3 +1,20 @@
+# Tri-Towers Friendly / Fast — December 8, 2026 — verified locally, publication held
+
+New Async Tri-Towers invitations now freeze Friendly / Fast or Server-Enforced
+through the trusted server path. Friendly defaults for new device-created games;
+historical and active games remain enforced. After the first server-confirmed
+move, local v5 prediction follows a durable IndexedDB journal; server checkpoints
+replay production SQL before accepting scores, bonuses, results or settlement.
+Round-specific AES-GCM discourages casual snooping, not determined device owners.
+
+Full production build, focused regressions, isolated SQL/financial/race proofs
+and automated browser-to-service-to-database checks pass. With 600 ms response
+delay, local moves appeared in 107–139 ms. Code, migration, tests and release
+preparation are on `codex/tri-towers-fast-play`, based on `3374a97f7`.
+Jeremy explicitly prohibited production deployment, live database mutation and
+Vercel Preview use; none were performed. Migration must precede client/service
+publication. [Scope, limitations and evidence](TRITOWERS_FAST_PLAY.md).
+
 # Charlie’s Challenge start settings — December 8, 2026 — published, owner smoke pending
 
 The December 5 independent-difficulty change added a required `defaults` read

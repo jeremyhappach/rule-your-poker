@@ -3,7 +3,7 @@ import {competitionConfig,type MegaCompetitionConfig} from '@/lib/megaCardGolf/c
 import type {CourseConfig} from '@/lib/megaCardGolf/config';
 
 export type InvitePerson={id:string;name:string;isHuman:boolean};
-export type InviteEntry={key:string;game:string;stake:string;config?:unknown};
+export type InviteEntry={key:string;game:string;stake:string;config?:unknown;triMode?:import('@/lib/triTowers/fastMode').TriMode};
 export type Capabilities={enabled:boolean;fake_money_only:boolean;max_children:number;games:{id:string;stake?:number;realQualified?:boolean;rules?:unknown;courses?:CourseConfig[]}[]};
 export type RunbackDraft={source:string;lineup:InviteEntry[];opponent:InvitePerson;realMoney:boolean;policyVersion:string;submission?:Record<string,unknown>;sent?:boolean};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -21,7 +21,7 @@ export function reconstructRunback(home:Home,userId:string):RunbackDraft{
  const id=home.organizer===userId?home.opponent:home.organizer;
  return {source:home.id,realMoney:home.realMoney,policyVersion:home.policyVersion??'unknown',
   opponent:{id,name:home.players.find(p=>p.id===id)?.name??'Original opponent',isHuman:home.opponentEligible===true},
-  lineup:[...home.lineup].sort((a,b)=>a.ordinal-b.ordinal).map(c=>({key:crypto.randomUUID(),game:c.game,stake:String(c.stake),config:structuredClone(c.config??null)}))};
+  lineup:[...home.lineup].sort((a,b)=>a.ordinal-b.ordinal).map(c=>({key:crypto.randomUUID(),game:c.game,stake:String(c.stake),config:structuredClone(c.config??null),...(c.game==='tri-towers'?{triMode:c.triMode??'server_enforced' as const}:{})}))};
 }
 function canonical(value:unknown):string{
  if(Array.isArray(value))return '['+value.map(canonical).join(',')+']';

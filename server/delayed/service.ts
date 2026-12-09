@@ -20,6 +20,12 @@ export async function synchronize(rpc:Rpc,input:RecordRow,actor:string|null):Pro
  throw Error('delayed:recovery_incomplete');
 }
 export async function delayedOperation(rpc:Rpc,userId:string,body:Record<string,any>){
+ if(body.op==='fast_checkpoint'){
+  if(body.game!=='tri-towers'||!isUuid(body.childId??'')||!isUuid(body.roundId??'')||!Array.isArray(body.actions)||body.actions.length>52)throw Error('delayed:invalid_journal');
+  const receipt=await rpc('delayed_tri_fast_checkpoint',{p_child:body.childId,p_actor:userId,p_round:body.roundId,p_actions:body.actions});
+  const snapshot=await sealedOperation(rpc,userId,{op:'state',game:'tri-towers',childId:body.childId});
+  return {...receipt,snapshot};
+ }
  if(body.game==='five-alive')return fiveAliveAsyncOperation(rpc,userId,body);
  if(!['state','action'].includes(body.op)||!isUuid(body.childId??''))throw Error('delayed:invalid_request');
  if(body.op==='action'&&(!isUuid(body.requestId??'')||!Number.isSafeInteger(body.revision)||!Number.isSafeInteger(body.segment)))throw Error('delayed:invalid_command');

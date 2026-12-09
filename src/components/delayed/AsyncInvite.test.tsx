@@ -24,7 +24,7 @@ it('starts games first, defaults to real money and sends the exact ordered five-
  for(const [i,game] of games.entries()){if(i)fireEvent.click(screen.getByRole('button',{name:'Add Game'}));pick(game);if(game==='ptown-words'){expect(screen.queryByText('Turn timer')).toBeNull();expect(screen.queryByLabelText('Turn duration (seconds)')).toBeNull();}expect((screen.getByLabelText('Stake '+(i+1)) as HTMLInputElement).value).toBe('5');ok();}
  opponent();expect(screen.getByText('$25')).toBeTruthy();expect(sends()).toHaveLength(0);
  fireEvent.click(screen.getByRole('button',{name:'Send Invite'}));await waitFor(()=>expect(sends()).toHaveLength(1));
- expect(sends()[0][1].p_real_money).toBe(true);expect(sends()[0][1].p_lineup).toEqual(games.map(game=>({game,stake:5})));
+ expect(sends()[0][1].p_real_money).toBe(true);expect(sends()[0][1].p_lineup).toEqual(games.map(game=>({game,stake:5,...(game==='tri-towers'?{triMode:'friendly_fast'}:{})})));
 });
 it('uses the Five Alive default and sends the edited ante unchanged',async()=>{
  const original=mock.rpc.getMockImplementation()!;
@@ -81,4 +81,15 @@ it('retries lost responses with the same request and retains the chosen opponent
 it('blocks repeated sends synchronously',async()=>{
  await mount();pick();ok();opponent();let reject!:(error:Error)=>void;mock.rpc.mockImplementationOnce(()=>new Promise((_resolve,r)=>{reject=r;}));
  const send=screen.getByRole('button',{name:'Send Invite'});fireEvent.click(send);fireEvent.click(send);expect(sends()).toHaveLength(1);reject(Error('Retry'));await screen.findByRole('alert');expect((screen.getByLabelText('Opponent') as HTMLSelectElement).value).toBe('b');
+});
+it('persists a local creation default while freezing each invitation selection',async()=>{
+ localStorage.clear();await mount();pick('tri-towers');
+ expect((screen.getByLabelText('Tri-Towers mode') as HTMLSelectElement).value).toBe('friendly_fast');
+ fireEvent.change(screen.getByLabelText('Tri-Towers mode'),{target:{value:'server_enforced'}});
+ fireEvent.click(screen.getByRole('button',{name:'Use this mode as my creation default'}));ok();
+ fireEvent.click(screen.getByRole('button',{name:'Add Game'}));pick('tri-towers');
+ expect((screen.getByLabelText('Tri-Towers mode') as HTMLSelectElement).value).toBe('server_enforced');
+ fireEvent.change(screen.getByLabelText('Tri-Towers mode'),{target:{value:'friendly_fast'}});ok();opponent();
+ fireEvent.click(screen.getByRole('button',{name:'Send Invite'}));await waitFor(()=>expect(sends()).toHaveLength(1));
+ expect(sends()[0][1].p_lineup.map((c:any)=>c.triMode)).toEqual(['server_enforced','friendly_fast']);localStorage.clear();
 });

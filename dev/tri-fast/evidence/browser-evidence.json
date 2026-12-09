@@ -1,0 +1,24 @@
+[
+  {
+    "mode": "friendly_fast",
+    "measurements": [
+      133,
+      139,
+      107
+    ],
+    "actionRequests": 0,
+    "checkpoints": 2,
+    "errors": []
+  },
+  {
+    "mode": "server_enforced",
+    "measurements": [
+      828,
+      682,
+      720
+    ],
+    "actionRequests": 3,
+    "checkpoints": 0,
+    "errors": []
+  }
+]

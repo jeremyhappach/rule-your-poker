@@ -1,4 +1,5 @@
 import {transition,project,gameplayDue,type Child,type Rpc,type Intent} from './adapter.js';
+import {triFastEnvelope} from './triFast.js';
 type Row=Child&{receipt?:{child_id:string;fingerprint:unknown}|null};
 const canonical=(value:unknown):unknown=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'?Object.fromEntries(Object.entries(value).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>[k,canonical(v)])):value;
 const same=(a:unknown,b:unknown)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
@@ -15,7 +16,7 @@ export async function synchronizeSealed(rpc:Rpc,input:Row,viewer:string):Promise
 }
 /** Each player carries an independent board and command history. A peer-only
  * revision change may be retried; a change to this player's state never is. */
-export async function sealedOperation(rpc:Rpc,userId:string,body:Record<string,any>,loaded?:Row){
+async function sealedOperationCore(rpc:Rpc,userId:string,body:Record<string,any>,loaded?:Row){
  if(['tri-towers','quintzee','chucky-showdown','357-drop'].includes(loaded?.game_type??body.game)){
   const value=await rpc('delayed_sealed_board_step',{p_child:body.childId,p_actor:userId,...(body.op==='action'?{p_request:body.requestId,p_revision:body.revision,p_segment:body.segment,p_intent:body.intent}:{})});
   if(value.error)throw Error(value.error);
@@ -45,4 +46,12 @@ export async function recoverSealed(rpc:Rpc,row:Child){
   if(!loaded.terminal||loaded.bonusAvailable)await synchronizeSealed(rpc,loaded,viewer);
  }
  return row;
+}
+export async function sealedOperation(rpc:Rpc,userId:string,body:Record<string,any>,loaded?:Row){
+ const value=await sealedOperationCore(rpc,userId,body,loaded);
+ if(value.game==='tri-towers'&&value.triMode==='friendly_fast'&&(value.board as {phase?:string}|null)?.phase==='playing'){
+  const fast=await triFastEnvelope(rpc,body.childId,userId);
+  if(fast)return {...value,fast};
+ }
+ return value;
 }

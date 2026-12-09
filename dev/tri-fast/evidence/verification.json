@@ -1,0 +1,46 @@
+{
+  "qualifiedOn": "2026-12-08",
+  "branch": "codex/tri-towers-fast-play",
+  "baseCommit": "3374a97f71932789c07aed396213909d876d57da",
+  "publication": "held; no deployment, Vercel Preview or live database mutation",
+  "productionBuild": {
+    "command": "npm run build",
+    "passed": true,
+    "applicationTests": 4913,
+    "harnessTests": 241,
+    "releaseToolingTests": 46
+  },
+  "finalVerificationAfterReview": {
+    "typecheck": "passed",
+    "focusedTests": 89,
+    "focusedFiles": 11,
+    "additionalTest": "unexpected journal acknowledgment blocks immediately",
+    "viteProductionBuild": "passed",
+    "staticBuildBytes": 93773907,
+    "staticBuildLimitBytes": 95000000
+  },
+  "database": {
+    "target": "isolated loopback PostgreSQL",
+    "rollbackProofBeforeLocalInstall": "passed",
+    "proofAfterLocalInstall": "passed",
+    "productionV5RandomBoardParityCount": 50,
+    "financialCasesPerProof": ["play winner", "play tie", "real winner", "real tie"],
+    "injectedSettlementFailureRollback": "passed",
+    "independentConnectionRaces": "passed"
+  },
+  "browser": {
+    "path": "production DelayedTurn component -> HTTP fixture -> production service -> isolated PostgreSQL",
+    "remoteRequests": "blocked",
+    "responseDelayMs": 600,
+    "friendlyMoveLatencyMs": [133, 139, 107],
+    "enforcedMoveLatencyMs": [828, 682, 720],
+    "friendlyPerMoveRequests": 0,
+    "reloadLostResponseAndStorageFailure": "passed",
+    "browserErrors": 0
+  },
+  "integrityLimits": [
+    "First valid move and inter-round admission still require server confirmation.",
+    "A determined Friendly device owner can inspect the locally available deck.",
+    "Server receipt time controls deadlines and time bonuses; late offline moves cannot be backdated."
+  ]
+}

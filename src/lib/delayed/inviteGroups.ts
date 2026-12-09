@@ -9,7 +9,7 @@ function canonical(value:unknown):string {
 export function inviteGroups(lineup:readonly InviteEntry[]){
   const groups=new Map<string,{key:string;entries:InviteEntry[];indices:number[]}>();
   lineup.forEach((entry,index)=>{
-    const key=canonical([entry.game,entry.stake,entry.config]);
+    const key=canonical([entry.game,entry.stake,entry.config,...(entry.game==='tri-towers'?[entry.triMode??'server_enforced']:[])]);
     let group=groups.get(key);
     if(!group){group={key,entries:[],indices:[]};groups.set(key,group);}
     group.entries.push(entry);group.indices.push(index);

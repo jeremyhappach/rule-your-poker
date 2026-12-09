@@ -1,0 +1,25 @@
+{
+  "database": "tri_fast_1796778876162",
+  "checks": [
+    "mode frozen by trusted invitation; membership, immutable mode and service-only key grants",
+    "round-specific AES-GCM bundle restricted to own playing board; alternate action path refused",
+    "Server-Enforced keeps deck/key private and cannot be downgraded by checkpoint payload",
+    "25 full random boards match production v5 SQL: legal moves, draws, peaks, streaks, score floor, exhaustion, high-run and bonuses",
+    "illegal actions and score/deck/time tampering rejected; duplicate/lost-response/reload and late-prefix replay are idempotent",
+    "late journal rejected at server deadline; canonical zero-client timeout recovery still completes the round",
+    "play money winner: all-clear/stock/time bonuses, earned bonus round, canonical chips, settlement fault rollback, single settlement and late replay",
+    "play money tie: all-clear/stock/time bonuses, earned bonus round, canonical chips, settlement fault rollback, single settlement and late replay",
+    "real money winner: all-clear/stock/time bonuses, earned bonus round, canonical chips, settlement fault rollback, single settlement and late replay",
+    "real money tie: all-clear/stock/time bonuses, earned bonus round, canonical chips, settlement fault rollback, single settlement and late replay",
+    "mode frozen by trusted invitation; membership, immutable mode and service-only key grants",
+    "round-specific AES-GCM bundle restricted to own playing board; alternate action path refused",
+    "Server-Enforced keeps deck/key private and cannot be downgraded by checkpoint payload",
+    "25 full random boards match production v5 SQL: legal moves, draws, peaks, streaks, score floor, exhaustion, high-run and bonuses",
+    "illegal actions and score/deck/time tampering rejected; duplicate/lost-response/reload and late-prefix replay are idempotent",
+    "late journal rejected at server deadline; canonical zero-client timeout recovery still completes the round",
+    "play money winner: all-clear/stock/time bonuses, earned bonus round, canonical chips, settlement fault rollback, single settlement and late replay",
+    "play money tie: all-clear/stock/time bonuses, earned bonus round, canonical chips, settlement fault rollback, single settlement and late replay",
+    "real money winner: all-clear/stock/time bonuses, earned bonus round, canonical chips, settlement fault rollback, single settlement and late replay",
+    "real money tie: all-clear/stock/time bonuses, earned bonus round, canonical chips, settlement fault rollback, single settlement and late replay"
+  ]
+}

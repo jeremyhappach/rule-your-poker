@@ -1,3 +1,15 @@
+## 2026-12-08 — Explicit Friendly Tri-Towers disclosure with canonical replay
+
+Only explicitly selected new Async Tri-Towers games disclose an encrypted full
+deck. The mode is immutable server state; the local setting is a creation default.
+Production v5 SQL remains rule/result authority, while its qualified TypeScript
+predictor renders journaled actions immediately. Standard round-specific AES-GCM
+is snooping friction, not protection from a device owner. Server receipt time
+owns deadlines and time bonuses; saved offline actions cannot be backdated.
+Atomic existing sealed-round commit/settlement owns each verified checkpoint.
+Server-Enforced and existing games retain hidden information. Publication held;
+see [qualification and failure boundaries](TRITOWERS_FAST_PLAY.md).
+
 ## 2026-12-05 — Continuous Async Words/Chess board and prepared destinations
 
 Words/Chess retain their board through three-second opponent/your-turn overlays
