@@ -1,4 +1,4 @@
-# Charlie’s Challenge start settings — December 8, 2026 — local only
+# Charlie’s Challenge start settings — December 8, 2026 — qualified, owner smoke pending
 
 The December 5 independent-difficulty change added a required `defaults` read
 before starting. The Kids API allowlist still admitted only leaderboard, start,
@@ -22,7 +22,15 @@ responses, duplicate clicks and closed admission. Installed TypeScript validatio
 (`tsc -p tsconfig.app.json --noEmit`) passes. Auth/account/storage responses
 are local fixtures; no hosted requests run. Physical-device acceptance remains
 pending. Local branch: `codex/charlie-start-settings`, based on `6d7545163`.
-No push, deployment or hosted mutation is authorized by this task.
+Jeremy approved production deployment on December 8 after reviewing local fix
+`d11646415`. This supersedes the earlier publication hold. No migration or hosted
+data mutation is included; the existing Vercel Git deployment publishes the fix.
+
+Release qualification passes `npm run build`: TypeScript, 4,904 application
+tests, 241 harness tests, 46 release-tooling tests, Vite and the 95 MB size gate.
+Checkpoint: `charlie-start-settings-20261208`. After publication, reopen Kids
+Arcade, choose a turtle, confirm settings load and Begin reaches the first
+question. Physical-device smoke remains Jeremy's acceptance gate.
 
 ---
 
