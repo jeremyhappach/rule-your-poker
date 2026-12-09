@@ -73,7 +73,7 @@ BEGIN
   RETURN private.tri_towers_board_finish_v2(b,'exhausted',at_ms);
  END IF;
  RETURN b;
-END $function$
+END $function$;
 
 COMMIT;
 
