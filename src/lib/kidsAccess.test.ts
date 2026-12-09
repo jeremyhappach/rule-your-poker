@@ -17,6 +17,28 @@ it('server redirects a signed-in kid direct URL before serving a protected page'
 it('does not treat a fake file extension as a public asset',async()=>{vi.stubGlobal('fetch',network());const response=await middleware(new Request('https://app.test/game/wallet.json',{headers:{cookie:'__Host-ptown-page-session=jwt'}}));expect(response.status).toBe(307);});
 it('server denies unauthorized API before the handler runs',async()=>{vi.stubGlobal('fetch',network());const response=await middleware(new Request('https://app.test/api/delayed',{method:'POST',headers:{authorization:'Bearer jwt'},body:'{}'}));expect(response.status).toBe(403);expect(await response.json()).toMatchObject({redirect:'/kids'});});
 it('allows only the approved Arcade operation',async()=>{vi.stubGlobal('fetch',network());const response=await middleware(new Request('https://app.test/api/arcade',{method:'POST',headers:{authorization:'Bearer jwt'},body:JSON.stringify({game:'charlies-challenge',op:'start'})}));expect(response.headers.get('x-middleware-next')).toBe('1');});
+it('allows a kid to read Charlie difficulty defaults through the API gate',async()=>{
+ vi.stubGlobal('fetch',network());
+ const response=await middleware(new Request('https://app.test/api/arcade',{method:'POST',headers:{authorization:'Bearer jwt'},body:JSON.stringify({game:'charlies-challenge',op:'defaults'})}));
+ expect(response.headers.get('x-middleware-next')).toBe('1');
+});
+it.each([
+ ['/api/arcade','river-city-run','defaults'],
+ ['/api/arcade','mega-card-golf','defaults'],
+ ['/api/arcade','charlies-challenge','settings'],
+ ['/api/arcade','charlies-challenge','save-defaults'],
+ ['/api/delayed','charlies-challenge','defaults'],
+])('keeps unapproved settings operations closed: %s %s %s',async(path,game,op)=>{
+ vi.stubGlobal('fetch',network());
+ const response=await middleware(new Request('https://app.test'+path,{method:'POST',headers:{authorization:'Bearer jwt'},body:JSON.stringify({game,op})}));
+ expect(response.status).toBe(403);
+ expect(await response.json()).toMatchObject({error:'account:kids_only'});
+});
+it('keeps Charlie defaults unavailable to a disabled kid account',async()=>{
+ vi.stubGlobal('fetch',vi.fn().mockResolvedValueOnce(Response.json({id:user})).mockResolvedValueOnce(Response.json({userId:user,enabled:false,kid:true,revision:2})));
+ const response=await middleware(new Request('https://app.test/api/arcade',{method:'POST',headers:{authorization:'Bearer jwt'},body:JSON.stringify({game:'charlies-challenge',op:'defaults'})}));
+ expect(response.status).toBe(403);
+});
 it('rechecks the same token after admin changes and restores regular access',async()=>{vi.stubGlobal('fetch',network(false));const response=await middleware(new Request('https://app.test/game/'+user,{headers:{cookie:'__Host-ptown-page-session=old-jwt'}}));expect(response.headers.get('x-middleware-next')).toBe('1');});
 it('fails closed on unavailable account authority',async()=>{vi.stubGlobal('fetch',vi.fn().mockRejectedValue(Error('offline')));expect((await middleware(new Request('https://app.test/api/arcade',{method:'POST',headers:{authorization:'Bearer jwt'},body:'{}'}))).status).toBe(503);});
 it('bounds outer Auth including a stalled body, then rejects its late response before any account RPC',async()=>{

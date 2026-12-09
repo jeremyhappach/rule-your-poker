@@ -1,3 +1,31 @@
+# Charlie’s Challenge start settings — December 8, 2026 — local only
+
+The December 5 independent-difficulty change added a required `defaults` read
+before starting. The Kids API allowlist still admitted only leaderboard, start,
+state and action. Middleware therefore rejected the settings read with
+`403 account:kids_only`, leaving `defaultsReady=false` and Begin disabled.
+Turtle selection correctly updates `hero`; selecting again cannot satisfy the
+separate saved-settings requirement. Existing entry tests bypassed that read.
+
+`server/kidAccess.ts` now permits `defaults` only for Charlie’s Challenge on the
+existing Arcade endpoint. Other games can use that operation for writes, so it
+is not added to the general Kids operation list. Enabled-account authentication,
+POST-only access, game restrictions, saved-settings validation, fresh admission,
+active-run resume and duplicate-start guards remain intact. No gameplay, client
+state owner, SQL, RPC or hosted data changes are included.
+
+The new middleware and real-client/component/service regressions fail against
+the original allowlist and pass with the correction. All 105 focused Charlie and
+Kids-access tests pass, covering all four heroes reaching the first question,
+independent settings, slow initialization, invalid-settings retry, discarded late
+responses, duplicate clicks and closed admission. Installed TypeScript validation
+(`tsc -p tsconfig.app.json --noEmit`) passes. Auth/account/storage responses
+are local fixtures; no hosted requests run. Physical-device acceptance remains
+pending. Local branch: `codex/charlie-start-settings`, based on `6d7545163`.
+No push, deployment or hosted mutation is authorized by this task.
+
+---
+
 # Push login-session recovery — December 8, 2026 — published, phone smoke pending
 
 Release `ffd948b83b2cbaa418f6d82e6bfc55e75f680819` reached Vercel READY in
