@@ -1,4 +1,4 @@
-# Charlie’s Challenge start settings — December 8, 2026 — qualified, owner smoke pending
+# Charlie’s Challenge start settings — December 8, 2026 — published, owner smoke pending
 
 The December 5 independent-difficulty change added a required `defaults` read
 before starting. The Kids API allowlist still admitted only leaderboard, start,
@@ -31,6 +31,12 @@ tests, 241 harness tests, 46 release-tooling tests, Vite and the 95 MB size gate
 Checkpoint: `charlie-start-settings-20261208`. After publication, reopen Kids
 Arcade, choose a turtle, confirm settings load and Begin reaches the first
 question. Physical-device smoke remains Jeremy's acceptance gate.
+
+Production deployment `dpl_DG3VUQBmxBYnowZY9UbzZ6S5xJsF` is READY for release
+`45f50b4e0ac7957123161748e1b342f54e33c7c1`. Both `holm357.com` and
+`ptown-poker.vercel.app` serve that exact build manifest and the production
+bundle responds successfully. No hosted data was changed. Production turtle
+selection/start acceptance remains pending Jeremy's smoke.
 
 ---
 
