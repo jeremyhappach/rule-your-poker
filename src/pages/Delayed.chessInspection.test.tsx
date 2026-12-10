@@ -71,6 +71,38 @@ it('replays the visible opponent-turn record and exports PGN without loading the
  expect(mock.play).not.toHaveBeenCalled();
  expect(mock.intent).not.toHaveBeenCalled();
 });
+it('disables Async History while the existing Undo control is active',async()=>{
+ mock.snapshot={...mock.snapshot,
+  ...playChess({...mock.snapshot,opened:true},'other',{type:'move',from:'e7',to:'e5'},mock.snapshot.serverAt+1),
+  revision:3,canAct:true,opened:true};
+ mock.home={...mock.home,revision:3,lineup:[{...mock.home.lineup[0],actor:'me'}]};
+ localStorage.setItem('ptown:chess:seen:me:chess','2');
+ mount();fireEvent.click(await screen.findByRole('link',{name:'Take Turn'}));
+ await screen.findByRole('button',{name:'g1 White Knight'});
+ await waitFor(()=>expect(mock.play).toHaveBeenCalled());
+ vi.useFakeTimers();
+ const history=()=>screen.getByRole<HTMLButtonElement>('button',{name:'History'});
+ const move=()=>{
+  fireEvent.click(screen.getByRole('button',{name:'g1 White Knight'}));
+  fireEvent.click(screen.getByRole('button',{name:'f3'}));
+ };
+ move();
+ expect(history().disabled).toBe(true);
+ fireEvent.click(history());
+ expect(screen.queryByRole('img',{name:'Chess replay board'})).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'Undo pending move'}));
+ expect(history().disabled).toBe(false);
+ expect(mock.intent).not.toHaveBeenCalled();
+ move();
+ act(()=>vi.advanceTimersByTime(3000));
+ expect(mock.intent).toHaveBeenCalledExactlyOnceWith({type:'move',from:'g1',to:'f3'},3);
+ expect(history().disabled).toBe(false);
+ fireEvent.click(history());
+ fireEvent.click(screen.getByRole('button',{name:'Export PGN'}));
+ const pgn=(screen.getByRole('textbox',{name:'PGN text'}) as HTMLTextAreaElement).value;
+ expect(pgn).toContain('1. e4 e5 *');
+ expect(pgn).not.toContain('Nf3');
+});
 it('preserves parent removal recovery during an active Chess visit',async()=>{
  mock.home.lineup[0].actor='me';mock.snapshot={...mock.snapshot,turnIndex:0,canAct:true};
  mount();fireEvent.click(await screen.findByRole('link',{name:'Take Turn'}));

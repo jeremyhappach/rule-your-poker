@@ -16,7 +16,7 @@ import {preloadChessStatusSound,chessStatusSound,chessHeartbeat} from '@/lib/che
 export const CHESS_OPPONENT_HOLD_MS=3000,CHESS_MESSAGE_FADE_MS=200,CHESS_YOUR_TURN_HOLD_MS=2000;
 type TurnMessage='opponent'|'fading'|'your-turn'|null;
 type Drag={from:Square;x:number;y:number;startX:number;startY:number;moved:boolean};
-export function ChessBoard({view:v,now=v.serverAt,pending,onIntent,players,onMovePresentationComplete,returningToLobby=false,announceOpponentMove=false,continuousHandoff=false,presentationActive=true,readOnly=false,forfeitElapsed=null}:{view:ChessSnapshot;now?:number;pending:boolean;onIntent:(i:ChessIntent,expectedRevision?:number)=>Promise<boolean>;players?:ReactNode;onMovePresentationComplete?:()=>void;returningToLobby?:boolean;announceOpponentMove?:boolean;continuousHandoff?:boolean;presentationActive?:boolean;readOnly?:boolean;forfeitElapsed?:number|null}){
+export function ChessBoard({view:v,now=v.serverAt,pending,onIntent,players,onMovePresentationComplete,onUndoAvailableChange,returningToLobby=false,announceOpponentMove=false,continuousHandoff=false,presentationActive=true,readOnly=false,forfeitElapsed=null}:{view:ChessSnapshot;now?:number;pending:boolean;onIntent:(i:ChessIntent,expectedRevision?:number)=>Promise<boolean>;players?:ReactNode;onMovePresentationComplete?:()=>void;onUndoAvailableChange?:(available:boolean)=>void;returningToLobby?:boolean;announceOpponentMove?:boolean;continuousHandoff?:boolean;presentationActive?:boolean;readOnly?:boolean;forfeitElapsed?:number|null}){
  const ref=useRef<HTMLDivElement>(null),dragRef=useRef<Drag|null>(null),suppressClick=useRef(false);
  const [selected,select]=useState<Square|null>(null),[drag,setDrag]=useState<Drag|null>(null),[rejected,reject]=useState<Square|null>(null),[promotion,setPromotion]=useState<{from:Square;to:Square}|null>(null),[motion,setMotion]=useState<ChessMove|null>(null),[arrived,setArrived]=useState(false),[displayFen,setDisplayFen]=useState(v.fen);
  const [focused,setFocused]=useState(false);
@@ -32,6 +32,12 @@ export function ChessBoard({view:v,now=v.serverAt,pending,onIntent,players,onMov
  const scope=[v.identity.sessionId,v.identity.dealerGameId,v.identity.roundId,v.viewerId,v.turn,v.fen].join(':');
  const submit=async(intent:ChessMoveIntent,revision:number)=>{try{const ok=await onIntent(intent,revision);if(!ok&&ref.current)rejectMove(intent.to);return ok;}catch{if(ref.current)rejectMove(intent.to);return false;}};
  const draft=useChessMoveDraft(scope,v.revision,available,submit),active=available&&!draft.draft&&!draft.submitting;
+ const undoAvailable=!!draft.draft;
+ useLayoutEffect(()=>{
+  if(!undoAvailable||!onUndoAvailableChange)return;
+  onUndoAvailableChange(true);
+  return ()=>onUndoAvailableChange(false);
+ },[undoAvailable,onUndoAvailableChange]);
  useLayoutEffect(()=>{setPromotion(null);},[scope,v.revision]);
  const squares=useMemo(()=>Array.from({length:64},(_,i)=>`${'abcdefgh'[white?i%8:7-i%8]}${white?8-Math.floor(i/8):1+Math.floor(i/8)}` as Square),[white]);
  const index=(s:Square)=>squares.indexOf(s),position=(s:Square)=>({left:(index(s)%8)*12.5+'%',top:Math.floor(index(s)/8)*12.5+'%'});

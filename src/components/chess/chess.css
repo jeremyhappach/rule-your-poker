@@ -51,6 +51,7 @@
 
 .chess-saved-history>details{margin:.75rem 0;padding:.6rem;border:1px solid #dec58e60;border-radius:.5rem}.chess-history-button{font-size:.75rem}
 .chess-history .chess-history-board{touch-action:pan-y}
+.chess-shell .fullscreen-game-toolbar nav button:disabled{opacity:.5}
 .chess-replay-controls{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.65rem}
 .chess-replay-controls :is(button,a){display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:.4rem .65rem;border:1px solid #dec58e80;border-radius:.4rem;background:#183743;color:#fff;font-size:.85rem}
 .chess-replay-controls button:disabled{opacity:.55}
