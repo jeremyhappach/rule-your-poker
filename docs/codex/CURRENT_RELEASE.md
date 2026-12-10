@@ -1,4 +1,4 @@
-# Combined Run21 Fast / admin defaults — December 9, 2026 — qualified for Production
+# Combined Run21 Fast / admin defaults — December 9, 2026 — published; automated checks passed
 
 Run21 now journals immutable requests in committed IndexedDB transactions before
 dispatch or local prediction across Async, Arcade and live. Server replay,
@@ -11,7 +11,13 @@ Native browser durability and isolated database/financial proofs pass. Productio
 build passed typecheck, 4,956 application tests, 241 harness tests, 46 release-tooling
 tests and the 93.793 MB bundle gate. Final hook/protocol/presentation checks and
 typecheck also pass. No Preview or manual test rounds are part of this release.
-Production verification is recorded after the exact candidate reaches Ready.
+Runtime `4d2bb074acbd7bb856174ae13e1a0e8cd01d92c3` is Ready on `holm357.com`
+and `ptown-poker.vercel.app` (`dpl_DfmFtfEta93nNN1gAkfg2XeVM6eE`). Both manifests,
+signed-out startup and four anonymous API boundaries passed. Migration
+`20261210000405` matches the qualified function hashes. All 452 existing Run21
+Arcade runs, 109 Async children and 34 live matches retained Server-Enforced;
+no historical financial records were rewritten. Both defaults are Fast for new
+admissions. [Production receipt](evidence/run21-fast-production-20261209.json).
 
 # Tri-Towers click start and Fast recovery — December 9, 2026 — qualified for Production
 

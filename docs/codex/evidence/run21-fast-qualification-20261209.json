@@ -99,5 +99,10 @@
     }
   ],
   "nativeJournal": "All three scopes: strict commit, abort, quota, reload, immutable IDs, other device, concurrent single-command and Fast queue tabs",
-  "production": "pending"
+  "production": {
+    "status": "READY",
+    "commit": "4d2bb074acbd7bb856174ae13e1a0e8cd01d92c3",
+    "migration": "20261210000405",
+    "receipt": "run21-fast-production-20261209.json"
+  }
 }

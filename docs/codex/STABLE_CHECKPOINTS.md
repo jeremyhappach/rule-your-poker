@@ -1,3 +1,19 @@
+# Combined Run21 Fast / admin defaults — December 9, 2026 — automated release checks passed
+
+Runtime `4d2bb074acbd7bb856174ae13e1a0e8cd01d92c3`, checkpoint
+`run21-fast-production-20261209`, is Ready on both production domains. Migration
+`20261210000405` matches the tested commit/default function hashes. Native IndexedDB
+and three-mode actual-authority recovery proofs pass, including failure/abort,
+reload, lost response, duplicates, competing tabs, other device, storage loss,
+stale/expired actions, canonical financial rollback and one-time settlement.
+Typecheck, 4,956 app tests, 241 harness tests, 46 release-tooling tests, final
+focused regressions and production build pass. Both published manifests match,
+signed-out startup renders without page errors, and all four API boundaries
+reject anonymous requests. No production test rounds, account switching, new
+traces or financial fixtures were used. Physical-device acceptance is not claimed.
+[Recovery and fairness](RUN21_FAST_DURABILITY.md);
+[production receipt](evidence/run21-fast-production-20261209.json).
+
 # Tri-Towers admin Fast Local — December 9, 2026 — automated release smoke passed
 
 Runtime `86d5514a8899f10b14d18b83539d930ef90093e4`, checkpoint

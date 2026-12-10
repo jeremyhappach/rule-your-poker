@@ -1,0 +1,90 @@
+{
+  "commit": "4d2bb074acbd7bb856174ae13e1a0e8cd01d92c3",
+  "tag": "run21-fast-production-20261209",
+  "deploymentId": "dpl_DfmFtfEta93nNN1gAkfg2XeVM6eE",
+  "preflight": {
+    "at": "2026-12-10T00:02:44.342531+00:00",
+    "live": 34,
+    "async": 109,
+    "arcade": 452,
+    "asyncCommitHash": "e775e6e4d8c34dcaf5afe9bf465b79f6",
+    "run21DefaultExists": false
+  },
+  "migration": {
+    "rls": true,
+    "adminOnly": true,
+    "migration": "20261210000405",
+    "triDefault": "friendly_fast",
+    "run21Default": "friendly_fast",
+    "asyncCommitHash": "4336210436b07234a3f96532d119ba03",
+    "adminFunctionHash": "4c91bdb8a74deeec0893e7d4f3c1aebd",
+    "existingLiveServerEnforced": 34,
+    "existingAsyncServerEnforced": 109,
+    "existingArcadeServerEnforced": 452
+  },
+  "deployment": {
+    "id": "dpl_DfmFtfEta93nNN1gAkfg2XeVM6eE",
+    "state": "READY",
+    "sha": "4d2bb074acbd7bb856174ae13e1a0e8cd01d92c3",
+    "url": "ptown-poker-7hpksdyck-jeremy-8e2b.vercel.app",
+    "aliases": [
+      "holm357.com",
+      "ptown-poker.vercel.app",
+      "ptown-poker-jeremy-8e2b.vercel.app",
+      "ptown-poker-git-main-jeremy-8e2b.vercel.app"
+    ]
+  },
+  "cloudChecks": [
+    "Build Completed in /vercel/output [17m]"
+  ],
+  "smoke": [
+    {
+      "origin": "https://holm357.com",
+      "buildId": "4d2bb074acbd7bb856174ae13e1a0e8cd01d92c3",
+      "bundle": "assets/index-B8xN0qic.js",
+      "startup": "rendered without page errors",
+      "anonymousBoundaries": [
+        {
+          "path": "/api/arcade",
+          "status": 401
+        },
+        {
+          "path": "/api/delayed",
+          "status": 401
+        },
+        {
+          "path": "/__run21/00000000-0000-4000-8000-000000000001/fast",
+          "status": 401
+        },
+        {
+          "path": "/__run21/00000000-0000-4000-8000-000000000001/receipt",
+          "status": 401
+        }
+      ]
+    },
+    {
+      "origin": "https://ptown-poker.vercel.app",
+      "buildId": "4d2bb074acbd7bb856174ae13e1a0e8cd01d92c3",
+      "bundle": "assets/index-B8xN0qic.js",
+      "startup": "rendered without page errors",
+      "anonymousBoundaries": [
+        {
+          "path": "/api/arcade",
+          "status": 401
+        },
+        {
+          "path": "/api/delayed",
+          "status": 401
+        },
+        {
+          "path": "/__run21/00000000-0000-4000-8000-000000000001/fast",
+          "status": 401
+        },
+        {
+          "path": "/__run21/00000000-0000-4000-8000-000000000001/receipt",
+          "status": 401
+        }
+      ]
+    }
+  ]
+}

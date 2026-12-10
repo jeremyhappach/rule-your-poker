@@ -96,3 +96,9 @@ The migration precedes the combined client/service Production
 deployment. Existing financial rows are never rewritten. Keep a Fast-compatible
 client during rollback while pending Fast journals exist; an older client cannot
 read the new queue. Physical-device acceptance is not claimed from automation.
+
+Production release: runtime `4d2bb074acbd7bb856174ae13e1a0e8cd01d92c3`, deployment
+`dpl_DfmFtfEta93nNN1gAkfg2XeVM6eE`, migration `20261210000405`. Both production
+domains serve that manifest and passed signed-out startup/auth-boundary checks.
+All 452 preexisting Run21 Arcade runs, 109 Async children and 34 live matches
+retained Server-Enforced. [Production receipt](evidence/run21-fast-production-20261209.json).
