@@ -32,3 +32,23 @@ it('offers Login instead of Logout when unauthenticated and delegates the action
  fireEvent.keyDown(screen.getByRole('button',{name:'More options'}),{key:'Enter'});
  fireEvent.click(await screen.findByRole('menuitem',{name:'Login'}));expect(login).toHaveBeenCalledOnce();expect(screen.queryByRole('menuitem',{name:'Logout'})).toBeNull();expect(mock.rpc).not.toHaveBeenCalled();
 });
+
+it('opens compact iPhone Safari instructions from Help and allows closing them', async () => {
+ const agent = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
+  'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Version/18.5 Mobile/15E148 Safari/604.1',
+ );
+ try {
+  render(ui(false,true));
+  fireEvent.keyDown(screen.getByRole('button',{name:'More options'}),{key:'Enter'});
+  fireEvent.keyDown(await screen.findByRole('menuitem',{name:'Help'}),{key:'ArrowRight'});
+  fireEvent.click(await screen.findByRole('menuitem',{name:'Install'}));
+  expect(await screen.findByRole('dialog',{name:'Install P-Town Poker'})).toBeTruthy();
+  expect(screen.getByText(/Tap Share/)).toBeTruthy();
+  expect(screen.getByText(/Add to Home Screen.*Open as Web App/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button',{name:'Close'}));
+  await waitFor(()=>expect(screen.queryByRole('dialog')).toBeNull());
+  expect(mock.rpc).not.toHaveBeenCalled();
+ } finally {
+  agent.mockRestore();
+ }
+});
