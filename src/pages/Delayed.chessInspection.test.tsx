@@ -57,6 +57,20 @@ it('uses inspected ownership when the lobby still claims it is your turn',async(
  mock.home.lineup[0].actor='me';mount();fireEvent.click(await screen.findByRole('link',{name:'Take Turn'}));
  await screen.findByText("Opponent's Turn — View Only · Blair");expect(mock.play).not.toHaveBeenCalled();expect(mock.intent).not.toHaveBeenCalled();
 });
+it('replays the visible opponent-turn record and exports PGN without loading the command owner',async()=>{
+ mount();fireEvent.click(await screen.findByRole('link',{name:'View board'}));
+ await screen.findByText("Opponent's Turn — View Only · Blair");
+ fireEvent.click(screen.getByRole('button',{name:'History'}));
+ const replay=screen.getByRole('img',{name:'Chess replay board'});
+ expect(replay.querySelector('[data-history-square="e4"]')?.getAttribute('aria-label')).toBe('e4 White Pawn');
+ fireEvent.click(screen.getByRole('button',{name:'Previous'}));
+ expect(replay.querySelector('[data-history-square="e2"]')?.getAttribute('aria-label')).toBe('e2 White Pawn');
+ fireEvent.click(screen.getByRole('button',{name:'Export PGN'}));
+ expect((screen.getByRole('textbox',{name:'PGN text'}) as HTMLTextAreaElement).value).toContain('1. e4 *');
+ expect(mock.inspect).toHaveBeenCalledWith('chess');
+ expect(mock.play).not.toHaveBeenCalled();
+ expect(mock.intent).not.toHaveBeenCalled();
+});
 it('preserves parent removal recovery during an active Chess visit',async()=>{
  mock.home.lineup[0].actor='me';mock.snapshot={...mock.snapshot,turnIndex:0,canAct:true};
  mount();fireEvent.click(await screen.findByRole('link',{name:'Take Turn'}));
