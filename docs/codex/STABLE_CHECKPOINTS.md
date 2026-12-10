@@ -1,3 +1,15 @@
+# Run21 Fast placement sound — December 9, 2026 — automated release checks passed
+
+Runtime `5143b8699c373af3935519a9e5c96c74a5fca9b6`, checkpoint
+`run21-fast-audio-production-20261209`, is Ready on both production domains.
+The shared sound owner admits fresh placements only after durable commit and
+keeps acknowledgment/recovery silent. Async, Arcade and live call-site checks,
+journal failure/retry tests, rapid cue and audio lifecycle tests pass.
+Typecheck, 4,969 application tests, 241 harness tests, 46 release-tooling tests
+and production build pass. Published manifests, signed-out startup and four
+anonymous API boundaries passed on each domain. No manual device acceptance
+is claimed. [Production receipt](evidence/run21-fast-audio-production-20261209.json).
+
 # Combined Run21 Fast / admin defaults — December 9, 2026 — automated release checks passed
 
 Runtime `4d2bb074acbd7bb856174ae13e1a0e8cd01d92c3`, checkpoint

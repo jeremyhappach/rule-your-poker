@@ -1,0 +1,47 @@
+{
+  "commit": "5143b8699c373af3935519a9e5c96c74a5fca9b6",
+  "tag": "run21-fast-audio-production-20261209",
+  "deploymentId": "dpl_EStvbfLMPxKkNmY4S2LZctePGKK6",
+  "deployment": {
+    "state": "READY",
+    "sha": "5143b8699c373af3935519a9e5c96c74a5fca9b6",
+    "url": "ptown-poker-d6bwlm88w-jeremy-8e2b.vercel.app",
+    "aliases": [
+      "holm357.com",
+      "ptown-poker.vercel.app",
+      "ptown-poker-jeremy-8e2b.vercel.app",
+      "ptown-poker-git-main-jeremy-8e2b.vercel.app"
+    ]
+  },
+  "checks": {
+    "applicationTests": 4969,
+    "harnessTests": 241,
+    "releaseToolingTests": 46,
+    "typecheck": "passed",
+    "productionBuild": "passed",
+    "localBundleBytes": 93793870
+  },
+  "cloudChecks": [
+    "Build Completed in /vercel/output [13m]",
+    "Static build: 93,792,766 bytes / 237 files (93.793 MB)",
+    "\u001b[32m✓ built in 23.54s\u001b[39m"
+  ],
+  "audioCoverage": [
+    "Fresh placement waits for committed journal before cue or dispatch",
+    "Abort and quota failure produce neither move nor sound receipt",
+    "Immutable original request ID survives lost response/retry; restored receipts stay silent",
+    "Rapid consecutive placements each receive the approved slide cue",
+    "Own server acknowledgments remain silent; opponent confirmed events still sound",
+    "Mute, hidden state and first-gesture unlock preserve existing audio policy",
+    "Async actual Fast screen delayed-commit integration",
+    "Arcade actual screen fresh/confirmed/reload admission",
+    "Live table uses canonical viewer identity and durable receipt"
+  ],
+  "productionSmoke": [
+    "Both public manifests match the released commit",
+    "Both signed-out roots render without page errors",
+    "Arcade, Async, Run21 Fast and receipt endpoints return 401 to anonymous requests on both domains"
+  ],
+  "scope": "Client placement audio only. No schema, gameplay rules, deadline, scoring, settlement, active-mode or historical financial changes.",
+  "limits": "Automated validation; no manual or authenticated production round was used."
+}

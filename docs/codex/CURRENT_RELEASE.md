@@ -1,4 +1,4 @@
-# Run21 Fast placement sound — December 9, 2026 — qualified for Production
+# Run21 Fast placement sound — December 9, 2026 — published; automated checks passed
 
 The Fast path bypassed Async's fresh confirmed-action audio admission; Arcade
 and live also depended on the later server event. A fresh placement now emits
@@ -13,6 +13,13 @@ reload, rapid cues, mute/visibility, first-gesture audio unlock, and the actual
 Async, Arcade and live audio call sites. Typecheck, all 4,969 application tests,
 241 harness tests, 46 release-tooling tests, production build and the bundle
 size gate pass. No database, scoring, deadline, settlement or active-mode changes.
+
+Runtime `5143b8699c373af3935519a9e5c96c74a5fca9b6`, checkpoint
+`run21-fast-audio-production-20261209`, is Ready on both production domains
+(`dpl_EStvbfLMPxKkNmY4S2LZctePGKK6`). Both manifests match, signed-out startup
+renders without page errors, and four anonymous API boundaries return 401 on
+each domain. No Preview, manual round or production financial mutation.
+[Production receipt](evidence/run21-fast-audio-production-20261209.json).
 
 # Combined Run21 Fast / admin defaults — December 9, 2026 — published; automated checks passed
 
