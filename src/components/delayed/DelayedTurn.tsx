@@ -309,7 +309,7 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
  const presentationActive=!error&&!snapshot?.held&&tab==='cards';
  const intro=view?roundIntro(view,now):null;
  useRun21Bell(userId,audio.liveEntry&&presentationActive?intro?.key??null:null,intro?.remaining??0);
- useRun21PlacementAudio(userId,childId+':'+presentationSegment,audio.events,audio.epoch,presentationActive);
+ useRun21PlacementAudio(userId,childId+':'+presentationSegment,audio.events,audio.epoch,presentationActive,null,runFastEnabled?{playerId:userId,placement:runFast.placement}:null);
  useRun21ScoreAudio(userId,childId,view,now,presentationActive&&!medal);
  useRun21FailureAudio(userId,childId,view,now,audio.epoch,presentationActive&&!medal);
  useEffect(()=>{

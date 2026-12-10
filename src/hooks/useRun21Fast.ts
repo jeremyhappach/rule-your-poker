@@ -14,6 +14,6 @@ export function useRun21Fast(scope:string,enabled:boolean,context:FastContext|nu
  },[scope,enabled]);
  const signature=JSON.stringify(context);
  useEffect(()=>{controller?.observe(latest.current);},[controller,signature]);
- return {controller,board:controller?.board??null,pending:enabled&&(!controller?.ready||controller.blocked||controller.finished||controller.pending&&!controller.board),
+ return {controller,board:controller?.board??null,placement:controller?.placement??null,pending:enabled&&(!controller?.ready||controller.blocked||controller.finished||controller.pending&&!controller.board),
   error:controller?.message??'',enqueue:(intent:Parameters<Run21Fast['enqueue']>[0])=>controller?.enqueue(intent),recover:()=>controller?.recover()};
 }

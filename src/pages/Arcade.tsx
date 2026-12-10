@@ -118,13 +118,13 @@ export function GameBoard({game,userId}:{userId:string;game:'five-alive'|'ship-c
 }
 function SoloRun({runId,userId}:{runId:string;userId:string}){
  useRun21Diagnostics(userId,'arcade',runId);
- const {snapshot,error,pending,placement,now,act,refresh,completedOnEntry,completionLive,passReceipt,audioEpoch:presentationEpoch}=useArcadeRun(runId),navigate=useNavigate();
+ const {snapshot,error,pending,placement,fastPlacement,now,act,refresh,completedOnEntry,completionLive,passReceipt,audioEpoch:presentationEpoch}=useArcadeRun(runId),navigate=useNavigate();
  const [tab,setTab]=useState<ShellTabId>('cards'),[abandon,setAbandon]=useState(false),[celebration,setCelebration]=useState<ScoreCelebrationReceipt|null>(null);
  const [finalUntil,setFinalUntil]=useState<number|null>(null);
  const seen=useRef<string|null>(null),retire=useCallback(()=>setCelebration(null),[]);
  const view=snapshot?.view,intro=view?roundIntro(view,now):null;
  const medalEpoch=useRef<number|null>(null);
- useRun21PlacementAudio(userId,runId+':'+view?.roundId,snapshot?.events,presentationEpoch,!error&&tab==='cards',passReceipt);
+ useRun21PlacementAudio(userId,runId+':'+view?.roundId,snapshot?.events,presentationEpoch,!error&&tab==='cards',passReceipt,snapshot?.run21Mode==='friendly_fast'?{playerId:userId,placement:fastPlacement}:null);
  useRun21Bell(userId,intro?.key??null,intro?.remaining??0);
  useRun21ScoreAudio(userId,runId,view,now,!celebration&&(snapshot?.status==='active'||completionLive));
  useRun21FailureAudio(userId,runId,view,now,presentationEpoch,!error&&!celebration&&tab==='cards'&&!completedOnEntry&&(snapshot?.status==='active'||completionLive));

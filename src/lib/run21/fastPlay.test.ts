@@ -96,3 +96,25 @@ it('server transport batching acknowledges only completed commits and rejects ma
  await expect(run21Batch([actions[0],actions[0]],()=>true,send)).rejects.toThrow('invalid_batch');
  expect(send).toHaveBeenCalledTimes(2);
 });
+
+it('emits a fresh placement receipt only after durable commit, never from restore or retry',async()=>{
+ const f=fixture(),c=f.make();await c.restore(f.server);
+ const change=f.store.change.bind(f.store);let commit!:()=>void;
+ vi.spyOn(f.store,'change').mockImplementationOnce((...args)=>new Promise(resolve=>{commit=()=>{void change(...args).then(resolve);};}));
+ const queued=c.enqueue({type:'place',column:0});
+ await tick();expect(c.placement).toBeNull();expect(c.board?.columns[0]).toHaveLength(0);expect(f.send).not.toHaveBeenCalled();
+ f.send.mockRejectedValueOnce(Error('lost'));commit();await queued;await tick();
+ const receipt=c.placement!;expect(receipt).toEqual({requestId:c.saved.queue[0].requestId,playerId:'user'});
+ expect(f.record).not.toHaveProperty('placement');
+ c.dispose();const recovered=f.make();await recovered.restore(f.server);
+ for(let n=0;n<10&&recovered.pending;n++)await tick();
+ expect(recovered.placement).toBeNull();expect(f.send.mock.calls[1][0].requestId).toBe(receipt.requestId);
+ await recovered.enqueue({type:'place',column:1});expect(recovered.placement?.requestId).not.toBe(receipt.requestId);
+});
+
+it.each(['abort','quota exceeded'])('does not emit a sound receipt after journal %s',async error=>{
+ const f=fixture(),c=f.make();await c.restore(f.server);
+ vi.spyOn(f.store,'change').mockRejectedValueOnce(Error(error));
+ await c.enqueue({type:'place',column:0});expect(c.placement).toBeNull();expect(f.send).not.toHaveBeenCalled();
+ expect(c.board?.columns[0]).toHaveLength(0);
+});

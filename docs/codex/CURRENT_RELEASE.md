@@ -1,3 +1,19 @@
+# Run21 Fast placement sound — December 9, 2026 — qualified for Production
+
+The Fast path bypassed Async's fresh confirmed-action audio admission; Arcade
+and live also depended on the later server event. A fresh placement now emits
+a presentation-only receipt after the IndexedDB transaction commits. The
+existing shared sound owner plays the approved slide cue immediately, admits
+rapid successive placements, and suppresses the viewer's later confirmed
+placement events. Opponent events and Server-Enforced audio retain their owners.
+Recovery never reconstructs sound receipts; aborted storage writes stay silent.
+
+Focused tests cover delayed commit, abort/quota failure, original-ID retry,
+reload, rapid cues, mute/visibility, first-gesture audio unlock, and the actual
+Async, Arcade and live audio call sites. Typecheck, all 4,969 application tests,
+241 harness tests, 46 release-tooling tests, production build and the bundle
+size gate pass. No database, scoring, deadline, settlement or active-mode changes.
+
 # Combined Run21 Fast / admin defaults — December 9, 2026 — published; automated checks passed
 
 Run21 now journals immutable requests in committed IndexedDB transactions before

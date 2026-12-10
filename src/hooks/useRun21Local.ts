@@ -152,7 +152,7 @@ export function useRun21Local(gameId:string,dealerGameId:string,authoritativeCom
   const retireCelebration=useCallback((key:string)=>{celebrations.current.retire(key,performance.now());refreshPresentation(n=>n+1);paint();},[paint]);
   const shown=snapshot?.view.identity.dealerGameId===dealerGameId?snapshot:null;
   const displayed=fastEnabled&&fast.board&&shown?.view.viewerId&&!shown.view.scorePresentation&&!shown.view.boards[shown.view.viewerId]?.result?{...shown,view:{...shown.view,boards:{...shown.view.boards,[shown.view.viewerId]:fast.board}}}:shown;
-  return {snapshot:displayed,placement:action.placement,now,
+  return {snapshot:displayed,fastPlacement:fast.placement,placement:action.placement,now,
     phase:presentationPhase(shown?.view,now,presentation.current.event?.type),error:error||action.error||fast.error,connected,audioEpoch,
     celebration:celebrations.current.receipt,retireCelebration,
     pending:action.pending||fast.pending||presentation.current.queue.length>0||celebrations.current.pending,onIntent,reconnect:()=>{void action.recover();void fast.recover();setRetry(n=>n+1);}};

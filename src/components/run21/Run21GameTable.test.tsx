@@ -13,8 +13,9 @@ vi.mock('@/integrations/supabase/client',()=>({supabase:{from:()=>{const query={
 }};return query;}}}));
 vi.mock('@/lib/canonicalShell/CanonicalPlayerIdentityRow',()=>({CanonicalPlayerIdentityRow:()=> <div data-canonical-player-identity/>}));
 vi.mock('canvas-confetti',()=>({default:vi.fn()}));
-const mock = vi.hoisted(() => ({snapshot: null as Run21Snapshot | null, close: vi.fn().mockResolvedValue({closed: true})}));
-vi.mock('@/hooks/useRun21Local', () => ({useRun21Local: () => ({snapshot: mock.snapshot, now: 0, connected: true})}));
+const mock = vi.hoisted(() => ({snapshot: null as Run21Snapshot | null, placementAudio:vi.fn(),fastPlacement:null as null|{requestId:string;playerId:string},close: vi.fn().mockResolvedValue({closed: true})}));
+vi.mock('@/hooks/useRun21PlacementAudio',()=>({useRun21PlacementAudio:mock.placementAudio}));
+vi.mock('@/hooks/useRun21Local', () => ({useRun21Local: () => ({snapshot: mock.snapshot,fastPlacement:mock.fastPlacement, now: 0, connected: true})}));
 vi.mock('@/hooks/GameChatContext', () => ({useGameChatContext: () => ({})}));
 vi.mock('@/hooks/useRun21SafeFelt', () => ({useSafeFelt: () => ({area: {width: 0}, draw: {}})}));
 vi.mock('@/lib/canonicalShell/useCanonicalFeltInteractionLayerElement', () => ({useCanonicalFeltInteractionLayerElement: () => null}));
@@ -32,6 +33,15 @@ vi.mock('./Run21PlayerPane', () => ({Run21FullscreenActions:()=>null,Run21Player
 vi.mock('@/lib/canonicalShell/ShellHudChrome', () => ({ShellAnnouncementRail: () => null}));
 import {Run21GameTable} from './Run21GameTable';
 afterEach(cleanup);
+it('live Fast placement audio uses the canonical viewer identity and durable receipt',()=>{
+ const view=project(fixtureMatch(),PLAYERS[0].id);
+ mock.snapshot={view,revision:0,serverAt:0,finished:false,run21Mode:'friendly_fast',balances:{}};
+ mock.fastPlacement={requestId:'durable-play',playerId:PLAYERS[0].id};
+ render(<Run21GameTable gameId={IDENTITY.sessionId} dealerGameId={IDENTITY.dealerGameId} userId={uuid(30)} dealerPosition={1} activeTab="cards" setActiveTab={vi.fn()} sessionEnded={false} onTerminalActive={vi.fn()} onTerminalComplete={vi.fn()}/>);
+ expect(mock.placementAudio.mock.lastCall?.[6]).toEqual({playerId:view.viewerId,placement:mock.fastPlacement});
+ expect(mock.placementAudio.mock.lastCall?.[4]).toBe(true);
+ mock.fastPlacement=null;
+});
 it.each(['table','fullscreen'] as const)('does not reopen terminal presentation when close refreshes the same persisted receipt in %s', async presentationMode => {
   terminal.cursor='running';terminal.dispatch.mockClear();mock.close.mockClear();
   const view = project(fixtureMatch(), PLAYERS[0].id);

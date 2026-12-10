@@ -7,6 +7,7 @@ import {approvedSound} from '@/lib/audio/approvedSounds';
 import {loadAuditionedFixtures} from '@/lib/audio/approvedSounds.fixture';
 import {DEFAULT_CONFIG} from '@/lib/run21/model';
 import type {BoardFeedbackEvent} from '@/lib/run21/exact21Feedback';
+import type {FastPlacement} from '@/lib/run21/fastPlay';
 
 const audio = vi.hoisted(() => ({follow: vi.fn()}));
 vi.mock('@/lib/audio/platformAudio', () => ({platformAudio: audio}));
@@ -17,6 +18,8 @@ const base = {scope: 'round', epoch: 0, enabled: true, events: [] as BoardFeedba
 const render = () => renderHook(p => useRun21PlacementAudio('user', p.scope, p.events, p.epoch, p.enabled), {initialProps: base});
 
 beforeEach(async () => {
+  Object.defineProperty(document,'hidden',{configurable:true,value:false});
+  Object.defineProperty(navigator,'onLine',{configurable:true,value:true});
   await loadAuditionedFixtures(); vi.useFakeTimers(); sessionStorage.clear(); vi.spyOn(performance, 'now').mockImplementation(() => Date.now());
   h = audioHarness(); audio.follow.mockImplementation(e => h.manager.follow(e));
   await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
@@ -79,4 +82,32 @@ it('allows a native first-gesture Pass unlock at 80 ms but never catches up afte
  act(()=>vi.advanceTimersByTime(80));h.state('running');expect(h.starts()).toHaveLength(1);
  act(()=>vi.advanceTimersByTime(200));h.state('suspended');ui.rerender({...base,events:[event(2,'pass_used')]});
  act(()=>vi.advanceTimersByTime(151));h.state('running');expect(h.starts()).toHaveLength(1);
+});
+
+it.each(['async:child:1','arcade:round','live:game:round'])('%s sounds each fresh Fast placement once without waiting for authority',scope=>{
+ const initial={placement:null as FastPlacement|null,events:[] as BoardFeedbackEvent[],epoch:0};
+ const ui=renderHook(p=>useRun21PlacementAudio('user',scope,p.events,p.epoch,true,null,{playerId:'player',placement:p.placement}),{initialProps:initial});
+ const first={requestId:'first',playerId:'player'},second={requestId:'second',playerId:'player'};
+ ui.rerender({...initial,placement:first});expect(h.starts()).toHaveLength(1);
+ expect(audio.follow.mock.lastCall?.[0].cueAt().schedule).toBe(approvedSound('slide')?.schedule);
+ ui.rerender({...initial,placement:second});expect(h.starts()).toHaveLength(2);
+ ui.rerender({...initial,placement:second,events:[event(1),event(2)]});expect(h.starts()).toHaveLength(2);
+ ui.rerender({...initial,placement:second,events:[event(1),event(2)]});expect(h.starts()).toHaveLength(2);
+ ui.rerender({...initial,placement:second,events:[event(1),event(2),{...event(3),actorId:'opponent'}]});expect(h.starts()).toHaveLength(3);
+ ui.rerender({...initial,epoch:1});expect(h.starts()).toHaveLength(3);
+ ui.unmount();
+ renderHook(()=>useRun21PlacementAudio('user',scope,[event(1),event(2)],2,true,null,{playerId:'player',placement:second}));
+ expect(h.starts()).toHaveLength(3);
+});
+
+it('consumes muted and hidden Fast placements without catching up, then admits the next fresh action',()=>{
+ const initial={placement:null as FastPlacement|null};
+ const ui=renderHook(p=>useRun21PlacementAudio('user','fast',[],0,true,null,{playerId:'player',placement:p.placement}),{initialProps:initial});
+ h.manager.setPreference('user',false);ui.rerender({placement:{requestId:'muted',playerId:'player'}});
+ h.manager.setPreference('user',true);expect(h.starts()).toHaveLength(0);
+ Object.defineProperty(document,'hidden',{configurable:true,value:true});ui.rerender({placement:{requestId:'hidden',playerId:'player'}});
+ Object.defineProperty(document,'hidden',{configurable:true,value:false});ui.rerender({placement:{requestId:'hidden',playerId:'player'}});
+ expect(h.starts()).toHaveLength(0);
+ h.state('suspended');ui.rerender({placement:{requestId:'fresh',playerId:'player'}});
+ act(()=>vi.advanceTimersByTime(80));h.state('running');expect(h.starts()).toHaveLength(1);
 });

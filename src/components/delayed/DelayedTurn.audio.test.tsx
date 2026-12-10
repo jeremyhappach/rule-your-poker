@@ -1,6 +1,7 @@
 vi.mock('@/lib/delayed/preparedTransition',()=>({prepareAsyncTransition:vi.fn(async()=>({}))}));
 vi.mock('@/lib/run21/durableAction',async importOriginal=>({...await importOriginal<typeof import('@/lib/run21/durableAction')>(),run21Journal:(await import('@/lib/run21/durableAction.fixture')).memoryActionJournal()}));
 import {run21Journal} from '@/lib/run21/durableAction';
+import {IndexedRun21Queue,type FastQueue} from '@/lib/run21/fastPlay';
 // @vitest-environment jsdom
 import {act, cleanup, fireEvent, render, screen} from '@testing-library/react';
 import {afterEach, beforeEach, expect, it, vi} from 'vitest';
@@ -56,7 +57,28 @@ beforeEach(async()=>{
  Object.defineProperty(window,'matchMedia',{configurable:true,value:()=>({matches:false,addEventListener(){},removeEventListener(){}})});
  mocks.value=snapshot();mocks.request.mockImplementation(async c=>acceptCommand(c));
 });
-afterEach(()=>{cleanup();vi.useRealTimers();vi.unstubAllGlobals();});
+afterEach(()=>{cleanup();vi.useRealTimers();vi.unstubAllGlobals();vi.restoreAllMocks();});
+
+it('Fast placement sounds after journal commit before the response, with acknowledgment and reload silent',async()=>{
+ let saved:FastQueue|null=null;
+ vi.spyOn(IndexedRun21Queue.prototype,'read').mockImplementation(async()=>structuredClone(saved));
+ const change=vi.spyOn(IndexedRun21Queue.prototype,'change').mockImplementation(async(scope,version,fn)=>{
+  if((saved?.version??0)!==version)throw Error('concurrent tab');
+  saved=fn(structuredClone(saved??{requestId:scope,version:0,queue:[]}));saved.version++;
+  return structuredClone(saved);
+ });
+ mocks.value={...snapshot('run21',true),run21Mode:'friendly_fast',fastDeck:[{rank:'2',suit:'spades'},{rank:'3',suit:'hearts'},{rank:'4',suit:'clubs'}]};
+ const ui=mount();await flush();expect(placements()).toHaveLength(0);
+ const original=change.getMockImplementation()!;let commit!:()=>void,response!:()=>void;
+ change.mockImplementationOnce((...args)=>new Promise(resolve=>{commit=()=>{void original(...args).then(resolve);};}));
+ mocks.request.mockImplementation(c=>c.op==='action'?new Promise(resolve=>{response=()=>resolve({...acceptCommand(c),requestId:c.requestId});}):Promise.resolve(acceptCommand(c)));
+ await place();expect(placements()).toHaveLength(0);
+ expect(mocks.request.mock.calls.filter(([c])=>c.op==='action')).toHaveLength(0);
+ await act(async()=>commit());await flush();expect(placements()).toHaveLength(1);
+ expect((placements()[0][0] as any).cueAt().schedule).toBe(approvedSound('slide')?.schedule);
+ await act(async()=>response());await flush();expect(placements()).toHaveLength(1);
+ ui.unmount();mount();await flush();expect(placements()).toHaveLength(1);
+});
 
 it.each(['run21','tri-towers','boxdrop'])('%s rings once for an accepted new start, including later segments',async game=>{
  mocks.value={...snapshot(game),segment:3,round:2};const ui=mount(true);await flush();expect(bells()).toHaveLength(0);await step(10000);expect(bells()).toHaveLength(0);fireEvent.click(ui.getByRole('button',{name:'OK'}));await flush();expect(bells()).toHaveLength(1);

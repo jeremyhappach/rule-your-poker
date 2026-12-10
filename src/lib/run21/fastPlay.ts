@@ -4,6 +4,8 @@ import type {Board,Card,Config} from './model';
 export type PlayMode='friendly_fast'|'server_enforced';
 export interface FastContext {roundKey:string;board:Board;config:Config;deck:Card[];wire:Record<string,unknown>;allowed:boolean}
 export interface FastEntry {requestId:string;roundKey:string;revision:number;intent:BoardAction;wire?:Record<string,unknown>}
+/** Mounted presentation evidence only; never persisted or restored with the queue. */
+export interface FastPlacement {requestId:string;playerId:string}
 export interface FastQueue {requestId:string;version:number;queue:FastEntry[];rejected?:{reason:string;entries:FastEntry[]}}
 export interface FastStore {read(scope:string):Promise<FastQueue|null>;change(scope:string,version:number,fn:(row:FastQueue)=>FastQueue):Promise<FastQueue>}
 export class IndexedRun21Queue extends IndexedActionJournal<FastQueue> implements FastStore {
@@ -20,6 +22,7 @@ export interface FastTransport {send(wire:Record<string,unknown>):Promise<FastRe
 export class Run21Fast {
  saved:FastQueue;context:FastContext|null=null;board:Board|null=null;
  ready=false;blocked=false;finished=false;message='';private disposed=false;private sending=false;private admitting=false;
+ placement:FastPlacement|null=null;
  private changing:Promise<unknown>=Promise.resolve();
  constructor(readonly scope:string,readonly store:FastStore,readonly transport:FastTransport,readonly changed:()=>void){
   this.saved={requestId:scope,version:0,queue:[]};
@@ -52,7 +55,7 @@ export class Run21Fast {
    if(saved.requestId!==this.scope||!Number.isSafeInteger(saved.version)||!Array.isArray(saved.queue)||saved.queue.length>60||
     saved.queue.some(e=>!e||typeof e.requestId!=='string'||typeof e.roundKey!=='string'||!Number.isSafeInteger(e.revision)||!e.intent||
      !['place','pass','collect'].includes(e.intent.type)||e.intent.type==='place'&&!Number.isInteger(e.intent.column)))throw Error('Invalid saved plays.');
-   this.saved=saved;
+   this.saved=saved;this.placement=null;
    this.context=context;this.ready=true;this.blocked=false;this.message=this.saved.rejected?.reason??'';this.paint();void this.flush();
   }catch{this.fail('Saved plays could not be loaded. Allow browser storage and reconnect.');}
  }
@@ -69,7 +72,7 @@ export class Run21Fast {
     if(last&&last.roundKey===entry.roundKey&&last.revision>=entry.revision)throw Error('A play is still saving.');
     if(row.queue.length>=60)throw Error('Saved play limit reached.');
     row.queue.push(entry);delete row.rejected;return row;
-   },()=>{this.message='';});
+   },()=>{this.message='';if(entry.intent.type==='place')this.placement={requestId:entry.requestId,playerId:b.playerId};});
    void this.flush();
   }catch{this.fail('Your new play was not saved or sent. Close other game tabs, allow browser storage, then reconnect to recover saved plays.');}
   finally{this.admitting=false;}

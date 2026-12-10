@@ -54,13 +54,13 @@ function Felt({view, now, onIntent, pending, placement, events,hideScoring}: {pl
 /** Game.tsx owns the only PersistentTableShell. This component fills its canonical slots. */
 export function Run21GameTable(props: Props) {
   useRun21Diagnostics(props.userId,'multiplayer',props.dealerGameId);
-  const {snapshot, now, error, pending, placement, onIntent, reconnect, phase,celebration,retireCelebration,connected,audioEpoch} = useRun21Local(props.gameId, props.dealerGameId,props.authoritativeComplete);
+  const {snapshot, now, error, pending, placement,fastPlacement, onIntent, reconnect, phase,celebration,retireCelebration,connected,audioEpoch} = useRun21Local(props.gameId, props.dealerGameId,props.authoritativeComplete);
   const chat = useGameChatContext();
   const [replay, setReplay] = useState<ReplayPackageV1 | null>(null);
   const [participationPending, setParticipationPending] = useState(false);
   const [participationError, setParticipationError] = useState<string | null>(null);
   const view = snapshot?.view;
-  useRun21PlacementAudio(props.userId,props.dealerGameId+':'+view?.roundId,snapshot?.events,audioEpoch,connected&&!replay&&!props.sessionEnded&&!view?.pausedAt&&(props.presentationMode==='fullscreen'||props.activeTab==='cards'));
+  useRun21PlacementAudio(props.userId,props.dealerGameId+':'+view?.roundId,snapshot?.events,audioEpoch,connected&&!replay&&!props.sessionEnded&&!view?.pausedAt&&(props.presentationMode==='fullscreen'||props.activeTab==='cards'),null,snapshot?.run21Mode==='friendly_fast'&&view?.viewerId?{playerId:view.viewerId,placement:fastPlacement}:null);
   const intro = view && !props.sessionEnded && !replay ? roundIntro(view, now) : null;
   useRun21Bell(props.userId, view?.pausedAt == null ? intro?.key ?? null : null, intro?.remaining ?? 0);
   useRun21ScoreAudio(props.userId,props.gameId+':'+props.dealerGameId,view,now,!celebration&&!replay&&!props.sessionEnded&&!view?.settlement&&(props.presentationMode==='fullscreen'||props.activeTab==='cards'));
