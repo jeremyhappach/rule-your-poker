@@ -1,4 +1,6 @@
 vi.mock('@/lib/delayed/preparedTransition',()=>({prepareAsyncTransition:vi.fn(async()=>({}))}));
+vi.mock('@/lib/run21/durableAction',async importOriginal=>({...await importOriginal<typeof import('@/lib/run21/durableAction')>(),run21Journal:(await import('@/lib/run21/durableAction.fixture')).memoryActionJournal()}));
+import {run21Journal} from '@/lib/run21/durableAction';
 // @vitest-environment jsdom
 import {act, cleanup, fireEvent, render, screen} from '@testing-library/react';
 import {afterEach, beforeEach, expect, it, vi} from 'vitest';
@@ -47,6 +49,7 @@ const bells=()=>[...mocks.follow.mock.calls,...mocks.requestAudio.mock.calls].fi
 async function place(){fireEvent.click(screen.getByRole('button',{name:/Place in column 1,/}));await flush();}
 async function refresh(){await act(async()=>mocks.change?.({new:{match_id:'match'}}));await flush();}
 beforeEach(async()=>{
+ (run21Journal as any).values.clear();
  await loadAuditionedFixtures();vi.useFakeTimers({toFake:['setInterval','clearInterval','setTimeout','clearTimeout','Date','performance']});vi.setSystemTime(now);vi.clearAllMocks();sessionStorage.clear();
  vi.stubGlobal('ResizeObserver',class{observe(){}unobserve(){}disconnect(){}});
  Object.defineProperty(document,'hidden',{configurable:true,value:false});Object.defineProperty(navigator,'onLine',{configurable:true,value:true});
@@ -69,6 +72,28 @@ it('first new placement and pass after reopening sound at confirmation, with dup
  await place();expect(placements()).toHaveLength(1);expect((placements()[0][0] as any).cueAt()).toBe(approvedSound('slide'));
  await refresh();await step(100);expect(placements()).toHaveLength(1);
  fireEvent.click(screen.getByRole('button',{name:'Pass'}));await flush();expect(placements()).toHaveLength(2);expect((placements()[1][0] as any).cueAt().schedule).toBe(approvedSound('flip')?.schedule);
+});
+it('Run21 waits for durable commit before dispatch or placement sound and keeps the board after an abort',async()=>{
+ mocks.value=snapshot('run21',true);mount();await flush();
+ const initial=structuredClone(mocks.value.board);let reject!:(e:Error)=>void;
+ vi.mocked(run21Journal.save).mockImplementationOnce(()=>new Promise((_,r)=>{reject=r;}));
+ await place();
+ expect(mocks.request.mock.calls.filter(([body])=>body.op==='action')).toHaveLength(0);
+ expect(placements()).toHaveLength(0);
+ await act(async()=>{reject(Error('transaction aborted'));});await flush();
+ expect(mocks.value.board).toEqual(initial);
+ expect(screen.getByRole('alert').textContent).toContain('not saved or sent');
+ expect(mocks.request.mock.calls.filter(([body])=>body.op==='action')).toHaveLength(0);
+});
+it('Run21 reload recovers its IndexedDB request after sessionStorage is lost using the original ID',async()=>{
+ mocks.value=snapshot('run21',true);const first=mount();await flush();
+ const original=mocks.request.getMockImplementation()!;
+ mocks.request.mockImplementation(body=>body.op==='action'?Promise.reject(Error('offline')):original(body));
+ await place();const sent=mocks.request.mock.calls.find(([body])=>body.op==='action')![0];
+ expect((run21Journal as any).values.get('ptown:async-turn:request:me:child')).toEqual(sent);
+ first.unmount();sessionStorage.clear();mocks.request.mockImplementation(original);mount();await flush();
+ expect(mocks.request.mock.calls.filter(([body])=>body.op==='action').at(-1)![0]).toEqual(sent);
+ expect((run21Journal as any).values.size).toBe(0);
 });
 it('a new action after offline recovery sounds even before the state read returns',async()=>{
  mocks.value=snapshot('run21',true);mount();await flush();

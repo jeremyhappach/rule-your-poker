@@ -1,4 +1,3 @@
-import {TriTowersPlaySettings} from '@/components/admin/TriTowersPlaySettings';
 import {useAsyncActivity} from '@/components/delayed/AsyncActivity';
 import {ConnectivityDiagnostics} from '@/components/admin/ConnectivityDiagnostics';
 import {TriTowersDiagnostics} from '@/components/admin/TriTowersDiagnostics';
@@ -633,7 +632,6 @@ const Index = ({lobbyMode='multiplayer'}:{lobbyMode?:LobbyMode}) => {
                     <ConnectivityDiagnostics/>
                     <Run21Diagnostics/>
                     <TriTowersDiagnostics/>
-                    {isAdmin&&<TriTowersPlaySettings/>}
                     <Button variant="outline" onClick={() => setShowRecentLogins(true)}>Recent logins</Button>
                     <ArcadeOrderingPanel />
                     {/* Under Maintenance Toggle */}

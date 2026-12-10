@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { advanceScorePresentation, applyCommand, createMatch, expireFirstPlacement, prepareRound, project, recordSettlement, settlementIntent } from '../../src/lib/run21/engine.js';
+import { advanceScorePresentation, applyCommand, createMatch, deckForPlayer, expireFirstPlacement, prepareRound, project, recordSettlement, settlementIntent } from '../../src/lib/run21/engine.js';
 import { chooseAction } from '../../src/lib/run21/bot.js';
 import { shuffleRound } from '../../src/lib/run21/shuffle.server.js';
 import { roundDeck, playerRoundDecks } from './harness.js';
@@ -8,8 +8,10 @@ import { exportReplay, visibleHistory } from '../../src/lib/run21/history.js';
 import {ROUND_INTRO_MS, turnReleaseAt} from '../../src/lib/run21/roundIntro.js';
 import {assertSharedRules} from '../../src/lib/run21/rulesets.js';
 import type {Config} from '../../src/lib/run21/model.js';
+import {run21Batch} from './batch.js';
 
 export interface StoredMatch {
+  run21_mode?:import('../../src/lib/run21/fastPlay.js').PlayMode;
   dealer_game_id: string; game_id: string; first_round_id: string;
   dealer_user_id: string;
   debug_harness?: string;
@@ -199,7 +201,10 @@ export class Run21Authority {
     return this.serial(gameId, async () => this.advance(await this.latest(gameId)));
   }
   private snapshot(row: StoredMatch, playerId: string, afterSequence: number) {
-    return {revision: row.revision, serverAt: this.now(), view: project(row.state!, playerId), balances: row.balances, finished: row.finished,
+    const round=row.state!.rounds.at(-1)!,own=round.boards[playerId];
+    return {run21Mode:row.run21_mode??'server_enforced',
+      ...(row.run21_mode==='friendly_fast'&&!row.finished&&round.active_player_id===playerId&&own&&!own.result&&row.state!.pausedAt==null?{fastDeck:structuredClone(deckForPlayer(row.state!,round,playerId).cards)}:{}),
+      revision: row.revision, serverAt: this.now(), view: project(row.state!, playerId), balances: row.balances, finished: row.finished,
       eventSequence: row.state!.eventSequence ?? row.state!.events.at(-1)?.sequence ?? 0, events: visibleHistory(row.state!, playerId, afterSequence)};
   }
   async read(gameId: string, userId: string, afterSequence = 0, dealerGameId?: string) {
@@ -244,6 +249,29 @@ export class Run21Authority {
       if (result.status === 'accepted') row = await this.store.commit(row, result.state, null, userId);
       row = await this.advance(row, userId); this.notify(gameId);
       return {status: result.status, requestId: command.requestId, ...this.snapshot(row, player.id, afterSequence)};
+    });
+  }
+  /** Read a committed receipt by its original identity, including after automatic
+   * continuation. This never advances gameplay or repeats settlement. */
+  async receipt(gameId:string,userId:string,command:Command,afterSequence=0){
+    if(!command||!isUuid(command.requestId??'')||!command.identity||!command.intent||
+      !['place','pass','collect','acknowledge'].includes(command.intent.type))throw new AuthorityError('run21:invalid_command',400);
+    const row=await this.latest(gameId,afterSequence,command.identity.dealerGameId),player=this.player(row,userId),state=row.state;
+    if(!state||player.id!==command.playerId||command.identity.sessionId!==state.identity.sessionId||
+      command.identity.dealerGameId!==state.identity.dealerGameId||command.identity.handNumber!==state.identity.handNumber)throw new AuthorityError('run21:identity',403);
+    const receipt=state.receipts[player.id+':'+command.requestId];
+    if(!receipt)throw new AuthorityError('run21:receipt_pending');
+    const fingerprint=JSON.stringify([command.roundId,command.revision,command.intent.type,command.intent.type==='place'?command.intent.column:null]);
+    if(receipt.fingerprint!==fingerprint)throw new AuthorityError('run21:request_conflict');
+    return {status:'duplicate',requestId:command.requestId,...this.snapshot(row,player.id,afterSequence)};
+  }
+  async fast(gameId:string,userId:string,commands:unknown,afterSequence=0){
+    const first=Array.isArray(commands)?commands[0]:null;
+    const row=await this.latest(gameId,afterSequence,first?.identity?.dealerGameId);this.player(row,userId);
+    if(row.run21_mode!=='friendly_fast')throw new AuthorityError('run21:invalid_command',400);
+    return run21Batch(commands,c=>isUuid(c.requestId)&&c.identity?.dealerGameId===row.dealer_game_id&&c.identity?.sessionId===gameId,async c=>{
+      try{return await this.act(gameId,userId,c,afterSequence);}
+      catch(e){try{return await this.receipt(gameId,userId,c,afterSequence);}catch{throw e;}}
     });
   }
   async history(gameId: string, userId: string) {

@@ -1,3 +1,15 @@
+## Run21 durable Fast and both defaults (December 9, 2026)
+
+`src/lib/run21/durableAction.ts` owns strict IndexedDB transactions.
+`fastPlay.ts` owns the versioned pending queue and shared-rule prediction;
+`fastAdapters.ts` / `useRun21Fast.ts` bind the three existing lifecycle owners.
+`server/run21/batch.ts` batches existing authority calls with exact partial-prefix
+receipts. `Run21Authority.receipt` recovers accepted live commands after continuation.
+`GameDefaultsConfig` mounts `admin/TriTowersPlaySettings` for either game; both
+setting RPCs require enabled admin identity. The Run21 default migration freezes
+new admissions and extends only the Async Fast revision guard. Qualification and
+recovery are in `RUN21_FAST_DURABILITY.md` and `dev/run21/fast-*-proof.ts`.
+
 ## Admin-controlled Tri-Towers Fast Local (December 9, 2026)
 
 `TriTowersPlaySettings.tsx` and `tri_towers_play_default` own the admin setting. Admission freezes it in Async children, Arcade runs and trusted live configuration. `api/tri-fast.ts` / `server/triFast.ts` wrap service-only live/Arcade journal RPCs; `useTriLocal.ts` adapts the existing durable `FastController` for their production hooks. `fastPendingView` preserves the accepted-result transition for shared animation/audio. Async retains its sealed journal owner. See `TRITOWERS_ADMIN_FAST_PLAY.md`.

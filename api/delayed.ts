@@ -22,10 +22,11 @@ export default async function handler(req:IncomingMessage&{body?:unknown},res:Se
   const raw=await trace.stage('body',3000,async()=>{
   let raw='';
   if(req.body!==undefined)raw=typeof req.body==='string'?req.body:JSON.stringify(req.body);
-  else for await(const chunk of req){raw+=chunk;if(raw.length>4096)throw Error('delayed:request_size');}
-  if(raw.length>4096)throw Error('delayed:request_size');
+  else for await(const chunk of req){raw+=chunk;if(raw.length>65536)throw Error('delayed:request_size');}
+  if(raw.length>65536)throw Error('delayed:request_size');
   return raw;});
-  const body=JSON.parse(raw);
+  let body;try{body=JSON.parse(raw);}catch(e){if(raw.length>4096)throw Error('delayed:request_size');throw e;}
+  if(raw.length>4096&&!(body?.game==='run21'&&body.op==='fast_actions'))throw Error('delayed:request_size');
   if(!body||typeof body!=='object'||Array.isArray(body))throw Error('delayed:invalid_request');
   const rpc=async(name:string,args:Record<string,unknown>)=>{
    const {data,error,status}=await trace.stage('rpc:'+name,6000,()=>db.rpc(name,args));

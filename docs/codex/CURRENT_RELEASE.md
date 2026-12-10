@@ -1,3 +1,18 @@
+# Combined Run21 Fast / admin defaults — December 9, 2026 — qualified for Production
+
+Run21 now journals immutable requests in committed IndexedDB transactions before
+dispatch or local prediction across Async, Arcade and live. Server replay,
+deadlines, busts, scores and canonical settlement remain authoritative. Both
+admin-only Fast / Server-Enforced defaults are under My … → Defaults → the game;
+existing sessions retain their mode. Tri-Towers click start and result polish
+remain intact. [Exact recovery, fairness and qualification](RUN21_FAST_DURABILITY.md).
+
+Native browser durability and isolated database/financial proofs pass. Production
+build passed typecheck, 4,956 application tests, 241 harness tests, 46 release-tooling
+tests and the 93.793 MB bundle gate. Final hook/protocol/presentation checks and
+typecheck also pass. No Preview or manual test rounds are part of this release.
+Production verification is recorded after the exact candidate reaches Ready.
+
 # Tri-Towers click start and Fast recovery — December 9, 2026 — qualified for Production
 
 The v5 opening discard stays empty until the deck is clicked. That click reveals

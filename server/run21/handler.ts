@@ -90,7 +90,7 @@ export function createRun21Handler(options: AuthorityOptions) {
     try {
       const url = new URL(req.url ?? '/', 'http://authority.invalid');
       const path = url.pathname.replace(/^\/(?:__run21|api\/run21)/, '');
-      const route = /^\/([0-9a-f-]{36})\/(state|action|events|history|close)$/.exec(path);
+      const route = /^\/([0-9a-f-]{36})\/(state|action|fast|receipt|events|history|close)$/.exec(path);
       const userId = await timed('authorization',()=>authenticate(req,route?.[1]??null,route?.[2]==='action'));
       let cursor = Number(url.searchParams.get('after') ?? 0);
       if (!Number.isSafeInteger(cursor) || cursor < 0) throw new AuthorityError('run21:invalid_cursor', 400);
@@ -99,7 +99,7 @@ export function createRun21Handler(options: AuthorityOptions) {
       const dealerGameId = url.searchParams.get('dealerGameId') ?? undefined;
       if (dealerGameId && !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(dealerGameId))
         throw new AuthorityError('run21:invalid_identity', 400);
-      if ((['action', 'close'].includes(operation) ? 'POST' : 'GET') !== req.method) throw new AuthorityError('run21:method', 405);
+      if ((['action', 'fast', 'receipt', 'close'].includes(operation) ? 'POST' : 'GET') !== req.method) throw new AuthorityError('run21:method', 405);
       if (operation === 'events') {
         let channel: ReturnType<typeof db.channel> | undefined;
         let expiry: ReturnType<typeof setTimeout> | undefined;
@@ -149,9 +149,11 @@ export function createRun21Handler(options: AuthorityOptions) {
       if (operation === 'close') { await authority.close(gameId, userId, dealerGameId); return send(res, 200, {closed: true}); }
       let body = '';
       if (req.body !== undefined) body = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
-      else for await (const chunk of req) { body += chunk; if (body.length > 4096) throw new AuthorityError('run21:request_size', 413); }
-      if (body.length > 4096) throw new AuthorityError('run21:request_size', 413);
+      else for await (const chunk of req) { body += chunk; if (body.length > (operation==='fast'?65536:4096)) throw new AuthorityError('run21:request_size', 413); }
+      if (body.length > (operation==='fast'?65536:4096)) throw new AuthorityError('run21:request_size', 413);
       let command: unknown; try { command = JSON.parse(body); } catch { throw new AuthorityError('run21:invalid_json', 400); }
+      if(operation==='receipt')return send(res,200,await authority.receipt(gameId!,userId,command as Parameters<Run21Authority['act']>[2],cursor));
+      if(operation==='fast')return send(res,200,await authority.fast(gameId!,userId,(command as {actions?:unknown})?.actions,cursor));
       send(res, 200, await timed('authorizedCommandAndCommit',()=>authority.act(gameId!, userId, command as Parameters<Run21Authority['act']>[2], cursor)));
     } catch (error) {
       if (res.headersSent) res.end();

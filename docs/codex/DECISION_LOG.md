@@ -1,3 +1,14 @@
+## December 9, 2026 — Run21 committed journal and shared admin defaults
+
+Jeremy authorized Run21 Fast across all three modes once immutable requests were
+durable before dispatch. Strict IndexedDB transactions own the pending journal;
+server replay/receipts own acceptance. Batches acknowledge only committed prefixes.
+Async uses exact player-board revisions inside its existing locked transaction.
+Both game defaults belong in My … → Defaults and remain enabled-admin-only in
+SQL, frozen at admission. Future-deck inspection can affect Run21 draw/stop
+decisions and is accepted only as the documented friendly-game tradeoff.
+See `RUN21_FAST_DURABILITY.md`.
+
 ## December 9, 2026 — Tri-Towers server-controlled Fast Local default
 
 Jeremy authorized one admin default across Async, Arcade and live, replacing the device preference and invitation selector. Freeze it at admission and retain existing sessions. Share the durable action controller and AES-GCM transport, but preserve each lifecycle’s canonical replay/result/financial owner. Only server-validated results admit the normal score animation. Device encryption remains casual deterrence. See `TRITOWERS_ADMIN_FAST_PLAY.md`.

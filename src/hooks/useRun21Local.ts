@@ -1,4 +1,6 @@
 import {useRun21Action} from './useRun21Action';
+import {useRun21Fast} from './useRun21Fast';
+import {liveFastContext} from '@/lib/run21/fastAdapters';
 import {subscribeAuthoritativeRecoverySnapshot} from '@/lib/realtimeAuthoritativeCatchup';
 import {run21SnapshotTiming,run21RoundTiming,run21Timing} from '@/lib/run21/diagnostics';
 import {UncertainRun21Action} from '@/lib/run21/actionPresentation';
@@ -113,25 +115,45 @@ export function useRun21Local(gameId:string,dealerGameId:string,authoritativeCom
       if(response.requestId!==command.requestId)throw new UncertainRun21Action('Acknowledgment mismatch.');
       run21SnapshotTiming(command.requestId,response.view,response.events?.length);flushSync(()=>accept(response,true));
     }catch(e){
+      try{
+        const receipt=await run21Request<Run21Snapshot>(gameId,'receipt?after='+presentation.current.received,command);
+        if(receipt.requestId!==command.requestId)throw new UncertainRun21Action('Acknowledgment mismatch.');
+        accept(receipt,false,true);return;
+      }catch(receiptError){if(receiptError instanceof UncertainRun21Action)throw receiptError;}
       if(e instanceof UncertainRun21Action)throw e;
       try{accept(await run21Request<Run21Snapshot>(gameId,`state?dealerGameId=${dealerGameId}&after=${presentation.current.received}`),false,true);}
       catch{throw new UncertainRun21Action('Recovery unavailable.');}
       throw e;
     }
   });
+  const fastEnabled=snapshot?.run21Mode==='friendly_fast';
+  const fast=useRun21Fast('live:'+gameId+':'+dealerGameId+':'+(snapshot?.view.viewerId??''),fastEnabled,liveFastContext(snapshot),{
+    now:()=>clock.current.server+performance.now()-clock.current.local,uncertain:e=>e instanceof UncertainRun21Action,
+    send:async command=>{
+      let value:Run21Snapshot;
+      try{value=await run21Request<Run21Snapshot>(gameId,'action?after='+presentation.current.received,command);}
+      catch(e){try{value=await run21Request<Run21Snapshot>(gameId,'receipt?after='+presentation.current.received,command);}
+       catch(receiptError){if(receiptError instanceof UncertainRun21Action)throw receiptError;throw e;}}
+      return {context:liveFastContext(value),requestId:value.requestId,accept:()=>accept(value,true)};
+    },
+    refresh:async()=>{const value=await run21Request<Run21Snapshot>(gameId,'state?dealerGameId='+dealerGameId+'&after='+presentation.current.received);return {context:liveFastContext(value),accept:()=>accept(value,false,true)};},
+    sendBatch:async actions=>{const value=await run21Request<Run21Snapshot>(gameId,'fast?after='+presentation.current.received,{actions});return {context:liveFastContext(value),acceptedRequestIds:value.acceptedRequestIds,accept:()=>accept(value,true)};},
+  });
   const onIntent=useCallback(async(intent:Intent)=>{
     const current=latest.current;
     if(!current?.view.viewerId||action.pending||celebrations.current.pending)return;
+    if(fastEnabled&&['place','pass','collect'].includes(intent.type)){await fast.enqueue(intent as import('@/lib/run21/board').BoardAction);return;}
     const view=current.view,board=view.boards[view.viewerId]!;
     const at=clock.current.server+performance.now()-clock.current.local;
     if(roundIntro(view,at)||view.pausedAt!=null||view.revealed||view.scorePresentation||board.result||(board.deadline!==null&&at>=board.deadline))return;
     if(intent.type==='place'&&(view.active_player_id!==view.viewerId||!legalColumns(board,view.config).includes(intent.column)))return;
     await action.submit({identity:view.identity,roundId:view.roundId!,playerId:view.viewerId,requestId:crypto.randomUUID(),revision:board.revision,intent});
-  },[action.pending,action.submit]);
+  },[action.pending,action.submit,fastEnabled,fast]);
   const retireCelebration=useCallback((key:string)=>{celebrations.current.retire(key,performance.now());refreshPresentation(n=>n+1);paint();},[paint]);
   const shown=snapshot?.view.identity.dealerGameId===dealerGameId?snapshot:null;
-  return {snapshot:shown,placement:action.placement,now,
-    phase:presentationPhase(shown?.view,now,presentation.current.event?.type),error:error||action.error,connected,audioEpoch,
+  const displayed=fastEnabled&&fast.board&&shown?.view.viewerId&&!shown.view.scorePresentation&&!shown.view.boards[shown.view.viewerId]?.result?{...shown,view:{...shown.view,boards:{...shown.view.boards,[shown.view.viewerId]:fast.board}}}:shown;
+  return {snapshot:displayed,placement:action.placement,now,
+    phase:presentationPhase(shown?.view,now,presentation.current.event?.type),error:error||action.error||fast.error,connected,audioEpoch,
     celebration:celebrations.current.receipt,retireCelebration,
-    pending:action.pending||presentation.current.queue.length>0||celebrations.current.pending,onIntent,reconnect:()=>{void action.recover();setRetry(n=>n+1);}};
+    pending:action.pending||fast.pending||presentation.current.queue.length>0||celebrations.current.pending,onIntent,reconnect:()=>{void action.recover();void fast.recover();setRetry(n=>n+1);}};
 }

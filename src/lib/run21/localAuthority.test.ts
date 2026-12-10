@@ -118,6 +118,12 @@ describe('persisted local Run21 authority', () => {
     expect(f.shuffle).not.toHaveBeenCalled();
     await expect(a.close(game,uuid(99))).rejects.toThrow('participant_required');
     await a.close(game,user);expect(f.row.finished).toBe(true);
+    const before=structuredClone(f.row);
+    expect((await a.receipt(game,lateActor.userId,late!)).status).toBe('duplicate');
+    expect(f.row).toEqual(before);
+    await expect(a.receipt(game,lateActor.userId,{...late!,intent:{type:'pass'}})).rejects.toThrow('request_conflict');
+    await expect(a.receipt(game,lateActor.userId,{...late!,requestId:uuid(99882)})).rejects.toThrow('receipt_pending');
+    await expect(a.receipt(game,uuid(99),late!)).rejects.toThrow('participant_required');
     await expect(a.act(game,user,command(f.row,{type:'collect'}))).rejects.toThrow('finished');
   });
   it('invokes the supplied shuffle once per player for harness-off two-human matches',async()=>{

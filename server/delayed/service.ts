@@ -1,4 +1,5 @@
 import {isUuid} from '../../src/lib/run21/model.js';
+import {run21Batch} from '../run21/batch.js';
 import {fiveAliveAsyncOperation} from '../fiveAlive/async.js';
 import {sealedOperation,recoverSealed} from './sealed.js';
 import {transition,project,gameplayDue,type Child,type Rpc,type Intent} from './adapter.js';
@@ -20,6 +21,7 @@ export async function synchronize(rpc:Rpc,input:RecordRow,actor:string|null):Pro
  throw Error('delayed:recovery_incomplete');
 }
 export async function delayedOperation(rpc:Rpc,userId:string,body:Record<string,any>){
+ if(body.op==='fast_actions'&&body.game==='run21')return run21Batch(body.actions,a=>a.op==='action'&&a.game==='run21'&&a.fast===true&&a.childId===body.childId&&isUuid(a.requestId),a=>delayedOperation(rpc,userId,a));
  if(body.op==='fast_checkpoint'){
   if(body.game!=='tri-towers'||!isUuid(body.childId??'')||!isUuid(body.roundId??'')||!Array.isArray(body.actions)||body.actions.length>52)throw Error('delayed:invalid_journal');
   const receipt=await rpc('delayed_tri_fast_checkpoint',{p_child:body.childId,p_actor:userId,p_round:body.roundId,p_actions:body.actions});

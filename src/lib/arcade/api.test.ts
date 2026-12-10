@@ -64,4 +64,11 @@ describe('Arcade HTTP authentication boundary',()=>{
   vi.stubEnv('RUN21_SUPABASE_URL','https://wrong.example');
   expect((await request({authorization:'Bearer valid'})).status).toBe(503);expect(mocks.operation).not.toHaveBeenCalled();
  });
+ it('admits a bounded Run21 batch after fresh Auth without widening other game request limits',async()=>{
+  const actions=Array.from({length:40},()=>({requestId:'x'.repeat(36),intent:{type:'place',column:0},roundId:'r'.repeat(36)}));
+  expect((await request({authorization:'Bearer valid'},{game:'run21',op:'fast_actions',actions})).status).toBe(200);
+  expect(mocks.getUser).toHaveBeenCalledWith('valid');
+  expect((await request({authorization:'Bearer valid'},{game:'tri-towers',op:'fast_actions',actions})).body.error).toBe('arcade:request_size');
+  expect((await request({authorization:'Bearer valid'},{game:'run21',op:'fast_actions',padding:'x'.repeat(65536)})).body.error).toBe('arcade:request_size');
+ });
 });

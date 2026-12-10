@@ -24,13 +24,16 @@ async function sealedOperationCore(rpc:Rpc,userId:string,body:Record<string,any>
  }
  let row=loaded??await rpc('delayed_sealed_load',{p_child:body.childId,p_actor:userId,p_request:body.op==='action'?body.requestId:null}) as Row;
  if(!row.sealed)throw Error('delayed:wrong_flow');
- const fingerprint={child:body.childId,revision:body.revision,segment:body.segment,intent:body.intent};
+ const fast=body.fast===true&&row.game_type==='run21';
+ if(body.fast&&!fast||fast&&row.run21_mode!=='friendly_fast')throw Error('delayed:invalid_command');
+ const fingerprint={child:body.childId,revision:body.revision,segment:body.segment,intent:body.intent,...(fast?{fast:true}:{})};
  if(row.receipt){if(row.receipt.child_id!==body.childId||!same(row.receipt.fingerprint,fingerprint))throw Error('delayed:request_conflict');return project(row,userId,rpc);}
  row=await synchronizeSealed(rpc,row,userId);
  if(body.op==='state')return project(row,userId,rpc);
  const intent=body.intent as Intent;
  for(let attempt=0;attempt<5;attempt++){
-  if(row.held||row.terminal&&!row.bonusAvailable||row.actor!==userId||row.segment!==body.segment||body.revision>row.revision||body.revision<(row.partRevision??row.revision))throw Error('delayed:stale_action');
+  if(row.held||row.terminal&&!row.bonusAvailable||row.actor!==userId||row.segment!==body.segment||
+    (fast?body.revision!==row.state?.board?.revision:body.revision>row.revision||body.revision<(row.partRevision??row.revision)))throw Error('delayed:stale_action');
   const bonus=intent.type==='bonus_play'||intent.type==='bonus_skip';
   if(bonus&&(row.state?.optionalBonus?.actor!==userId||row.state.optionalBonus.choice!=='pending'))throw Error('delayed:bonus_unavailable');
   const next=bonus?{state:{...row.state!,optionalBonus:{actor:userId,choice:intent.type==='bonus_play'?'play':'skip'}},at:Number(row.server_at),advanced:false}:await transition(row,intent,rpc);
@@ -53,5 +56,5 @@ export async function sealedOperation(rpc:Rpc,userId:string,body:Record<string,a
   const fast=await triFastEnvelope(rpc,body.childId,userId);
   if(fast)return {...value,fast};
  }
- return value;
+ return value.game==='run21'&&body.op==='action'?{...value,requestId:body.requestId}:value;
 }

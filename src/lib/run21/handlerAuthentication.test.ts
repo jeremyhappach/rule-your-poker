@@ -6,6 +6,23 @@ vi.mock('@supabase/supabase-js',()=>({createClient:()=>db}));
 import {createRun21Handler} from '../../../server/run21/handler';
 const user='00000000-0000-4000-8000-000000000001';
 const token=()=>`e30.${Buffer.from(JSON.stringify({sub:user})).toString('base64url')}.signature`;
+it.each([['receipt',true],['receipt',false],['fast',true],['fast',false]] as const)('%s requires fresh Auth and the admission gate (allowed: %s)',async(operation,allowed)=>{
+ const game='00000000-0000-4000-8000-000000000002',dealer='00000000-0000-4000-8000-000000000003';
+ db.auth.getUser.mockResolvedValue({data:{user:{id:user}},error:null});
+ db.rpc.mockResolvedValue({data:{allowed,record:{game_id:game,dealer_game_id:dealer,revision:1}},error:null});
+ const runtime=createRun21Handler({url:'https://example.invalid',key:'test'});
+ const receipt=vi.spyOn(runtime.authority,operation).mockResolvedValue({requestId:'recorded'} as any);
+ const res={writeHead:vi.fn(),end:vi.fn()} as unknown as ServerResponse;
+ const command={requestId:'recorded',identity:{dealerGameId:dealer}};
+ const req={url:'/api/run21/'+game+'/'+operation,method:'POST',headers:{authorization:'Bearer '+token()},socket:{},body:command} as unknown as IncomingMessage;
+ await runtime.handler(req,res);
+ expect(db.auth.getUser).toHaveBeenCalledWith(token());
+ expect(db.rpc).toHaveBeenCalledWith('run21_server_admit',{p_user_id:user,p_game_id:game});
+ expect(receipt).toHaveBeenCalledTimes(allowed?1:0);
+ expect(res.writeHead).toHaveBeenCalledWith(allowed?200:403,expect.anything());
+ expect(db.rpc.mock.calls.every(([name])=>name==='run21_server_admit')).toBe(true);
+ runtime.dispose();
+});
 afterEach(()=>vi.resetAllMocks());
 it.each([true,false])('never trusts a speculative allowlist result before Auth verifies the same user (identity matches: %s)',async matches=>{
  let authenticate!:(value:unknown)=>void;

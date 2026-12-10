@@ -1,4 +1,5 @@
 import {DIFFICULTIES,isDifficulty} from '@/lib/charliesChallenge/rules';
+import {TriTowersPlaySettings} from '@/components/admin/TriTowersPlaySettings';
 import {WORDS_TURN_SECONDS,validWordsTurnSeconds} from '@/lib/ptownWords/timerSettings';
 import {GOLF_HOLE_COUNTS,isGolfHoleCount} from '@/lib/golf/matchLength';
 import {isQuintzeeRoundSeconds,QUINTZEE_ROUND_SECONDS} from '@/lib/quintzee/defaults';
@@ -1210,6 +1211,8 @@ export function GameDefaultsConfig({ open, onOpenChange }: GameDefaultsConfigPro
             <div className="catalog-scroll space-y-3">
               {(selectedGameInfo.modes.includes('multiplayer') || selectedGameInfo.id in ASYNC_RULES_GAMES) && selectedGameType!=='farkle' && selectedDefaults && <div className="space-y-1"><Label htmlFor="catalog-stake">Default stake / ante ($)</Label><Input id="catalog-stake" inputMode="numeric" value={selectedDefaults.ante_amount} onChange={e=>updateDefault(selectedGameType,'ante_amount',e.target.value)}/></div>}
               {selectedGameType==='mega-card-golf'?<MegaDefaultsConnected/>:renderSettingsForGameType()}
+              {selectedGameType==='tri-towers'&&<TriTowersPlaySettings/>}
+              {selectedGameType==='run21'&&<TriTowersPlaySettings game="run21"/>}
               {open&&(farkleVisited||selectedGameType==='farkle')&&<div hidden={selectedGameType!=='farkle'}><Suspense fallback={<p role="status">Loading Farkle defaults…</p>}><FarkleDefaultsEditor onSaved={value=>setDefaults(rows=>rows.map(row=>row.game_type==='farkle'?{...row,...value}:row))}/></Suspense></div>}
               {selectedGameInfo.modes.includes('multiplayer') && <details className="catalog-settings-group"><summary>Advanced / QA · Session fixture</summary>            <div className="space-y-3 rounded-md border border-border p-3">
               <div className="flex items-center gap-2 text-sm font-medium">

@@ -11,9 +11,9 @@ export interface SoloState {
  lastPlacement?:{sequence:number;column:number;roundId:string};
 }
 export interface CompletionRecord {priorBest:number|null;kind:"first"|"broken"|"matched"|"lower"}
-export interface RunRecord {completion?:CompletionRecord|null;id:string;user_id:string;game:string;ruleset:string;config:ArcadeConfig;
+export interface RunRecord {run21_mode?:import('../run21/fastPlay').PlayMode;completion?:CompletionRecord|null;id:string;user_id:string;game:string;ruleset:string;config:ArcadeConfig;
  revision:number;state:SoloState|null;status:RunStatus;created_at:string;server_at:number}
-export interface ArcadeSnapshot {completion?:CompletionRecord|null;id:string;game:string;ruleset:string;revision:number;status:RunStatus;
+export interface ArcadeSnapshot {run21Mode?:import('../run21/fastPlay').PlayMode;fastDeck?:Card[];requestId?:string;acceptedRequestIds?:string[];completion?:CompletionRecord|null;id:string;game:string;ruleset:string;revision:number;status:RunStatus;
  serverAt:number;score:number;view:BoardProjection;dueAt:number|null;events:BoardFeedbackEvent[]}
 export interface TriArcadeView extends Pick<import('../triTowers/model').Projection,'rules'|'phase'|'cards'|'removed'|'waste'|'run'|'score'|'deadline'|'event'|'stockRemaining'> {
  roundId:string;round:number;result:(Omit<import('../triTowers/model').StageResult,'playerId'> & {id:string;scoreBefore:number;stageScore:number;timeBonus:number})|null;

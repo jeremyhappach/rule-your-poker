@@ -12,6 +12,13 @@ import {reset,writes} from '../../../dev/lobby-catalog/mockSupabase';
 beforeEach(()=>{reset();vi.stubGlobal("ResizeObserver",class {observe(){} unobserve(){} disconnect(){}});});afterEach(cleanup);
 function category(name:string){fireEvent.mouseDown(screen.getByRole('tab',{name}),{button:0,ctrlKey:false});}
 describe('defaults persistence and rules versions',()=>{
+ it('shows the Tri-Towers play default within that game’s Defaults page',async()=>{
+  render(<GameDefaultsConfig open onOpenChange={()=>{}}/>);
+  await screen.findByRole('combobox',{name:'Game'});
+  category('Other');
+  fireEvent.change(screen.getByRole('combobox',{name:'Game'}),{target:{value:'tri-towers'}});
+  expect(await screen.findByRole('combobox',{name:'Tri-Towers play default'})).toBeTruthy();
+ });
  it('defaults Chess timer off, validates duration and persists the toggle with bot difficulty',async()=>{
   reset([{...defaultsFixture.defaults[0],game_type:'chess',chess_bot_difficulty:'medium'} as typeof defaultsFixture.defaults[number]]);
   render(<GameDefaultsConfig open onOpenChange={()=>{}}/>);await screen.findByRole('combobox',{name:'Game'});category('Other');

@@ -1,3 +1,6 @@
+Combined Run21 durable Fast Play, both admin defaults and exact recovery:
+[RUN21_FAST_DURABILITY.md](RUN21_FAST_DURABILITY.md).
+
 Admin-controlled Tri-Towers Fast Local across Async, Arcade and live: [TRITOWERS_ADMIN_FAST_PLAY.md](TRITOWERS_ADMIN_FAST_PLAY.md).
 
 Local Chess / Words integration, confirmed house rules, validation and held release: [CHESS_WORDS_LAUNCH_POLISH.md](CHESS_WORDS_LAUNCH_POLISH.md).

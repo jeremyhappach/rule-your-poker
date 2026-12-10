@@ -1,4 +1,6 @@
 vi.mock('@/lib/delayed/preparedTransition',async original=>({...await original<typeof import('@/lib/delayed/preparedTransition')>(),prepareAsyncTransition:vi.fn(async()=>({}))}));
+vi.mock('@/lib/run21/durableAction',async importOriginal=>({...await importOriginal<typeof import('@/lib/run21/durableAction')>(),run21Journal:(await import('@/lib/run21/durableAction.fixture')).memoryActionJournal()}));
+import {run21Journal} from '@/lib/run21/durableAction';
 vi.mock('@/hooks/useIsAdmin',()=>({useIsAdmin:()=>({isAdmin:false,loading:false})}));
 vi.mock('@/components/GameplaySoundButton',()=>({GameplaySoundButton:()=>null}));
 const presence=vi.hoisted(()=>({publish:vi.fn()}));
@@ -39,7 +41,7 @@ function mount(wordsMode=false,autoStart=false,realMoney=false){return render(<T
 async function flush(){await act(async()=>{await Promise.resolve();await Promise.resolve();await Promise.resolve();});}
 async function receive(v:any){mock.snapshot=v;await act(async()=>{mock.change?.({new:{match_id:'match'}});await Promise.resolve();await Promise.resolve();});}
 async function tick(ms:number){await act(async()=>{vi.advanceTimersByTime(ms);});}
-beforeEach(()=>{vi.useFakeTimers({toFake:['setInterval','clearInterval','setTimeout','clearTimeout','Date','performance']});vi.clearAllMocks();sessionStorage.clear();
+beforeEach(()=>{(run21Journal as any).values.clear();vi.useFakeTimers({toFake:['setInterval','clearInterval','setTimeout','clearTimeout','Date','performance']});vi.clearAllMocks();sessionStorage.clear();
  vi.stubGlobal('ResizeObserver',class{observe(){}unobserve(){}disconnect(){}});
  Object.defineProperty(document,'hidden',{configurable:true,value:false});Object.defineProperty(navigator,'onLine',{configurable:true,value:true});
  Object.defineProperty(window,'matchMedia',{configurable:true,value:()=>({matches:false,addListener(){},removeListener(){},addEventListener(){},removeEventListener(){}})});

@@ -1,5 +1,6 @@
 import {charlieOperation,synchronizeCharlie} from '../charliesChallenge/service.js';
 import {createSoloRun,advanceSolo,applySolo,nextDue,soloProjection} from '../../src/lib/arcade/run21.js';
+import {run21Batch} from '../run21/batch.js';
 import {fiveAliveArcadeOperation} from '../fiveAlive/arcade.js';
 import {riverOperation,synchronizeRiver} from '../riverCityRun/service.mjs';
 import {megaOperation,synchronizeMega,type MegaRecord} from '../megaCardGolf/service.js';
@@ -113,6 +114,7 @@ export async function synchronize(rpc:Rpc,input:RunRecord,actor:string|null,toke
  throw Error('arcade:concurrent_action');
 }
 export async function arcadeOperation(rpc:Rpc,userId:string,name:string|Promise<string>,body:Record<string,any>){
+ if(body.op==='fast_actions'&&body.game==='run21')return run21Batch(body.actions,a=>a.op==='action'&&a.game==='run21'&&a.fast===true&&a.runId===body.runId&&isUuid(a.requestId),a=>arcadeOperation(rpc,userId,name,a));
  if(body.game==='five-alive'&&body.op!=='leaderboard')return fiveAliveArcadeOperation(rpc,userId,body);
  if(body.game==='charlies-challenge')return charlieOperation(rpc,userId,body);
  if(body.game==='river-city-run')return riverOperation(rpc,userId,body);
@@ -198,11 +200,12 @@ export async function arcadeOperation(rpc:Rpc,userId:string,name:string|Promise<
   if(!isUuid(body.requestId)||!Number.isSafeInteger(body.revision)||typeof body.roundId!=='string')throw Error('arcade:invalid_command');
   const intent=body.intent as ArcadeIntent;
   if(!intent||!['place','pass','collect','abandon'].includes(intent.type))throw Error('arcade:invalid_action');
-  const fingerprint=JSON.stringify([body.runId,body.revision,body.roundId,intent.type,intent.type==='place'?intent.column:null]);
+  if(body.fast&&row.run21_mode!=='friendly_fast')throw Error('arcade:invalid_command');
+  const fingerprint=JSON.stringify([body.runId,body.revision,body.roundId,intent.type,intent.type==='place'?intent.column:null,...(body.fast?['fast']:[])]);
   if(receipt){
    if(receipt.run_id!==row.id||receipt.fingerprint!==fingerprint)throw Error('arcade:request_conflict');
   }else{
-   if(row.revision!==body.revision||row.state?.roundId!==body.roundId)throw Error('arcade:stale_action');
+   if((body.fast?row.state?.board.revision:row.revision)!==body.revision||row.state?.roundId!==body.roundId)throw Error('arcade:stale_action');
    const state=applySolo(row.state!,intent,Number(row.server_at));
    const committed=await rpc('arcade_commit',{p_actor:userId,p_run:row.id,p_revision:row.revision,p_state:state,p_due:nextDue(state),p_request:body.requestId,p_fingerprint:fingerprint});
    if(committed.outcome==='deadline'){
@@ -213,7 +216,7 @@ export async function arcadeOperation(rpc:Rpc,userId:string,name:string|Promise<
    row={...committed.record,server_at:row.server_at};
   }
  }
- return soloProjection(row,await name,Number(row.server_at));
+ return {...soloProjection(row,await name,Number(row.server_at)),...(body.op==='action'?{requestId:body.requestId}:{})};
 }
 export async function recoverArcade(rpc:Rpc,token:string){
  const runs:RunRecord[]=await rpc('arcade_recovery_claim',{p_token:token});

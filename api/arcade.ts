@@ -15,9 +15,10 @@ export default async function handler(req:IncomingMessage&{body?:unknown},res:Se
   const authAt=performance.now();const {data,error}=await db.auth.getUser(token);timings.push(`auth;dur=${(performance.now()-authAt).toFixed(1)}`);if(error||!data.user){res.statusCode=401;throw Error('arcade:authentication_required');}
   let raw='';
   if(req.body!==undefined)raw=typeof req.body==='string'?req.body:JSON.stringify(req.body);
-  else for await(const chunk of req){raw+=chunk;if(raw.length>4096)throw Error('arcade:request_size');}
-  if(raw.length>4096)throw Error('arcade:request_size');
-  const body=JSON.parse(raw);
+  else for await(const chunk of req){raw+=chunk;if(raw.length>65536)throw Error('arcade:request_size');}
+  if(raw.length>65536)throw Error('arcade:request_size');
+  let body;try{body=JSON.parse(raw);}catch(e){if(raw.length>4096)throw Error('arcade:request_size');throw e;}
+  if(raw.length>4096&&!(body?.game==='run21'&&body.op==='fast_actions'))throw Error('arcade:request_size');
   const rpc=async(name:string,args:Record<string,unknown>)=>{
    const at=performance.now();const {data,error,status}=await db.rpc(name,args);timings.push(`${name};dur=${(performance.now()-at).toFixed(1)}`);if(error){if(!error.code||status>=500)res.statusCode=503;throw Error(error.message.startsWith('arcade:')?error.message:'arcade:database_rejected');}return data;
   };

@@ -1,0 +1,103 @@
+{
+  "date": "2026-12-09",
+  "scope": "Combined Run21 Fast and admin defaults",
+  "typecheck": "passed",
+  "build": {
+    "applicationTests": 4956,
+    "harnessTests": 241,
+    "releaseToolingTests": 46,
+    "staticBytes": 93792950
+  },
+  "finalFocused": {
+    "protocol": 39,
+    "hooks": 14,
+    "presentation": 40
+  },
+  "database": {
+    "authority": [
+      "Arcade enforced: three production rounds, lost-response retry, immutable result, ownership and terminal replay",
+      "Live play winner enforced: rules, owner-only deck, immutable retry, restart, terminal continuation and canonical chips",
+      "Live tied rounds continue without settlement",
+      "Live play tie enforced: rules, owner-only deck, immutable retry, restart, terminal continuation and canonical chips",
+      "Live real winner enforced: rules, owner-only deck, immutable retry, restart, terminal continuation and canonical chips",
+      "Live tied rounds continue without settlement",
+      "Live real tie enforced: rules, owner-only deck, immutable retry, restart, terminal continuation and canonical chips",
+      "Pre-migration production authority proof",
+      "Arcade Fast: three production rounds, lost-response retry, immutable result, ownership and terminal replay",
+      "Live play winner Fast: rules, owner-only deck, immutable retry, restart, terminal continuation and canonical chips",
+      "Live tied rounds continue without settlement",
+      "Live play tie Fast: rules, owner-only deck, immutable retry, restart, terminal continuation and canonical chips",
+      "Live real winner Fast: rules, owner-only deck, immutable retry, restart, terminal continuation and canonical chips",
+      "Live tied rounds continue without settlement",
+      "Live real tie Fast: rules, owner-only deck, immutable retry, restart, terminal continuation and canonical chips",
+      "Full candidate migration and fixtures rolled back",
+      "Arcade Fast: three production rounds, lost-response retry, immutable result, ownership and terminal replay",
+      "Live play winner Fast: rules, owner-only deck, immutable retry, restart, terminal continuation and canonical chips",
+      "Live tied rounds continue without settlement",
+      "Live play tie Fast: rules, owner-only deck, immutable retry, restart, terminal continuation and canonical chips",
+      "Live real winner Fast: rules, owner-only deck, immutable retry, restart, terminal continuation and canonical chips",
+      "Live tied rounds continue without settlement",
+      "Live real tie Fast: rules, owner-only deck, immutable retry, restart, terminal continuation and canonical chips"
+    ],
+    "async": [
+      "Both defaults: enabled admin-only read/write, revision CAS, private storage, frozen admissions and ignored player mode override",
+      "Async server_enforced play: legal server replay, ignored forged score, one canonical settlement and late receipt replay",
+      "Async server_enforced tied three rounds remain unsettled and continue",
+      "Async server_enforced real: legal server replay, ignored forged score, one canonical settlement and late receipt replay",
+      "Async server_enforced tied three rounds remain unsettled and continue",
+      "Async server_enforced: deadline rejects unaccepted action; canonical timeout records zero, with no false receipt",
+      "Async friendly_fast play: legal server replay, ignored forged score, one canonical settlement and late receipt replay",
+      "Async friendly_fast tied three rounds remain unsettled and continue",
+      "Async friendly_fast real: legal server replay, ignored forged score, one canonical settlement and late receipt replay",
+      "Async friendly_fast tied three rounds remain unsettled and continue",
+      "Async friendly_fast: deadline rejects unaccepted action; canonical timeout records zero, with no false receipt"
+    ],
+    "recovery": [
+      "async: partial batch exact accepted prefix, duplicate/lost-response replay, changed-ID payload denied, peer/stale safety, deadline rejects pending move, timeout zero",
+      "arcade: partial batch exact accepted prefix, duplicate/lost-response replay, changed-ID payload denied, peer/stale safety, deadline rejects pending move, timeout zero",
+      "Arcade zero-client recovery completes three untouched rounds at zero with one immutable result",
+      "live: partial batch exact accepted prefix, duplicate/lost-response replay, changed-ID payload denied, peer/stale safety, deadline rejects pending move, timeout zero",
+      "Async availability expiry: neither submitted produces draw",
+      "Async availability expiry: submitted player wins timeout forfeit",
+      "Live and Arcade defaults change new admissions only; active mode/config cannot be changed",
+      "Real-money terminal session and atomic financial failure/retry passed"
+    ]
+  },
+  "browser": [
+    {
+      "kind": "async",
+      "localMs": 196.20000000298023,
+      "requests": 5,
+      "uniqueActions": 3,
+      "reload": "same immutable IDs",
+      "storage": "quota and transaction abort block dispatch",
+      "lostResponse": "original ID recovered",
+      "otherDevice": "accepted prefix only",
+      "clearedStorage": "unaccepted fourth move absent"
+    },
+    {
+      "kind": "arcade",
+      "localMs": 18.700000002980232,
+      "requests": 6,
+      "uniqueActions": 3,
+      "reload": "same immutable IDs",
+      "storage": "quota and transaction abort block dispatch",
+      "lostResponse": "original ID recovered",
+      "otherDevice": "accepted prefix only",
+      "clearedStorage": "unaccepted fourth move absent"
+    },
+    {
+      "kind": "live",
+      "localMs": 18.100000008940697,
+      "requests": 6,
+      "uniqueActions": 3,
+      "reload": "same immutable IDs",
+      "storage": "quota and transaction abort block dispatch",
+      "lostResponse": "original ID recovered",
+      "otherDevice": "accepted prefix only",
+      "clearedStorage": "unaccepted fourth move absent"
+    }
+  ],
+  "nativeJournal": "All three scopes: strict commit, abort, quota, reload, immutable IDs, other device, concurrent single-command and Fast queue tabs",
+  "production": "pending"
+}

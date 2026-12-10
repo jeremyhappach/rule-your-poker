@@ -1,3 +1,6 @@
+import {run21Journal} from '@/lib/run21/durableAction';
+import {useRun21Fast} from '@/hooks/useRun21Fast';
+import {asyncFastContext} from '@/lib/run21/fastAdapters';
 import {prepareAsyncTransition} from '@/lib/delayed/preparedTransition';
 import {useAutomaticRecovery} from '@/hooks/useAutomaticRecovery';
 import {definitiveDelayedRejection} from '@/lib/delayed/client';
@@ -65,6 +68,7 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
  const [fastEnvelope,setFastEnvelope]=useState<FastEnvelope|null>(null);
  const [snapshot,setSnapshot]=useState<Snapshot|null>(null),[error,setError]=useState(''),[pending,setPending]=useState(false),[now,setNow]=useState(Date.now()),[tab,setTab]=useState<ShellTabId>('cards');
  const requestKey='ptown:async-turn:request:'+userId+':'+childId;
+ const run21Loaded=useRef(false),savingRun21=useRef(false);
  const clock=useRef({at:Date.now(),received:performance.now()}),generation=useRef(0),request=useRef<Record<string,unknown>|null>(readPendingTurn(requestKey)),initialSegment=useRef<number|null>(null);
  const initialRound=useRef<number|null>(null);
  const [continuedTurn,setContinuedTurn]=useState<{segment:number;round:number}|null>(null);
@@ -106,7 +110,7 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
  },[matchId,childId,userId,navigate]);
  const accept=useCallback((value:Snapshot,command?:Record<string,unknown>|null,diagnosticRequestId?:string)=>{
   // Ciphertext/nonce vary across deliveries; they are transport, not canonical progress.
-  const envelope=value.fast;value={...value,fast:undefined};
+  const envelope=value.fast;value={...value,fast:undefined,requestId:undefined,acceptedRequestIds:undefined,batchError:undefined};
   const triRequestId=value.game==='tri-towers'?command?.requestId??diagnosticRequestId:undefined;
   if(triRequestId)triCaptureMark(triRequestId,'admissionStart');
   if(value.game==='run21')run21CaptureMark(command?.requestId,'admissionStart');
@@ -158,6 +162,13 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
   }else if(value.board)setBonusIntro(current=>current&&!current.done?null:current);
  },[childId,matchId,userId,expectedRound,finish,hasCompletion,autoStart,entryConfirmed]);
  const fast=useTriFast({childId,userId,envelope:fastEnvelope,now:()=>clock.current.at+performance.now()-clock.current.received,accept});
+ const runFastEnabled=snapshot?.run21Mode==='friendly_fast';
+ const runFast=useRun21Fast('async:'+childId+':'+userId,runFastEnabled,asyncFastContext(snapshot,userId),{
+  now:()=>clock.current.at+performance.now()-clock.current.received,uncertain:e=>!definitiveDelayedRejection(e),
+  send:async command=>{const value=await delayedRequest<Snapshot>(command);return {context:asyncFastContext(value,userId),requestId:value.requestId,accept:()=>accept(value,command)};},
+  refresh:async()=>{const value=await delayedRequest<Snapshot>({op:'state',game:'run21',flowVersion:snapshot?.flowVersion,childId});return {context:asyncFastContext(value,userId),accept:()=>accept(value)};},
+  sendBatch:async actions=>{const value=await delayedRequest<Snapshot>({op:'fast_actions',game:'run21',childId,actions});return {context:asyncFastContext(value,userId),acceptedRequestIds:value.acceptedRequestIds,accept:()=>accept(value)};},
+ });
  const fastRef=useRef(fast);fastRef.current=fast;
  const isFast=snapshot?.triMode==='friendly_fast'&&!!fastEnvelope;
  const triInput=useAsyncTriInput({childId,userId,read:()=>latest.current,accept,
@@ -167,6 +178,7 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
  const refreshCommand=useRef<Record<string,unknown>|null>(null);
  const refreshFlight=useRef<Promise<boolean|void>|null>(null),refreshQueued=useRef(false),refreshLatest=useRef<()=>Promise<boolean|void>>();
  const refresh=useCallback(()=>{
+  if(savingRun21.current)return Promise.resolve();
   if(failedExit.current){const value=failedExit.current;failedExit.current=null;returned.current=false;finish(value);return Promise.resolve();}
   // A user action overtakes a background read; it never waits for another request.
   if(refreshFlight.current&&request.current&&!refreshCommand.current){generation.current++;refreshFlight.current=null;refreshQueued.current=false;}
@@ -175,13 +187,27 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
   const task=(async()=>{
   if(fastRef.current.controller.pending&&!fastRef.current.controller.blocked){await fastRef.current.controller.flush();return;}
   if(triController.current?.sent){await triController.current.recover();return;}
-  const epoch=generation.current,command=request.current;try{
+  const epoch=generation.current;let command=request.current;try{
+  if(command&&!command.game){
+   const probe=await delayedRequest<Snapshot>({op:'state',childId});
+   if(epoch!==generation.current)return;
+   if(probe.game==='run21'){command=await run21Journal.read(requestKey)??await run21Journal.save(requestKey,command as any);if(epoch!==generation.current)return;request.current=command;run21Loaded.current=true;}
+  }
+  if(!run21Loaded.current&&(latest.current?.game==='run21'||command?.game==='run21')){
+   const saved=await run21Journal.read(requestKey)??(command?.game==='run21'?await run21Journal.save(requestKey,command as any):null);
+   if(epoch!==generation.current)return;run21Loaded.current=true;
+   if(saved){request.current=saved;command=saved;setPending(true);}
+  }
   const value=await delayedRequest<Snapshot>(command??{op:'state',childId,...(latest.current?.flowVersion?{flowVersion:latest.current.flowVersion}:{}),...(latest.current&&['run21','tri-towers','quintzee','chucky-showdown'].includes(latest.current.game)?{game:latest.current.game}:{})});
+  if(epoch!==generation.current)return;
+  if(value.game==='run21'&&!run21Loaded.current){const saved=await run21Journal.read(requestKey);if(epoch!==generation.current)return;run21Loaded.current=true;if(saved&&!command){request.current=saved;setPending(true);refreshQueued.current=true;}}
+  if(command&&value.game==='run21')await run21Journal.remove(requestKey,String(command.requestId));
   if(epoch!==generation.current)return;accept(value,command);if(request.current===command){request.current=null;try{sessionStorage.removeItem(requestKey);}catch{}setPending(false);}else refreshQueued.current=true;setError('');return true;
  }catch(e){if(epoch===generation.current){
   interruptAudio();
   const message=e instanceof Error?e.message:'Unable to reconnect.';
   if(message==='delayed:stale_action'||message==='delayed:review_stale'||definitiveDelayedRejection(e)){
+   if(command&&(command.game==='run21'||run21Loaded.current)){try{await run21Journal.remove(requestKey,String(command.requestId));}catch{setError('Unable to update saved play. Retry safely to verify its result.');return;}}
    request.current=null;try{sessionStorage.removeItem(requestKey);}catch{}setPending(false);
    try{const restored=await delayedRequest<Snapshot>({op:'state',childId});if(epoch!==generation.current)return;accept(restored);setError('');}catch{setError('Unable to restore the latest turn.');}
   }else setError(message);
@@ -207,7 +233,7 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
  const result=snapshot?.ownResults.find(r=>r.round===presentationRound);
  const awaitingStart=!!snapshot&&snapshot.game==='quintzee'&&!snapshot.board&&!ended;
  // Empty presentation only. The existing server Start owns dealing, rolls and clocks.
- const board=(ended?result?.board:isFast&&fast.board?fast.board:snapshot?.board) as any ?? (awaitingStart?{rules:snapshot!.config,phase:'ready',deadline:Date.parse(snapshot!.expiresAt),dice:[],held:[],rollsRemaining:3,rollSerial:0,scores:{},potentials:{},scoreBefore:snapshot!.totals[userId]??0,score:snapshot!.totals[userId]??0,result:null}:null);
+ const board=(ended?result?.board:runFastEnabled&&runFast.board?runFast.board:isFast&&fast.board?fast.board:snapshot?.board) as any ?? (awaitingStart?{rules:snapshot!.config,phase:'ready',deadline:Date.parse(snapshot!.expiresAt),dice:[],held:[],rollsRemaining:3,rollSerial:0,scores:{},potentials:{},scoreBefore:snapshot!.totals[userId]??0,score:snapshot!.totals[userId]??0,result:null}:null);
  usePlayingPresence(snapshot&&roundGameplayRunning(snapshot.game,snapshot.board,now)&&tab==='cards'&&!ended&&!snapshot.held&&now<Date.parse(snapshot.expiresAt)&&!error?playingTopic(matchId,childId,userId,Date.parse(snapshot.expiresAt)):null,true,refresh);
  const scores=Object.keys(snapshot?.totals??{}).map(id=>({id,name:participants.find(p=>p.id===id)?.name??(id===userId?'You':'Opponent'),score:snapshot!.totals[id],active:id===userId}));
  const displayRound=ended&&result?result.round:snapshot?.round;
@@ -233,7 +259,8 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
  useEffect(()=>{if(due===null||!Number.isFinite(due)||request.current)return;
   const timer=setTimeout(()=>void refresh(),Math.max(0,due-clock.current.at));return()=>clearTimeout(timer);
  },[due,snapshot?.revision,refresh]);
- async function act(intent:Record<string,unknown>){if(!snapshot||pending||request.current)return;
+ async function act(intent:Record<string,unknown>){if(!snapshot||pending||request.current||savingRun21.current)return;
+  if(runFastEnabled&&['place','pass','collect'].includes(String(intent.type))){await runFast.enqueue(intent as import('@/lib/run21/board').BoardAction);return;}
   if(isFast&&['remove','draw','take_score'].includes(String(intent.type))){
    fast.enqueue(intent as import('@/lib/triTowers/fastRules').FastAction);return;
   }
@@ -242,7 +269,15 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
    else if(intent.type==='draw'||intent.type==='take_score'){const queued:{type:'draw'|'take_score'}={type:intent.type};beginTriAction(queued,intent.type==='draw'?'stock-draw':'take-score');triInput.enqueue(queued);}
    return;
   }
-  request.current={op:'action',game:snapshot.game,...(snapshot.flowVersion?{flowVersion:snapshot.flowVersion}:{}),childId,revision:snapshot.revision,segment:snapshot.segment,requestId:crypto.randomUUID(),intent};
+  const nextCommand={op:'action',game:snapshot.game,...(snapshot.flowVersion?{flowVersion:snapshot.flowVersion}:{}),childId,revision:snapshot.revision,segment:snapshot.segment,requestId:crypto.randomUUID(),intent};
+  if(snapshot.game==='run21'){
+   if(!run21Loaded.current){setError('Recover saved plays before continuing. Retry safely.');return;}
+   savingRun21.current=true;const epoch=generation.current;
+   try{await run21Journal.save(requestKey,nextCommand);if(epoch!==generation.current)return;}
+   catch{run21Loaded.current=false;setPending(false);setError('Your play was not saved or sent. Allow browser storage, close other game tabs, then Retry safely before choosing your play again.');return;}
+   finally{savingRun21.current=false;}
+  }
+  request.current=nextCommand;
   if(snapshot.game==='tri-towers'){beginTriAction(intent,intent.type==='start'?'round-start':'bonus-action');bindTriCommand(intent,request.current.requestId);}
   if(snapshot.game==='run21'&&intent.type==='place')beginRun21Placement(run21CaptureScope(childId,snapshot.round),request.current.requestId);
   freshAction.current={id:request.current.requestId,before:snapshot,startedAt:performance.now()};try{sessionStorage.setItem(requestKey,JSON.stringify(request.current));}catch{}setPending(true);setError('');
@@ -288,7 +323,7 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
  useEffect(()=>{const hidden=()=>{if(document.hidden)retireMedal();};window.addEventListener('offline',retireMedal);document.addEventListener('visibilitychange',hidden);
   return()=>{window.removeEventListener('offline',retireMedal);document.removeEventListener('visibilitychange',hidden);};},[retireMedal]);
  const turnAvailable=!!snapshot&&!snapshot.held&&!ended&&!error&&!(snapshot.game==='tri-towers'&&triInput.uncertain)&&now<Date.parse(snapshot.expiresAt)&&!!board&&now<(snapshot.game==='chucky-showdown'?board.due:board.deadline);
- const canAct=turnAvailable&&!pending&&(!isFast||!fast.controller.blocked&&!fast.controller.finishedLocally);
+ const canAct=turnAvailable&&!pending&&!runFast.pending&&(!isFast||!fast.controller.blocked&&!fast.controller.finishedLocally);
  const submitted=request.current?.intent as {type:string;column?:number}|undefined;
  const placement=pending&&!error&&freshAction.current&&snapshot?.game==='run21'&&view&&submitted?.type==='place'&&typeof submitted.column==='number' ? {
   playerId:userId,roundId:view.roundId,requestId:String(request.current?.requestId),revision:(freshAction.current.before.board as typeof board).revision,intent:{type:'place' as const,column:submitted.column}
@@ -337,7 +372,7 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
   announcement={false} navigation={<nav>{home}<button onClick={()=>setTab('lobby')}>Rules</button>{view?<Run21CaptureIndicator/>:<TriCaptureIndicator/>}</nav>}
   scores={view&&<div ref={scoreRoot} className="async-score-pills" aria-label="Game scores">{scores.map(item=><TriScorePill key={item.id} root={scoreRoot} item={item} value={item.id===userId?(reduced&&runResult?runTotal:displayedScore(view,userId,now)):item.score}/>)}</div>}
   actions={view&&<div className="run21-fullscreen-footer"><Run21FullscreenActions view={view} now={now} onIntent={i=>void act(i)} pending={!canAct}/></div>}>
-   {error&&<div role="alert" className="arcade-error">{error}<button onClick={()=>void refresh()}>Reconnect</button></div>}
+   {(error||runFast.error)&&<div role="alert" className="arcade-error">{error||runFast.error}<button onClick={()=>{void runFast.recover();void refresh();}}>Reconnect</button></div>}
    {view?<><Run21SpaceScene/><Run21Felt pressFeedback solo layout="fullscreen" view={view} now={now} onIntent={i=>void act(i)} pending={!canAct} placement={placement} showPendingStatus={!freshAction.current||performance.now()-freshAction.current.startedAt>=1000} hideScoring={!!medal}
     captureScope={run21CaptureScope(childId,snapshot.round)} captureRequestId={captureConfirmation.current?.revision===snapshot.revision?captureConfirmation.current.requestId:undefined}/></>:
     <div className="tri-game" data-tri-towers data-phase={board.phase}>

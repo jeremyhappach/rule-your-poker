@@ -65,7 +65,7 @@ export function applySolo(input:SoloState,intent:ArcadeIntent,at:number):SoloSta
  }else throw Error('arcade:invalid_action');
  b.revision++;s.updatedAt=at;return s;
 }
-/** Explicit allowlist. Decks and future cards never enter browser snapshots. */
+/** Explicit allowlist. Only frozen Fast admissions expose the owner's deck. */
 export function soloProjection(row:RunRecord,name:string,now:number):ArcadeSnapshot {
  const s=row.state;if(!s)throw Error('arcade:not_initialized');
  const snapshot:ArcadeSnapshot={completion:row.completion??null,id:row.id,game:row.game,ruleset:row.ruleset,revision:row.revision,status:s.status,serverAt:now,score:s.score,dueAt:nextDue(s),events:[],
@@ -74,6 +74,8 @@ export function soloProjection(row:RunRecord,name:string,now:number):ArcadeSnaps
  liveBoards:true,revealed:false,cumulative:{[s.userId]:s.score},
  scorePresentation:s.presentation?{playerId:s.userId,...s.presentation}:null}};
  if(s.lastPlacement?.roundId===s.roundId)snapshot.events=[{sequence:s.lastPlacement.sequence,type:'card_placed',actorId:s.userId,operands:{column:s.lastPlacement.column},frame:{config:snapshot.view.config,boards:snapshot.view.boards}}];
+ snapshot.run21Mode=row.run21_mode??'server_enforced';
+ if(snapshot.run21Mode==='friendly_fast'&&s.status==='active'&&!s.board.result)snapshot.fastDeck=structuredClone(s.deck);
  return snapshot;
 }
 
