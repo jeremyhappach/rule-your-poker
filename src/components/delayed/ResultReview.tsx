@@ -60,7 +60,7 @@ export function ReviewGate({childId,matchId,userId,home,children,expectedRound}:
  const entryReview=prepared?.reviews,entryReady=!!entryReview&&!latestTurnReview(entryReview,entryReview.orderedReviews?throughRound:Infinity)&&!finalAvailable&&!entryReview.terminal&&entryReview.actor===userId&&Date.parse(entryReview.expiresAt)>entryReview.serverAt;
  const [state,setState]=useState<PreparedReviews|null>(entryReview??null),[error,setError]=useState(''),[ready,setReady]=useState(entryReady),navigate=useNavigate();
  const active=useVisible(),generation=useRef(0),released=useRef(entryReady),reviewed=useRef(false),handoffConfirmed=useRef(false),[handoff,setHandoff]=useState(false);
- const load=useCallback(async(release=false)=>{if(released.current)return;const g=++generation.current;try{const value=await delayedRpc<Reviews>('delayed_reviews',{p_child:childId});if(g!==generation.current)return;
+ const load=useCallback(async(release=false,requireSuccess=false)=>{if(released.current)return;const g=++generation.current;try{const value=await delayedRpc<Reviews>('delayed_reviews',{p_child:childId});if(g!==generation.current)return;
   if(value.orderedReviews&&(value.terminal||finalAvailable)){navigate('/delayed/'+matchId,{replace:true});return;}
   if(value.orderedReviews&&expectedRound!==undefined&&homeRound!==expectedRound){navigate('/delayed/'+matchId,{replace:true});return;}
   if(value.terminal&&!value.bonusAvailable||value.actor!==userId||Date.parse(value.expiresAt)<=value.serverAt){navigate('/delayed/'+matchId,{replace:true});return;}
@@ -68,7 +68,7 @@ export function ReviewGate({childId,matchId,userId,home,children,expectedRound}:
   // realtime updates and submission cannot mount another result or ACK it.
   const prepared=await prepareReview(value,value.orderedReviews?throughRound:Infinity);if(g!==generation.current)return;setState(prepared);setError('');const pending=!!latestTurnReview(value,value.orderedReviews?throughRound:Infinity);
   released.current=!pending&&(value.orderedReviews||value.started||!reviewed.current||release);setReady(released.current);setHandoff(!released.current&&!pending);
- }catch{if(g===generation.current)setError('Unable to verify this turn.');}},[childId,matchId,userId,navigate,expectedRound,homeRound,finalAvailable,throughRound]);
+ }catch{if(g!==generation.current)return;if(requireSuccess)throw Error('Unable to verify this turn.');setError('Unable to verify this turn.');}},[childId,matchId,userId,navigate,expectedRound,homeRound,finalAvailable,throughRound]);
  useEffect(()=>{if(active)void load();return()=>{generation.current++;};},[active,load]);
  useEffect(()=>{const channel=supabase.channel('review-gate:'+childId).on('postgres_changes',{event:'*',schema:'public',table:'delayed_match_updates',filter:'user_id=eq.'+userId},()=>void load()).subscribe();return()=>{void supabase.removeChannel(channel);};},[childId,userId,load]);
  useEffect(()=>{if(ready&&location.state?.asyncEntry)navigate(location.pathname+location.search,{replace:true,state:{...location.state,asyncEntry:undefined}});},[ready,location.state,location.pathname,location.search,navigate]);
@@ -76,7 +76,7 @@ export function ReviewGate({childId,matchId,userId,home,children,expectedRound}:
  // A direct play entry already expresses intent to play. Only a result viewed
  // during this visit needs the separate Your Turn confirmation.
  if(ready&&state)return <>{children(state,handoffConfirmed.current||!reviewed.current)}</>;
- return error?<AsyncTurnStage matchId={matchId} title={error}><button onClick={()=>void load()}>Retry</button></AsyncTurnStage>:handoff?<AsyncTurnStage matchId={matchId} title="Your turn!"><button className="async-result-ok" onClick={()=>{handoffConfirmed.current=true;void load(true);}}>OK</button></AsyncTurnStage>:event&&home?<AttemptReview activeTurn initialPrior={state?.playbackStart?.id===event.id?state.playbackStart.elapsed:undefined} key={event.id} event={event} events={state!.events} home={home} {...{childId,matchId,userId}} onDone={()=>{reviewed.current=true;return load();}}/>:<AsyncTurnStage matchId={matchId}/>;
+ return error?<AsyncTurnStage matchId={matchId} title={error}><button onClick={()=>void load()}>Retry</button></AsyncTurnStage>:handoff?<AsyncTurnStage matchId={matchId} title="Your turn!"><button className="async-result-ok" onClick={()=>{handoffConfirmed.current=true;void load(true);}}>OK</button></AsyncTurnStage>:event&&home?<AttemptReview activeTurn initialPrior={state?.playbackStart?.id===event.id?state.playbackStart.elapsed:undefined} key={[userId,matchId,childId,event.id].join(':')} event={event} events={state!.events} home={home} {...{childId,matchId,userId}} onDone={()=>{reviewed.current=true;return load(false,true);}}/>:<AsyncTurnStage matchId={matchId}/>;
 }
 
 function AttemptReview({initialPrior,event,events,home,onDone,childId,matchId,userId,acknowledgeEvents,restart=false,activeTurn=false}:Identity&{initialPrior?:number;event:ReviewEvent;events:ReviewEvent[];home:Home;onDone:()=>void|Promise<void>;acknowledgeEvents?:string[];restart?:boolean;activeTurn?:boolean}){
@@ -86,17 +86,42 @@ function AttemptReview({initialPrior,event,events,home,onDone,childId,matchId,us
  const [boardFailed,setBoardFailed]=useState(false),[presentationActive,setPresentationActive]=useState(true);
  const schedule=reviewSchedule(event,true),reduced=useReduced(),intro=event.receipt.game==='ptown-words'?0:3000,total=intro+(reduced?0:schedule.presentationEnd)+ASYNC_SCORE_HOLD_MS,[skipIntro,setSkipIntro]=useState(0),[prior,setPrior]=useState<number|null>(initialPrior??null),activeView=useVisible(),duration=prior===null?total:Math.max(ASYNC_SCORE_HOLD_MS,total-prior-skipIntro),{elapsed,done,active}=usePlayback(duration,event.id+':'+prior,presentationActive,true),busy=useRef(false),[error,setError]=useState(''),[beginRetry,setBeginRetry]=useState(0);
  useEffect(()=>{if(!activeView||initialPrior!==undefined)return;let alive=true;void delayedRpc<{elapsed:number;seen:boolean}>('delayed_review_begin',{p_event:event.id}).then(v=>{if(alive){setError('');setPrior(restart||event.seen||event.receipt.game==='mega-card-golf'?0:v.elapsed);}}).catch(()=>{if(alive)setError('Unable to begin saved-result review.');});return()=>{alive=false;};},[event.id,event.seen,activeView,beginRetry,restart,initialPrior]);
- const acknowledge=useCallback(async()=>{if(prior===null||busy.current||boardFailed||restart&&!event.board||document.hidden||!navigator.onLine)return;busy.current=true;try{
-  if(!restart||!event.seen)for(const id of acknowledgeEvents??[event.id]){if(document.hidden||!navigator.onLine)throw Error('Review interrupted');await delayedRpc('delayed_review_ack',{p_event:id});}
-  await onDone();
- }catch{setError('Result saved. Unable to confirm viewing; retry safely.');busy.current=false;}},[event.id,event.board,restart,boardFailed,acknowledgeEvents,onDone,prior]);
+ const [completing,setCompleting]=useState(false),acknowledged=useRef(false),generation=useRef(0);
+ useEffect(()=>()=>{generation.current++;},[]);
+ const acknowledge=useCallback(async()=>{
+  if(prior===null||busy.current||boardFailed||restart&&!event.board||!active||document.hidden||!navigator.onLine)return;
+  const ticket=generation.current;
+  busy.current=true;
+  setCompleting(true);
+  setError('');
+  try{
+   if(!acknowledged.current&&(!restart||!event.seen)){
+    for(const id of acknowledgeEvents??[event.id]){
+     if(ticket!==generation.current)return;
+     if(document.hidden||!navigator.onLine)throw Error('Review interrupted');
+     await delayedRpc('delayed_review_ack',{p_event:id});
+    }
+   }
+   if(ticket!==generation.current)return;
+   acknowledged.current=true;
+   await onDone();
+  }catch{
+   if(ticket!==generation.current)return;
+   busy.current=false;
+   setCompleting(false);
+   setError(acknowledged.current?'Unable to load the next screen.':'Result saved. Unable to confirm viewing; retry safely.');
+  }
+ },[event.id,event.board,event.seen,restart,boardFailed,active,acknowledgeEvents,onDone,prior]);
  useEffect(()=>{if(prior!==null&&done&&!error)void acknowledge();},[prior,done,error,acknowledge]);
  if(prior===null)return <AsyncTurnStage matchId={matchId} title={error||reviewTitle}>{error&&<button onClick={()=>{setError('');setBeginRetry(n=>n+1);}}>Retry</button>}</AsyncTurnStage>;
  if(elapsed+prior+skipIntro<intro)return <AsyncTurnStage matchId={matchId} title={reviewTitle}><button className="async-result-ok" onClick={()=>setSkipIntro(Math.max(0,intro-elapsed-prior))}>OK</button></AsyncTurnStage>;
  const shown=Math.max(0,elapsed+prior+skipIntro-intro);
- return <div className="async-result-review async-turn"><div className="delayed-turn-nav"><Link aria-label="Match home" to={'/delayed/'+matchId}><AsyncSessionName realMoney={home.realMoney}>{home.players.map(p=>p.name).join(' vs. ')}</AsyncSessionName></Link><span>{event.receipt.game==='ptown-words'?(event.receipt.move?`${event.actorName??'Opponent'} · ${turnLabel(event.receipt.move)} · `:'Final board'): <>{event.actorName??'Opponent'} · {event.receipt.game==='mega-card-golf'?'Hole':'Round'} {event.round} · </>}{event.receipt.game!=='357-drop'&&(event.receipt.game!=='ptown-words'||event.receipt.move?.action==='place')&&Math.round((event.score??0)*(reduced?1:Math.max(0,Math.min(1,(shown-schedule.countStart)/(schedule.countEnd-schedule.countStart))))).toLocaleString()}</span></div>
-  {event.receipt.game==='mega-card-golf'&&<button className="delayed-secondary" disabled={!active} onClick={()=>void acknowledge()}>Skip Animation</button>}
-  {!active&&<p role="status">Return online to finish reviewing.</p>}{error&&<p role="alert">{error}<button onClick={()=>void acknowledge()}>Retry</button></p>}
+ const showScoreOk=!restart&&!event.seen&&!boardFailed&&event.receipt.game!=='ptown-words'&&(reduced||shown>=schedule.presentationEnd);
+ return <div className="async-result-review async-turn"><div className="delayed-turn-nav"><Link aria-label="Match home" to={'/delayed/'+matchId}><AsyncSessionName realMoney={home.realMoney}>{home.players.map(p=>p.name).join(' vs. ')}</AsyncSessionName></Link><span>{event.receipt.game==='ptown-words'?(event.receipt.move?`${event.actorName??'Opponent'} · ${turnLabel(event.receipt.move)} · `:'Final board'): <>{event.actorName??'Opponent'} · {event.receipt.game==='mega-card-golf'?'Hole':'Round'} {event.round} · </>}{event.receipt.game!=='357-drop'&&(event.receipt.game!=='ptown-words'||event.receipt.move?.action==='place')&&Math.round((event.score??0)*(reduced?1:Math.max(0,Math.min(1,(shown-schedule.countStart)/(schedule.countEnd-schedule.countStart))))).toLocaleString()}</span>
+   {showScoreOk&&!error&&<button type="button" className="async-result-ok" disabled={!active||completing} onClick={()=>void acknowledge()}>OK</button>}
+  </div>
+  {event.receipt.game==='mega-card-golf'&&!showScoreOk&&<button className="delayed-secondary" disabled={!active||completing} onClick={()=>void acknowledge()}>Skip Animation</button>}
+  {!active&&<p role="status">Return online to finish reviewing.</p>}{error&&<p role="alert">{error}<button type="button" disabled={!active||completing} onClick={()=>void acknowledge()}>Retry</button></p>}
   <SnapshotBoundary onFailure={()=>setBoardFailed(true)}><SavedBoard reviewAudio={sealedReview&&!event.seen} onActiveChange={sealedReview?setPresentationActive:undefined} activeTurn={activeTurn} key={event.id+':'+prior} event={event} scores={scores} holeResults={home.lineup.find(c=>c.id===childId)?.holeResults??[]} childId={childId} userId={userId} elapsed={reduced?schedule.duration:Math.min(schedule.duration,shown)}/></SnapshotBoundary>
  </div>;
 }
@@ -212,7 +237,7 @@ export function ChildResults({childId,matchId,userId}:Identity){
  if(reviewingFiveAlive)return <FiveAliveSession mode="async" id={childId} matchId={matchId} userId={userId} opponentName={home.players.find(p=>p.id!==userId)?.name??'Opponent'} reviewOnly onReviewsComplete={finishFiveAlive}/>;
  if(chessReview&&!chessContinued)return <ChessFinalReview view={chessReview} matchId={matchId} onContinue={()=>{setChessContinued(true);setOverlay(true);}}/>;
  const event=wordsReview?.event??(state.orderedReviews?pendingReview:state.events.filter(e=>e.kind==='attempt').at(-1));
- if(!overlay&&event)return <AttemptReview initialPrior={state.playbackStart?.id===event.id?state.playbackStart.elapsed:undefined} restart={state.orderedReviews&&replayFrom!==null} activeTurn={state.orderedReviews} key={event.id} events={state.events} home={home} {...{childId,matchId,userId,event}} acknowledgeEvents={wordsReview?.acknowledge} onDone={()=>{played.current=true;if(replayFrom!==null)replayed.current.add(event.id);return load();}}/>;
+ if(!overlay&&event)return <AttemptReview initialPrior={state.playbackStart?.id===event.id?state.playbackStart.elapsed:undefined} restart={state.orderedReviews&&replayFrom!==null} activeTurn={state.orderedReviews} key={[userId,matchId,childId,event.id].join(':')} events={state.events} home={home} {...{childId,matchId,userId,event}} acknowledgeEvents={wordsReview?.acknowledge} onDone={()=>{played.current=true;if(replayFrom!==null)replayed.current.add(event.id);return load(true);}}/>;
  // An unfinished child with no review or continuation is a lobby return, never a tie.
  if(state.orderedReviews&&!child.terminal&&!event&&!child.playable&&!child.bonusAvailable&&!state.bonusAvailable)return <Navigate replace to={returnToLobbyPath(home)}/>;
  if(state.orderedReviews&&!finalReviewAvailable(child)&&child.playable)return <AsyncTurnStage matchId={matchId}>

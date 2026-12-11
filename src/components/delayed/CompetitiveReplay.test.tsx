@@ -49,7 +49,8 @@ it.each([1,2,3].flatMap(round=>[false,true].map(bonus=>({round,bonus}))))('357 r
  expect(score(ui.container,true)).toBe(f.before.toLocaleString());expect(score(ui.container,false)).toBe(f.own.toLocaleString());
  expect(ui.container.querySelectorAll('[data-revealed=true]')).toHaveLength(1);expect(ui.container.textContent).not.toContain('999,999');
  await tick(1000);expect(Number(score(ui.container,true)?.replace(/,/g,''))).toBeGreaterThan(f.before);expect(score(ui.container,false)).toBe(f.own.toLocaleString());
- await tick(f.duration-1000);expect(score(ui.container,true)).toBe(f.after.toLocaleString());expect(screen.queryByText('Game Complete')).toBeNull();
+ await tick(f.duration-1050);expect(screen.queryByRole('button',{name:'OK'})).toBeNull();
+ await tick(50);expect(score(ui.container,true)).toBe(f.after.toLocaleString());expect(screen.getByRole('button',{name:'OK'})).toBeTruthy();expect(screen.queryByText('Game Complete')).toBeNull();
  await tick(2950);expect(score(ui.container,true)).toBe(f.after.toLocaleString());expect(mock.rpc.mock.calls.some(c=>c[0]==='delayed_review_ack')).toBe(false);
  await tick(100);await flush();expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack').map(c=>c[1].p_event)).toEqual(['current']);
  expect(f.e.board).toEqual(original);expect(platformAudio.follow).toHaveBeenCalled();
@@ -60,6 +61,84 @@ it.each([1,2,3])('Chucky round %s shows two cumulative pills and holds both befo
  await tick(500);const value=Number(score(ui.container,true)?.replace(/,/g,''));expect(value).toBeGreaterThan(f.before);expect(value).toBeLessThan(f.after);
  await tick(f.duration-500+2950);expect(score(ui.container,true)).toBe(f.after.toLocaleString());expect(score(ui.container,false)).toBe(f.own.toLocaleString());expect(screen.queryByText('Game Complete')).toBeNull();
  await tick(100);await flush();expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack')).toHaveLength(1);
+});
+it.each(['357-drop','chucky-showdown'])('%s post-score OK and the timeout share one acknowledgment and continuation',async game=>{
+ const f=fixture(game,2,true);
+ const rpc=mock.rpc.getMockImplementation()!;
+ let releaseAck!:()=>void;
+ const heldAck=new Promise<void>(resolve=>{releaseAck=resolve;});
+ mock.rpc.mockImplementation(async(name,args)=>{
+  if(name==='delayed_review_ack')await heldAck;
+  return rpc(name,args);
+ });
+ const ui=mount('/review?postRound=2');
+ await flush();
+ fireEvent.click(screen.getByRole('button',{name:'OK'}));
+ await tick(f.duration-50);
+ expect(screen.queryByRole('button',{name:'OK'})).toBeNull();
+ await tick(50);
+ expect(score(ui.container,true)).toBe(f.after.toLocaleString());
+ expect(score(ui.container,false)).toBe(f.own.toLocaleString());
+ const ok=screen.getByRole<HTMLButtonElement>('button',{name:'OK'});
+ act(()=>{ok.click();ok.click();});
+ expect(ok.disabled).toBe(true);
+ await tick(3100);
+ expect(mock.rpc.mock.calls.filter(([name])=>name==='delayed_review_ack').map(([,args])=>args.p_event)).toEqual(['current']);
+ expect(score(ui.container,true)).toBe(f.after.toLocaleString());
+ expect(screen.queryByRole('link',{name:'Play Round 3'})).toBeNull();
+ releaseAck();
+ await flush();
+ expect(screen.getByRole('link',{name:'Play Round 3'})).toBeTruthy();
+ expect(mock.rpc.mock.calls.filter(([name])=>name==='delayed_reviews')).toHaveLength(2);
+});
+it.each(['ack','continuation'])('post-score OK retries a failed %s with the same result still visible',async failure=>{
+ const f=fixture('chucky-showdown',1);
+ const rpc=mock.rpc.getMockImplementation()!;
+ let failed=false;
+ mock.rpc.mockImplementation(async(name,args)=>{
+  if(!failed&&failure==='ack'&&name==='delayed_review_ack'){
+   await rpc(name,args);
+   failed=true;
+   throw Error('Lost ACK response');
+  }
+  if(!failed&&failure==='continuation'&&name==='delayed_home'&&f.e.seen){
+   failed=true;
+   throw Error('Unable to load home');
+  }
+  return rpc(name,args);
+ });
+ const ui=mount();
+ await flush();
+ await tick(3000+f.duration);
+ fireEvent.click(screen.getByRole('button',{name:'OK'}));
+ await flush();
+ expect(screen.getByRole('alert').textContent).toContain(failure==='ack'?'Unable to confirm viewing':'Unable to load the next screen');
+ expect(score(ui.container,true)).toBe(f.after.toLocaleString());
+ await tick(3100);
+ expect(mock.rpc.mock.calls.filter(([name])=>name==='delayed_review_ack')).toHaveLength(1);
+ fireEvent.click(screen.getByRole('button',{name:'Retry'}));
+ await flush();
+ expect(screen.getByRole('link',{name:'Play Round 2'})).toBeTruthy();
+ expect(mock.rpc.mock.calls.filter(([name])=>name==='delayed_review_ack').map(([,args])=>args.p_event)).toEqual(failure==='ack'?['current','current']:['current']);
+});
+it('ignores a late post-score acknowledgment after the review unmounts',async()=>{
+ const f=fixture('chucky-showdown',1);
+ const rpc=mock.rpc.getMockImplementation()!;
+ let releaseAck!:()=>void;
+ const heldAck=new Promise<void>(resolve=>{releaseAck=resolve;});
+ mock.rpc.mockImplementation(async(name,args)=>{
+  if(name==='delayed_review_ack')await heldAck;
+  return rpc(name,args);
+ });
+ const ui=mount();
+ await flush();
+ await tick(3000+f.duration);
+ fireEvent.click(screen.getByRole('button',{name:'OK'}));
+ ui.unmount();
+ releaseAck();
+ await flush();
+ expect(mock.rpc.mock.calls.filter(([name])=>name==='delayed_review_ack')).toHaveLength(1);
+ expect(mock.rpc.mock.calls.filter(([name])=>name==='delayed_reviews')).toHaveLength(1);
 });
 it.each(['357-drop','chucky-showdown'].flatMap(game=>['win','loss','tie'].flatMap(outcome=>[true,false].map(opponentFirst=>({game,outcome,opponentFirst})))))('$game $outcome reaches the final comparison and match ending, opponentFirst=$opponentFirst',async({game,outcome,opponentFirst})=>{
  const f=fixture(game,3,true,outcome);
