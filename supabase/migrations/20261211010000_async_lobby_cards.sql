@@ -1,3 +1,32 @@
+-- Check the CLI connection before taking the index lock. RESET ALL must
+-- preserve these limits because the client supplied them at startup.
+DO $release_guard$
+DECLARE
+  invalid_settings text;
+BEGIN
+  IF session_user <> 'cli_login_postgres' OR current_user <> 'postgres' THEN
+    RAISE EXCEPTION 'Async Lobby requires cli_login_postgres acting as postgres (login %, effective %)',
+      session_user, current_user;
+  END IF;
+
+  SELECT string_agg(required.name, ', ' ORDER BY required.name) INTO invalid_settings
+  FROM (VALUES
+    ('lock_timeout', '250'),
+    ('statement_timeout', '1500'),
+    ('idle_in_transaction_session_timeout', '1000'),
+    ('transaction_timeout', '2000')
+  ) AS required(name, milliseconds)
+  LEFT JOIN pg_catalog.pg_settings s ON s.name = required.name
+  WHERE s.source IS DISTINCT FROM 'client'
+     OR s.unit IS DISTINCT FROM 'ms'
+     OR s.setting IS DISTINCT FROM required.milliseconds
+     OR s.reset_val IS DISTINCT FROM required.milliseconds;
+
+  IF invalid_settings IS NOT NULL THEN
+    RAISE EXCEPTION 'Async Lobby requires the approved client startup values for %', invalid_settings;
+  END IF;
+END $release_guard$;
+
 -- Read projections only. A finale ACK alone is insufficient (legacy early ACKs,
 -- reopened reviews and optional bonuses). Shortlist a superset, then let the
 -- existing per-match authority decide every turn, review, invitation and badge.
