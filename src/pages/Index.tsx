@@ -89,6 +89,7 @@ const Index = ({lobbyMode='multiplayer'}:{lobbyMode?:LobbyMode}) => {
   const asyncActivity=useAsyncActivity();
   const [lobbyReady, setLobbyReady] = useState(false);
   const [onboardingBlocked,setOnboardingBlocked] = useState(true);
+  const [installPromptTarget,setInstallPromptTarget] = useState<HTMLDivElement|null>(null);
   const [openNotifications,setOpenNotifications] = useState(false);
   const [sessionCleanupRequired, setSessionCleanupRequired] = useState(false);
   const [showProfileDialog, setShowProfileDialog] = useState(false);
@@ -521,9 +522,10 @@ const Index = ({lobbyMode='multiplayer'}:{lobbyMode?:LobbyMode}) => {
             >
               <UserCircle className="w-4 h-4" />
             </Button>
-            <LobbyOnboarding onDefaults={isAdmin?()=>setShowLobbyDefaults(true):undefined} userId={user.id} ready={lobbyMode==='multiplayer'&&lobbyReady&&!maintenanceLoading&&!isMaintenanceMode} blocked={onboardingBlocked||showLobbyDefaults||showProfileDialog||showHistoryDialog||showRulesDialog||showBalanceDialog||showAdminPlayerList||showRecentLogins||!!selectedAdminPlayer} onRules={()=>setShowRulesDialog(true)} onHistory={()=>setShowHistoryDialog(true)} onLogin={()=>navigate('/auth')} onLogout={()=>void handleLogout()} onOpenSettings={()=>{setOpenNotifications(true);setShowProfileDialog(true);}}/>
+            <LobbyOnboarding installPromptTarget={installPromptTarget} onDefaults={isAdmin?()=>setShowLobbyDefaults(true):undefined} userId={user.id} ready={lobbyMode==='multiplayer'&&lobbyReady&&!maintenanceLoading&&!isMaintenanceMode} blocked={onboardingBlocked||showLobbyDefaults||showProfileDialog||showHistoryDialog||showRulesDialog||showBalanceDialog||showAdminPlayerList||showRecentLogins||!!selectedAdminPlayer} onRules={()=>setShowRulesDialog(true)} onHistory={()=>setShowHistoryDialog(true)} onLogin={()=>navigate('/auth')} onLogout={()=>void handleLogout()} onOpenSettings={()=>{setOpenNotifications(true);setShowProfileDialog(true);}}/>
           </div>
         </div>
+        <div ref={setInstallPromptTarget} className="empty:hidden" />
         <Run21CaptureIndicator/>
         <LobbyBanner disabled={isMaintenanceMode&&!isAdmin}/>
         {lobbyMode==='multiplayer'?<GameLobby userId={user.id} isMaintenanceMode={isMaintenanceMode} onInitialLoad={setLobbyReady} onOnboardingBlocked={setOnboardingBlocked}/>:lobbyMode==='arcade'?<ArcadeSwitchboard userId={user.id} embedded/>:<Suspense fallback={<p role="status">Loading matches…</p>}><AsyncMatchList userId={user.id}/></Suspense>}

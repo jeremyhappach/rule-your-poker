@@ -53,10 +53,12 @@ it('shows manual help if the retained browser prompt fails', async () => {
   expect(install.canOfferInstall()).toBe(true);
 });
 
-it('hides after the user accepts the native install', async () => {
+it('waits for reliable installation evidence after accepting a native prompt', async () => {
   const install = await import('./homeScreenInstall');
   capturePrompt(vi.fn().mockResolvedValue({ outcome: 'accepted' }));
   expect(await install.installOrShowInstructions()).toBe(false);
+  expect(install.canOfferInstall()).toBe(true);
+  window.dispatchEvent(new Event('appinstalled'));
   expect(install.canOfferInstall()).toBe(false);
 });
 
@@ -66,6 +68,7 @@ it('drops the retained event when the browser installs from its own UI', async (
   const unsubscribe = install.subscribeToInstallAvailability(listener);
   const prompt = vi.fn();
   capturePrompt(prompt);
+  listener.mockClear();
   window.dispatchEvent(new Event('appinstalled'));
   expect(listener).toHaveBeenCalledOnce();
   expect(install.canOfferInstall()).toBe(false);
@@ -92,6 +95,19 @@ it('hides for the legacy iOS standalone signal', async () => {
   const install = await import('./homeScreenInstall');
   expect(install.canOfferInstall()).toBe(false);
   expect(await install.installOrShowInstructions()).toBe(false);
+});
+
+it('excludes insecure and embedded browser contexts from automatic suggestions', async () => {
+  const install = await import('./homeScreenInstall');
+  const android = 'Mozilla/5.0 (Linux; Android 14) Chrome/131.0.0.0 Mobile Safari/537.36';
+  vi.stubGlobal('navigator', { userAgent: android, platform: 'Linux', maxTouchPoints: 5 });
+  vi.stubGlobal('isSecureContext', false);
+  expect(install.canSuggestInstall()).toBe(false);
+  vi.stubGlobal('isSecureContext', true);
+  expect(install.canSuggestInstall()).toBe(true);
+  vi.stubGlobal('navigator', { userAgent: android + ' Instagram', platform: 'Linux', maxTouchPoints: 5 });
+  expect(install.canSuggestInstall()).toBe(false);
+  expect(install.canOfferInstall()).toBe(true);
 });
 
 it.each([

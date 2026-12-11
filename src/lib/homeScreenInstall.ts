@@ -1,7 +1,5 @@
-type InstallOutcome = { outcome: 'accepted' | 'dismissed' };
-
 interface BrowserInstallPrompt extends Event {
-  prompt(): Promise<InstallOutcome>;
+  prompt(): Promise<unknown>;
 }
 
 const standaloneMode = typeof window === 'undefined'
@@ -21,6 +19,15 @@ export function canOfferInstall() {
   return !isInstalled() && !prompting;
 }
 
+export function canSuggestInstall() {
+  if (!canOfferInstall() || typeof window === 'undefined' || window.isSecureContext === false) return false;
+  const { userAgent, platform, maxTouchPoints } = navigator;
+  if (isEmbeddedBrowser(userAgent)) return false;
+  return !!deferredPrompt ||
+    (isAppleMobile(userAgent, platform, maxTouchPoints) && isAppleInstallBrowser(userAgent)) ||
+    (/Android/.test(userAgent) && (/Firefox/.test(userAgent) || isAndroidChrome(userAgent)));
+}
+
 export function subscribeToInstallAvailability(listener: () => void) {
   listeners.add(listener);
   return () => { listeners.delete(listener); };
@@ -37,6 +44,7 @@ if (typeof window !== 'undefined') {
     if (typeof candidate.prompt !== 'function' || isInstalled()) return;
     candidate.preventDefault();
     deferredPrompt = candidate;
+    notify();
   });
   window.addEventListener('appinstalled', () => {
     deferredPrompt = undefined;
@@ -60,8 +68,7 @@ export async function installOrShowInstructions() {
   notify();
   try {
     // Call within the menu selection gesture. A prompt event can only be used once.
-    const result = await prompt.prompt();
-    if (result.outcome === 'accepted') installed = true;
+    await prompt.prompt();
     return false;
   } catch {
     return !isInstalled();
@@ -71,15 +78,20 @@ export async function installOrShowInstructions() {
   }
 }
 
-export function getInstallInstructions({ userAgent, platform, maxTouchPoints }: Pick<Navigator, 'userAgent' | 'platform' | 'maxTouchPoints'>) {
-  const embedded = /; wv\)|FBAN|FBAV|Instagram|Line\/|GSA\//i.test(userAgent);
-  const appleMobile = /iPhone|iPad|iPod/.test(userAgent) || (platform === 'MacIntel' && maxTouchPoints > 1);
+const isEmbeddedBrowser = (ua: string) => /; wv\)|FBAN|FBAV|Instagram|Line\/|GSA\//i.test(ua);
+const isAppleMobile = (ua: string, platform: string, touches: number) =>
+  /iPhone|iPad|iPod/.test(ua) || (platform === 'MacIntel' && touches > 1);
+const isAppleSafari = (ua: string) => /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+const isAppleInstallBrowser = (ua: string) => isAppleSafari(ua) || /CriOS/.test(ua);
+const isAndroidChrome = (ua: string) => /Chrome\//.test(ua) && !/EdgA|SamsungBrowser|OPR/.test(ua);
 
-  if (appleMobile) {
+export function getInstallInstructions({ userAgent, platform, maxTouchPoints }: Pick<Navigator, 'userAgent' | 'platform' | 'maxTouchPoints'>) {
+  const embedded = isEmbeddedBrowser(userAgent);
+  if (isAppleMobile(userAgent, platform, maxTouchPoints)) {
     if (!embedded && /CriOS/.test(userAgent)) {
       return ['Tap Share beside the address bar, choose Add to Home Screen, then tap Add.'];
     }
-    const safari = !embedded && /Safari/.test(userAgent) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(userAgent);
+    const safari = !embedded && isAppleSafari(userAgent);
     return [
       ...(!safari ? ['Open this site in Safari.'] : []),
       'Tap Share. If it’s tucked away, open the Page Menu first.',
@@ -91,7 +103,7 @@ export function getInstallInstructions({ userAgent, platform, maxTouchPoints }: 
     if (!embedded && /Firefox/.test(userAgent)) {
       return ['Open the Firefox menu, tap Install, then tap Add automatically.'];
     }
-    const chrome = !embedded && /Chrome\//.test(userAgent) && !/EdgA|SamsungBrowser|OPR/.test(userAgent);
+    const chrome = !embedded && isAndroidChrome(userAgent);
     return [
       ...(!chrome ? ['Open this site in Chrome.'] : []),
       'Open the three-dot menu. Choose Install and create shortcut (or Add to Home screen), then confirm Install or Add.',
