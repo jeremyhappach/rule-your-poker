@@ -11,7 +11,7 @@ import {Dialog,DialogContent,DialogTitle,DialogDescription} from '@/components/u
 import {Popover,PopoverTrigger,PopoverContent} from '@/components/ui/popover';
 import {clearPrivateDrafts} from '@/lib/delayed/drafts';
 import '@/lib/delayed/delayed.css';
-type Notice={id:string;match_id:string;registration_user_id?:string;kind:string;actionable:boolean;revision:number;read_revision:number;payload:{username?:string;email?:string;registeredAt?:string;opponentId:string;opponentName?:string;completionCount?:number;availableCount:number;earliestDeadline:string|null;lastCall:boolean;status:string}};
+type Notice={id:string;match_id:string;registration_user_id?:string;kind:string;actionable:boolean;revision:number;read_revision:number;payload:{username?:string;email?:string;registeredAt?:string;opponentId:string;verifiedInviter?:string|null;opponentName?:string;completionCount?:number;availableCount:number;earliestDeadline:string|null;lastCall:boolean;status:string}};
 const NotificationContext=createContext<{userId:string;items:Notice[];count:number;clock:{server:number;at:number};error:string;refresh:()=>Promise<void>;setError:(s:string)=>void}|null>(null);
 export function NotificationProvider({children}:{children:ReactNode}){
  const [userId,setUserId]=useState<string|null|undefined>(),[items,setItems]=useState<Notice[]>([]),[count,setCount]=useState(0),[error,setError]=useState('');
@@ -25,19 +25,7 @@ export function NotificationProvider({children}:{children:ReactNode}){
   try{const value=await delayedRpc<{items:Notice[];actionable:number;serverAt?:number}>('platform_notification_center');
    if(request!==generation.current)return;
    setClock({server:value.serverAt??Date.now(),at:performance.now()});
-   setItems(value.items.map(n=>n.kind==='invitation'?{...n,payload:{...n.payload,opponentName:undefined}}:n));setCount(value.actionable);setError('');
-   // Existing invitation rows carry UUIDs, not names. Resolve through the
-   // participant-checked match projection; never invent a display identity.
-   const homes=new Map<string,Promise<Home>>();
-   const named=await Promise.all(value.items.map(async n=>{
-    if(n.kind!=='invitation')return n;
-    try{if(!homes.has(n.match_id))homes.set(n.match_id,delayedRpc<Home>('delayed_home',{p_match:n.match_id}));
-     const h=await homes.get(n.match_id)!;
-     if(h.id!==n.match_id||h.opponent!==userId||h.organizer!==n.payload.opponentId)return {...n,payload:{...n.payload,opponentName:undefined}};
-     return {...n,payload:{...n.payload,opponentName:h.players.find(p=>p.id===h.organizer)?.name?.trim()||undefined}};
-    }catch{return {...n,payload:{...n.payload,opponentName:undefined}};}
-   }));
-   if(request===generation.current)setItems(named);}
+   setItems(value.items.map(n=>n.kind==='invitation'?{...n,payload:{...n.payload,opponentName:n.payload.verifiedInviter??undefined}}:n));setCount(value.actionable);setError('');}
   catch{if(request===generation.current)setError('Notifications unavailable.');}
  },[userId]);
  useEffect(()=>{setItems([]);setCount(0);setError('');if(!userId)return;

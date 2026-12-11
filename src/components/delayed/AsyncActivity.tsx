@@ -1,14 +1,14 @@
 import {createContext,useCallback,useContext,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {useLocation} from 'react-router-dom';
 import {supabase} from '@/integrations/supabase/client';
-import {delayedRpc,type Home} from '@/lib/delayed/client';
-import {matchLobbyStatus} from '@/lib/delayed/lobbyPresentation';
+import {delayedRpc} from '@/lib/delayed/client';
+import {matchLobbyStatus,type LobbyCard} from '@/lib/delayed/lobbyPresentation';
 import {onAsyncActivityInvalidated} from '@/lib/delayed/activityUpdates';
 import {syncAppBadge,validBadge,type BadgeSnapshot} from '@/lib/webPush/appBadge';
 import {coalescedRefresh} from '@/lib/delayed/coalescedRefresh';
 import type {PreparedTransition} from '@/lib/delayed/preparedTransition';
 
-type State={listKey?:string;userId:string|null;homes:Home[];loaded:boolean;error:string;serverAt:number;receivedAt:number;badge?:BadgeSnapshot;nextDeadline?:number|null};
+type State={listKey?:string;userId:string|null;homes:LobbyCard[];loaded:boolean;error:string;serverAt:number;receivedAt:number;badge?:BadgeSnapshot;nextDeadline?:number|null};
 const empty=(userId:string|null):State=>({userId,homes:[],loaded:false,error:'',serverAt:0,receivedAt:0});
 const Context=createContext<null|{userId:string|null;matches:ReturnType<typeof matchLobbyStatus>[];count:number;ready:boolean;loaded:boolean;error:string;refresh:()=>Promise<void>}>(null);
 export const useAsyncActivity=()=>useContext(Context);
@@ -34,7 +34,7 @@ export function AsyncActivityProvider({userId,authResolved=true,children}:{userI
   const request=epoch.current;if(!userId||currentUser.current!==userId)return;
   const full=listVisibleRef.current,visitKey=visit.current;
   try{
-   const value=await delayedRpc<{serverAt:number;matches?:Home[];badge?:BadgeSnapshot;nextDeadline?:number|null}>(full?'delayed_lobby':'delayed_activity');
+   const value=await delayedRpc<{serverAt:number;matches?:LobbyCard[];badge?:BadgeSnapshot;nextDeadline?:number|null}>(full?'delayed_lobby':'delayed_activity');
    if(request!==epoch.current||full!==listVisibleRef.current||full&&visitKey!==visit.current)return;
    if(full&&!Array.isArray(value.matches)||!Number.isFinite(value.serverAt)||!validBadge(value.badge))throw Error('Invalid activity response');
    const snapshot=value.badge;

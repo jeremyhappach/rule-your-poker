@@ -34,29 +34,43 @@ export function orderedLobbyGames(home:Home,userId:string,now:number){
  });
 }
 
-export function matchLobbyStatus(home:Home,userId:string,now:number){
+type CardChild=Pick<ChildSummary,'id'|'ordinal'|'game'|'terminal'|'actor'|'flowVersion'|'untimed'|'bonusAvailable'|'opponentPlayable'|'playableDeadline'|'opponentPlayableDeadline'|'viewed'> & {expiresAt?:string|null};
+export type LobbyCard=Pick<Home,'id'|'revision'|'status'|'realMoney'|'held'|'invitationExpiresAt'|'players'|'completed'|'removedAt'>&{
+ attention:NonNullable<Home['attention']>;lineup:CardChild[];
+};
+
+const hasAttention=(home:Home|LobbyCard):home is LobbyCard=>!!home.attention;
+
+// Older prepared returns may carry a full Home without the attention projection.
+function legacyAttention(legacy:Home,userId:string,now:number){
+ return {
+  invitation:legacy.status==='invited'&&!legacy.held&&!legacy.removedAt&&legacy.opponent===userId&&Date.parse(legacy.invitationExpiresAt)>now,
+  reviewCount:legacy.lineup.reduce((n,c)=>n+pendingReviewCount(c,userId),0),
+  finale:legacy.status==='settled'&&!legacy.removedAt&&legacy.finaleViewed===false&&mayViewFinale(legacy),
+  ownTurns:legacy.lineup.filter(c=>isOwnLobbyTurn(c,legacy,userId,now))
+ };
+}
+
+export function matchLobbyStatus(home:Home|LobbyCard,userId:string,now:number){
  const opponent=home.players.find(player=>player.id!==userId);
  // Count server-eligible round receipts and completed-game outcomes, never sealed attempts.
- const results=home.attention?.reviewCount??home.lineup.reduce((count,child)=>count+pendingReviewCount(child,userId),0);
+ const {reviewCount:results,invitation:accepts,finale,ownTurns}=hasAttention(home)
+  ?{...home.attention,ownTurns:home.lineup.filter(child=>home.attention.turnChildIds.includes(child.id))}
+  :legacyAttention(home,userId,now);
  const finalResults=home.lineup.filter(child=>child.terminal&&child.viewed===false).length;
  // playable is viewer-specific; an opponent-owned turn deliberately has false.
  const turns=home.status==='active'&&!home.held&&!home.removedAt
   ?home.lineup.filter(child=>!child.terminal)
   :[];
- const ownTurns=home.attention
-  ?home.lineup.filter(child=>home.attention!.turnChildIds.includes(child.id))
-  :home.lineup.filter(child=>availableBonus(child,home,now)||turns.includes(child)&&(simultaneousCard(child)?child.playable===true:child.actor===userId)&&isAvailableTurn(child,now));
  const bonuses=ownTurns.filter(child=>child.bonusAvailable);
  const otherTurns=opponent?turns.filter(child=>(simultaneousCard(child)?child.opponentPlayable===true:child.actor===opponent.id)&&opponentTurnDeadline(child)>now):[];
  const own=ownTurns.length,other=otherTurns.length;
  const invitation=home.status==='invited';
- const accepts=home.attention?.invitation??(invitation&&!home.held&&!home.removedAt&&home.opponent===userId&&Date.parse(home.invitationExpiresAt)>now);
- const finale=home.attention?.finale??(home.status==='settled'&&!home.removedAt&&home.finaleViewed===false&&mayViewFinale(home));
  return {home,opponent:opponent?.name??'Opponent',own,other,results,finalResults,finale,bonuses,invitation,accepts,
   actionable:accepts||own>0||results>0||finale,nextDeadline:Math.min(...ownTurns.map(turnDeadline),...otherTurns.map(opponentTurnDeadline),accepts?Date.parse(home.invitationExpiresAt):Infinity)};
 }
 
-export function matchGameMix(lineup:ChildSummary[]){
+export function matchGameMix(lineup:Pick<ChildSummary,'game'|'ordinal'>[]){
  const counts=new Map<string,number>();
  for(const child of [...lineup].sort((a,b)=>a.ordinal-b.ordinal))counts.set(child.game,(counts.get(child.game)??0)+1);
  return [...counts].map(([game,count])=>{
