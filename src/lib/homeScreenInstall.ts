@@ -23,9 +23,11 @@ export function canSuggestInstall() {
   if (!canOfferInstall() || typeof window === 'undefined' || window.isSecureContext === false) return false;
   const { userAgent, platform, maxTouchPoints } = navigator;
   if (isEmbeddedBrowser(userAgent)) return false;
-  return !!deferredPrompt ||
-    (isAppleMobile(userAgent, platform, maxTouchPoints) && isAppleInstallBrowser(userAgent)) ||
-    (/Android/.test(userAgent) && (/Firefox/.test(userAgent) || isAndroidChrome(userAgent)));
+  if (/Android/.test(userAgent)) {
+    return maxTouchPoints > 0 && (!!deferredPrompt || /Firefox/.test(userAgent) || isAndroidChrome(userAgent));
+  }
+  return /iPhone|iPad|iPod|Macintosh/.test(userAgent) &&
+    isAppleMobile(userAgent, platform, maxTouchPoints) && isAppleInstallBrowser(userAgent);
 }
 
 export function subscribeToInstallAvailability(listener: () => void) {
@@ -82,7 +84,7 @@ const isEmbeddedBrowser = (ua: string) => /; wv\)|FBAN|FBAV|Instagram|Line\/|GSA
 const isAppleMobile = (ua: string, platform: string, touches: number) =>
   /iPhone|iPad|iPod/.test(ua) || (platform === 'MacIntel' && touches > 1);
 const isAppleSafari = (ua: string) => /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
-const isAppleInstallBrowser = (ua: string) => isAppleSafari(ua) || /CriOS/.test(ua);
+const isAppleInstallBrowser = (ua: string) => /CriOS\//.test(ua) || (/Version\//.test(ua) && isAppleSafari(ua));
 const isAndroidChrome = (ua: string) => /Chrome\//.test(ua) && !/EdgA|SamsungBrowser|OPR/.test(ua);
 
 export function getInstallInstructions({ userAgent, platform, maxTouchPoints }: Pick<Navigator, 'userAgent' | 'platform' | 'maxTouchPoints'>) {

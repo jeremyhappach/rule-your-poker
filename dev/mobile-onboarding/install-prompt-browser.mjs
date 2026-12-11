@@ -27,16 +27,27 @@ const week = 7*86400000;
 const start = Date.parse('2026-12-11T15:00:00Z');
 
 async function open(options={}, existingContext) {
-  const {desktop=false,width=390,height=844,standalone=false,embedded=false,signedOut=false,path='/',gatedRead=false,active=false,preference={}}=options;
-  const device=desktop?{}:devices['iPhone SE'];
-  const context=existingContext ?? await browser.newContext({...device,userAgent:embedded?device.userAgent+' Instagram':device.userAgent,viewport:{width,height},reducedMotion:'reduce',serviceWorkers:'block'});
+  const {
+    desktop=false, width=390, height=844, standalone=false, embedded=false, signedOut=false,
+    path='/', gatedRead=false, active=false, preference={}, deviceName='iPhone SE', platform,
+    maxTouchPoints,
+  }=options;
+  const device=desktop?{}:devices[deviceName];
+  const userAgent=options.userAgent??device.userAgent;
+  const context=existingContext ?? await browser.newContext({
+    ...device, userAgent:embedded?userAgent+' Instagram':userAgent,
+    hasTouch:maxTouchPoints===undefined?device.hasTouch:maxTouchPoints>0,
+    viewport:{width,height},reducedMotion:'reduce',serviceWorkers:'block',
+  });
   await context.routeWebSocket('**', ws=>ws.close());
-  await context.addInitScript(({user,token,signedOut,standalone,start})=>{
+  await context.addInitScript(({user,token,signedOut,standalone,start,platform,maxTouchPoints})=>{
     if(!signedOut&&!localStorage.getItem('sb-local-install-fixture-auth-token')){
       localStorage.setItem('sb-local-install-fixture-auth-token',JSON.stringify({user,access_token:token,refresh_token:'synthetic',expires_at:Math.floor(Date.parse('2027-03-01T00:00:00Z')/1000),expires_in:3600,token_type:'bearer'}));
     }
     Date.now=()=>Number(localStorage.getItem('fixture:now')??start); if(standalone)Object.defineProperty(navigator,'standalone',{value:true}); delete window.PushManager;
-  },{user,token,signedOut,standalone,start});
+    if(platform!==undefined)Object.defineProperty(navigator,'platform',{value:platform});
+    if(maxTouchPoints!==undefined)Object.defineProperty(navigator,'maxTouchPoints',{value:maxTouchPoints});
+  },{user,token,signedOut,standalone,start,platform,maxTouchPoints});
   const calls=[];
   let now=start, resolveRead;
   const readGate=new Promise(resolve=>{resolveRead=resolve;});
@@ -117,6 +128,20 @@ try {
   }
 
   {
+    const env=await open({
+      deviceName:'iPad (gen 7)',width:820,height:1180,platform:'MacIntel',maxTouchPoints:5,
+      userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/26.0 Safari/605.1.15',
+    });
+    await expect(env.prompt).toBeVisible();
+    await env.prompt.getByRole('button',{name:'Yes'}).tap();
+    await expect(env.page.getByRole('dialog',{name:'Install P-Town Poker'}).getByText(/Add to Home Screen/)).toBeVisible();
+    assert.deepEqual(env.calls,['read']);
+    assert.deepEqual(env.errors,[]);
+    await env.context.close();
+    console.log('PASS full lobby iPad emulation with a desktop-style Safari user agent');
+  }
+
+  {
     const env=await open({gatedRead:true});
     await lobbyReady(env);
     await expect.poll(()=>env.calls.length).toBe(1);
@@ -190,7 +215,7 @@ try {
   }
 
   {
-    const env=await open({desktop:true});
+    const env=await open({deviceName:'Pixel 7'});
     await lobbyReady(env);
     await env.page.evaluate(()=>{
       window.installGesture=[];
@@ -210,7 +235,25 @@ try {
     assert.deepEqual(env.calls,['read']);
     assert.deepEqual(env.errors,[]);
     await env.context.close();
-    console.log('PASS full lobby Chromium keyboard activation, simulated dismissal and installed signal');
+    console.log('PASS full lobby emulated Android Chromium keyboard activation, simulated dismissal and installed signal');
+  }
+
+  {
+    const env=await open({desktop:true,width:320,height:568,platform:'Win32',maxTouchPoints:10});
+    await lobbyReady(env);
+    await env.page.evaluate(()=>{
+      window.installGesture=[];
+      const event = new Event('beforeinstallprompt',{cancelable:true});
+      event.prompt=()=>{window.installGesture.push(navigator.userActivation.isActive);return Promise.resolve({outcome:'dismissed'});};
+      window.dispatchEvent(event);
+    });
+    await expect(env.prompt).toHaveCount(0);
+    await help(env,'Install');
+    assert.deepEqual(await env.page.evaluate(()=>window.installGesture),[true]);
+    assert.deepEqual(env.calls,[]);
+    assert.deepEqual(env.errors,[]);
+    await env.context.close();
+    console.log('PASS narrow desktop touch-browser emulation keeps native installation in Help');
   }
 
   if (process.env.INSTALL_CHECK_NATIVE === '1') {
@@ -221,9 +264,10 @@ try {
     });
     try {
       await context.addInitScript(() => {
-        window.trustedInstall = { called: false, active: false };
+        window.trustedInstall = { seen: false, called: false, active: false };
         window.addEventListener('beforeinstallprompt', event => {
           if (!event.isTrusted) return;
+          window.trustedInstall.seen = true;
           const prompt = event.prompt.bind(event);
           event.prompt = () => {
             window.trustedInstall.called = true;
@@ -233,12 +277,15 @@ try {
         });
       });
       const env = await open({ desktop: true }, context);
-      await expect(env.prompt).toBeVisible({ timeout: 12000 });
-      await env.prompt.getByRole('button', { name: 'Yes' }).click();
+      await lobbyReady(env);
+      await env.page.waitForFunction(() => window.trustedInstall.seen, null, { timeout: 12000 });
+      await expect(env.prompt).toHaveCount(0);
+      assert.equal(await env.page.evaluate(() => window.trustedInstall.called), false);
+      await help(env, 'Install');
       await env.page.waitForFunction(() => window.trustedInstall.called && window.trustedInstall.active);
-      assert.deepEqual(env.calls, ['read']);
+      assert.deepEqual(env.calls, []);
       assert.deepEqual(env.errors, []);
-      console.log('PASS full lobby invokes genuine Chrome prompt() from the Yes gesture');
+      console.log('PASS genuine desktop Chrome event stays manual, with no offer or preference call');
     } finally {
       await context.close();
     }

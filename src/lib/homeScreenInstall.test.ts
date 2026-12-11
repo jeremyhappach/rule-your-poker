@@ -111,6 +111,42 @@ it('excludes insecure and embedded browser contexts from automatic suggestions',
 });
 
 it.each([
+  ['Windows Chrome', 'Mozilla/5.0 (Windows NT 10.0) Chrome/131.0.0.0 Safari/537.36', 'Win32', 0],
+  ['Windows touch laptop', 'Mozilla/5.0 (Windows NT 10.0) Chrome/131.0.0.0 Safari/537.36', 'Win32', 10],
+  ['Mac Chrome with touch input', 'Mozilla/5.0 (Macintosh) Chrome/131.0.0.0 Safari/537.36', 'MacIntel', 5],
+  ['ordinary Mac Safari', 'Mozilla/5.0 (Macintosh) Version/26.0 Safari/605.1.15', 'MacIntel', 0],
+])('keeps a native prompt manual on %s', async (_name, userAgent, platform, maxTouchPoints) => {
+  vi.stubGlobal('navigator', { userAgent, platform, maxTouchPoints });
+  const install = await import('./homeScreenInstall');
+  const prompt = vi.fn().mockResolvedValue({ outcome: 'dismissed' });
+  expect(capturePrompt(prompt).defaultPrevented).toBe(true);
+  expect(install.canSuggestInstall()).toBe(false);
+  expect(install.canOfferInstall()).toBe(true);
+  expect(await install.installOrShowInstructions()).toBe(false);
+  expect(prompt).toHaveBeenCalledOnce();
+});
+
+it('offers automatically on iPad Safari with a desktop user agent and multitouch', async () => {
+  vi.stubGlobal('navigator', {
+    userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/26.0 Safari/605.1.15',
+    platform: 'MacIntel',
+    maxTouchPoints: 5,
+  });
+  const install = await import('./homeScreenInstall');
+  expect(install.canSuggestInstall()).toBe(true);
+  expect(await install.installOrShowInstructions()).toBe(true);
+});
+
+it('admits an Android tablet without a Mobile token and excludes non-touch Android', async () => {
+  const userAgent = 'Mozilla/5.0 (Linux; Android 14) Chrome/131.0.0.0 Safari/537.36';
+  vi.stubGlobal('navigator', { userAgent, platform: 'Linux', maxTouchPoints: 5 });
+  const install = await import('./homeScreenInstall');
+  expect(install.canSuggestInstall()).toBe(true);
+  vi.stubGlobal('navigator', { userAgent, platform: 'Linux', maxTouchPoints: 0 });
+  expect(install.canSuggestInstall()).toBe(false);
+});
+
+it.each([
   ['iPhone Safari', 'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Version/18.5 Mobile/15E148 Safari/604.1', 'iPhone', 5, 'Add to Home Screen'],
   ['iPhone Chrome', 'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 CriOS/131.0.0.0 Mobile/15E148 Safari/604.1', 'iPhone', 5, 'Share beside the address bar'],
   ['iPad desktop UA', 'Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Version/18.5 Safari/605.1.15', 'MacIntel', 5, 'Add to Home Screen'],
