@@ -1,3 +1,4 @@
+import type {LobbyCard} from './lobbyPresentation';
 import {delayedRpc,type Home} from './client';
 import {latestTurnReview,mayViewFinale,type Reviews} from './reviews';
 import {returnToLobbyPath} from './sealedRounds';
@@ -9,7 +10,7 @@ import type {WordsSnapshot} from '@/lib/ptownWords/model';
 import {validBadge,type BadgeSnapshot} from '@/lib/webPush/appBadge';
 
 export type PreparedReviews=Reviews&{playbackStart?:{id:string;elapsed:number}};
-export type PreparedLobby={serverAt:number;matches:Home[];badge:BadgeSnapshot};
+export type PreparedLobby={serverAt:number;matches:LobbyCard[];badge:BadgeSnapshot};
 export type PreparedTransition={userId:string;matchId:string;childId?:string;home:Home;reviews?:PreparedReviews;artReady?:boolean;entry?:WordsSnapshot|ChessSnapshot;chessFinal?:ChessSnapshot;lobby?:PreparedLobby};
 export async function prepareLobbyReturn(home:Home,userId:string){
  const path=returnToLobbyPath(home),data:PreparedTransition={userId,matchId:home.id,home};

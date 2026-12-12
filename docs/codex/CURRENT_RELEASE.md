@@ -21,6 +21,11 @@ renders without page errors, and four anonymous API boundaries return 401 on
 each domain. No Preview, manual round or production financial mutation.
 [Production receipt](evidence/run21-fast-audio-production-20261209.json).
 
+**Local P1 candidate, December 10.** [Async lobby measurements and rollback
+checks](ASYNC_LOBBY_PERFORMANCE_P1.md) cover compact Active cards and paged
+Completed history. The migration and client remain local pending separate
+release authorization. Production is unchanged.
+
 # Combined Run21 Fast / admin defaults — December 9, 2026 — published; automated checks passed
 
 Run21 now journals immutable requests in committed IndexedDB transactions before
