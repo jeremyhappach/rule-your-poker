@@ -16,5 +16,5 @@ export function SoloQuintzee({runId,userId}:{runId:string;userId:string}){
   if(endedOnEntry.current||v.status==='abandoned'||game.now>=v.state.board.deadline+2500){done.current=true;navigate('/arcade/quintzee?result='+runId,{replace:true});}
  },[v,game.now,navigate,runId]);
  if(!v)return <div role="status">{game.error||'Loading Quintzee…'}{game.error&&<button onClick={game.reconnect}>Reconnect</button>}</div>;
- return <div className="arcade-run" data-shell-presentation-mode="fullscreen"><QuintzeeView snapshot={v} actor={userId} now={game.now} pending={game.pending} error={game.error} onIntent={game.act} onReconnect={game.reconnect}/>{v.status==='completed'&&game.now>=v.state.board.deadline&&<ArcadeCompletion score={v.state.scores[userId]} record={v.completion}/>}</div>;
+ return <div className="arcade-run" data-shell-presentation-mode="fullscreen"><QuintzeeView compactHeader={{}} snapshot={v} actor={userId} now={game.now} pending={game.pending} error={game.error} onIntent={game.act} onReconnect={game.reconnect}/>{v.status==='completed'&&game.now>=v.state.board.deadline&&<ArcadeCompletion score={v.state.scores[userId]} record={v.completion}/>}</div>;
 }

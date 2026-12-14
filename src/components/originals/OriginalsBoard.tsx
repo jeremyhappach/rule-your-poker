@@ -2,6 +2,7 @@ import {useState,type ReactNode} from 'react';
 import {CribLabTable} from '@/components/arcade/SoloCribLab';
 import {ChuckyRoundTable} from '@/components/arcade/ChuckyRoundTable';
 import {FullscreenGameShell} from '@/lib/canonicalShell/FullscreenGameShell';
+import type {CompactGameplayHeaderOptions} from '@/lib/canonicalShell/CompactGameplayHeader';
 import type {ShellTabId} from '@/lib/canonicalShell/ShellTabBar';
 import type {LabSnapshot,LabCommand} from '@/lib/cribLab/model';
 import type {V2Snapshot} from '@/lib/chuckyShowdown/model';
@@ -25,6 +26,8 @@ interface Props {
  setActiveTab:(tab:ShellTabId)=>void;
  navigation?:ReactNode;
  scores?:ReactNode;
+ compactHeader?:CompactGameplayHeaderOptions;
+ ownName?:string;
  cue?:LabCommand|null;
  panel?:ReactNode;
  onPresentationDone?:()=>void;
@@ -45,7 +48,7 @@ export function OriginalsBoard(props:Props){
   }}/>;
  })():(()=>{
   const v=board as V2Snapshot;
-  return <ChuckyRoundTable competitive onPresentationDone={props.onPresentationDone} v={v} userId={userId} game={{
+  return <ChuckyRoundTable competitive onPresentationDone={props.onPresentationDone} v={v} userId={userId} ownName={props.ownName} game={{
    ...common,snapshot:v,recoveryEpoch:epoch,silent:!live,
    livePhase:live?v.phase+':'+v.since:'',choice:pending&&choice?.revision===v.revision?choice:null,
    act:(type,level)=>{setChoice({revision:v.revision,at:now,level});onIntent({type,level});},
@@ -53,7 +56,7 @@ export function OriginalsBoard(props:Props){
  })();
  return <FullscreenGameShell className="originals-competition" title={lab?'Crib Lab':'Chucky Showdown'}
   description={'Round '+board.round+' / 3'} activeTab={props.activeTab} setActiveTab={props.setActiveTab}
-  navigation={props.navigation} scores={props.scores} announcement={false}
+  navigation={props.navigation} scores={props.scores} announcement={false} compactHeader={props.compactHeader}
   panel={props.panel??(lab?<CribLabRules version={board.ruleset} config={{version:'crib-lab/2',durationMs:(board as LabSnapshot).durationMs}}/>:<ChuckyShowdownRules config={(board as V2Snapshot).config}/>)}>
   {content}
  </FullscreenGameShell>;

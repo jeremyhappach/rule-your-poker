@@ -1,7 +1,7 @@
-import {useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {useContext,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {Link,useNavigate} from 'react-router-dom';
 import {ArrowLeft,Heart} from 'lucide-react';
-import {GameplaySoundButton} from '@/components/GameplaySoundButton';
+import {CompactGameplayHeader,GameplayHeaderSlot,GameplayHeaderSlots,GameplayScore,GameplayTimeBar} from '@/lib/canonicalShell/CompactGameplayHeader';
 import {CountdownDots} from '@/components/ui/CountdownDots';
 import {ArcadeCompletion} from '@/components/run21/ArcadeCompletion';
 import {TriScorePill} from '@/components/triTowers/TriTowersPresentation';
@@ -39,8 +39,10 @@ function cuePlan(s:V2Scene):[number,ApprovedSound,string][]{
   return cues;
 }
 
-export function ChuckyRoundTable({v,game,userId,competitive=false,onPresentationDone}:{v:V2Snapshot;game:Controls;userId:string;competitive?:boolean;onPresentationDone?:()=>void}){
-  const root=useRef<HTMLDivElement>(null),navigate=useNavigate();
+export function ChuckyRoundTable({v,game,userId,competitive=false,onPresentationDone,ownName='You'}:{v:V2Snapshot;game:Controls;userId:string;competitive?:boolean;onPresentationDone?:()=>void;ownName?:string}){
+  const root=useRef<HTMLDivElement>(null),livesRoot=useRef<HTMLDivElement>(null),navigate=useNavigate();
+  const sharedHeader=useContext(GameplayHeaderSlots);
+  const compact=!competitive||!!sharedHeader;
   const [frames,setFrames]=useState(()=>seek(v,game.now,game.livePhase===v.phase+':'+v.since&&!game.silent));
   const previous=useRef({snapshot:v,epoch:game.recoveryEpoch});
   useLayoutEffect(()=>{
@@ -126,17 +128,25 @@ export function ChuckyRoundTable({v,game,userId,competitive=false,onPresentation
     banked?(s.reason==='busted'?'ROUND BUSTED':'ROUND BANKED'):s.phase==='win'?'+'+winBonus(v.config,s.chucky.length).toLocaleString()+' points':
     s.phase==='choose'?'Choose Chucky':s.phase==='showdown'?'Chucky · Level '+s.level:s.phase==='board_reveal'?'Community reveal':
     s.phase==='fold_stay'?'Fold or Stay':s.phase==='fold'?'Rabbit hunt':'New hand';
+  const lives=<div className="cs-cracks" ref={livesRoot} role="img" aria-label={cracks+(cracks===1?' life remaining':' lives remaining')} data-last={cracks===1}>
+    {Array.from({length:v.config.maxCracks},(_,i)=><span key={i} data-life-slot={i}><Heart aria-hidden="true" data-active={i<cracks}/></span>)}
+  </div>;
+  const clock=deciding&&<GameplayTimeBar remaining={remaining} full={s.phase==='choose'?v.config.selectMs:v.config.foldMs} label="Decision time remaining"/>;
+  const own=<GameplayScore name={ownName} total={completed}/>;
   return <main className="arcade-run cs-scene" data-competitive={competitive||undefined} data-shell-presentation-mode="fullscreen">
-    <div ref={root} className="cs-table cs-v2" data-phase={s.phase} data-hand={s.hand} data-round={s.round}>
-      {!competitive&&<header className="cs-header arcade-toolbar"><div className="arcade-toolbar-main"><Link to="/arcade/chucky-showdown" aria-label="Back to Chucky Showdown leaderboard"><ArrowLeft size={20}/></Link>
-        <h1>Chucky Showdown</h1><ArcadeInfo game="chucky-showdown" name="Chucky Showdown" ruleset={v.ruleset}/>
-        <GameplaySoundButton/></div>{v.status==='active'&&<EndRun disabled={!game.ready||game.pending} abandon={()=>game.act('abandon')}/>}</header>}
-      <div className="cs-round-status" aria-label="Round, hand and lives">
-        <span>Round <b>{s.round}</b> / 3</span><span>Hand <b>{s.hand}</b></span>
-        <div className="cs-cracks" aria-label={cracks+(cracks===1?' life remaining':' lives remaining')} data-last={cracks===1}>
-          {Array.from({length:v.config.maxCracks},(_,i)=><span key={i} data-life-slot={i}><Heart aria-hidden="true" data-active={i<cracks}/></span>)}
-        </div>
-      </div>
+    <div ref={root} className="cs-table cs-v2" data-phase={s.phase} data-hand={s.hand} data-round={s.round} data-compact-header={compact||undefined}>
+      {!competitive&&<CompactGameplayHeader title="Chucky Showdown" round={`Round ${s.round} / 3`} detail={lives} clock={clock} own={own}
+        leading={<Link to="/arcade/chucky-showdown" aria-label="Back to Chucky Showdown leaderboard"><ArrowLeft size={18}/></Link>}
+        controls={<><ArcadeInfo game="chucky-showdown" name="Chucky Showdown" ruleset={v.ruleset}/>{v.status==='active'&&<EndRun disabled={!game.ready||game.pending} abandon={()=>game.act('abandon')}/>}</>}
+        status={game.error?'Connection needs attention':undefined}/>}
+      {sharedHeader&&<>
+        <GameplayHeaderSlot slot="own">{own}</GameplayHeaderSlot>
+        <GameplayHeaderSlot slot="detail">{lives}</GameplayHeaderSlot>
+        <GameplayHeaderSlot slot="clock">{clock}</GameplayHeaderSlot>
+      </>}
+      {!compact&&<div className="cs-round-status" aria-label="Round, hand and lives">
+        <span>Round <b>{s.round}</b> / 3</span><span>Hand <b>{s.hand}</b></span>{lives}
+      </div>}
       <section className="cs-band cs-dealer" aria-label="Chucky cards"><h2>Chucky</h2><div className="cs-cards">
         {(showPortrait||portraitLeaving)&&<div className="cs-portrait" data-leaving={portraitLeaving} aria-hidden="true">
           <img src={portrait} alt="" width="1312" height="1199"/>
@@ -147,7 +157,7 @@ export function ChuckyRoundTable({v,game,userId,competitive=false,onPresentation
       <section className="cs-band cs-community" aria-label="Community cards"><h2>Community</h2><div className="cs-cards">
         {s.phase==='deal'&&elapsed<800?<Riffle/>:cards('community',s.community,nBoard)}</div></section>
       <section className="cs-choice" aria-label="Decisions and results"><div className="cs-message"><strong role="status" className={announced?'cs-cracked':''}>{title}</strong>
-        {deciding&&<div className="cs-clock" role="timer" aria-label={Math.ceil(remaining/1000)+' seconds remaining'}><CountdownDots remaining={remaining} duration={s.phase==='choose'?v.config.selectMs:v.config.foldMs}/></div>}
+        {!compact&&deciding&&<div className="cs-clock" role="timer" aria-label={Math.ceil(remaining/1000)+' seconds remaining'}><CountdownDots remaining={remaining} duration={s.phase==='choose'?v.config.selectMs:v.config.foldMs}/></div>}
         {banked&&<TriScorePill root={root} item={{id:userId,score:s.score,active:true}} value={completed}/>}</div>
         {s.phase==='crack'&&announced&&<p className="cs-hand-label">{handAnnouncement(s)}</p>}
         {s.phase==='fold_stay'&&<ChuckyLevelAvailability uses={s.uses}/>}
@@ -164,7 +174,7 @@ export function ChuckyRoundTable({v,game,userId,competitive=false,onPresentation
         {game.error&&<div role="alert">{game.error} <button onClick={game.reconnect}>Reconnect</button></div>}
       </section>
       {cracking&&elapsed>=crackLiftMs&&elapsed<crackEndMs&&<ChuckyCrackLoss key={key}
-        table={root} remaining={s.cracks} elapsed={elapsed} identity={key} userId={userId}/>}
+        table={root} lives={livesRoot} remaining={s.cracks} elapsed={elapsed} identity={key} userId={userId}/>}
     </div>
     {!competitive&&end&&elapsed>=2350&&elapsed<4650&&<ArcadeCompletion score={s.score} record={v.completion}/>}
   </main>;

@@ -1,8 +1,9 @@
-import {memo,useEffect,useLayoutEffect,useRef,useState,type CSSProperties,type ReactNode} from 'react';
+import {memo,useContext,useEffect,useLayoutEffect,useRef,useState,type CSSProperties,type ReactNode} from 'react';
 import {audioTrace} from '@/lib/audio/audioTrace';
 import {presentSound} from '@/lib/audio/presentationSound';
 import {PlayingCard} from '@/components/PlayingCard';
 import {CountdownDots} from '@/components/ui/CountdownDots';
+import {GameplayHeaderSlot,GameplayHeaderSlots,GameplayTimeBar} from '@/lib/canonicalShell/CompactGameplayHeader';
 import {adjacent,cardName,position,isV2,type Projection,type Intent} from '@/lib/triTowers/model';
 import {towerAwards,dotClock} from '@/lib/triTowers/polishPresentation';
 import {TriScorePill,TriRoundIntro,useTriRoundPresentation,type TriScore} from './TriTowersPresentation';
@@ -31,6 +32,7 @@ export type TriTowersBoardView=Pick<Projection,'rules'|'phase'|'cards'|'removed'
 interface Props {asyncCapture?:boolean;captureRequestId?:string;pendingStockFeedback?:boolean;replay?:boolean;reviewAudio?:boolean;view:TriTowersBoardView;canAct:boolean;onIntent:(intent:Intent)=>void;result:Parameters<typeof TriTowersStageResult>[0]['result']|null;roundKey:string;now?:number;paused?:boolean;highRun?:number;scores?:TriScore[];takeScore?:ReactNode;userId?:string;connected?:boolean;presentationActive?:boolean;roundLabel?:string;turnLabel?:string;showRoundIntro?:boolean;liveEntry?:boolean;recoveryEpoch?:number;input?:TriIntentBuffer;diagnosticRevision?:number}
 export function TriTowersBoard({asyncCapture=false,captureRequestId,pendingStockFeedback=false,replay=false,reviewAudio=false,view:v,canAct,onIntent,result,roundKey,now=0,paused=false,highRun=v.highRun,scores=[],takeScore,userId='',connected=true,presentationActive=true,roundLabel='ROUND 1',turnLabel,showRoundIntro=true,liveEntry=false,recoveryEpoch=0,input,diagnosticRevision}:Props){
  const root=useRef<HTMLDivElement>(null),v2=isV2(v.rules),awards=towerAwards(v.removed,v.rules);
+ const compact=!!useContext(GameplayHeaderSlots);
  const previous=useRef({roundKey,cleared:v.removed.filter(i=>i<3)});
  const fresh=previous.current.roundKey===roundKey?awards.filter(a=>!previous.current.cleared.includes(a.tower)).map(a=>a.tower):[];
  const [animated,setAnimated]=useState<number[]>([]);
@@ -92,10 +94,18 @@ export function TriTowersBoard({asyncCapture=false,captureRequestId,pendingStock
   if(card===null||waste!=null&&!adjacent(card,waste)){invalid();return;}
   onIntent({type:'remove',index});
  };
+ const own=scores.find(item=>item.id===userId);
  return <div ref={root} onPointerCancelCapture={capturing?cancelTriCaptureInput:undefined} onPointerDownCapture={capturing?e=>triCaptureInputEvent(e,'pointer'):undefined} onClickCapture={capturing?e=>triCaptureInputEvent(e,'click'):undefined} className="tri-shared-board" data-round-key={roundKey} data-stage-result={result?.id} data-dealing={dealing} data-result-elapsed={result?.elapsed}>
+  {compact&&<>
+   <GameplayHeaderSlot slot="own">{own&&<TriScorePill item={own} root={root} fraction={own.active?pillFraction:0} value={displayScore(own)}/>}</GameplayHeaderSlot>
+   <GameplayHeaderSlot slot="detail">{v.phase==='ready'?(paused?'Paused':clickStart?'Tap deck to start':'Ready'):null}</GameplayHeaderSlot>
+   <GameplayHeaderSlot slot="clock"><GameplayTimeBar remaining={displayRemaining}
+    full={v.phase==='ready'?v.rules.readyMs:v.phase==='intro'?v.rules.roundIntroMs??2500:full}
+    label={v.phase==='ready'?'Time to start':v.phase==='intro'?'Time to round start':'Round time remaining'}/></GameplayHeaderSlot>
+  </>}
   <div className="tri-gameplay-top">
    <div className="tri-take-slot tri-actions">{takeScore}</div>
-   <div className="tri-score-group" aria-label="Game scores" data-players={scores.length}>{scores.map(item=><TriScorePill key={item.id} item={item} root={root} fraction={item.active?pillFraction:0} value={displayScore(item)}/>)}</div>
+   {compact?<div/>:<div className="tri-score-group" aria-label="Game scores" data-players={scores.length}>{scores.map(item=><TriScorePill key={item.id} item={item} root={root} fraction={item.active?pillFraction:0} value={displayScore(item)}/>)}</div>}
    <div className="tri-high-run" aria-label={`Round highest streak ${highRun??'unavailable'}`}><svg viewBox="0 0 100 70" aria-hidden="true"><path d="M8 15 28 30 50 4 72 30 92 15 81 64H19Z" fill="#f5c32e" stroke="#a96d10" strokeWidth="4"/><path d="M19 56H81" stroke="#fff1a1" strokeWidth="3"/><text x="50" y="52" textAnchor="middle" fontSize="31" fontWeight="900" fill="#4c300a">{highRun??'—'}</text></svg><strong>HI-RUN</strong></div>
   </div>
   <div className="tri-tableau-space"><div className="tri-tableau" aria-label="Three towers">
@@ -105,10 +115,10 @@ export function TriTowersBoard({asyncCapture=false,captureRequestId,pendingStock
     return <button key={`${roundKey}:${i}`} className="tri-card" style={{'--x':pos.x,'--y':pos.y,opacity:deal(i),...(dealing?{transform:`translateY(${(1-deal(i))*-45}%) scale(${.85+.15*deal(i)})`}:{} )} as CSSProperties} data-tri-card={i} data-pending={input?.pendingCards.includes(i)} data-exposed={card!==null} data-legal={legal} aria-label={card===null?`Covered card ${i+1}`:`Remove ${cardName(card)}`} disabled={!canAttempt||clickStart} onPointerDown={e=>triInputTiming('pointerdown',e.timeStamp)} onPointerUp={e=>triInputTiming('pointerup',e.timeStamp)} onClick={e=>{triInputTiming('click-handler',e.timeStamp);triTiming('intent',roundKey);attemptCard(i);}}><TowerCard card={card} tableau/></button>;
    })}
   </div></div>
-  {modern&&(v.phase==='ready'||v.phase==='intro')?<div className="tri-dot-clock tri-ready-text">{v.phase==='ready'&&<small>{paused?'Paused · ':''}{clickStart?'Click deck to start.':'Play a card or draw'} · {Math.ceil(remaining/1000)}s</small>}</div>:<div className="tri-dot-clock" role="progressbar" aria-label={v.phase==='stage_complete'?'Round timer completion':v.phase==='ready'?'Ready time remaining':'Round time remaining'} aria-valuemin={0} aria-valuemax={full/1000} aria-valuenow={Math.min(full,displayRemaining)/1000} aria-valuetext={`${paused?'Paused · ':''}${Math.ceil(displayRemaining/1000)} seconds remaining`} data-tone={dots.tone} data-intro={v.phase==='intro'}>
+  {!compact&&(modern&&(v.phase==='ready'||v.phase==='intro')?<div className="tri-dot-clock tri-ready-text">{v.phase==='ready'&&<small>{paused?'Paused · ':''}{clickStart?'Click deck to start.':'Play a card or draw'} · {Math.ceil(remaining/1000)}s</small>}</div>:<div className="tri-dot-clock" role="progressbar" aria-label={v.phase==='stage_complete'?'Round timer completion':v.phase==='ready'?'Ready time remaining':'Round time remaining'} aria-valuemin={0} aria-valuemax={full/1000} aria-valuenow={Math.min(full,displayRemaining)/1000} aria-valuetext={`${paused?'Paused · ':''}${Math.ceil(displayRemaining/1000)} seconds remaining`} data-tone={dots.tone} data-intro={v.phase==='intro'}>
    <CountdownDots remaining={displayRemaining} duration={full}/>
    {(paused||v.phase==='ready')&&<small>{paused?'Paused':`Ready · ${Math.ceil(remaining/1000)}s`}</small>}
-  </div>}
+  </div>)}
   <div className="tri-deck-row">
    <div className="tri-run"><strong>CURRENT RUN</strong><output aria-label="Current removal streak">{v.run}</output></div>
    <div className="tri-waste" aria-label={clickStart&&!openingVisible?'Empty discard pile':`Waste ${cardName(v.waste)}`}>{clickStart&&!openingVisible?<div className="tri-discard-outline">{v.phase==='ready'&&<span>Click deck to start.</span>}</div>:<div className="tri-upcard-flip" style={{visibility:flip===0?'hidden':'visible',transform:`scaleX(${Math.abs(1-flip*2)})`}}><TowerCard card={flip<.5?null:v.waste}/></div>}</div>

@@ -17,12 +17,12 @@ try{
  await server.listen();browser=await chromium.launch({channel:'msedge',headless:true});
  const page=await browser.newPage({viewport:{width:320,height:568},isMobile:true,hasTouch:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
- await page.goto(origin);await page.locator('.cs-table').waitFor();await page.evaluate(()=>document.fonts.ready);
+ await page.goto(origin,{waitUntil:'domcontentloaded',timeout:60000});await page.locator('.cs-table').waitFor({timeout:60000});await page.evaluate(()=>document.fonts.ready);
  const fixture=(patch={},elapsed=2000,competitive=false)=>page.evaluate(({patch,elapsed,competitive})=>window.setChuckyFixture(patch,elapsed,competitive),{patch,elapsed,competitive});
  const measure=()=>page.evaluate(()=>{
   const box=s=>{const r=document.querySelector(s).getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,right:r.right,bottom:r.bottom};};
   const dots=[...document.querySelectorAll('.cs-clock i')].map(e=>e.getBoundingClientRect());
-  const overflow=[...document.querySelectorAll('.cs-slot,.cs-header button,.cs-header h1,.cs-bank,.cs-decisions button,.cs-levels button,.cs-message strong,.cs-hand-label')].filter(e=>{const r=e.getBoundingClientRect();return r.left<0||r.right>innerWidth+.5||r.bottom>innerHeight+.5;}).map(e=>e.className);
+  const overflow=[...document.querySelectorAll('.cs-slot,.compact-gameplay-toolbar button,.cs-bank,.cs-decisions button,.cs-levels button,.cs-message strong,.cs-hand-label')].filter(e=>{const r=e.getBoundingClientRect();return r.left<0||r.right>innerWidth+.5||r.bottom>innerHeight+.5;}).map(e=>e.className);
   return {player:box('.cs-player .cs-slot'),community:box('.cs-community .cs-slot'),choice:box('.cs-choice'),heading:box('.cs-message strong'),bank:box('.cs-bank'),dots:dots.length,dotRows:new Set(dots.map(r=>r.y.toFixed(1))).size,dotRight:dots.at(-1)?.right,overflow};
  });
  for(const [width,height] of [[320,568],[375,667],[390,844],[667,375]]){
@@ -33,15 +33,16 @@ try{
   assert.match(await page.locator('.cs-portrait img').getAttribute('src'),/chucky-portrait-four-cards\.png$/);
   assert.equal(await page.locator('.cs-community .cs-card[aria-label="Face-down card"]').count(),2);
   assert.equal(await page.locator('.cs-cracks [data-active=true]').count(),3);assert.equal(await page.locator('.cs-pips i[data-available=true]').count(),9);
-  assert.equal(await page.locator('.cs-clock').innerText(),'');assert.match(await page.locator('.cs-clock').getAttribute('aria-label'),/seconds remaining/);
-  const fold=await measure();assert.equal(fold.dotRows,1);assert.equal(fold.dots,24);assert.deepEqual(fold.overflow,[]);assert.ok(fold.dotRight<=width);assert.ok(fold.player.y>=fold.choice.bottom-1);
+  const timer=page.locator('.compact-gameplay-header meter[aria-label="Decision time remaining"]');
+  assert.equal(await timer.count(),1);assert.equal(await page.locator('.compact-gameplay-header .cs-cracks').count(),1);
+  const fold=await measure();assert.equal(fold.dots,0);assert.deepEqual(fold.overflow,[]);assert.ok(fold.player.y>=fold.choice.bottom-1);
   await page.screenshot({path:`${out}/${width}-fold.png`});
   await page.getByRole('button',{name:/^STAY/}).click();await page.locator('[data-phase=choose]').waitFor();await page.waitForTimeout(550);
-  const choose=await measure();assert.equal(choose.dotRows,1);assert.deepEqual(choose.overflow,[]);assert.ok(Math.abs(fold.player.y-choose.player.y)<1);assert.ok(Math.abs(fold.community.y-choose.community.y)<1);
+  const choose=await measure();assert.equal(choose.dots,0);assert.equal(await timer.count(),1);assert.deepEqual(choose.overflow,[]);assert.ok(Math.abs(fold.player.y-choose.player.y)<1);assert.ok(Math.abs(fold.community.y-choose.community.y)<1);
   assert.equal(await page.locator('.cs-dealer .cs-slot').count(),0);assert.equal(await page.locator('.cs-portrait img').count(),1);
   await page.screenshot({path:`${out}/${width}-choose.png`});
   await page.getByRole('button',{name:'Level 4, 800 points, 2 uses remaining',exact:true}).click();await page.locator('[data-phase=showdown]').waitFor();await page.waitForTimeout(550);
-  const showdown=await measure();assert.equal(await page.locator('.cs-dealer .cs-slot').count(),4);assert.deepEqual(showdown.overflow,[]);assert.ok(Math.abs(fold.player.y-showdown.player.y)<1);
+  const showdown=await measure();assert.equal(await page.locator('.cs-dealer .cs-slot').count(),4);assert.equal(await timer.count(),0);assert.deepEqual(showdown.overflow,[]);assert.ok(Math.abs(fold.player.y-showdown.player.y)<1);
   await page.screenshot({path:`${out}/${width}-showdown.png`});evidence.push({width,height,fold,choose,showdown});
  }
  await page.setViewportSize({width:320,height:568});
@@ -95,5 +96,5 @@ try{
   await page.evaluate(()=>{document.querySelector('.cs-lost-heart').getAnimations()[0].currentTime=325;});await page.screenshot({path:`${out}/life-${remaining}-flight.png`});
  }
  await fixture({},2000,true);await page.waitForTimeout(200);const competitive=await measure();assert.deepEqual(competitive.overflow,[]);assert.equal(competitive.dotRows,1);evidence.push({competitive});
- assert.deepEqual(errors,[]);writeFileSync(out+'/results.json',JSON.stringify({evidence,errors},null,2));console.log('PASS: three phases at four sizes, fixed hand/community, 24 dots on one row, state availability, three exact lost-heart origins, competitive layout; no browser errors.');
+ assert.deepEqual(errors,[]);writeFileSync(out+'/results.json',JSON.stringify({evidence,errors},null,2));console.log('PASS: three phases at four sizes, fixed hand/community, one Arcade timer bar, three exact lost-heart origins, competitive layout; no browser errors.');
 }finally{await browser?.close();await server.close();}

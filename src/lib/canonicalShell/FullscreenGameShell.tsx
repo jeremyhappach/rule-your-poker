@@ -1,10 +1,11 @@
-import { useRef, type ReactNode } from 'react';
+import { useRef,useState, type ReactNode } from 'react';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { ShellAnnouncementRail } from './ShellHudChrome';
 import type { ShellTabId } from './ShellTabBar';
 import './fullscreenGameShell.css';
 import {usePresentationSurfaceReady} from './CinematicPresentation';
 import {GameplaySoundButton} from '@/components/GameplaySoundButton';
+import {CompactGameplayHeader,GameplayHeaderSlots,type CompactGameplayHeaderOptions} from './CompactGameplayHeader';
 
 interface Props {
   className?:string;
@@ -26,29 +27,39 @@ interface Props {
   panelDescription?: string;
   sessionLabel?: ReactNode;
   gameplay?: boolean;
+  compactHeader?: CompactGameplayHeaderOptions;
 }
 
 /** Layout only. PersistentTableShell keeps the existing session/overlay providers. */
-export function FullscreenGameShell({className="", ready = true, title, description, activeTab, setActiveTab, panel, scores, timer, actions, sessionEnded, children, navigation, endControl, announcement, panelTitle, sessionLabel = 'Session', panelDescription = 'Game clocks continue while this panel is open.', gameplay = true}: Props) {
+export function FullscreenGameShell({className="", ready = true, title, description, activeTab, setActiveTab, panel, scores, timer, actions, sessionEnded, children, navigation, endControl, announcement, panelTitle, sessionLabel = 'Session', panelDescription = 'Game clocks continue while this panel is open.', gameplay = true,compactHeader}: Props) {
   usePresentationSurfaceReady('fullscreen', ready);
   const sessionButton = useRef<HTMLButtonElement>(null);
+  const [ownSlot,setOwnSlot]=useState<HTMLDivElement|null>(null);
+  const [detailSlot,setDetailSlot]=useState<HTMLDivElement|null>(null);
+  const [clockSlot,setClockSlot]=useState<HTMLDivElement|null>(null);
+  const useCompact=!!compactHeader&&gameplay&&!sessionEnded;
+  const gameNavigation=navigation??<nav aria-label="Game information">
+    <button ref={sessionButton} onClick={() => setActiveTab('lobby')}>{sessionLabel}</button>
+    <button onClick={() => setActiveTab('chat')}>Chat</button>
+    <button onClick={() => setActiveTab('history')}>History</button>
+  </nav>;
   const toolbar = <>
     <div className="fullscreen-game-heading"><strong>{title}</strong><span>{description}</span></div>
     {gameplay && ready && !sessionEnded && <GameplaySoundButton />}
-    {navigation ?? <nav aria-label="Game information">
-      <button ref={sessionButton} onClick={() => setActiveTab('lobby')}>{sessionLabel}</button>
-      <button onClick={() => setActiveTab('chat')}>Chat</button>
-      <button onClick={() => setActiveTab('history')}>History</button>
-    </nav>}
+    {gameNavigation}
   </>;
-  return <section className={`fullscreen-game ${className}`} data-fullscreen-game-shell aria-label={`${title} fullscreen game`}>
+  return <section className={`fullscreen-game ${className}`} data-fullscreen-game-shell data-compact-gameplay-header={useCompact||undefined} aria-label={`${title} fullscreen game`}>
+    {useCompact?<CompactGameplayHeader {...compactHeader} title={title} round={ready?description:null}
+      status={compactHeader.status??(!ready?description:undefined)} sound={ready}
+      leading={compactHeader.leading??endControl} controls={<>{gameNavigation}{compactHeader.leading&&endControl}</>}
+      slotRefs={{own:setOwnSlot,detail:setDetailSlot,clock:setClockSlot}}/>:
     <header className={endControl ? "fullscreen-game-toolbar arcade-toolbar" : "fullscreen-game-toolbar"}>
       {endControl ? <><div className="arcade-toolbar-main">{toolbar}</div>{endControl}</> : toolbar}
-    </header>
-    {scores && <div className="fullscreen-game-scores">{scores}</div>}
+    </header>}
+    {!useCompact&&scores&&<div className="fullscreen-game-scores">{scores}</div>}
     {announcement ?? <ShellAnnouncementRail />}
     <main className="fullscreen-game-board" data-fullscreen-board-slot>
-      {children}
+      <GameplayHeaderSlots.Provider value={useCompact?{own:ownSlot,detail:detailSlot,clock:clockSlot}:null}>{children}</GameplayHeaderSlots.Provider>
       <div data-canonical-felt-interaction-layer="" className="fullscreen-game-interaction-layer" />
     </main>
     <footer className="fullscreen-game-actions" data-hud-row="pane" data-session-ended={sessionEnded || undefined}>

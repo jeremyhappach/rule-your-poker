@@ -22,6 +22,7 @@
 [data-theme=modern] .q-players>div { background:#10172d; border-radius:1em; }
 .q-timing { position:relative;display:flex;flex-direction:column;justify-content:center;gap:.7cqh; align-items:center; padding:0 1%; }
 .q-time { width:100%;text-align:center; }
+.quintzee-plane[data-compact-header]{grid-template-rows:0 6% minmax(0,1fr) 32px 28% 4%}
 .q-time [role=progressbar] { height:9px; border-radius:8px; background:#001e15; overflow:hidden; }
 .q-time i { display:block; height:100%; background:repeating-linear-gradient(to right,#c8ee67 0,#c8ee67 5%,transparent 5%,transparent 6%); }
 [data-theme=modern] .q-time i { background:linear-gradient(to right,#f39555,#ffe590); }
@@ -98,6 +99,7 @@
 .q-bonuses { font-size:clamp(16px,4.3cqw,18px); }
 @container quintzee-space (max-height: 720px) {
  .quintzee-plane { grid-template-rows:minmax(36px,7%) minmax(28px,6%) minmax(318px,1fr) 26px auto 0;gap:2px;padding:3px; }
+ .quintzee-plane[data-compact-header] {grid-template-rows:0 minmax(28px,6%) minmax(318px,1fr) 26px auto 0}
  .q-players .tri-score-pill { padding:0 2%; }
  .q-players .tri-score-pill>strong { font-size:22px;line-height:1.1; }
  .q-players .tri-score-pill>span { font-size:10px;line-height:1.1; }
@@ -117,6 +119,7 @@
  /* Place secondary score/timing information together; all twelve categories,
     full dice and the 64px action remain visible at the same time. */
  .quintzee-plane { grid-template-columns:1fr 1fr;grid-template-rows:40px minmax(318px,1fr) 22px auto; }
+ .quintzee-plane[data-compact-header] {grid-template-rows:1.5rem minmax(318px,1fr) 22px auto}
  .quintzee-plane:has(.q-players>.tri-score-cell>small) { grid-template-rows:52px minmax(318px,1fr) 22px auto; }
  .q-players { grid-column:1;grid-row:1; }
  .q-timing { grid-column:2;grid-row:1; }
@@ -129,6 +132,7 @@
  /* The play lane has a fixed footprint for this felt size, even without dice.
     The scorecard takes the remaining height and uses three rows per section. */
  .quintzee-plane { grid-template-rows:40px minmax(0,1fr) 22px min-content; }
+ .quintzee-plane[data-compact-header] {grid-template-rows:1.5rem minmax(0,1fr) 22px min-content}
  .quintzee-plane:has(.q-players>.tri-score-cell>small) { grid-template-rows:52px minmax(0,1fr) 22px min-content; }
  .q-play-area {
   --q-action-height:clamp(44px,15cqh,64px);

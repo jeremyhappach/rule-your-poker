@@ -1,11 +1,10 @@
 import {useEffect,useMemo,useRef} from 'react';
 import {Link,useNavigate} from 'react-router-dom';
-import {ArrowLeft,Check,Spade} from 'lucide-react';
+import {ArrowLeft,Check} from 'lucide-react';
 import {ArcadeInfo} from './ArcadeInfo';
 import {CardSlot,EndRun,Riffle} from './ChuckyTableParts';
 import {ChuckyRoundTable} from './ChuckyRoundTable';
-import {GameplaySoundButton} from '@/components/GameplaySoundButton';
-import {CountdownDots} from '@/components/ui/CountdownDots';
+import {CompactGameplayHeader,GameplayScore,GameplayTimeBar} from '@/lib/canonicalShell/CompactGameplayHeader';
 import {ArcadeCompletion} from '@/components/run21/ArcadeCompletion';
 import {TriScorePill} from '@/components/triTowers/TriTowersPresentation';
 import {hasTriStart,retireTriStart} from '@/lib/triTowers/roundTimeline';
@@ -101,12 +100,11 @@ function LegacyTable({game,v,userId}:{game:ReturnType<typeof useChuckyShowdown>;
   const localHand=(v.hand-1)%3+1;
   return <main className="arcade-run cs-scene" data-shell-presentation-mode="fullscreen">
     <div className="cs-table" ref={root} data-phase={v.phase} data-hand={v.hand}>
-      <header className="cs-header arcade-toolbar"><div className="arcade-toolbar-main">
-        <Link to="/arcade/chucky-showdown" aria-label="Back to Chucky Showdown leaderboard"><ArrowLeft size={20}/></Link>
-        <h1><Spade aria-hidden="true"/> Chucky Showdown</h1><GameplaySoundButton/><ArcadeInfo game="chucky-showdown" name="Chucky Showdown" ruleset={v.ruleset}>
-
-        </ArcadeInfo></div>{v.status==='active'&&<EndRun disabled={!game.ready||game.pending} abandon={()=>game.act('abandon')}/>}
-      </header>
+      <CompactGameplayHeader title="Chucky Showdown" round={`Round ${v.round} / 3`}
+        leading={<Link to="/arcade/chucky-showdown" aria-label="Back to Chucky Showdown leaderboard"><ArrowLeft size={18}/></Link>}
+        controls={<><ArcadeInfo game="chucky-showdown" name="Chucky Showdown" ruleset={v.ruleset}/>{v.status==='active'&&<EndRun disabled={!game.ready||game.pending} abandon={()=>game.act('abandon')}/>}</>}
+        own={<GameplayScore name="You" total={score.bank}/>} clock={decision&&<GameplayTimeBar remaining={left} full={v.durationMs} label="Decision time remaining"/>}
+        status={game.error?'Connection needs attention':undefined}/>
       <section className="cs-band cs-dealer" aria-label="Chucky cards"><h2>Chucky</h2>
         <div className="cs-cards" key={v.roundId+':'+v.level}>
           {Array.from({length:frames.chucky},(_,i)=><CardSlot key={i} card={v.chucky[i]} flip={live&&v.phase==='showdown'}/>)}
@@ -117,7 +115,6 @@ function LegacyTable({game,v,userId}:{game:ReturnType<typeof useChuckyShowdown>;
       </section>
       <section className="cs-choice" aria-label="Chucky level choices">
         <div className="cs-message"><strong role="status" className={v.reason==='cracked'&&!roundClosed?'cs-cracked':''}>{status(v,roundClosed)}</strong>
-          {decision&&<div className="cs-clock"><span>{Math.ceil(left/1000)}s</span><CountdownDots remaining={left} duration={v.durationMs}/></div>}
           {roundClosed&&<TriScorePill root={root} item={{id:userId,score:v.bank,active:true}} value={roundValue}/>}
         </div>
         <div className="cs-levels">{Array.from({length:7},(_,idx)=>{

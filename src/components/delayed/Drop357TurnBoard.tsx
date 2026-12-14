@@ -1,14 +1,16 @@
 import {useMemo,useState,type ReactNode,type RefObject} from 'react';
 import {Drop357Board,type DropBoardGame} from '@/components/arcade/Drop357Board';
 import type {DropCommand,DropSnapshot} from '@/lib/drop357/model';
+import type {GameplayOpponent} from '@/lib/canonicalShell/CompactGameplayHeader';
 
 /** Presentation adapter only. DelayedTurn owns transport, commands and completion. */
 export function Drop357TurnBoard({id,revision,board,userId,now,pending=false,error='',epoch=0,
- liveEntry=false,canAct=false,cue=null,replay=false,reviewAudio=false,controls,onIntent,reconnect,scoreContent,revealedLanes,replayContent}: {
+ liveEntry=false,canAct=false,cue=null,replay=false,reviewAudio=false,controls,onIntent,reconnect,scoreContent,revealedLanes,replayContent,ownName,opponent}: {
  id:string;revision:number;board:DropSnapshot;userId:string;now:number;pending?:boolean;error?:string;
  epoch?:number;liveEntry?:boolean;canAct?:boolean;cue?:DropCommand|null;replay?:boolean;reviewAudio?:boolean;
  controls?:ReactNode;onIntent?:(intent:Record<string,unknown>)=>unknown;reconnect?:()=>void;
  scoreContent?:ReactNode;revealedLanes?:number;replayContent?:(root:RefObject<HTMLDivElement>)=>ReactNode;
+ ownName?:string;opponent?:GameplayOpponent;
 }){
  const [placed,setPlaced]=useState<DropBoardGame['placement']>(null);
  const snapshot=useMemo(()=>({...board,id,revision,serverAt:now,status:'active' as const,completion:null}),[board,id,revision,now]);
@@ -21,5 +23,5 @@ export function Drop357TurnBoard({id,revision,board,userId,now,pending=false,err
    if(type==='place'&&board.current!==null)setPlaced({roundId:board.roundId,revision,lane:items[0],slot:items[1],card:board.current});
    onIntent({type,items});
   }};
- return <Drop357Board game={game} userId={userId} liveEntry={liveEntry||reviewAudio} arcade={false} interactive={canAct&&!replay} controls={controls} replay={replay} reviewAudio={reviewAudio} scoreContent={scoreContent} revealedLanes={revealedLanes} replayContent={replayContent}/>;
+ return <Drop357Board game={game} userId={userId} liveEntry={liveEntry||reviewAudio} arcade={false} interactive={canAct&&!replay} controls={controls} replay={replay} reviewAudio={reviewAudio} scoreContent={scoreContent} revealedLanes={revealedLanes} replayContent={replayContent} ownName={ownName} opponent={opponent}/>;
 }

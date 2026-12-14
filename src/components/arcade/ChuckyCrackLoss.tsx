@@ -16,19 +16,20 @@ const fragments = [
 
 interface Props {
   table: RefObject<HTMLDivElement>;
+  lives?: RefObject<HTMLDivElement>;
   remaining: number;
   elapsed: number;
   identity: string;
   userId: string;
 }
 
-export function ChuckyCrackLoss({table, remaining, elapsed, identity, userId}: Props) {
+export function ChuckyCrackLoss({table, lives, remaining, elapsed, identity, userId}: Props) {
   const flight = useRef<HTMLDivElement>(null);
   const [ageAtMount] = useState(() => Math.max(0, elapsed - crackLiftMs));
   useLayoutEffect(() => {
     const host = table.current;
     const heart = flight.current;
-    const slot = host?.querySelector('[data-life-slot="' + remaining + '"] svg');
+    const slot = (lives?.current??host)?.querySelector('[data-life-slot="' + remaining + '"] svg');
     const choice = host?.querySelector('.cs-choice');
     const label = choice?.querySelector('.cs-hand-label');
     if (!host || !heart || !slot || !choice || !label) return;
@@ -56,8 +57,9 @@ export function ChuckyCrackLoss({table, remaining, elapsed, identity, userId}: P
     fit();
     const observer = new ResizeObserver(fit);
     observer.observe(host);
+    observer.observe(slot);
     return () => {observer.disconnect(); animation?.cancel();};
-  }, [table, remaining, ageAtMount]);
+  }, [table, lives, remaining, ageAtMount]);
 
 
   return <div ref={flight} className="cs-lost-heart" aria-hidden="true"

@@ -829,6 +829,9 @@ remains session state. Phase 2 reads metadata in `useGamePresentationCatalog.ts`
 and resolves modes in `src/lib/canonicalShell/presentationMode.ts`; `Game.tsx`
 passes the mode into the stable `PersistentTableShell` and game renderer.
 `FullscreenGameShell.tsx` and its scoped CSS own fullscreen layout slots.
+`CompactGameplayHeader.tsx` owns the opted-in Arcade and Async toolbar and score
+slots. `GameplayTimeBar.tsx` displays the game's existing clock. Async header
+disclosure uses `gameplayOpponent.ts` and the viewer's Match Home projection.
 `Run21FullscreenView.tsx` projects Run21 into those slots; `Run21GameTable.tsx`
 retains commands, shared controls and terminal effects. Fullscreen `Run21Felt.tsx`
 mounts the existing `Run21PlayerPane` collection control above the right-side

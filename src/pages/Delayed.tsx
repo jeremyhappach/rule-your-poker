@@ -18,6 +18,7 @@ import {PlayingNow} from '@/components/delayed/PlayingNow';
 import {AsyncSessionName} from '@/components/delayed/AsyncSessionName';
 import {RealMoneyWarningDialog} from '@/components/RealMoneyWarningDialog';
 import {AsyncGameHeader} from '@/components/delayed/AsyncGameHeader';
+import {gameplayOpponent} from '@/lib/delayed/gameplayOpponent';
 import {MatchInfo} from '@/components/delayed/MatchInfo';
 import {availableBonus,isReviewedGame,orderedLobbyGames,lobbyGameGroup,matchGameMix} from '@/lib/delayed/lobbyPresentation';
 import {AsyncActivityProvider,useAsyncActivity} from '@/components/delayed/AsyncActivity';
@@ -167,5 +168,5 @@ function ChildTurn({childId,matchId,userId}:{childId:string;matchId:string;userI
  useUpdates(userId,matchId,refresh,child?.game!=='ptown-words');
  if(!child)return error?<AsyncTurnStage matchId={matchId} title={error}/>:<AsyncTurnEntry/>;
  if(child.game==='five-alive')return <FiveAliveSession key={userId+':'+childId} mode="async" id={childId} userId={userId} matchId={matchId} expectedRound={expectedRound} opponentName={home!.players.find(p=>p.id!==userId)?.name??'Opponent'}/>;
- return child.game==='chess'?<ChessTurn childId={childId} matchId={matchId} userId={userId}/>:child.game==='ptown-words'?<WordsTurn key={userId+':'+childId} reviewHome={home!} childId={childId} matchId={matchId} userId={userId} sessionName={home!.players.map(p=>p.name).join(' vs. ')} realMoney={home!.realMoney}/>:<ReviewGate key={userId+':'+childId} home={home!} expectedRound={expectedRound} childId={childId} matchId={matchId} userId={userId}>{(_reviews,confirmed)=> <DelayedTurn entryConfirmed={confirmed} childId={childId} matchId={matchId} expectedRound={expectedRound??(child.flowVersion===SEALED_POLICY?child.round:undefined)} userId={userId} players={home!.players} realMoney={home!.realMoney} autoStart/>}</ReviewGate>;
+ return child.game==='chess'?<ChessTurn childId={childId} matchId={matchId} userId={userId}/>:child.game==='ptown-words'?<WordsTurn key={userId+':'+childId} reviewHome={home!} childId={childId} matchId={matchId} userId={userId} sessionName={home!.players.map(p=>p.name).join(' vs. ')} realMoney={home!.realMoney}/>:<ReviewGate key={userId+':'+childId} home={home!} expectedRound={expectedRound} childId={childId} matchId={matchId} userId={userId}>{(_reviews,confirmed)=> <DelayedTurn entryConfirmed={confirmed} childId={childId} matchId={matchId} expectedRound={expectedRound??(child.flowVersion===SEALED_POLICY?child.round:undefined)} userId={userId} players={home!.players} headerOpponent={gameplayOpponent(home!,childId,userId)} realMoney={home!.realMoney} autoStart/>}</ReviewGate>;
 }

@@ -1,6 +1,8 @@
 import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState,type ReactNode,type RefObject} from 'react';
 import {presentSound} from '@/lib/audio/presentationSound';
 import {FiveAliveLogo} from './FiveAliveLogo';
+import {ArrowLeft,Info} from 'lucide-react';
+import {CompactGameplayHeader,GameplayScore,type GameplayOpponent} from '@/lib/canonicalShell/CompactGameplayHeader';
 import './fiveAlive.css';
 
 export type FiveAliveColor = 'correct' | 'present' | 'absent';
@@ -18,13 +20,15 @@ export interface FiveAliveBoardProps {
   onReconnect?:()=>void;
   reveal?:FiveAliveReveal; onRevealComplete?:(id:string)=>void;
   opponentReview?:boolean;
+  compactHeader?:boolean;
+  headerOpponent?:GameplayOpponent;
 }
 const KEYS=['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'];
 const EMPTY_GUESSES:FiveAliveGuess[]=[];
 const PRIORITY:Record<FiveAliveColor,number>={absent:1,present:2,correct:3};
 
 /** View only: no answer, score, progression, or persistence authority. */
-export function FiveAliveBoard({mode,round,score,opponentScore,opponentName='Opponent',current,pending,error,onSubmit,onBack,onRules,onAbandon,onWrongGuess,onHelperDrop,invalidAttempt,notice,summary,award,scoreRef,onReconnect,reveal,onRevealComplete,opponentReview=false}:FiveAliveBoardProps){
+export function FiveAliveBoard({mode,round,score,opponentScore,opponentName='Opponent',current,pending,error,onSubmit,onBack,onRules,onAbandon,onWrongGuess,onHelperDrop,invalidAttempt,notice,summary,award,scoreRef,onReconnect,reveal,onRevealComplete,opponentReview=false,compactHeader=false,headerOpponent}:FiveAliveBoardProps){
   const [draft,setDraft]=useState('');
   const [flip,setFlip]=useState<{id:string;column:number;phase:'close'|'open'}|null>(null);
   const finished=useRef<string|null>(null);
@@ -74,14 +78,19 @@ export function FiveAliveBoard({mode,round,score,opponentScore,opponentName='Opp
     window.addEventListener('keydown',handle);return()=>window.removeEventListener('keydown',handle);
   },[canPlay,press]);
   return <section className="five-alive" aria-label="Five Alive" data-finished={(current?.completed&&(!reveal||opponentReview))||!!summary||undefined} ref={surface}>
+    {compactHeader?<CompactGameplayHeader title="Five Alive" round={`Word ${round} of 3`}
+      leading={<button type="button" onClick={onBack} aria-label={mode==='async'?'Match home':'Back to Arcade'}><ArrowLeft size={18}/></button>}
+      own={<GameplayScore name="You" total={score} scoreRef={scoreRef}/>} opponent={headerOpponent}
+      controls={<>{onRules&&<button type="button" onClick={onRules} aria-label="Rules and information"><Info size={18}/></button>}{onAbandon&&<button type="button" onClick={onAbandon}>Abandon</button>}</>}
+      status={error&&onReconnect?'Connection needs attention':undefined}/>:
     <header className="five-alive-header"><button type="button" onClick={onBack}>{mode==='async'?'‹ Match':'‹ Arcade'}</button>
       {onRules?<button type="button" onClick={onRules} aria-label="Rules and information">ⓘ</button>:<span/>}
-      {mode==='arcade'?<button type="button" onClick={onAbandon} disabled={!onAbandon}>Abandon</button>:<span aria-hidden="true"/>}</header>
+      {mode==='arcade'?<button type="button" onClick={onAbandon} disabled={!onAbandon}>Abandon</button>:<span aria-hidden="true"/>}</header>}
     <div className="five-alive-body">
-      <div className="five-alive-title"><span>P-Town Originals</span><h1><FiveAliveLogo/></h1></div>
+      {!compactHeader&&<><div className="five-alive-title"><span>P-Town Originals</span><h1><FiveAliveLogo/></h1></div>
       <div className="five-alive-scores"><div className="five-alive-score" ref={scoreRef}><span>You</span><strong>{score.toLocaleString()}</strong></div>
         <div className="five-alive-round">Word {round} of 3<div className="five-alive-dots" aria-hidden="true">{[1,2,3].map(i=><i key={i} data-active={i===round}/>)}</div></div>
-        {mode==='async'?<div className="five-alive-score" data-opponent-score><span>{opponentName}</span><strong>{(opponentScore??0).toLocaleString()}</strong></div>:<span/>}</div>
+        {mode==='async'?<div className="five-alive-score" data-opponent-score><span>{opponentName}</span><strong>{(opponentScore??0).toLocaleString()}</strong></div>:<span/>}</div></>}
       {notice}
       {waiting&&<div className="five-alive-wait" role="status">Waiting on opponent.</div>}
       {error&&<p className="five-alive-error" role="alert">{error} {onReconnect&&<button type="button" onClick={onReconnect}>Reconnect</button>}</p>}

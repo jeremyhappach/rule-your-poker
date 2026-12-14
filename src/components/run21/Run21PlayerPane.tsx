@@ -4,6 +4,7 @@ import {displayedPlayerId} from '@/lib/run21/presentation';
 import {multiplierAt} from '@/lib/run21/rules';
 import {roundIntro} from '@/lib/run21/roundIntro';
 import {RoundTimeBar} from '@/lib/canonicalShell/RoundTimeBar';
+import {GameplayTimeBar} from '@/lib/canonicalShell/GameplayTimeBar';
 
 /** The shell owns the active pane; only the viewing player can issue intents. */
 export function Run21PlayerPane({view,now,onIntent,pending=false,withPass=false}:{withPass?:boolean;view:Projection;now:number;onIntent?:(intent:Intent)=>void;pending?:boolean}) {
@@ -22,7 +23,7 @@ export function Run21PlayerPane({view,now,onIntent,pending=false,withPass=false}
 }
 
 /** Presentation of the existing deadline, with no local clock or progression owner. */
-export function Run21Timer({view,now}:{view:Projection;now:number}) {
+export function Run21Timer({view,now,compact=false}:{view:Projection;now:number;compact?:boolean}) {
   if(roundIntro(view,now))return null;
   const board=view.boards[displayedPlayerId(view)];
   if(!board)return null;
@@ -30,11 +31,14 @@ export function Run21Timer({view,now}:{view:Projection;now:number}) {
   const at=view.pausedAt??now;
   if(board.startedAt===null&&board.firstPlacementDeadline!=null&&!view.automaticPlayers?.includes(board.playerId)) {
     const remaining=Math.max(0,board.firstPlacementDeadline-at);
-    return <div className="run21-speed"><RoundTimeBar remaining={remaining} full={view.config.firstPlacementSeconds===undefined?duration(view.config):view.config.firstPlacementSeconds*1000}/></div>;
+    const full=view.config.firstPlacementSeconds===undefined?duration(view.config):view.config.firstPlacementSeconds*1000;
+    return compact?<div data-run21-time-remaining={remaining}><GameplayTimeBar remaining={remaining} full={full} label="Time to place the first card"/></div>:
+      <div className="run21-speed"><RoundTimeBar remaining={remaining} full={full}/></div>;
   }
   const full=duration(view.config);
   const remaining=board.startedAt===null?full:Math.max(0,Math.min(full,board.deadline!-(board.result?.at??at)));
   const speed=speedAt(board,view.config,board.result?.at??at);
+  if(compact)return <div data-run21-speed={speed} data-run21-time-remaining={remaining}><GameplayTimeBar remaining={remaining} full={full}/></div>;
   return <div className="run21-speed" data-run21-speed={speed}><RoundTimeBar remaining={remaining} full={full} waiting={board.startedAt===null} speed={speed}/></div>;
 }
 

@@ -1,3 +1,15 @@
+# Compact gameplay header — December 14, 2026
+
+Arcade and Async play use the shared header for 357 Drop, Run21, Tri-Towers,
+Five Alive, Chucky Showdown, and Quintzee. The timed games have one bar under
+the score row. Five Alive keeps its word indicator and uses the shared sound
+control. Chucky's lives sit beneath its round label.
+
+Live Async score pills use viewer-disclosed totals. The 357 board retains its own
+score and timer presentation. The header does not admit or acknowledge opponent
+review. Existing timing rules, game controls, saved replay, and settlement are
+preserved. This is a client-only release with no migration.
+
 # Run21 Fast placement sound — December 9, 2026 — published; automated checks passed
 
 The Fast path bypassed Async's fresh confirmed-action audio admission; Arcade

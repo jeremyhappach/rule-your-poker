@@ -44,6 +44,8 @@ import {Link,useNavigate} from 'react-router-dom';
 import {supabase} from '@/integrations/supabase/client';
 import {delayedRequest,DelayedRequestError,gameName} from '@/lib/delayed/client';
 import {FullscreenGameShell} from '@/lib/canonicalShell/FullscreenGameShell';
+import {GameplayScore,type GameplayOpponent} from '@/lib/canonicalShell/CompactGameplayHeader';
+import {ArrowLeft} from 'lucide-react';
 import type {ShellTabId} from '@/lib/canonicalShell/ShellTabBar';
 import type {BoardProjection} from '@/lib/run21/model';
 import {SCORE_PRESENTATION_MS} from '@/lib/run21/model';
@@ -54,7 +56,7 @@ import {Run21ScoreCelebration} from '@/components/run21/Run21ScoreCelebration';
 import {useRun21ScoreAudio} from '@/hooks/useRun21ScoreAudio';
 import {useRun21FailureAudio} from '@/hooks/useRun21FailureAudio';
 import {Run21Felt} from '@/components/run21/Run21Felt';
-import {Run21FullscreenActions} from '@/components/run21/Run21PlayerPane';
+import {Run21Timer} from '@/components/run21/Run21PlayerPane';
 import {Run21ScoringReference} from '@/components/run21/Run21ScoringHelp';
 import {Run21SpaceScene} from '@/components/run21/Run21SpaceScene';
 import {TriTowersBoard,TriTowersRules} from '@/components/triTowers/TriTowersView';
@@ -63,7 +65,7 @@ import type {project} from '../../../server/delayed/adapter';
 import '@/lib/arcade/arcade.css';
 type Snapshot=Awaited<ReturnType<typeof project>>;
 
-export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=false,entryConfirmed=false,startBonus=false,players:participants=[],realMoney=false,onComplete}:{childId:string;matchId:string;userId:string;expectedRound?:number;autoStart?:boolean;entryConfirmed?:boolean;startBonus?:boolean;players?:{id:string;name:string}[];realMoney?:boolean;onComplete?:()=>void|Promise<void>}){
+export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=false,entryConfirmed=false,startBonus=false,players:participants=[],headerOpponent,realMoney=false,onComplete}:{childId:string;matchId:string;userId:string;expectedRound?:number;autoStart?:boolean;entryConfirmed?:boolean;startBonus?:boolean;players?:{id:string;name:string}[];headerOpponent?:GameplayOpponent;realMoney?:boolean;onComplete?:()=>void|Promise<void>}){
  const [turnConfirmed,setTurnConfirmed]=useState(entryConfirmed);
  const [fastEnvelope,setFastEnvelope]=useState<FastEnvelope|null>(null);
  const [snapshot,setSnapshot]=useState<Snapshot|null>(null),[error,setError]=useState(''),[pending,setPending]=useState(false),[now,setNow]=useState(Date.now()),[tab,setTab]=useState<ShellTabId>('cards');
@@ -329,6 +331,10 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
   playerId:userId,roundId:view.roundId,requestId:String(request.current?.requestId),revision:(freshAction.current.before.board as typeof board).revision,intent:{type:'place' as const,column:submitted.column}
  } : null;
  const home=<Link aria-label="Match home" to={'/delayed/'+matchId}><AsyncSessionName realMoney={realMoney}>{participants.map(p=>p.name).join(' vs. ')||'Match home'}</AsyncSessionName></Link>;
+ const headerHome=<Link aria-label={realMoney?'Match home, real money':'Match home'} to={'/delayed/'+matchId}><AsyncSessionName realMoney={realMoney}><ArrowLeft size={18} aria-hidden="true"/></AsyncSessionName></Link>;
+ const ownName=participants.find(player=>player.id===userId)?.name??'You';
+ const header={leading:headerHome,opponent:headerOpponent??{name:participants.find(player=>player.id!==userId)?.name??'Opponent'},
+  status:snapshot?.held?'On hold':error?'Connection needs attention':undefined};
  if(bonusIntroActive&&!ended)return <AsyncTurnStage matchId={matchId} title={asyncRoundTitle(snapshot?.round)}><span>Bonus Round</span><button className="async-result-ok" disabled={pending||!!error||snapshot?.held} onClick={()=>{setTurnConfirmed(true);setBonusIntro(value=>value?{...value,done:true}:value);}}>OK</button>{error&&<p role="alert">{error} <button onClick={()=>void refresh()}>Retry safely</button></p>}</AsyncTurnStage>;
  if(snapshot?.optionalBonus?.choice==='pending'&&snapshot.optionalBonus.actor===userId&&!ended)return <AsyncTurnStage matchId={matchId} title="Bonus round"><div style={{display:'contents'}} onPointerCancelCapture={triCaptureActive?cancelTriCaptureInput:undefined} onPointerDownCapture={triCaptureActive?e=>triCaptureInputEvent(e,'pointer',true):undefined} onClickCapture={triCaptureActive?e=>triCaptureInputEvent(e,'click',true):undefined}><OptionalBonusDialog decision={snapshot.optionalBonus} actor={userId} playLabel="Play Bonus Round" skipLabel="Skip" disabled={pending||snapshot.held||now>=Date.parse(snapshot.expiresAt)} error={error} onReconnect={()=>void refresh()} onChoice={choice=>void act({type:choice==='play'?'bonus_play':'bonus_skip'})}/></div></AsyncTurnStage>;
  if(!snapshot||!board)return <AsyncTurnStage matchId={matchId} title={entryConfirmed||!snapshot&&onComplete?undefined:asyncRoundTitle(snapshot?.flowVersion?snapshot.round:expectedRound)}>
@@ -346,19 +352,20 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
    game={snapshot.game} board={visible} cue={labCue} userId={userId} now={now} pending={pending} canAct={canAct}
    live={audio.liveEntry&&presentationActive} epoch={audio.epoch} error={error} reconnect={()=>void refresh()}
    onIntent={intent=>void act(intent)} activeTab={tab} setActiveTab={setTab}
-   navigation={<nav>{home}<button onClick={()=>setTab('lobby')}>Rules</button></nav>}
+   compactHeader={snapshot.game==='chucky-showdown'?header:undefined} ownName={ownName}
+   navigation={<nav>{snapshot.game==='crib-lab'&&home}<button onClick={()=>setTab('lobby')}>Rules</button></nav>}
    scores={<div ref={scoreRoot} className="async-score-pills">{scores.map(item=><TriScorePill key={item.id} root={scoreRoot} item={item} value={item.score}/>)}</div>}/></div>;
  }
  if(snapshot.game==='quintzee'){
   const players=Object.keys(snapshot.totals),value:QuintzeeSnapshot={id:childId,revision:snapshot.revision,scope:childId+':'+presentationSegment,serverAt:snapshot.serverAt,theme:'modern',pausedAt:snapshot.held?snapshot.serverAt:null,status:snapshot.terminal&&!snapshot.bonusAvailable?'completed':'active',outcome:'active',playerNames:Object.fromEntries(scores.map(p=>[p.id,p.name])),state:{rules:board.rules,players,scores:snapshot.totals,round:displayRound!,turnIndex:players.indexOf(ended?userId:snapshot.actor),qualified:[],results:[],finished:snapshot.terminal&&!snapshot.bonusAvailable,board}};
-  return <div className="arcade-run async-turn quintzee-async-turn" data-shell-presentation-mode="fullscreen"><div className="delayed-turn-nav">{home}<span>{realMoney?'Real money':'Play money'} · 72-hour turns</span></div><QuintzeeView onResultTimelineEnd={resultTimelineEnd} awaitingStart={awaitingStart} navigation={<nav><button onClick={()=>setTab('lobby')}><QuintzeeRulesIcon/></button><Link to={'/delayed/'+matchId}>History</Link></nav>} snapshot={value} actor={userId} userId={userId} now={now} pending={pending||(!ended&&!canAct)} error={error} onIntent={i=>void act({...i})} onReconnect={()=>void refresh()} activeTab={tab} setActiveTab={setTab}/></div>;
+  return <div className="arcade-run async-turn quintzee-async-turn" data-shell-presentation-mode="fullscreen"><QuintzeeView compactHeader={{...header,status:header.status??`${realMoney?'Real money':'Play money'} · 72-hour turns`}} onResultTimelineEnd={resultTimelineEnd} awaitingStart={awaitingStart} navigation={<nav><button aria-label="Rules" onClick={()=>setTab('lobby')}><QuintzeeRulesIcon/></button><Link to={'/delayed/'+matchId}>History</Link></nav>} snapshot={value} actor={userId} userId={userId} now={now} pending={pending||(!ended&&!canAct)} error={error} onIntent={i=>void act({...i})} onReconnect={()=>void refresh()} activeTab={tab} setActiveTab={setTab}/></div>;
  }
  if(snapshot.game==='mega-card-golf')return <div className="arcade-run async-turn" data-shell-presentation-mode="fullscreen"><div className="delayed-turn-nav">{home}<span>{realMoney?'Real money':'Play money'} · Hole {displayRound}</span></div>
   {error&&<p role="alert">{error}<button onClick={()=>void refresh()}>Reconnect</button></p>}
   <MegaCompetitionBoard view={board} userId={userId} now={now} pending={pending} canAct={canAct} onIntent={i=>act(i)} activeTab={tab} setActiveTab={setTab} navigation={<nav>{home}<button onClick={()=>setTab('lobby')}>Rules</button></nav>}
    onPresentationDone={()=>{if(ended)finish(snapshot);}}
    scorecard={frame=><MegaCompetitionScorecard course={board.config.name} holes={board.config.holes} hole={displayRound!} players={participants} results={(snapshot.holeResults??[]).filter(r=>r.actor!==userId||r.hole<frame.view.hole||frame.scoring?.finished)} write={frame.scoring?.finished?{actor:userId,hole:frame.view.hole}:undefined}/>}/></div>;
- if(snapshot.game==='357-drop')return <Drop357TurnBoard id={childId} revision={snapshot.revision} board={board} userId={userId} now={now} pending={pending} error={error} epoch={audio.epoch} liveEntry={audio.liveEntry} canAct={canAct} cue={dropCue} onIntent={act} reconnect={()=>void refresh()} controls={home}/>;
+ if(snapshot.game==='357-drop')return <Drop357TurnBoard id={childId} revision={snapshot.revision} board={board} userId={userId} now={now} pending={pending} error={error} epoch={audio.epoch} liveEntry={audio.liveEntry} canAct={canAct} cue={dropCue} onIntent={act} reconnect={()=>void refresh()} controls={headerHome} ownName={ownName} opponent={header.opponent}/>;
  if(snapshot.game==='take-two'){
   const value:TakeTwoSnapshot={id:childId,revision:snapshot.revision,scope:childId+':'+presentationSegment,serverAt:snapshot.serverAt,round:displayRound!,board,canAct:turnAvailable,paused:snapshot.held,pausedAt:snapshot.held?snapshot.serverAt:null,finished:snapshot.terminal&&!snapshot.bonusAvailable,settled:false,solo:false,players:scores};
   return <div className="arcade-run async-turn" data-shell-presentation-mode="fullscreen"><div className="delayed-turn-nav">{home}<span>{realMoney?'Real money':'Play money'} · 72-hour turns</span></div><TakeTwoView navigation={<nav><button onClick={()=>setTab('lobby')}>Rules</button><Link to={'/delayed/'+matchId}>History</Link></nav>} view={value} userId={userId} now={now} pending={pending||(!ended&&!canAct)} error={error} epoch={audio.epoch} liveEntry={audio.liveEntry} onIntent={i=>act(i)} onReconnect={()=>void refresh()} activeTab={tab} setActiveTab={setTab}/></div>;
@@ -369,9 +376,10 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
  }
  return <div className="arcade-run async-turn" data-shell-presentation-mode="fullscreen"><FullscreenGameShell className={view?'run21-space-theme':'tri-scene'} title={gameName(snapshot.game)} description={'Round '+displayRound}
   activeTab={tab} setActiveTab={setTab} panel={view?<Run21ScoringReference config={view.config}/>:<TriTowersRules rules={board.rules}/>}
-  announcement={false} navigation={<nav>{home}<button onClick={()=>setTab('lobby')}>Rules</button>{view?<Run21CaptureIndicator/>:<TriCaptureIndicator/>}</nav>}
-  scores={view&&<div ref={scoreRoot} className="async-score-pills" aria-label="Game scores">{scores.map(item=><TriScorePill key={item.id} root={scoreRoot} item={item} value={item.id===userId?(reduced&&runResult?runTotal:displayedScore(view,userId,now)):item.score}/>)}</div>}
-  actions={view&&<div className="run21-fullscreen-footer"><Run21FullscreenActions view={view} now={now} onIntent={i=>void act(i)} pending={!canAct}/></div>}>
+  announcement={false} navigation={<nav><button onClick={()=>setTab('lobby')}>Rules</button>{view?<Run21CaptureIndicator/>:<TriCaptureIndicator/>}</nav>}
+  compactHeader={{...header,status:error||runFast.error?'Connection needs attention':header.status,
+    own:view&&<GameplayScore name={ownName} total={reduced&&runResult?runTotal:displayedScore(view,userId,now)}/>,
+    clock:view&&<Run21Timer compact view={view} now={now}/>}}>
    {(error||runFast.error)&&<div role="alert" className="arcade-error">{error||runFast.error}<button onClick={()=>{void runFast.recover();void refresh();}}>Reconnect</button></div>}
    {view?<><Run21SpaceScene/><Run21Felt pressFeedback solo layout="fullscreen" view={view} now={now} onIntent={i=>void act(i)} pending={!canAct} placement={placement} showPendingStatus={!freshAction.current||performance.now()-freshAction.current.startedAt>=1000} hideScoring={!!medal}
     captureScope={run21CaptureScope(childId,snapshot.round)} captureRequestId={captureConfirmation.current?.revision===snapshot.revision?captureConfirmation.current.requestId:undefined}/></>:

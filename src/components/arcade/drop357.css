@@ -87,6 +87,12 @@
 .drop357-slots{container-type:size}
 /* Keep the rank readable while giving suits 40% more width and height. */
 .drop357-page [data-arcade-classic-suit]{overflow:visible}
+.drop357-page[data-compact-header] .drop357-board{grid-template-rows:10% 23% repeat(3,minmax(0,1fr))}
+.drop357-page[data-compact-header][data-partial=true] .drop357-board{grid-template-rows:8% 17% repeat(3,minmax(0,1fr))}
+@container (min-aspect-ratio:3/2){
+ .drop357-page[data-compact-header] .drop357-board,.drop357-page[data-compact-header][data-partial=true] .drop357-board{grid-template-rows:12% repeat(3,minmax(0,1fr))}
+ .drop357-page[data-compact-header] .drop357-draw{grid-row:2/5}
+}
 .drop357-page [data-arcade-classic-suit] path{transform:translate(50px,50px) scale(1.4) translate(-50px,-50px)}
 .drop357-slot{width:min(100%,calc(100cqh * 5 / 7));height:auto;max-height:100%;min-height:0;aspect-ratio:5/7;align-self:center;justify-self:start;background:#08131dc9}
 .drop357-slot[data-inherited="true"]{border-color:#b8c9d7;background:#1426389c}

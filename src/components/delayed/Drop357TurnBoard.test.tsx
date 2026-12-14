@@ -15,6 +15,13 @@ afterEach(cleanup);
 const board:DropSnapshot={id:'child',revision:1,status:'active',ruleset:'357-drop/7',serverAt:1000,roundId:'child:me:2',round:2,rounds:3,banked:100,score:100,phase:'playing',carryChoices:[null,null],lanes:[[null,null,null],[null,null,null,null,null],[null,null,null,null,null,null,null]],laneResults:[null,null,null],current:12,stockLeft:51,passesLeft:3,placements:0,startedAt:0,deadline:120000,result:null,completion:null};
 const show=(props:Partial<Parameters<typeof Drop357TurnBoard>[0]>={})=>render(<MemoryRouter><Drop357TurnBoard id="child" revision={1} board={board} userId="me" now={1000} canAct {...props}/></MemoryRouter>);
 describe('357 Drop shared Async presentation',()=>{
+ it('keeps one clock and renders only the supplied reviewed opponent score',()=>{
+  show({opponent:{name:'Alex with a long display name',total:0,sealed:true}});
+  expect(screen.getByLabelText('Alex with a long display name score 0')).toBeTruthy();
+  expect(screen.getByText('Result Sealed')).toBeTruthy();
+  expect(screen.getAllByRole('meter',{name:'Round time remaining'})).toHaveLength(1);
+ });
+
  it('sends unchanged placement and pass intents through its supplied owner',()=>{
   const onIntent=vi.fn();show({onIntent});
   fireEvent.click(screen.getByRole('button',{name:'Place in 3 lane slot 1'}));

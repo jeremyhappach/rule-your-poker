@@ -4,8 +4,9 @@ import {resolve} from 'node:path';
 import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
 import {chromium} from '@playwright/test';
 import assert from 'node:assert/strict';
-const output='.quintzee-layout';mkdirSync(output,{recursive:true});
 const baseline=process.argv.includes('--baseline'),hosted=process.env.QUINTZEE_HOSTED_URL;
+const gameplayHeader=process.argv.includes('--gameplay-header');
+const output=gameplayHeader?'qualification.local/quintzee-layout-header':'.quintzee-layout';mkdirSync(output,{recursive:true});
 const postRollReference=JSON.parse(readFileSync('dev/quintzee-layout/post-roll-reference.json','utf8'));
 let publishedCss='';
 if(hosted){
@@ -36,7 +37,7 @@ const differences=(before,after)=>{
  before.gaps.forEach((gap,i)=>{if(Math.abs(gap-after.gaps[i])>1)diffs.push('row gap '+i+': '+gap+' -> '+after.gaps[i]);});return diffs;
 };
 try{
- for(const [width,height,top,bottom]of [[375,667,20,0],[375,812,44,34],[390,844,47,34],[393,852,59,34],[430,932,59,34]])for(const mode of ['arcade','async','multiplayer']){
+ if(!gameplayHeader)for(const [width,height,top,bottom]of [[375,667,20,0],[375,812,44,34],[390,844,47,34],[393,852,59,34],[430,932,59,34]])for(const mode of ['arcade','async','multiplayer']){
   const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true});page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   await page.goto('http://127.0.0.1:15462/layout?mode='+mode);await page.locator('.q-roll').waitFor();
@@ -112,11 +113,12 @@ try{
   results.push({width,height,top,bottom,mode,...initial,postRoll,states});await page.close();
  }
  const compact=[];
- if(!baseline)for(const [width,height] of [[393,500],[320,420],[740,360]])for(const mode of ['arcade','async','multiplayer']){
+ const sizes=gameplayHeader?[[320,568],[390,844],[667,375]]:[[393,500],[320,420],[740,360]];
+ if(!baseline)for(const [width,height] of sizes)for(const mode of gameplayHeader?['arcade','async']:['arcade','async','multiplayer']){
   const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true});
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
-  await page.goto('http://127.0.0.1:15462/layout?mode='+mode);
+  await page.goto('http://127.0.0.1:15462/layout?mode='+mode+(gameplayHeader?'&gameplay-header':''),{waitUntil:'domcontentloaded',timeout:60000});
   await page.locator('.q-roll').waitFor();
   if(hosted){await page.evaluate(()=>document.querySelectorAll('style[data-vite-dev-id]').forEach(e=>e.remove()));await page.addStyleTag({content:publishedCss});}
   const measure=()=>page.evaluate(()=>{
@@ -136,12 +138,17 @@ try{
    assert(state.lane.every((value,i)=>Math.abs(value-rolled.lane[i])<=1),label+' '+name+' keeps the allocated lane');
   };
   check(rolled,'rolled');
+  if(gameplayHeader){
+   assert.equal(await page.locator('.compact-gameplay-header meter[aria-label="Round time remaining"]').count(),1);
+   assert.equal(await page.locator('.q-time,.q-start-deadline').count(),0);
+  }
   await page.locator('.q-dice button').first().tap();
   await page.locator('.q-roll').tap();
   assert.deepEqual(await page.evaluate(()=>window.intents.pop()),{type:'roll',items:[0]});
   await page.evaluate(()=>{window.layoutInitial=structuredClone(window.snapshot);window.setSnapshot(v=>({...v,state:{...v.state,board:{...v.state.board,phase:'ready',dice:[],held:[],rollsRemaining:3}}}));});
   await page.getByRole('button',{name:'Start',exact:true}).waitFor();
   check(await measure(),'ready');
+  if(gameplayHeader)assert.equal(await page.locator('.compact-gameplay-header meter[aria-label="Time to start"]').count(),1);
   assert.equal(await page.locator('.q-dice button').count(),0);
   await page.locator('.q-roll').tap();
   assert.deepEqual(await page.evaluate(()=>window.intents.pop()),{type:'start',items:[]});
@@ -158,6 +165,6 @@ try{
   await page.close();
  }
  assert.deepEqual(errors,[]);
- writeFileSync(output+'/'+(hosted?'hosted':baseline?'baseline':'candidate')+'.json',JSON.stringify({hosted:hosted??null,renderedComponents:'production QuintzeeView + FullscreenGameShell, fixture state/outer mode wrappers',results,compact,errors},null,2)+'\n');
+ writeFileSync(output+'/'+(gameplayHeader?'gameplay-header':hosted?'hosted':baseline?'baseline':'candidate')+'.json',JSON.stringify({hosted:hosted??null,renderedComponents:'production QuintzeeView + FullscreenGameShell, fixture state/outer mode wrappers',results,compact,errors},null,2)+'\n');
  console.log(baseline?'MEASURED':'PASS',results.length,'phone cases and',compact.length,'compact cases, turn states, safe area, target geometry and interaction checks');
 }finally{await browser.close();await server.close();}

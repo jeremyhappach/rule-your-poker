@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 const out=resolve('qualification.local/drop357-async');mkdirSync(out,{recursive:true});
 const server=await createReviewServer({port:15449,preview:true,cacheDir:resolve(out,'vite')});
 const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'}),evidence=[];
-const transport="async function send(body){const r=await fetch('/fixture-review-api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const v=await r.json();if(!r.ok)throw Error(v.error);return v;}export const delayedRpc=(name,args={})=>send({name,args});export const delayedRequest=send;export class DelayedRequestError extends Error{};export const gameName=g=>g==='357-drop'?'357 Drop':g;export const signed=String;export const supabase={rpc:async(name,args)=>({data:await send({name,args}),error:null}),from:()=>{const q={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:null,error:null})};return q;},channel:()=>{const c={on:()=>c,subscribe:cb=>{cb?.('SUBSCRIBED');return c;},presenceState:()=>({}),track:async()=>{},untrack:async()=>{}};return c;},removeChannel:async()=>{}};";
+const transport="async function send(body){const r=await fetch('/fixture-review-api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const v=await r.json();if(!r.ok)throw new DelayedRequestError(v.error,r.status);return v;}export const delayedRpc=(name,args={})=>send({name,args});export const delayedRequest=send;export class DelayedRequestError extends Error{constructor(message,status){super(message);this.status=status;}};export const definitiveDelayedRejection=e=>e instanceof DelayedRequestError&&[400,403,404,409,422].includes(e.status)&&e.message.startsWith('delayed:');export const gameName=g=>g==='357-drop'?'357 Drop':g;export const signed=String;export const supabase={rpc:async(name,args)=>({data:await send({name,args}),error:null}),from:()=>{const q={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:null,error:null})};return q;},channel:()=>{const c={on:()=>c,subscribe:cb=>{cb?.('SUBSCRIBED');return c;},presenceState:()=>({}),track:async()=>{},untrack:async()=>{}};return c;},removeChannel:async()=>{}};";
 try{for(const opponentFirst of [true,false])for(const count of [1,2]){
  const page=await browser.newPage({viewport:count===1?{width:390,height:844}:{width:820,height:1180},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
  page.setDefaultTimeout(20000);page.setDefaultNavigationTimeout(60000);
@@ -47,8 +47,13 @@ try{for(const opponentFirst of [true,false])for(const count of [1,2]){
  await page.goto('http://127.0.0.1:15449/delayed/match');
  for(let n=1;n<=3;n++){
   await openCard();await expect(page.getByRole('link',{name:'View Results',exact:true})).toHaveCount(0);
-  await page.getByRole('link',{name:'Play Round '+n,exact:true}).click();
+  try{await page.getByRole('link',{name:'Play Round '+n,exact:true}).click();}
+  catch(error){console.log({opponentFirst,count,n,url:page.url(),errors,body:await page.locator('body').innerText(),last:requests.slice(-8)});throw error;}
   await expect(page.getByRole('button',{name:'Place in 3 lane slot 3'})).toBeVisible();
+  const header=page.locator('.compact-gameplay-header');
+  await expect(header.getByRole('meter',{name:'Round time remaining'})).toHaveCount(1);
+  await expect(header.locator('.compact-gameplay-peer strong')).toHaveText(n===1?'—':((n-1)*1000).toLocaleString());
+  await expect(header.getByText('Result Sealed',{exact:true})).toHaveCount(opponentFirst?1:0);
   assert(!requests.some(r=>r.name==='delayed_review_begin'&&r.args.p_event==='other-'+n));
   assert.equal(await page.getByRole('button',{name:/abandon/i}).count(),0);
   if(n===1){
@@ -68,8 +73,15 @@ try{for(const opponentFirst of [true,false])for(const count of [1,2]){
   }
   try{await expect.poll(()=>seen.has('other-'+n),{timeout:25000}).toBe(true);}catch(e){console.log({opponentFirst,count,n,url:page.url(),errors,body:await page.locator('body').innerText(),last:requests.slice(-8)});await page.screenshot({path:resolve(out,'failure.png')});throw e;}
   if(n<3){
-   if(opponentFirst){await expect(page.getByRole('link',{name:'Play Round '+(n+1),exact:true})).toBeVisible();await expect(page.getByRole('link',{name:'Return to Lobby',exact:true})).toHaveAttribute('href',lobbyPath);await page.getByRole('link',{name:'Return to Lobby',exact:true}).click();opponent=n+1;revision++;await page.reload();}
-   else {await expect(page.getByRole('button',{name:'Place in 3 lane slot 3'})).toBeVisible();await page.goto('http://127.0.0.1:15449'+lobbyPath);}
+   if(opponentFirst){await expect(page.getByRole('link',{name:'Play Round '+(n+1),exact:true})).toBeVisible();await page.getByRole('button',{name:'Back to Lobby',exact:true}).click();await expect.poll(()=>new URL(page.url()).pathname).toBe(lobbyPath);opponent=n+1;revision++;await page.reload();}
+   else {
+    const placement=page.getByRole('button',{name:'Place in 3 lane slot 3'});
+    const turn=page.getByText('Your Turn: Round '+(n+1),{exact:true});
+    await expect(placement.or(turn).first()).toBeVisible({timeout:15000});
+    if(await turn.isVisible())await page.getByRole('button',{name:'OK',exact:true}).click();
+    await expect(placement).toBeVisible();
+    await page.goto('http://127.0.0.1:15449'+lobbyPath);
+   }
   }
  }
  await expect(page.getByText('Game Complete',{exact:true})).toBeVisible();

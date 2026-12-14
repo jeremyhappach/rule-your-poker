@@ -12,11 +12,13 @@ import {fiveAliveInvalid} from './fiveAliveAudio';
 vi.mock('./FiveAliveInterlude',()=>({FiveAliveIntro:({onDone}:any)=>{intro();useEffect(onDone,[onDone]);return null;},FiveAliveFailure:({answer,onDone}:any)=><button onClick={onDone}>You failed! {answer}</button>}));
 
 const {request,navigate,updates,intro}=vi.hoisted(()=>({request:vi.fn(),navigate:vi.fn(),intro:vi.fn(),updates:[] as (()=>void)[]}));
+const preference={userId:'user',enabled:true,saving:false};
 vi.mock('@/lib/audio/presentationSound',()=>({presentSound:vi.fn()}));
 vi.mock('react-router-dom',()=>({useNavigate:()=>navigate,useLocation:()=>({state:null})}));
 vi.mock('@/lib/arcade/client',()=>({arcadeRequest:request}));
 vi.mock('@/lib/delayed/client',async original=>({...await original<typeof import('@/lib/delayed/client')>(),delayedRequest:request,delayedRpc:vi.fn()}));
-vi.mock('@/lib/audio/platformAudio',()=>({platformAudio:{acquireGameplay:()=>()=>{},request:vi.fn()}}));
+vi.mock('@/lib/audio/platformAudio',()=>({platformAudio:{acquireGameplay:()=>()=>{},request:vi.fn(),
+ subscribe:()=>()=>{},getSnapshot:()=>preference,togglePreference:vi.fn(async()=>{})}}));
 vi.mock('./FiveAliveAward',()=>({FiveAliveAward:({event,onDone}:{event:{word:string;points:number};onDone:()=>void})=><button data-testid="score-flight" onClick={onDone}>{event.word} +{event.points}</button>}));
 vi.mock('./FiveAliveOpponentReview',()=>({FiveAliveOpponentReview:({event,onDone}:any)=>{const [failed,setFailed]=useState(false);return <><div data-testid="opponent-review">{event.id}</div><button onClick={()=>void onDone().catch(()=>setFailed(true))}>{failed?'Retry review':'Finish review'}</button></>;}}));
 vi.mock('@/integrations/supabase/client',()=>({supabase:{channel:()=>({on(_event:unknown,_filter:unknown,callback:()=>void){updates.push(callback);return this;},subscribe(){return this;}}),removeChannel:vi.fn()}}));
@@ -37,6 +39,8 @@ it('restores the playable board and keeps the timer absent',async()=>{
  render(<FiveAliveSession mode="arcade" id="run" userId="user"/>);
  expect(await screen.findByLabelText('Guess board')).toBeTruthy();
  expect(screen.getByLabelText('Keyboard')).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'Mute sounds'}));
+ expect(platformAudio.togglePreference).toHaveBeenCalledWith('user');
  expect(screen.queryByText(/time remaining/i)).toBeNull();
  fireEvent.click(screen.getByRole('button',{name:'Rules and information'}));
  expect((screen.getByRole('button',{name:'A',hidden:true}) as HTMLButtonElement).disabled).toBe(true);
@@ -86,7 +90,7 @@ it('reveals a correct row completely before its score flight or server-advanced 
  await waitFor(()=>expect(request).toHaveBeenCalledTimes(4));
  expect(screen.getByTestId('score-flight').textContent).toBe('APPLE +800');
  expect(screen.getByText('Word 1 of 3')).toBeTruthy();
- expect(container.querySelector('.five-alive-score strong')?.textContent).toBe('0');
+ expect(screen.getByLabelText('You score 0')).toBeTruthy();
  fireEvent.click(screen.getByTestId('score-flight'));
  expect(screen.getByText('Word 2 of 3')).toBeTruthy();expect(screen.getByLabelText('Guess board').textContent).toBe('+1000');
 });
@@ -297,7 +301,7 @@ it('retains the banked score while destination preparation is delayed',async()=>
  await screen.findByLabelText('Keyboard');for(const letter of 'APPLE')fireEvent.keyDown(window,{key:letter});fireEvent.keyDown(window,{key:'Enter'});
  await waitFor(()=>expect(container.querySelector('[data-reveal="close"]')).toBeTruthy());finishTiles(container);
  fireEvent.click(screen.getByTestId('score-flight'));await act(async()=>{});
- expect(container.querySelector('.five-alive-score strong')?.textContent).toBe('800');expect(navigate).not.toHaveBeenCalled();
+ expect(screen.getByLabelText('You score 800')).toBeTruthy();expect(navigate).not.toHaveBeenCalled();
  await act(async()=>release({asyncPrepared:{matchId:'match'}}));expect(navigate).toHaveBeenCalledTimes(1);
 });
 it('retains the reviewed board until the post-review destination has finished loading',async()=>{

@@ -12,6 +12,7 @@ import {act,cleanup,fireEvent,render,screen} from '@testing-library/react';
 import {MemoryRouter,Route,Routes,useLocation} from 'react-router-dom';
 import {TooltipProvider} from '@/components/ui/tooltip';
 import {ResponsiveGeometryProvider} from '@/lib/canonicalShell/ResponsiveGeometryProvider';
+import type {GameplayOpponent} from '@/lib/canonicalShell/CompactGameplayHeader';
 import {RUN21_RULES} from '@/lib/run21/rulesets';
 import {DelayedTurn} from './DelayedTurn';
 import {ChildResults} from './ResultReview';
@@ -37,7 +38,11 @@ function finish(game:string,reason:string):any{
 function words():any{return {identity:{sessionId:'match',dealerGameId:'child',roundId:'round'},revision:1,serverAt:1000,rules:{version:'ptown-words/2',dictionaryId:'enable2k/1',dictionarySha256:'hash',turnMs:129600000},players:[{id:'me',userId:'me',name:'You',seat:1,isBot:false},{id:'other',userId:'other',name:'Other',seat:2,isBot:false}],viewerId:'me',activePlayerId:'me',board:Array(225).fill(null),rack:[{id:1,face:'C',value:3},{id:2,face:'A',value:1}],scores:{me:0,other:0},turn:1,deadline:129600000,canAct:true,paused:false,phase:'playing',bagCount:86,rackCounts:{me:2,other:7},pausedAt:null,finished:false,settlement:null,financial:{balances:{me:0,other:0},resultId:null,batch:null},moves:[],event:{label:'Started',points:0}};}
 function wordFinish(){const v=words();return {...v,revision:2,serverAt:2000,turn:2,canAct:false,activePlayerId:'other',scores:{me:4,other:0},moves:[{turn:1,playerId:'me',action:'place',points:4,count:2,words:[{word:'CA',points:4}]}],movePresentation:{version:1,turn:1,playerId:'me',squares:[112,113],startedAt:2000,announceAt:2000,readyAt:5600,flipMs:100,focusMs:0,noticeMs:3600}};}
 function Path(){const location=useLocation();return <output data-testid="bonus-path">{location.pathname+location.search}</output>;}
-function mount(wordsMode=false,autoStart=false,realMoney=false){return render(<TooltipProvider><ResponsiveGeometryProvider><MemoryRouter initialEntries={['/turn']}><Path/><Routes><Route path="/turn" element={wordsMode?<WordsTurn childId="child" matchId="match" userId="me" realMoney={realMoney}/>:<DelayedTurn childId="child" matchId="match" userId="me" autoStart={autoStart} realMoney={realMoney}/>}/><Route path="/delayed/match" element={<h1>Match destination</h1>}/></Routes></MemoryRouter></ResponsiveGeometryProvider></TooltipProvider>);}
+function mount(wordsMode=false,autoStart=false,realMoney=false,opponent?:GameplayOpponent){
+ const tree=(headerOpponent?:GameplayOpponent)=><TooltipProvider><ResponsiveGeometryProvider><MemoryRouter initialEntries={['/turn']}><Path/><Routes><Route path="/turn" element={wordsMode?<WordsTurn childId="child" matchId="match" userId="me" realMoney={realMoney}/>:<DelayedTurn childId="child" matchId="match" userId="me" autoStart={autoStart} realMoney={realMoney} headerOpponent={headerOpponent}/>}/><Route path="/delayed/match" element={<h1>Match destination</h1>}/></Routes></MemoryRouter></ResponsiveGeometryProvider></TooltipProvider>;
+ const ui=render(tree(opponent));
+ return {...ui,updateOpponent:(next:GameplayOpponent)=>ui.rerender(tree(next))};
+}
 async function flush(){await act(async()=>{await Promise.resolve();await Promise.resolve();await Promise.resolve();});}
 async function receive(v:any){mock.snapshot=v;await act(async()=>{mock.change?.({new:{match_id:'match'}});await Promise.resolve();await Promise.resolve();});}
 async function tick(ms:number){await act(async()=>{vi.advanceTimersByTime(ms);});}
@@ -147,7 +152,7 @@ describe('actual async shell sibling audit',()=>{
   mock.snapshot=initial('run21');const ui=mount();await flush();const v=finish('run21','collect');v.ownResults[0].board.result.aggregate=aggregate;
   await receive(v);expect(ui.getByText(aggregate===105?'PERFECT 105!':'INCREDIBLE 104!')).toBeTruthy();
   await receive(v);await tick(aggregate===105?3800:3000);expect(ui.queryByText(aggregate===105?'PERFECT 105!':'INCREDIBLE 104!')).toBeNull();
-  await tick(2500);expect(ui.container.querySelector('.async-score-pills [data-active=true] strong')?.textContent).toBe('10,000');await tick(2500);expect(ui.queryByText('Match destination')).toBeNull();await tick(3000);expect(ui.getByText('Match destination')).toBeTruthy();
+  await tick(2500);expect(ui.container.querySelector('.compact-gameplay-own strong')?.textContent).toBe('10,000');await tick(2500);expect(ui.queryByText('Match destination')).toBeNull();await tick(3000);expect(ui.getByText('Match destination')).toBeTruthy();
   expect(mock.audio.mock.calls.filter(([event]:any)=>event.id.startsWith('run21-fanfare:'))).toHaveLength(1);
  });
  for(const game of ['quintzee','boxdrop'])it(`${game}: canonical count-up starts from the prior total`,async()=>{
@@ -205,7 +210,7 @@ it('Quintzee waits on the existing Start button, submits once and rumbles the fi
  const button=ui.getByRole('button',{name:'Start'});fireEvent.click(button);fireEvent.click(button);await flush();
  expect(mock.request.mock.calls.filter(([c])=>c.op==='action')).toHaveLength(1);expect(ui.queryByText(/saving/i)).toBeNull();
  await act(async()=>resolveStart?.({...started,revision:2}));await flush();
- expect(ui.getAllByRole('button',{name:/Die \d: rolling/})).toHaveLength(5);expect(ui.getByLabelText('Opponent score 0')).toBeTruthy();
+ expect(ui.getAllByRole('button',{name:/Die \d: rolling/})).toHaveLength(5);expect(ui.getByLabelText('Opponent: no revealed score')).toBeTruthy();
  await tick(3000);expect(ui.getAllByRole('button',{name:/Die \d: [1-6]/})).toHaveLength(5);
 });
 
@@ -238,8 +243,15 @@ it('Quintzee accepts the next first roll while the posted score is still countin
 });
 
 it.each(['run21','quintzee','boxdrop'])('%s retains both players and only the disclosed opponent total',async game=>{
- mock.snapshot={...initial(game),totals:{me:0,other:125},pendingResults:{other:1}};const ui=mount();await flush();
+ const shared=game!=='boxdrop';
+ mock.snapshot={...initial(game),totals:{me:0,other:shared?0:125},pendingResults:{other:1}};
+ const ui=mount(false,false,false,shared?{name:'Opponent',total:125,sealed:true}:undefined);await flush();
  expect(ui.getByLabelText('Opponent score 125')).toBeTruthy();await receive({...mock.snapshot,reviewRevision:1,pendingResults:{other:0},totals:{me:0,other:250}});
+ if(shared){
+  expect(ui.getByLabelText('Opponent score 125')).toBeTruthy();
+  expect(ui.getByText('Result Sealed',{exact:true})).toBeTruthy();
+  ui.updateOpponent({name:'Opponent',total:250});
+ }
  expect(ui.getByLabelText('Opponent score 250')).toBeTruthy();
 });
 
