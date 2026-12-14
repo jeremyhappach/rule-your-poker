@@ -1,3 +1,4 @@
+import {drop357State} from '../drop357Fast.js';
 import {transition,project,gameplayDue,type Child,type Rpc,type Intent} from './adapter.js';
 import {triFastEnvelope} from './triFast.js';
 type Row=Child&{receipt?:{child_id:string;fingerprint:unknown}|null};
@@ -52,6 +53,10 @@ export async function recoverSealed(rpc:Rpc,row:Child){
 }
 export async function sealedOperation(rpc:Rpc,userId:string,body:Record<string,any>,loaded?:Row){
  const value=await sealedOperationCore(rpc,userId,body,loaded);
+ if(value.game==='357-drop'){
+  const fast=await drop357State(rpc,userId,'async',body.childId,value.board);
+  if(fast)return {...value,verifiedRounds:fast.verifiedRounds,board:fast.fastRound?{...value.board as object,fastRound:fast.fastRound}:value.board};
+ }
  if(value.game==='tri-towers'&&value.triMode==='friendly_fast'&&(value.board as {phase?:string}|null)?.phase==='playing'){
   const fast=await triFastEnvelope(rpc,body.childId,userId);
   if(fast)return {...value,fast};

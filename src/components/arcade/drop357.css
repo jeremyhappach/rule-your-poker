@@ -57,8 +57,11 @@
 /* Carry choices share the reserved header row; card/result geometry never shifts. */
 .drop357-page[data-partial="true"] .drop357-lane{grid-template-rows:1.55rem minmax(0,1fr) auto}
 .drop357-carry-controls{grid-row:1;grid-column:2;display:flex;align-items:center;gap:.3rem;font-size:.6875rem;line-height:1;font-weight:800;color:#fff1bd;justify-self:start}
-.drop357-carry-controls button{border:1px solid #ffe09b;border-radius:.25rem;padding:.3rem;background:#ffe09b;color:#171b22;font-weight:900;touch-action:manipulation}
-.drop357-carry-controls button:disabled{opacity:.45}
+.drop357-slot[data-carry-choice="true"]{position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
+.drop357-slot[data-drop357-target]{border:2px dashed #64dfd3;cursor:pointer;touch-action:manipulation}
+.drop357-slot[data-carry-staged="true"]{outline:2px solid #57ffee}
+.drop357-lane:has([data-dragging="true"]),.drop357-slot[data-dragging="true"]{z-index:8;overflow:visible}
+.drop357-carry-ghost{position:absolute;inset:0;z-index:9;pointer-events:none;opacity:.85}
 .drop357-slot[data-carry-choice="true"]{opacity:1;outline:1px dashed #fff0c5;outline-offset:1px;cursor:pointer}
 .drop357-slot[data-carry-picked="true"]{outline:3px solid #57ffee;outline-offset:1px;box-shadow:0 0 .4rem #57ffee}
 .drop357-page[data-partial="true"] .drop357-natty{font-size:.6875rem;padding:.08rem .12rem}

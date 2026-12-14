@@ -1,3 +1,7 @@
+## 357 Drop Fast
+
+[357 Drop Fast](DROP357_FAST.md) uses `src/lib/drop357/fastRound.ts`, the two game-local `Drop357FastBoard.tsx` adapters and `server/drop357Fast.ts`. The journal, mode capture and guarded step functions are in `supabase/migrations/20261214201950_drop357_fast_rounds.sql`. Run local proofs from `dev/drop357/fast/`.
+
 ## Run21 durable Fast and both defaults (December 9, 2026)
 
 `src/lib/run21/durableAction.ts` owns strict IndexedDB transactions.

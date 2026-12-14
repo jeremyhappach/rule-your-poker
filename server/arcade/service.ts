@@ -1,3 +1,4 @@
+import {drop357Journal,drop357State} from '../drop357Fast.js';
 import {charlieOperation,synchronizeCharlie} from '../charliesChallenge/service.js';
 import {createSoloRun,advanceSolo,applySolo,nextDue,soloProjection} from '../../src/lib/arcade/run21.js';
 import {run21Batch} from '../run21/batch.js';
@@ -83,7 +84,9 @@ async function drop357Step(rpc:Rpc,userId:string,id:string,body:Record<string,an
  if(action&&body.intent.type==='place'&&body.intent.items[0]>2)throw Error('arcade:invalid_command');
  if(action&&body.intent.type==='carry'&&body.intent.items[0]>1)throw Error('arcade:invalid_command');
  const value=await rpc('arcade_drop357_step',{p_actor:userId,p_run:id,...(action?{p_revision:body.revision,p_round:body.roundId,p_request:body.requestId,p_action:body.intent.type,p_items:body.intent.items}:{})});
- if(value.outcome==='stale')throw Error('arcade:stale_action');return value.projection;
+ if(value.outcome==='stale')throw Error('arcade:stale_action');
+ const fast=await drop357State(rpc,userId,'arcade',id,value.projection);
+ return fast?{...value.projection,...fast}:value.projection;
 }
 export async function synchronize(rpc:Rpc,input:RunRecord,actor:string|null,token:string|null=null):Promise<RunRecord>{
  if(input.game==='ship-cap-voyage')return (await rpc('arcade_ship_cap_voyage_step',{p_actor:actor,p_run:input.id,p_token:token})).record;
@@ -114,6 +117,7 @@ export async function synchronize(rpc:Rpc,input:RunRecord,actor:string|null,toke
  throw Error('arcade:concurrent_action');
 }
 export async function arcadeOperation(rpc:Rpc,userId:string,name:string|Promise<string>,body:Record<string,any>){
+ if(body.game==='357-drop'&&['open','checkpoint','finish'].includes(body.op))return drop357Journal(rpc,userId,'arcade',body);
  if(body.op==='fast_actions'&&body.game==='run21')return run21Batch(body.actions,a=>a.op==='action'&&a.game==='run21'&&a.fast===true&&a.runId===body.runId&&isUuid(a.requestId),a=>arcadeOperation(rpc,userId,name,a));
  if(body.game==='five-alive'&&body.op!=='leaderboard')return fiveAliveArcadeOperation(rpc,userId,body);
  if(body.game==='charlies-challenge')return charlieOperation(rpc,userId,body);

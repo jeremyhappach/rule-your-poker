@@ -2,7 +2,7 @@ import {useEffect,useMemo,useRef} from 'react';
 import {hasTriStart,retireTriStart} from '@/lib/triTowers/roundTimeline';
 import {dropTransport,type DropTransport} from '@/lib/drop357/client';
 import {useDrop357} from '@/hooks/useDrop357';
-import {Drop357Board} from './Drop357Board';
+import {Drop357Board} from './Drop357FastBoard';
 export function SoloDrop357({runId,userId,transport:provided}:{runId:string;userId:string;transport?:DropTransport}){
  const transport=useMemo(()=>provided??dropTransport(runId),[provided,runId]),live=useRef(hasTriStart(runId));
  const game=useDrop357(runId,userId,transport,live.current);

@@ -1,3 +1,7 @@
+# 357 Drop Fast and gameplay polish — December 14, 2026
+
+The [357 Drop release](DROP357_FAST.md) adds background checkpoints on completed 3s and 5s, authoritative final replay, drag carry and own-score playback. The default starts Server-Enforced. Existing games keep their mode. Activation of Fast for new games is a separate administrator action.
+
 # Compact gameplay header — December 14, 2026
 
 Arcade and Async play use the shared header for 357 Drop, Run21, Tri-Towers,

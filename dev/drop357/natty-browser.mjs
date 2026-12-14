@@ -95,11 +95,12 @@ try{
   const place=(lane,slot)=>action(page.getByRole('button',{name:'Place in '+lane+' lane slot '+slot,exact:true}));
   for(let slot=1;slot<=3;slot++)await place(3,slot);
   await page.locator('[data-lane="3"] [data-carry-choice="true"]').nth(1).click();
-  await action(page.locator('[data-lane="3"]').getByRole('button',{name:'Confirm',exact:true}));
+  await action(page.getByRole('button',{name:'Drop carry into 5 lane slot 1',exact:true}));
   for(let slot=2;slot<=5;slot++)await place(5,slot);
   await page.locator('[data-lane="5"] [data-carry-choice="true"]').nth(2).click();
+  await page.getByRole('button',{name:'Drop carry into 7 lane slot 1',exact:true}).click();
   await page.locator('[data-lane="5"] [data-carry-choice="true"]').nth(4).click();
-  await action(page.locator('[data-lane="5"]').getByRole('button',{name:'Confirm',exact:true}));
+  await action(page.getByRole('button',{name:'Drop carry into 7 lane slot 2',exact:true}));
   for(let slot=3;slot<=7;slot++)await place(7,slot);
   const row=page.locator('[data-lane="7"]');
   await row.getByText('Natty +20%',{exact:true}).waitFor();

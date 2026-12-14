@@ -19,4 +19,18 @@ describe('saved 357 awards',()=>{
   const plan=dropReplayPlan({score:999999,laneResults:[{score:100},null,null],result:{allBonus:0,timeBonus:0}} as DropSnapshot,200,300);
   expect(dropReplayFrame(plan,plan.end).score).toBe(300);
  });
+ it('counts saved hands, time and remaining own awards once and holds the final within the existing deadline',()=>{
+  const board={laneResults:[{score:120},{score:240},{score:480}],result:{allBonus:200,timeBonus:40}} as DropSnapshot;
+  const before=1000,after=2100,copy=structuredClone(board),plan=dropReplayPlan(board,before,after,{availableMs:5000});
+  expect(plan.steps.map(s=>[s.key,s.amount])).toEqual([['hand:0',120],['hand:1',240],['hand:2',480],['time',40],['completion',200],['remaining',20]]);
+  expect(plan.end).toBe(5000);
+  let previous=before;
+  for(let t=0;t<=6000;t+=20){const score=dropReplayFrame(plan,t).score;expect(score).toBeGreaterThanOrEqual(previous);previous=score;}
+  expect(previous).toBe(after);expect(board).toEqual(copy);
+  expect(dropReplayPlan(board,before,after).steps.map(s=>s.key)).toEqual(['hand:0','hand:1','hand:2','completion','time']);
+ });
+ it('uses the accepted total without an overshoot for an inconsistent historical breakdown',()=>{
+  const plan=dropReplayPlan({laneResults:[{score:999},null,null],result:{}} as DropSnapshot,100,150,{});
+  expect(dropReplayFrame(plan,0)).toMatchObject({score:150,complete:true});
+ });
 });

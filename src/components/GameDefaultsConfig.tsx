@@ -1211,6 +1211,7 @@ export function GameDefaultsConfig({ open, onOpenChange }: GameDefaultsConfigPro
             <div className="catalog-scroll space-y-3">
               {(selectedGameInfo.modes.includes('multiplayer') || selectedGameInfo.id in ASYNC_RULES_GAMES) && selectedGameType!=='farkle' && selectedDefaults && <div className="space-y-1"><Label htmlFor="catalog-stake">Default stake / ante ($)</Label><Input id="catalog-stake" inputMode="numeric" value={selectedDefaults.ante_amount} onChange={e=>updateDefault(selectedGameType,'ante_amount',e.target.value)}/></div>}
               {selectedGameType==='mega-card-golf'?<MegaDefaultsConnected/>:renderSettingsForGameType()}
+              {selectedGameType==='357-drop'&&<TriTowersPlaySettings game="357-drop"/>}
               {selectedGameType==='tri-towers'&&<TriTowersPlaySettings/>}
               {selectedGameType==='run21'&&<TriTowersPlaySettings game="run21"/>}
               {open&&(farkleVisited||selectedGameType==='farkle')&&<div hidden={selectedGameType!=='farkle'}><Suspense fallback={<p role="status">Loading Farkle defaults…</p>}><FarkleDefaultsEditor onSaved={value=>setDefaults(rows=>rows.map(row=>row.game_type==='farkle'?{...row,...value}:row))}/></Suspense></div>}

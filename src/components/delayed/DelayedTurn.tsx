@@ -1,3 +1,4 @@
+import {journal as dropJournal,scope as dropScope,type Receipt as DropReceipt} from '@/lib/drop357/fastRound';
 import {run21Journal} from '@/lib/run21/durableAction';
 import {useRun21Fast} from '@/hooks/useRun21Fast';
 import {asyncFastContext} from '@/lib/run21/fastAdapters';
@@ -5,7 +6,7 @@ import {prepareAsyncTransition} from '@/lib/delayed/preparedTransition';
 import {useAutomaticRecovery} from '@/hooks/useAutomaticRecovery';
 import {definitiveDelayedRejection} from '@/lib/delayed/client';
 import {QuintzeeRulesIcon} from '@/components/quintzee/QuintzeeRulesIcon';
-import {Drop357TurnBoard} from './Drop357TurnBoard';
+import {Drop357TurnBoard} from './Drop357FastBoard';
 import type {DropCommand} from '@/lib/drop357/model';
 import {beginRun21Placement,finishRun21Capture,observeRun21CaptureRound,run21CaptureMark,run21CaptureScope} from '@/lib/run21/localCapture';
 import {Run21CaptureIndicator} from '@/components/admin/Run21Diagnostics';
@@ -134,6 +135,10 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
     if(admitted.start)setAudio({liveEntry:true,epoch:0,events:[]});
     else if(admitted.event)setAudio(p=>({...p,events:[admitted.event!]}));
    }
+  }
+  if(value.game==='357-drop'){
+   for(const r of (value as {verifiedRounds?:DropReceipt[]}).verifiedRounds??[])
+    void dropJournal.acknowledge(dropScope(childId,userId,r.roundId),r).catch(()=>{});
   }
   latest.current=value;
   if(envelope)setFastEnvelope(envelope);

@@ -112,10 +112,10 @@ try{
      for(const [lane,first,last] of [[5,2,5],[7,3,7],[3,1,3]])for(let slot=first;slot<=last;slot++)await action('Place in '+lane+' lane slot '+slot);
      assert.equal(latest.current,null);assert.equal(latest.phase,'playing');assert.equal(latest.laneResults[0].score,0);assert.equal(latest.laneResults[1],null);
      await page.screenshot({path:out+'/pending-carry-320.png'});
-     await action('Carry 3 lane card 1');assert.deepEqual(latest.lanes[1],[0,3,16,29,42]);assert.equal(latest.laneResults[1].natural,false);
-     await button('Select carry 5 lane card 1').click();await button('Select carry 5 lane card 2').click();
-     await button('Select carry 5 lane card 2').click();assert.ok(await button('Confirm').isDisabled());await button('Select carry 5 lane card 2').click();
-     await action('Confirm');assert.equal(latest.result.allBonus,0);assert.deepEqual(latest.lanes[2],[0,3,9,22,35,48,5]);
+     await button('Carry 3 lane card 1').click();await action('Drop carry into 5 lane slot 1');assert.deepEqual(latest.lanes[1],[0,3,16,29,42]);assert.equal(latest.laneResults[1].natural,false);
+     await button('Carry 5 lane card 1').click();await button('Drop carry into 7 lane slot 1').click();
+     await button('Undo carry in 7 lane slot 1').click();await button('Carry 5 lane card 1').click();await button('Drop carry into 7 lane slot 1').click();await button('Carry 5 lane card 2').click();
+     await action('Drop carry into 7 lane slot 2');assert.equal(latest.result.allBonus,0);assert.deepEqual(latest.lanes[2],[0,3,9,22,35,48,5]);
     }else{
      for(let slot=1;slot<=3;slot++)await action('Place in 3 lane slot '+slot);
      assert.equal(latest.laneResults[0].natural,true);
@@ -126,14 +126,14 @@ try{
       await page.reload();await playing(2);await page.getByRole('heading',{name:'357 DROP',exact:true}).click();
       await page.locator('.drop357-page[data-phase="stage_complete"]').waitFor({timeout:8000});assert.equal(latest.result.timeBonus,0);assert.equal(latest.laneResults[1],null);
      }else{
-      await action('Carry 3 lane card 2');for(let slot=3;slot<=5;slot++)await action('Place in 5 lane slot '+slot);
+      await button('Carry 3 lane card 2').click();await action('Drop carry into 5 lane slot 1');for(let slot=3;slot<=5;slot++)await action('Place in 5 lane slot '+slot);
       assert.equal(latest.laneResults[1].natural,false);
       const readable=await page.locator('.drop357-lane-result[data-filled=true]').evaluateAll(rows=>rows.map(row=>({font:parseFloat(getComputedStyle(row.querySelector('b')).fontSize),scoreFont:parseFloat(getComputedStyle(row.querySelector('strong')).fontSize),overflow:row.scrollWidth>row.clientWidth+1})));
       assert.ok(readable.every(x=>x.font>=16&&x.scoreFont>=22&&!x.overflow),JSON.stringify(readable));
       assert.equal(await page.getByLabel('Natural bonus, 20 percent').first().innerText(),'Natty +20%');
-      await button('Select carry 5 lane card 1').click();await action('Place in 7 lane slot 3');
-      assert.equal(await button('Select carry 5 lane card 1').getAttribute('aria-pressed'),'true','draft survives accepted new placement');
-      await button('Select carry 5 lane card 2').click();await page.screenshot({path:out+'/results-320.png'});await action('Confirm');
+      await button('Carry 5 lane card 1').click();await button('Drop carry into 7 lane slot 1').click();await action('Place in 7 lane slot 3');
+      assert.equal(await button('Carry 5 lane card 1').getAttribute('aria-pressed'),'true','draft survives accepted new placement');
+      await button('Carry 5 lane card 2').click();await page.screenshot({path:out+'/results-320.png'});await action('Drop carry into 7 lane slot 2');
       for(let slot=4;slot<=6;slot++)await action('Place in 7 lane slot '+slot);
       for(let i=3;i>0;i--)await action('PASS · '+i);await action('Place in 7 lane slot 7');
      }

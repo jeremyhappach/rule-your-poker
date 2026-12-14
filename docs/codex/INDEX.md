@@ -1,3 +1,5 @@
+357 Drop Async and Arcade mode capture, timeout credit and release checks: [DROP357_FAST.md](DROP357_FAST.md).
+
 Combined Run21 durable Fast Play, both admin defaults and exact recovery:
 [RUN21_FAST_DURABILITY.md](RUN21_FAST_DURABILITY.md).
 

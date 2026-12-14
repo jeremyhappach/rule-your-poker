@@ -1,3 +1,7 @@
+## 2026-12-14 · 357 Drop timeout credit
+
+New 357 games freeze one admin choice across both money settings and Arcade. Fast preserves only server-accepted completed rows when the timer expires. The server verifies 3s and 5s checkpoints without blocking input and replays remaining moves on final submission. There is no late-credit window. Server-Enforced is the initial setting. See [the release contract](DROP357_FAST.md).
+
 ## December 9, 2026 — Run21 committed journal and shared admin defaults
 
 Jeremy authorized Run21 Fast across all three modes once immutable requests were

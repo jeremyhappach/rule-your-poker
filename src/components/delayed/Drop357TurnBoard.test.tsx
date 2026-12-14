@@ -11,7 +11,7 @@ vi.mock('@/components/GameplaySoundButton',()=>({GameplaySoundButton:()=>null}))
 vi.mock('@/components/arcade/ArcadeInfo',()=>({ArcadeInfo:()=>null}));
 vi.mock('@/components/PlayingCard',()=>({PlayingCard:()=> <span>Card</span>}));
 vi.mock('@/components/triTowers/TriTowersPresentation',()=>({TriScorePill:({value}:{value:number})=><span>Score {value}</span>,TriRoundIntro:()=>null,useTriRoundPresentation:()=>({fraction:0})}));
-afterEach(cleanup);
+afterEach(()=>{cleanup();sessionStorage.clear();});
 const board:DropSnapshot={id:'child',revision:1,status:'active',ruleset:'357-drop/7',serverAt:1000,roundId:'child:me:2',round:2,rounds:3,banked:100,score:100,phase:'playing',carryChoices:[null,null],lanes:[[null,null,null],[null,null,null,null,null],[null,null,null,null,null,null,null]],laneResults:[null,null,null],current:12,stockLeft:51,passesLeft:3,placements:0,startedAt:0,deadline:120000,result:null,completion:null};
 const show=(props:Partial<Parameters<typeof Drop357TurnBoard>[0]>={})=>render(<MemoryRouter><Drop357TurnBoard id="child" revision={1} board={board} userId="me" now={1000} canAct {...props}/></MemoryRouter>);
 describe('357 Drop shared Async presentation',()=>{
@@ -37,6 +37,55 @@ describe('357 Drop shared Async presentation',()=>{
   expect(screen.queryByText('Final Score')).toBeNull();
   expect((screen.getByRole('button',{name:'PASS · 3'}) as HTMLButtonElement).disabled).toBe(true);
  });
+ it('accepts a stationary action tap and ignores moved, cancelled and stale touches',()=>{
+  const onIntent=vi.fn();
+  const renderBoard=(current:number)=><MemoryRouter><Drop357TurnBoard id="child" revision={1} board={{...board,current}}
+   userId="me" canAct now={1000} onIntent={onIntent}/></MemoryRouter>;
+  const view=render(renderBoard(12));
+  const pass=screen.getByRole('button',{name:'PASS · 3'});
+  const finger={identifier:1,clientX:10,clientY:10};
+  const hit=Object.getOwnPropertyDescriptor(document,'elementFromPoint');
+  Object.defineProperty(document,'elementFromPoint',{configurable:true,value:()=>pass});
+  const start=()=>fireEvent.touchStart(pass,{touches:[finger]});
+  const end=()=>fireEvent.touchEnd(pass,{changedTouches:[finger],touches:[],cancelable:true});
+  try {
+   start();end();
+   start();fireEvent.touchMove(pass,{touches:[{...finger,clientX:25}]});end();
+   start();fireEvent.touchCancel(pass);end();
+   start();view.rerender(renderBoard(13));end();
+   expect(onIntent.mock.calls).toEqual([[{type:'pass',items:[]}]]);
+  } finally {
+   if(hit)Object.defineProperty(document,'elementFromPoint',hit);
+   else Reflect.deleteProperty(document,'elementFromPoint');
+  }
+ });
+ it('commits only on a valid final carry, suppresses duplicates and restores the first staged card',()=>{
+  const scored={vector:[1],selected:[0,1,2],natural:false,points:100,bonus:0,score:100,category:'Pair',completedAt:900};
+  const carryBoard={...board,lanes:[[0,1,2],[2,3,4,5,6],board.lanes[2]],carryChoices:[[2],null],laneResults:[scored,scored,null]};
+  const onIntent=vi.fn(),btn=(name:string)=>screen.getByRole('button',{name});
+  const view=show({board:carryBoard,onIntent});
+  fireEvent.click(btn('Carry 5 lane card 5'));fireEvent.click(btn('Drop carry into 7 lane slot 2'));
+  expect(onIntent).not.toHaveBeenCalled();
+  view.unmount();show({board:carryBoard,onIntent});
+  fireEvent.click(btn('Undo carry in 7 lane slot 2'));
+  fireEvent.click(btn('Carry 5 lane card 4'));fireEvent.click(btn('Drop carry into 7 lane slot 1'));
+  const final=btn('Drop carry into 7 lane slot 2');
+  fireEvent.click(btn('Carry 5 lane card 1'));fireEvent.click(final);fireEvent.click(final);
+  expect(onIntent.mock.calls).toEqual([[{type:'carry',items:[1,0,3]}]]);
+  expect(screen.queryByRole('button',{name:'Confirm'})).toBeNull();
+ });
+ it('drops a stale selection across round identity and disables carries after the deadline',()=>{
+  const scored={vector:[],selected:[],natural:false,points:0,bonus:0,score:0,category:'High Card',completedAt:900};
+  const carryBoard={...board,lanes:[[0,1,2],[0,3,4,5,6],board.lanes[2]],carryChoices:[[0],null],laneResults:[scored,scored,null]};
+  const onIntent=vi.fn();
+  const view=show({board:carryBoard,onIntent});
+  fireEvent.click(screen.getByRole('button',{name:'Carry 5 lane card 2'}));
+  fireEvent.click(screen.getByRole('button',{name:'Drop carry into 7 lane slot 1'}));
+  view.unmount();show({board:{...carryBoard,roundId:'next'},now:board.deadline,onIntent});
+  expect(screen.queryByRole('button',{name:/Undo carry/})).toBeNull();
+  expect((screen.getByRole('button',{name:'Drop carry into 7 lane slot 1'}) as HTMLButtonElement).disabled).toBe(true);
+  expect(onIntent).not.toHaveBeenCalled();
+ });
  it('preserves the frozen result windows and rebases replay without changing the receipt',()=>{
   const event:any={id:'review',actor:'other',round:2,score:852,receipt:{game:'357-drop',rules:{}},board:{...board,allFilledMs:4000,result:{score:852,allBonus:500,completedAt:800},laneResults:[{score:752,completedAt:700},null,null]}};
   expect(reviewSchedule(event)).toMatchObject({duration:9000,presentationEnd:9000,countStart:4000});
@@ -45,5 +94,21 @@ describe('357 Drop shared Async presentation',()=>{
   expect(replay.laneResults[0].completedAt).toBe(1000000);
   expect(event.board.result.completedAt).toBe(800);
   expect(reviewSchedule({...event,board:{...event.board,result:{...event.board.result,allBonus:0}}})).toMatchObject({duration:5000});
+ });
+ it('starts a delayed live receipt at the prior bank and finishes at the original result deadline',()=>{
+  const completed:DropSnapshot={...board,phase:'stage_complete',deadline:10000,
+   laneResults:[{score:200,points:200,bonus:0,category:'Pair',completedAt:1000,selected:[0,1],vector:[1],natural:false},null,null],
+   result:{reason:'filled',base:200,allBonus:0,timeBonus:0,scoreBefore:100,score:300,roundScore:200,completedAt:1000,remainingMs:0}};
+  const renderAt=(snapshot:DropSnapshot,now:number)=><MemoryRouter><Drop357TurnBoard id="child" revision={1}
+   board={snapshot} userId="me" now={now} canAct={!snapshot.result}/></MemoryRouter>;
+  const view=render(renderAt(board,900));
+  view.rerender(renderAt(completed,3500));
+  const pill=()=>Number(view.container.querySelector('.async-score-comparison')?.textContent?.replace('Score ',''));
+  expect(pill()).toBe(100);
+  view.rerender(renderAt(completed,4500));
+  expect(pill()).toBeGreaterThan(100);
+  view.rerender(renderAt(completed,10000));
+  expect(pill()).toBe(300);
+  expect(screen.getByText('Round complete')).toBeTruthy();
  });
 });

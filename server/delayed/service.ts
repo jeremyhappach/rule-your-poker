@@ -1,3 +1,4 @@
+import {drop357Journal} from '../drop357Fast.js';
 import {isUuid} from '../../src/lib/run21/model.js';
 import {run21Batch} from '../run21/batch.js';
 import {fiveAliveAsyncOperation} from '../fiveAlive/async.js';
@@ -21,6 +22,7 @@ export async function synchronize(rpc:Rpc,input:RecordRow,actor:string|null):Pro
  throw Error('delayed:recovery_incomplete');
 }
 export async function delayedOperation(rpc:Rpc,userId:string,body:Record<string,any>){
+ if(body.game==='357-drop'&&['open','checkpoint','finish'].includes(body.op))return drop357Journal(rpc,userId,'async',body);
  if(body.op==='fast_actions'&&body.game==='run21')return run21Batch(body.actions,a=>a.op==='action'&&a.game==='run21'&&a.fast===true&&a.childId===body.childId&&isUuid(a.requestId),a=>delayedOperation(rpc,userId,a));
  if(body.op==='fast_checkpoint'){
   if(body.game!=='tri-towers'||!isUuid(body.childId??'')||!isUuid(body.roundId??'')||!Array.isArray(body.actions)||body.actions.length>52)throw Error('delayed:invalid_journal');
