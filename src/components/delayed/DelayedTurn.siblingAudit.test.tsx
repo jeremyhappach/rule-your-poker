@@ -78,6 +78,16 @@ for(const game of ['ptown-words','quintzee','boxdrop'])for(const realMoney of [f
  expect(screen.queryByText(`${realMoney?'Play money':'Real money'} · 72-hour turns`)).toBeNull();
  expect(screen.queryByLabelText('Real money')!==null).toBe(realMoney);
 });
+it.each(['run21','quintzee'])('%s opens the existing rules sheet from the question mark',async game=>{
+ mock.snapshot=initial(game);
+ mount();
+ await flush();
+ const rules=screen.getByRole('button',{name:'Rules'});
+ expect(rules.querySelector('svg.lucide-circle-help[aria-hidden="true"]')).toBeTruthy();
+ fireEvent.click(rules);
+ expect(screen.getByRole('dialog',{name:/session & rules/i})).toBeTruthy();
+ expect(mock.request.mock.calls.every(([body])=>body.op==='state')).toBe(true);
+});
 it('Quintzee presence waits for explicit Start and the actual playing phase',async()=>{
  mock.snapshot={...initial('quintzee'),board:null};mount(false,true);await flush();
  expect(presence.publish.mock.lastCall?.[0]).toBeNull();

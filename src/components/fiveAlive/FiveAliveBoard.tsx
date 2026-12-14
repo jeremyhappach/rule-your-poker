@@ -1,7 +1,8 @@
 import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState,type ReactNode,type RefObject} from 'react';
 import {presentSound} from '@/lib/audio/presentationSound';
 import {FiveAliveLogo} from './FiveAliveLogo';
-import {ArrowLeft,Info} from 'lucide-react';
+import {ArrowLeft} from 'lucide-react';
+import {GameplayRulesLabel} from '@/components/GameplayRulesLabel';
 import {CompactGameplayHeader,GameplayScore,type GameplayOpponent} from '@/lib/canonicalShell/CompactGameplayHeader';
 import './fiveAlive.css';
 
@@ -81,7 +82,7 @@ export function FiveAliveBoard({mode,round,score,opponentScore,opponentName='Opp
     {compactHeader?<CompactGameplayHeader title="Five Alive" round={`Word ${round} of 3`}
       leading={<button type="button" onClick={onBack} aria-label={mode==='async'?'Match home':'Back to Arcade'}><ArrowLeft size={18}/></button>}
       own={<GameplayScore name="You" total={score} scoreRef={scoreRef}/>} opponent={headerOpponent}
-      controls={<>{onRules&&<button type="button" onClick={onRules} aria-label="Rules and information"><Info size={18}/></button>}{onAbandon&&<button type="button" onClick={onAbandon}>Abandon</button>}</>}
+      controls={<>{onRules&&<button type="button" onClick={onRules} aria-label="Rules and information"><GameplayRulesLabel/></button>}{onAbandon&&<button type="button" onClick={onAbandon}>Abandon</button>}</>}
       status={error&&onReconnect?'Connection needs attention':undefined}/>:
     <header className="five-alive-header"><button type="button" onClick={onBack}>{mode==='async'?'‹ Match':'‹ Arcade'}</button>
       {onRules?<button type="button" onClick={onRules} aria-label="Rules and information">ⓘ</button>:<span/>}

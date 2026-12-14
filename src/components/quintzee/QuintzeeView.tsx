@@ -1,3 +1,4 @@
+import {GameplayRulesLabel} from '@/components/GameplayRulesLabel';
 import {QuintzeeRulesIcon} from './QuintzeeRulesIcon';
 import {ArcadeAbandonButton} from '@/components/arcade/ArcadeAbandonButton';
 import {useQuintzeeRollAudio} from './useQuintzeeRollAudio';
@@ -68,7 +69,7 @@ export function QuintzeeView({replay=false,reviewAudio=false,awaitingStart=false
    own:<TriScorePill root={viewport} item={{id:userId,name:s.players.length===1?'You':playerName(userId,s.players.indexOf(userId)),score:ownScore,active:mine}}
     value={mine&&result?motion.displayScore??ownScore:ownScore} fraction={mine?motion.fraction:0}/>}:undefined}
   endControl={!navigation&&s.players.length===1&&v.status==='active'&&<ArcadeAbandonButton disabled={pending} onClick={()=>setAbandon(true)}/>}
- navigation={navigation??(s.players.length===1?<nav aria-label="Quintzee controls"><button onClick={()=>setTab('lobby')}><QuintzeeRulesIcon/></button></nav>:undefined)}
+ navigation={navigation??(s.players.length===1?<nav aria-label="Quintzee controls"><button onClick={()=>setTab('lobby')}>{compact?<GameplayRulesLabel/>:<QuintzeeRulesIcon/>}</button></nav>:undefined)}
   panel={panel??<div><p>Five dice. Hold any dice and reroll up to twice. {v2?'Choose any open category; confirm zero only when another open category can score.':'Choose a matching category.'} No jokers.</p><p>Upper subtotal 63 earns +35. All twelve categories earn +{b.rules.clearBonus}. Multiply the whole card by ×100–×300 according to time remaining.</p><p>Two rounds. A total of 80,000 earns one bonus round. Its score adds to your final total.</p><p>Each round allows {b.rules.durationMs/1000} seconds{v2?' after Start. You have 30 seconds to start each round.':'.'} The clock continues through rolls{b.rules.version==='quintzee/3'?', except the fixed upper-bonus celebration pause.':' and animations.'}</p></div>}>
  <div ref={root}>{layer&&createPortal(<div className="quintzee-plane" ref={viewport} data-theme={v.theme} data-quintzee="" data-compact-header={compact||undefined}>
   {compact?<div className="q-players" aria-hidden="true"/>:<div className="q-players" aria-label="Cumulative player scores">{s.players.map((p,i)=><TriScorePill key={p} root={viewport} item={{id:p,name:s.players.length===1?'TOTAL SCORE':playerName(p,i),score:s.scores[p],active:p===active,balance:balance?.(p)}} value={p===active&&result?(motion.displayScore??s.scores[p]):s.scores[p]} fraction={p===active&&!sessionEnded?motion.fraction:0}/>)}</div>}

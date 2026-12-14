@@ -37,6 +37,7 @@ import type {ArcadeSnapshot,Leaderboard} from '@/lib/arcade/model';
 import {FullscreenGameShell} from '@/lib/canonicalShell/FullscreenGameShell';
 import {Run21Felt} from '@/components/run21/Run21Felt';
 import {Run21Timer} from '@/components/run21/Run21PlayerPane';
+import {GameplayRulesLabel} from '@/components/GameplayRulesLabel';
 import {GameplayScore} from '@/lib/canonicalShell/CompactGameplayHeader';
 import {Run21ScoringReference} from '@/components/run21/Run21ScoringHelp';
 import {Run21ScoreCelebration} from '@/components/run21/Run21ScoreCelebration';
@@ -154,7 +155,7 @@ function SoloRun({runId,userId}:{runId:string;userId:string}){
  <FullscreenGameShell className="run21-space-theme" title="Run21" panelTitle="Rules" panelDescription="Scoring for this game." description={view?'Round '+view.roundNumber+' of 3':'Connecting…'} ready={!!view}
  activeTab={tab} setActiveTab={setTab} panel={view&&<Run21ScoringReference config={view.config} solo/>}
  endControl={snapshot?.status==='active'&&<ArcadeAbandonButton disabled={pending} onClick={()=>setAbandon(true)}/>}
- navigation={<nav aria-label="Arcade controls"><button onClick={()=>setTab('lobby')}>Rules</button></nav>}
+ navigation={<nav aria-label="Arcade controls"><button onClick={()=>setTab('lobby')}><GameplayRulesLabel/></button></nav>}
  announcement={false}
  compactHeader={{own:<GameplayScore name="You" total={view?displayedScore(view,userId,now):undefined}/>,clock:view&&<Run21Timer compact view={view} now={now}/>,status:error?'Connection needs attention':undefined}}>
  <Run21SpaceScene/>

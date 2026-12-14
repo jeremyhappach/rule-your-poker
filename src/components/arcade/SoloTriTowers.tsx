@@ -1,3 +1,4 @@
+import {GameplayRulesLabel} from '@/components/GameplayRulesLabel';
 import {ArcadeAbandonButton} from '@/components/arcade/ArcadeAbandonButton';
 import {useEffect,useRef,useState} from 'react';
 import {hasTriStart,retireTriStart} from '@/lib/triTowers/roundTimeline';
@@ -35,7 +36,7 @@ export function SoloTriTowers({runId,userId}:{runId:string;userId:string}){
    panel={view&&<TriTowersRules rules={view.rules} solo/>} announcement={false}
    compactHeader={{status:error?'Connection needs attention':undefined}}
    endControl={snapshot?.status==='active'&&<ArcadeAbandonButton disabled={!canAbandon} onClick={()=>setAbandon(true)}/>}
- navigation={<nav aria-label="Arcade controls"><button onClick={()=>setTab('lobby')}>Rules</button></nav>}
+ navigation={<nav aria-label="Arcade controls"><button onClick={()=>setTab('lobby')}><GameplayRulesLabel/></button></nav>}
 >
    <div className="tri-game" data-tri-towers data-phase={view?.phase}>
     {error&&<div role="alert" className="arcade-error">{error} <button onClick={()=>{interruptPresentation();void recoverInput();}}>Reconnect</button></div>}

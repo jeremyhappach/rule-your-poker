@@ -55,7 +55,7 @@ export function Drop357Board({game,userId,liveEntry,arcade=true,interactive=true
    </div>)}</dl>
   </ArcadeCompletion>;
  }
- const rules=<ArcadeInfo game="357-drop" name="357 Drop" ruleset={v.ruleset}/>;
+ const rules=<ArcadeInfo gameplayTrigger={!replay||!!ownAward} game="357-drop" name="357 Drop" ruleset={v.ruleset}/>;
  const own=<TriScorePill item={{id:userId,name:ownName,active:true,score:v.score}} root={board} fraction={presentation.fraction} value={r?bonusDelay&&tally<bonusDelay?r.scoreBefore??0:presentation.displayScore??r.score:v.banked??v.score}/>;
  return <div className="arcade-run drop357-page" ref={surface} data-status={v.status} data-phase={v.phase} data-round={v.round??1} data-partial={partial} data-compact-header={!replay||ownAward||undefined}>
   {replay&&!ownAward?<header className="drop357-header"><div><small>{partial?'PARTIAL CARRY TEST':carry?'CARRY-FORWARD TEST':'P-TOWN ORIGINAL'}</small><h1>357 DROP</h1></div><nav aria-label="Game controls">{rules}<GameplaySoundButton/>{controls}</nav></header>:

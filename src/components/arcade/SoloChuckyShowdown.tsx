@@ -102,7 +102,7 @@ function LegacyTable({game,v,userId}:{game:ReturnType<typeof useChuckyShowdown>;
     <div className="cs-table" ref={root} data-phase={v.phase} data-hand={v.hand}>
       <CompactGameplayHeader title="Chucky Showdown" round={`Round ${v.round} / 3`}
         leading={<Link to="/arcade/chucky-showdown" aria-label="Back to Chucky Showdown leaderboard"><ArrowLeft size={18}/></Link>}
-        controls={<><ArcadeInfo game="chucky-showdown" name="Chucky Showdown" ruleset={v.ruleset}/>{v.status==='active'&&<EndRun disabled={!game.ready||game.pending} abandon={()=>game.act('abandon')}/>}</>}
+        controls={<><ArcadeInfo gameplayTrigger game="chucky-showdown" name="Chucky Showdown" ruleset={v.ruleset}/>{v.status==='active'&&<EndRun disabled={!game.ready||game.pending} abandon={()=>game.act('abandon')}/>}</>}
         own={<GameplayScore name="You" total={score.bank}/>} clock={decision&&<GameplayTimeBar remaining={left} full={v.durationMs} label="Decision time remaining"/>}
         status={game.error?'Connection needs attention':undefined}/>
       <section className="cs-band cs-dealer" aria-label="Chucky cards"><h2>Chucky</h2>

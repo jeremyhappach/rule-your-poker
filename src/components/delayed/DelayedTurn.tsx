@@ -5,7 +5,7 @@ import {asyncFastContext} from '@/lib/run21/fastAdapters';
 import {prepareAsyncTransition} from '@/lib/delayed/preparedTransition';
 import {useAutomaticRecovery} from '@/hooks/useAutomaticRecovery';
 import {definitiveDelayedRejection} from '@/lib/delayed/client';
-import {QuintzeeRulesIcon} from '@/components/quintzee/QuintzeeRulesIcon';
+import {GameplayRulesLabel} from '@/components/GameplayRulesLabel';
 import {Drop357TurnBoard} from './Drop357FastBoard';
 import type {DropCommand} from '@/lib/drop357/model';
 import {beginRun21Placement,finishRun21Capture,observeRun21CaptureRound,run21CaptureMark,run21CaptureScope} from '@/lib/run21/localCapture';
@@ -358,12 +358,12 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
    live={audio.liveEntry&&presentationActive} epoch={audio.epoch} error={error} reconnect={()=>void refresh()}
    onIntent={intent=>void act(intent)} activeTab={tab} setActiveTab={setTab}
    compactHeader={snapshot.game==='chucky-showdown'?header:undefined} ownName={ownName}
-   navigation={<nav>{snapshot.game==='crib-lab'&&home}<button onClick={()=>setTab('lobby')}>Rules</button></nav>}
+   navigation={<nav>{snapshot.game==='crib-lab'&&home}<button onClick={()=>setTab('lobby')}>{snapshot.game==='chucky-showdown'?<GameplayRulesLabel/>:'Rules'}</button></nav>}
    scores={<div ref={scoreRoot} className="async-score-pills">{scores.map(item=><TriScorePill key={item.id} root={scoreRoot} item={item} value={item.score}/>)}</div>}/></div>;
  }
  if(snapshot.game==='quintzee'){
   const players=Object.keys(snapshot.totals),value:QuintzeeSnapshot={id:childId,revision:snapshot.revision,scope:childId+':'+presentationSegment,serverAt:snapshot.serverAt,theme:'modern',pausedAt:snapshot.held?snapshot.serverAt:null,status:snapshot.terminal&&!snapshot.bonusAvailable?'completed':'active',outcome:'active',playerNames:Object.fromEntries(scores.map(p=>[p.id,p.name])),state:{rules:board.rules,players,scores:snapshot.totals,round:displayRound!,turnIndex:players.indexOf(ended?userId:snapshot.actor),qualified:[],results:[],finished:snapshot.terminal&&!snapshot.bonusAvailable,board}};
-  return <div className="arcade-run async-turn quintzee-async-turn" data-shell-presentation-mode="fullscreen"><QuintzeeView compactHeader={{...header,status:header.status??`${realMoney?'Real money':'Play money'} · 72-hour turns`}} onResultTimelineEnd={resultTimelineEnd} awaitingStart={awaitingStart} navigation={<nav><button aria-label="Rules" onClick={()=>setTab('lobby')}><QuintzeeRulesIcon/></button><Link to={'/delayed/'+matchId}>History</Link></nav>} snapshot={value} actor={userId} userId={userId} now={now} pending={pending||(!ended&&!canAct)} error={error} onIntent={i=>void act({...i})} onReconnect={()=>void refresh()} activeTab={tab} setActiveTab={setTab}/></div>;
+  return <div className="arcade-run async-turn quintzee-async-turn" data-shell-presentation-mode="fullscreen"><QuintzeeView compactHeader={{...header,status:header.status??`${realMoney?'Real money':'Play money'} · 72-hour turns`}} onResultTimelineEnd={resultTimelineEnd} awaitingStart={awaitingStart} navigation={<nav><button onClick={()=>setTab('lobby')}><GameplayRulesLabel/></button><Link to={'/delayed/'+matchId}>History</Link></nav>} snapshot={value} actor={userId} userId={userId} now={now} pending={pending||(!ended&&!canAct)} error={error} onIntent={i=>void act({...i})} onReconnect={()=>void refresh()} activeTab={tab} setActiveTab={setTab}/></div>;
  }
  if(snapshot.game==='mega-card-golf')return <div className="arcade-run async-turn" data-shell-presentation-mode="fullscreen"><div className="delayed-turn-nav">{home}<span>{realMoney?'Real money':'Play money'} · Hole {displayRound}</span></div>
   {error&&<p role="alert">{error}<button onClick={()=>void refresh()}>Reconnect</button></p>}
@@ -381,7 +381,7 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
  }
  return <div className="arcade-run async-turn" data-shell-presentation-mode="fullscreen"><FullscreenGameShell className={view?'run21-space-theme':'tri-scene'} title={gameName(snapshot.game)} description={'Round '+displayRound}
   activeTab={tab} setActiveTab={setTab} panel={view?<Run21ScoringReference config={view.config}/>:<TriTowersRules rules={board.rules}/>}
-  announcement={false} navigation={<nav><button onClick={()=>setTab('lobby')}>Rules</button>{view?<Run21CaptureIndicator/>:<TriCaptureIndicator/>}</nav>}
+  announcement={false} navigation={<nav><button onClick={()=>setTab('lobby')}><GameplayRulesLabel/></button>{view?<Run21CaptureIndicator/>:<TriCaptureIndicator/>}</nav>}
   compactHeader={{...header,status:error||runFast.error?'Connection needs attention':header.status,
     own:view&&<GameplayScore name={ownName} total={reduced&&runResult?runTotal:displayedScore(view,userId,now)}/>,
     clock:view&&<Run21Timer compact view={view} now={now}/>}}>

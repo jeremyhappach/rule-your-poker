@@ -137,7 +137,7 @@ export function ChuckyRoundTable({v,game,userId,competitive=false,onPresentation
     <div ref={root} className="cs-table cs-v2" data-phase={s.phase} data-hand={s.hand} data-round={s.round} data-compact-header={compact||undefined}>
       {!competitive&&<CompactGameplayHeader title="Chucky Showdown" round={`Round ${s.round} / 3`} detail={lives} clock={clock} own={own}
         leading={<Link to="/arcade/chucky-showdown" aria-label="Back to Chucky Showdown leaderboard"><ArrowLeft size={18}/></Link>}
-        controls={<><ArcadeInfo game="chucky-showdown" name="Chucky Showdown" ruleset={v.ruleset}/>{v.status==='active'&&<EndRun disabled={!game.ready||game.pending} abandon={()=>game.act('abandon')}/>}</>}
+        controls={<><ArcadeInfo gameplayTrigger game="chucky-showdown" name="Chucky Showdown" ruleset={v.ruleset}/>{v.status==='active'&&<EndRun disabled={!game.ready||game.pending} abandon={()=>game.act('abandon')}/>}</>}
         status={game.error?'Connection needs attention':undefined}/>}
       {sharedHeader&&<>
         <GameplayHeaderSlot slot="own">{own}</GameplayHeaderSlot>
