@@ -80,6 +80,8 @@ it.each(['357-drop','chucky-showdown'])('%s post-score OK and the timeout share 
  expect(score(ui.container,true)).toBe(f.after.toLocaleString());
  expect(score(ui.container,false)).toBe(f.own.toLocaleString());
  const ok=screen.getByRole<HTMLButtonElement>('button',{name:'OK'});
+ expect(ok.parentElement).toBe(ui.container.querySelector('.async-result-review'));
+ expect(ok.classList.contains('async-post-score-ok')).toBe(true);
  act(()=>{ok.click();ok.click();});
  expect(ok.disabled).toBe(true);
  await tick(3100);

@@ -37,22 +37,22 @@
 
 .async-result-ok{min-height:2.75rem;min-width:7rem;padding:.55rem 1.4rem;border:1px solid #b9f2df;border-radius:.45rem;background:#9ee5ce;color:#102d24;font-weight:750}
 .async-result-ok:disabled{opacity:.65}
-.async-result-review .async-review-nav {
-  --async-review-ok-size: 2.75rem;
+.async-result-review {
   position: relative;
-  padding-inline-end: calc(.75rem + var(--async-review-ok-size) + .5rem);
+  isolation: isolate;
 }
-.async-review-nav > span {
+.async-result-review .delayed-turn-nav > span {
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
-.async-review-nav > .async-result-ok {
+.async-result-review > .async-post-score-ok {
   position: absolute;
-  inset-inline-end: .75rem;
-  inset-block-start: 50%;
-  transform: translateY(-50%);
-  min-inline-size: var(--async-review-ok-size);
-  padding-inline: .5rem;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  z-index: 10;
+  background: rgb(158 229 206 / 75%);
+  box-shadow: 0 .2rem .75rem #0005;
+  touch-action: manipulation;
 }
 .async-result-review .async-result-ok:focus-visible{outline:2px solid #91e4d3;outline-offset:3px}
 
