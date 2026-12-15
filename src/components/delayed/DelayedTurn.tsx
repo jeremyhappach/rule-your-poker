@@ -69,7 +69,9 @@ type Snapshot=Awaited<ReturnType<typeof project>>;
 export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=false,entryConfirmed=false,startBonus=false,players:participants=[],headerOpponent,realMoney=false,onComplete}:{childId:string;matchId:string;userId:string;expectedRound?:number;autoStart?:boolean;entryConfirmed?:boolean;startBonus?:boolean;players?:{id:string;name:string}[];headerOpponent?:GameplayOpponent;realMoney?:boolean;onComplete?:()=>void|Promise<void>}){
  const [turnConfirmed,setTurnConfirmed]=useState(entryConfirmed);
  const [fastEnvelope,setFastEnvelope]=useState<FastEnvelope|null>(null);
- const [snapshot,setSnapshot]=useState<Snapshot|null>(null),[error,setError]=useState(''),[pending,setPending]=useState(false),[now,setNow]=useState(Date.now()),[tab,setTab]=useState<ShellTabId>('cards');
+ const [snapshot,setSnapshot]=useState<Snapshot|null>(null),[requestError,setError]=useState(''),[pending,setPending]=useState(false),[now,setNow]=useState(Date.now()),[tab,setTab]=useState<ShellTabId>('cards');
+ const [verificationError,setVerificationError]=useState('');
+ const error=requestError||verificationError;
  const requestKey='ptown:async-turn:request:'+userId+':'+childId;
  const run21Loaded=useRef(false),savingRun21=useRef(false);
  const clock=useRef({at:Date.now(),received:performance.now()}),generation=useRef(0),request=useRef<Record<string,unknown>|null>(readPendingTurn(requestKey)),initialSegment=useRef<number|null>(null);
@@ -141,6 +143,9 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
     void dropJournal.acknowledge(dropScope(childId,userId,r.roundId),r).catch(()=>{});
   }
   latest.current=value;
+  // A Fast checkpoint or buffered play can verify the turn before a separate
+  // read returns. Only an admitted snapshot can retire a verification failure.
+  if(navigator.onLine)setVerificationError('');
   if(envelope)setFastEnvelope(envelope);
   else if(value.game!=='tri-towers'||!value.board||(value.board as {phase?:string}).phase!=='playing')setFastEnvelope(null);
   // A duplicate/recovery response cannot rewind an already-running result window.
@@ -194,7 +199,7 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
   const task=(async()=>{
   if(fastRef.current.controller.pending&&!fastRef.current.controller.blocked){await fastRef.current.controller.flush();return;}
   if(triController.current?.sent){await triController.current.recover();return;}
-  const epoch=generation.current;let command=request.current;try{
+  const epoch=generation.current,readFrom=latest.current;let command=request.current;try{
   if(command&&!command.game){
    const probe=await delayedRequest<Snapshot>({op:'state',childId});
    if(epoch!==generation.current)return;
@@ -211,13 +216,15 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
   if(command&&value.game==='run21')await run21Journal.remove(requestKey,String(command.requestId));
   if(epoch!==generation.current)return;accept(value,command);if(request.current===command){request.current=null;try{sessionStorage.removeItem(requestKey);}catch{}setPending(false);}else refreshQueued.current=true;setError('');return true;
  }catch(e){if(epoch===generation.current){
+  if(!command&&latest.current!==readFrom)return;
   interruptAudio();
   const message=e instanceof Error?e.message:'Unable to reconnect.';
   if(message==='delayed:stale_action'||message==='delayed:review_stale'||definitiveDelayedRejection(e)){
    if(command&&(command.game==='run21'||run21Loaded.current)){try{await run21Journal.remove(requestKey,String(command.requestId));}catch{setError('Unable to update saved play. Retry safely to verify its result.');return;}}
    request.current=null;try{sessionStorage.removeItem(requestKey);}catch{}setPending(false);
-   try{const restored=await delayedRequest<Snapshot>({op:'state',childId});if(epoch!==generation.current)return;accept(restored);setError('');}catch{setError('Unable to restore the latest turn.');}
-  }else setError(message);
+   try{const restored=await delayedRequest<Snapshot>({op:'state',childId});if(epoch!==generation.current)return;accept(restored);setError('');}catch{if(epoch===generation.current&&latest.current===readFrom)setVerificationError('Unable to restore the latest turn.');}
+  }else if(command)setError(message);
+  else setVerificationError(message);
  }}})().finally(()=>{
    if(refreshFlight.current!==task)return;refreshFlight.current=null;
    if(refreshQueued.current){refreshQueued.current=false;void refreshLatest.current?.();}
@@ -225,12 +232,37 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
  },[childId,accept,interruptAudio]);
  refreshLatest.current=refresh;
  useAutomaticRecovery(requestKey,!!error,refresh);
- useEffect(()=>{void refresh();const channel=supabase.channel('delayed-turn:'+childId).on('postgres_changes',{event:'*',schema:'public',table:'delayed_match_updates',filter:'user_id=eq.'+userId},payload=>{
-  if((payload.new as any).match_id===matchId&&!request.current&&!triController.current?.busy)void refresh();
- }).subscribe(status=>{if(status==='SUBSCRIBED'&&(!request.current||!refreshFlight.current))void refresh();else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')setError('Connection interrupted. Recovering automatically…');});
-  const focus=()=>{if(document.hidden)interruptAudio();else void refresh();};document.addEventListener('visibilitychange',focus);window.addEventListener('online',focus);
-  window.addEventListener('offline',interruptAudio);window.addEventListener('pagehide',interruptAudio);window.addEventListener('pageshow',focus);
-  return()=>{generation.current++;refreshQueued.current=false;refreshFlight.current=null;void supabase.removeChannel(channel);document.removeEventListener('visibilitychange',focus);window.removeEventListener('online',focus);window.removeEventListener('offline',interruptAudio);window.removeEventListener('pagehide',interruptAudio);window.removeEventListener('pageshow',focus);};
+ useEffect(()=>{
+  let retired=false,interrupted=false;
+  const offline=()=>{
+   interruptAudio();
+   if(!navigator.onLine)setVerificationError('Connection interrupted. Recovering automatically…');
+  };
+  const focus=()=>{if(!navigator.onLine)offline();else if(document.hidden)interruptAudio();else void refresh();};
+  focus();
+  const channel=supabase.channel('delayed-turn:'+childId).on('postgres_changes',{event:'*',schema:'public',table:'delayed_match_updates',filter:'user_id=eq.'+userId},payload=>{
+   if(retired||document.hidden||!navigator.onLine)return;
+   if((payload.new as any).match_id===matchId&&!request.current&&!triController.current?.busy)void refresh();
+  }).subscribe(status=>{
+   if(retired)return;
+   if(status==='SUBSCRIBED'){
+    interrupted=false;
+    if(!document.hidden&&navigator.onLine&&(!request.current||!refreshFlight.current))void refresh();
+   }else if(!interrupted&&(status==='CHANNEL_ERROR'||status==='TIMED_OUT')){
+    // Realtime carries invalidations. The SDK rejoins it. Check authority once
+    // without interrupting a usable turn or duplicating an in-flight save.
+    interrupted=true;
+    if(!navigator.onLine){offline();return;}
+    if(!document.hidden&&latest.current&&!refreshFlight.current&&!request.current&&!triController.current?.busy&&!fastRef.current.controller.pending&&!failedExit.current)void refresh();
+   }
+  });
+  document.addEventListener('visibilitychange',focus);window.addEventListener('online',focus);
+  window.addEventListener('offline',offline);window.addEventListener('pagehide',interruptAudio);window.addEventListener('pageshow',focus);
+  return()=>{
+   retired=true;
+   generation.current++;refreshQueued.current=false;refreshFlight.current=null;void supabase.removeChannel(channel);
+   document.removeEventListener('visibilitychange',focus);window.removeEventListener('online',focus);window.removeEventListener('offline',offline);window.removeEventListener('pagehide',interruptAudio);window.removeEventListener('pageshow',focus);
+  };
  },[childId,userId,matchId,refresh,interruptAudio]);
  useEffect(()=>{const timer=setInterval(()=>setNow(clock.current.at+performance.now()-clock.current.received),100);return()=>clearInterval(timer);},[]);
  const presentationSegment=continuedTurn?.segment??initialSegment.current;

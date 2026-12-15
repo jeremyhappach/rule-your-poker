@@ -510,6 +510,23 @@ Checkpoint: `async-continuous-handoff-qualified-20261205`.
 
 ---
 
+# Async turn recovery — December 15, 2026 — local candidate only
+
+On the shared Async board screen, a Realtime error or timeout now triggers one
+background check when the current turn is visible, online and idle. Pending
+commands and Fast saves keep their existing owners. The board stays playable
+through a channel interruption while its normal input checks pass. A failed
+verification or confirmed offline state still blocks play until a current
+snapshot is accepted. Retired subscriptions cannot trigger a refresh.
+
+Local Chrome reproduced the TriTowers freeze during a save on `107a9fb92`.
+The candidate kept the controls available and the fixture recorded one draw,
+including after reload. Five simulated heartbeat comparisons passed. The
+original iPhone socket trigger remains unknown. Local WebKit could not launch,
+and physical iPhone PWA acceptance is pending. No deployment or database change.
+
+---
+
 # Connectivity recovery — December 5, 2026 — physical PWA smoke pending
 
 All 12 enabled Async games were audited. Shared transports now bound uncertain
