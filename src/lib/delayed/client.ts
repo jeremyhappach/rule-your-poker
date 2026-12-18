@@ -3,6 +3,7 @@ import {boundedAttempt,UncertainConnection} from '@/lib/connectivity/attempt';
 import {connectivityCaptureActive,connectivityMark} from '@/lib/connectivity/diagnostics';
 import {run21CaptureAttempt} from '@/lib/run21/localCapture';
 import {invalidateAsyncActivity} from './activityUpdates';
+import {validChessTurnSeconds} from '@/lib/chess/rules';
 export interface ChildSummary {triMode?:import("@/lib/triTowers/fastMode").TriMode;holeResults?:{actor:string;hole:number;score:number;at:number}[];id:string;ordinal:number;game:'357-drop'|'five-alive'|'chess'|'crib-lab'|'chucky-showdown'|'run21'|'tri-towers'|'ptown-words'|'quintzee'|'boxdrop'|'mega-card-golf'|'take-two';stake:number;config:any;starter:string|null;actor:string|null;
  flowVersion?:string;completedRounds?:Record<string,number>;round?:number;roundSubmitted?:boolean;roundEligible?:boolean;bonusAvailable?:boolean;regularRounds?:number;regularComplete?:boolean;
  segment:number;revision:number;terminal:boolean;availableAt:string|null;lastCallAt:string|null;expiresAt:string|null;startedAt:string|null;untimed?:boolean;playable?:boolean;opponentPlayable?:boolean;playableDeadline?:string|null;opponentPlayableDeadline?:string|null;scores?:Record<string,number|null>;pendingResults?:Record<string,number>;reviewCount?:number;progress?:Record<string,string>;bagCount?:number;reviewId?:string;viewed?:boolean;lastMove?:{action:string;points:number};
@@ -15,6 +16,13 @@ export async function delayedRpc<T>(name:string,args:Record<string,unknown>={}):
  const {data,error}=await (supabase.rpc as any)(name,args);if(error)throw Error(error.message);
  if(['delayed_review_ack','delayed_finale_ack','delayed_respond','delayed_create','delayed_remove'].includes(name))invalidateAsyncActivity();
  return data;
+}
+// delayed_capabilities exposes the base Chess rules. Real-money admission
+// also freezes the current game_defaults timer in private.chess_admission_rules.
+export async function realChessTimer(){
+ const {data,error}=await supabase.from('game_defaults').select('chess_timer_enabled,chess_turn_seconds').eq('game_type','chess').single();
+ if(error||!data||typeof data.chess_timer_enabled!=='boolean'||!validChessTurnSeconds(data.chess_turn_seconds))throw Error('Chess timer unavailable.');
+ return {version:'ptown-chess/2',timerEnabled:data.chess_timer_enabled,turnMs:data.chess_turn_seconds*1000};
 }
 export const gameName=(game:string)=>game==='357-drop'?'357 Drop':game==='five-alive'?'Five Alive':game==='chess'?'P-Town Chess':game==='crib-lab'?'Crib Lab':game==='chucky-showdown'?'Chucky Showdown':game==='take-two'?'Take 2':game==='mega-card-golf'?'Mega Card Golf':game==='ptown-words'?'Ptown Words':game==='run21'?'Run 21':game==='tri-towers'?'Tri Towers':game==='quintzee'?'Quintzee':game==='boxdrop'?'Box Drop':game;
 export const signed=(amount:number)=>amount>0?'+'+amount:amount<0?'−'+Math.abs(amount):'0';

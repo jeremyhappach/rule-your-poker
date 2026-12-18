@@ -1,6 +1,7 @@
 import type {Home} from './client';
+import {SEALED_POLICY} from './sealedRounds';
 import {competitionConfig,type MegaCompetitionConfig} from '@/lib/megaCardGolf/competition';
-import type {CourseConfig} from '@/lib/megaCardGolf/config';
+import {MEGA_RULESET,MEGA_SEQUENTIAL_RULESET,MEGA_STAND_PAT_RULESET,type CourseConfig} from '@/lib/megaCardGolf/config';
 
 export type InvitePerson={id:string;name:string;isHuman:boolean};
 export type InviteEntry={key:string;game:string;stake:string;config?:unknown;triMode?:import('@/lib/triTowers/fastMode').TriMode};
@@ -13,11 +14,12 @@ export function runbackUrl(matchId:string,returnTo:string,draftId=crypto.randomU
 }
 export function runbackReturn(value:string|null,matchId:string){
  return value==='/?sessions=completed'||value==='/delayed'?value:
-  value==='/delayed/'+matchId+'?finale=1'?value:'/?sessions=completed';
+  value==='/delayed/'+matchId||value==='/delayed/'+matchId+'?finale=1'?value:'/?sessions=completed';
 }
 export const validDraftId=(id:string|null):id is string=>!!id&&uuid.test(id);
-export function reconstructRunback(home:Home,userId:string):RunbackDraft{
- if(home.status!=='settled'||!home.receipt||![home.organizer,home.opponent].includes(userId)||!home.lineup.length)throw Error('This completed match is unavailable.');
+export const supportedRunbackPolicy=(policy?:string)=>policy==='delayed/1'||policy===SEALED_POLICY;
+export function reconstructRunback(home:Home,userId:string,source=home.id):RunbackDraft{
+ if(home.id!==source||home.removedAt||home.status!=='settled'||!home.receipt||![home.organizer,home.opponent].includes(userId)||!home.lineup.length)throw Error('This completed match is unavailable.');
  const id=home.organizer===userId?home.opponent:home.organizer;
  return {source:home.id,realMoney:home.realMoney,policyVersion:home.policyVersion??'unknown',
   opponent:{id,name:home.players.find(p=>p.id===id)?.name??'Original opponent',isHuman:home.opponentEligible===true},
@@ -28,29 +30,79 @@ function canonical(value:unknown):string{
  if(value&&typeof value==='object')return '{'+Object.entries(value).sort(([a],[b])=>a.localeCompare(b)).map(([key,v])=>JSON.stringify(key)+':'+canonical(v)).join(',')+'}';
  return JSON.stringify(value)??'undefined';
 }
-export function configurationIssue(entry:InviteEntry,caps:Capabilities):string|null{
- const supported=caps.games.find(g=>g.id===entry.game);
- if(!supported)return 'This game is no longer available. Choose another game or remove it.';
- if(entry.game==='crib-lab'&&entry.config&&typeof entry.config==='object'){
-  const saved=entry.config as Record<string,unknown>,current=supported.rules as Record<string,unknown>;
-  if(typeof saved.sharedDeck==='boolean'&&canonical(saved)===canonical({...current,sharedDeck:saved.sharedDeck}))return null;
+type Rules=Record<string,unknown>;
+const record=(value:unknown):value is Rules=>!!value&&typeof value==='object'&&!Array.isArray(value);
+const family=(value:unknown)=>typeof value==='string'?value.replace(/\/\d+$/,''):value;
+
+// Compare gameplay fields, never the request itself. Pool/dictionary identities,
+// ordered awards, course choices and other nested rules are significant.
+function effectiveRules(game:string,rules:Rules,realMoney:boolean):Rules{
+ const result={...rules};
+ if('version' in result)result.version=family(result.version);
+ if(game==='run21'&&'preset' in result)result.preset=family(result.preset);
+ if(game==='chucky-showdown'||game==='crib-lab'){
+  if('ruleset' in result)result.ruleset=family(result.ruleset);
+  if(record(result.gameplay))result.gameplay={...result.gameplay,version:family(result.gameplay.version)};
  }
- if(entry.game==='mega-card-golf'&&entry.config!==undefined){
-  try{
-   const saved=entry.config as MegaCompetitionConfig,current=supported.rules as MegaCompetitionConfig,course=supported.courses?.find(c=>c.id===saved.course.id);
-   if(course&&saved.version===current.version&&canonical(saved)===canonical(competitionConfig(course,saved.course.holes,current.version)))return null;
-  }catch{/* The generic saved-configuration explanation below keeps the draft. */}
+ if(game==='mega-card-golf'){
+  // These versions change opening and Stand Pat actions even on identical courses.
+  if([MEGA_RULESET,MEGA_SEQUENTIAL_RULESET,MEGA_STAND_PAT_RULESET].some(v=>rules.version===v))result.version=rules.version;
+  if(record(result.course)){
+   const {configId,revision,name,difficulty,...course}=result.course;
+   result.course=course;
+  }
  }
- if(entry.config!==undefined&&canonical(entry.config)!==canonical(supported.rules)){
-  const old=entry.config as {version?:string;id?:string}|null;
-  const current=supported.rules as Record<string,unknown>|null;
-  const saved=entry.config as Record<string,unknown>|null;
-  const changed=[...new Set([...Object.keys(saved??{}),...Object.keys(current??{})])].filter(key=>canonical(saved?.[key])!==canonical(current?.[key]));
-  const labels=changed.map(key=>key.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/_/g,' ')).join(', ');
-  return 'The saved '+(old?.version??old?.id??'gameplay configuration')+' is not available for new invitations. '+(labels?'Different settings: '+labels+'. ':'')+'Keep the saved settings until you explicitly choose current rules, another game, or remove this game.';
+ if(game==='chess'){
+  // Real-money v1 always timed an opened turn. An inactive timer's
+  // stored duration does not change how a turn plays.
+  result.timerEnabled=realMoney&&(rules.timerEnabled??true);
+  if(!result.timerEnabled)delete result.turnMs;
  }
- return null;
+ return result;
 }
+
+function describeChange(key:string,before:unknown,after:unknown){
+ const labels:Record<string,string>={turnMs:'turn time',timerEnabled:'turn timer',timeBankMs:'time bank duration',expiryDisposition:'missed turns'};
+ const label=labels[key]??key.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/_/g,' ').toLowerCase();
+ const display=(value:unknown)=>{
+  if(typeof value==='boolean')return value?'on':'off';
+  if(typeof value==='number'&&key.endsWith('Ms')){
+   if(value%3600000===0)return value/3600000+' hr';
+   return value%60000===0?value/60000+' min':value/1000+' sec';
+  }
+  return String(value);
+ };
+ return before==null||after==null||typeof before==='object'||typeof after==='object'?label:label+' ('+display(before)+' → '+display(after)+')';
+}
+
+// delayed_create requires exact JSONB equality with current admission. Return
+// that full configuration alongside the review decision, including its version.
+export function reviewConfiguration(entry:InviteEntry,caps:Capabilities,realMoney=true):{issue:string|null;rules?:unknown}{
+ const supported=caps.games.find(g=>g.id===entry.game);
+ if(!supported)return {issue:'This game is no longer available. Choose another game or remove it.'};
+ if(entry.config===undefined)return {issue:null}; // Ordinary new invitations use server defaults.
+ if(realMoney&&supported.realQualified===false)return {issue:'This game is unavailable for real money. Change money mode or remove it.'};
+ const saved=entry.config;
+ if(!record(supported.rules))return {issue:'Current rules are unavailable. Try again or remove this game.'};
+ let rules:Rules=supported.rules;
+ if(entry.game==='crib-lab'&&record(saved)&&typeof saved.sharedDeck==='boolean')rules={...rules,sharedDeck:saved.sharedDeck};
+ if(entry.game==='mega-card-golf'){
+  const course=(saved as MegaCompetitionConfig|null)?.course;
+  const available=supported.courses?.find(c=>c.enabled&&c.id===course?.id);
+  if(available&&course){
+   try{rules={...competitionConfig(available,course.holes,supported.rules.version as MegaCompetitionConfig['version'])};}
+   catch{return {issue:'The saved hole count is unavailable. Choose another hole count or remove this game.'};}
+  }else return {issue:'The saved course is unavailable. Choose another course or remove this game.'};
+ }
+ if(!record(saved))return {issue:'Saved settings are missing. Review the current rules before sending.',rules};
+ const before=effectiveRules(entry.game,saved,realMoney),after=effectiveRules(entry.game,rules,realMoney);
+ const changed=[...new Set([...Object.keys(before),...Object.keys(after)])].filter(key=>canonical(before[key])!==canonical(after[key]));
+ if(!changed.length)return {issue:null,rules};
+ const labels=changed.filter(key=>key!=='turnMs'||after.timerEnabled!==false)
+  .map(key=>entry.game==='mega-card-golf'&&key==='version'?'opening or Stand Pat actions':describeChange(key,before[key],after[key])).join(', ');
+ return {rules,issue:'New rules change the '+labels+'.'};
+}
+export const configurationIssue=(entry:InviteEntry,caps:Capabilities)=>reviewConfiguration(entry,caps).issue;
 const storageKey=(user:string,draft:string)=>'async-runback:v1:'+user+':'+draft;
 export function readRunback(user:string,id:string,source:string):RunbackDraft|null{
  const raw=sessionStorage.getItem(storageKey(user,id));if(!raw)return null;

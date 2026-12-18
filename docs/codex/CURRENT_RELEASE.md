@@ -1,3 +1,21 @@
+# Async Run It Back — December 17, 2026 — owner smoke pending
+
+The December 11 rematch draft (`9de269b9b`) stayed on a local branch.
+Production still treated the current sealed policy as unsupported. Run It Back
+now recognizes both deployed policies and opens the opponent picker with the
+other participant selected. One tap on Send Invite submits an unchanged
+rematch in either money mode. Players can edit games, stakes and the opponent.
+
+The form compares effective settings, including real-money Chess timing, and
+sends the exact current configuration required by `delayed_create`. Changed
+rules need review for the affected games. An uncertain send retries its
+original request unchanged. Recipient acceptance, settlement, historical
+matches and server-owned play modes are unchanged. No migration.
+
+Local browser checks covered all 12 Async games, both money modes, a mixed
+lineup with a repeat, and changed Chess and Words rules with edits and reload.
+Production smoke should cover an unchanged single game and a mixed rematch.
+
 # 357 Drop Fast and gameplay polish — December 14, 2026
 
 The [357 Drop release](DROP357_FAST.md) adds background checkpoints on completed 3s and 5s, authoritative final replay, drag carry and own-score playback. The default starts Server-Enforced. Existing games keep their mode. Activation of Fast for new games is a separate administrator action.
