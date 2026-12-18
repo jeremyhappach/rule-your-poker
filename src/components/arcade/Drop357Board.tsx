@@ -61,7 +61,7 @@ export function Drop357Board({game,userId,liveEntry,arcade=true,interactive=true
   {replay&&!ownAward?<header className="drop357-header"><div><small>{partial?'PARTIAL CARRY TEST':carry?'CARRY-FORWARD TEST':'P-TOWN ORIGINAL'}</small><h1>357 DROP</h1></div><nav aria-label="Game controls">{rules}<GameplaySoundButton/>{controls}</nav></header>:
    <CompactGameplayHeader title="357 DROP" round={`Round ${v.round??1} / ${v.rounds??1}`} own={ownAward?scoreContent:own} opponent={arcade?undefined:opponent??{name:'Opponent'}}
     leading={arcade?<ArcadeAbandonButton disabled={v.status!=='active'} onClick={()=>setAbandon(true)}/>:controls} controls={rules}
-    clock={<GameplayTimeBar remaining={ownAward?0:seconds} full={120}/>} status={game.error?'Connection needs attention':undefined}/>}
+    clock={<GameplayTimeBar remaining={ownAward&&replayContent?0:seconds} full={120}/>} status={game.error?'Connection needs attention':undefined}/>}
   <main className="drop357-board" ref={board} {...(partial&&interactive&&!replay?actionTap:{})}>
    {replay&&!ownAward&&<div className="drop357-score"><span className="drop357-round">ROUND <b>{v.round??1}/{v.rounds??1}</b></span>{scoreContent??own}</div>}
    <div className="drop357-bridge" aria-hidden="true"/>

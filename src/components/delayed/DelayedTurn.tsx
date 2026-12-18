@@ -8,6 +8,7 @@ import {definitiveDelayedRejection} from '@/lib/delayed/client';
 import {GameplayRulesLabel} from '@/components/GameplayRulesLabel';
 import {Drop357TurnBoard} from './Drop357FastBoard';
 import type {DropCommand} from '@/lib/drop357/model';
+import {finalRankMs} from '@/lib/drop357/presentation';
 import {beginRun21Placement,finishRun21Capture,observeRun21CaptureRound,run21CaptureMark,run21CaptureScope} from '@/lib/run21/localCapture';
 import {Run21CaptureIndicator} from '@/components/admin/Run21Diagnostics';
 import {TriCaptureIndicator} from '@/components/admin/TriTowersDiagnostics';
@@ -120,6 +121,7 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
   if(triRequestId)triCaptureMark(triRequestId,'admissionStart');
   if(value.game==='run21')run21CaptureMark(command?.requestId,'admissionStart');
   if(value.id!==childId||value.matchId!==matchId)throw Error('Turn identity changed. Return to the match.');
+  if(returned.current)return;
   if(initialRound.current===null&&value.flowVersion&&expectedRound!==undefined&&value.round!==expectedRound){finish(value);return;}
   const old=latest.current;if(!admitTurnSnapshot(old,value)){if(old&&(value.reviewRevision??0)<(old.reviewRevision??0))throw Error('delayed:review_stale');return;}
   const fresh=freshAction.current;
@@ -143,6 +145,14 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
     void dropJournal.acknowledge(dropScope(childId,userId,r.roundId),r).catch(()=>{});
   }
   latest.current=value;
+  // Skipping closes the decision segment without creating an attempt. The
+  // server can already have advanced its round counter past the bonus.
+  // Retain the disabled choice until the existing review owner is ready.
+  if(old?.optionalBonus?.actor===userId&&old.optionalBonus.choice==='pending'&&
+     value.terminal&&!value.bonusAvailable&&!value.ownResults.some(r=>r.round===old.round)){
+   finish(value);
+   return;
+  }
   // A Fast checkpoint or buffered play can verify the turn before a separate
   // read returns. Only an admitted snapshot can retire a verification failure.
   if(navigator.onLine)setVerificationError('');
@@ -292,13 +302,14 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
  const schedule=ended&&result&&board?reviewSchedule({board,receipt:{game:snapshot!.game,rules:snapshot!.config}} as any):null;
  const originalsEnd=snapshot?.game==='crib-lab'?board?.phaseUntil:snapshot?.game==='chucky-showdown'?board?.since+4650:null;
  const animationEnd=runPresentation?.endsAt??originalsEnd??(snapshot?.game==='quintzee'?(quintEnd?.key===attemptKey?quintEnd.at:null):schedule?board.deadline-schedule.duration+schedule.presentationEnd:null);
- const resultUntil=snapshot?.game!=='mega-card-golf'&&ended&&result&&firstPresented.current&&(reduced||animationEnd!==null)?Math.max(reduced?0:animationEnd!,firstPresented.current.at)+ASYNC_SCORE_HOLD_MS:null;
+ const rankReadingMs=snapshot?.game==='357-drop'&&ended&&board?finalRankMs(board):0;
+ const resultUntil=snapshot?.game!=='mega-card-golf'&&ended&&result&&firstPresented.current&&(reduced||animationEnd!==null)?Math.max(reduced?0:animationEnd!,firstPresented.current.at)+rankReadingMs+ASYNC_SCORE_HOLD_MS:null;
  const boardDue=snapshot?.game==='crib-lab'?board?.phaseUntil??board?.deadline:snapshot?.game==='chucky-showdown'?board?.due:board?.deadline;
  const due=snapshot&&(!snapshot.terminal||snapshot.bonusAvailable)&&!ended?Math.min(boardDue??Infinity,Date.parse(snapshot.expiresAt)):null;
  useEffect(()=>{if(due===null||!Number.isFinite(due)||request.current)return;
   const timer=setTimeout(()=>void refresh(),Math.max(0,due-clock.current.at));return()=>clearTimeout(timer);
  },[due,snapshot?.revision,refresh]);
- async function act(intent:Record<string,unknown>){if(!snapshot||pending||request.current||savingRun21.current)return;
+ async function act(intent:Record<string,unknown>){if(!snapshot||returned.current||pending||request.current||savingRun21.current)return;
   if(runFastEnabled&&['place','pass','collect'].includes(String(intent.type))){await runFast.enqueue(intent as import('@/lib/run21/board').BoardAction);return;}
   if(isFast&&['remove','draw','take_score'].includes(String(intent.type))){
    fast.enqueue(intent as import('@/lib/triTowers/fastRules').FastAction);return;
@@ -373,7 +384,7 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
  const header={leading:headerHome,opponent:headerOpponent??{name:participants.find(player=>player.id!==userId)?.name??'Opponent'},
   status:snapshot?.held?'On hold':error?'Connection needs attention':undefined};
  if(bonusIntroActive&&!ended)return <AsyncTurnStage matchId={matchId} title={asyncRoundTitle(snapshot?.round)}><span>Bonus Round</span><button className="async-result-ok" disabled={pending||!!error||snapshot?.held} onClick={()=>{setTurnConfirmed(true);setBonusIntro(value=>value?{...value,done:true}:value);}}>OK</button>{error&&<p role="alert">{error} <button onClick={()=>void refresh()}>Retry safely</button></p>}</AsyncTurnStage>;
- if(snapshot?.optionalBonus?.choice==='pending'&&snapshot.optionalBonus.actor===userId&&!ended)return <AsyncTurnStage matchId={matchId} title="Bonus round"><div style={{display:'contents'}} onPointerCancelCapture={triCaptureActive?cancelTriCaptureInput:undefined} onPointerDownCapture={triCaptureActive?e=>triCaptureInputEvent(e,'pointer',true):undefined} onClickCapture={triCaptureActive?e=>triCaptureInputEvent(e,'click',true):undefined}><OptionalBonusDialog decision={snapshot.optionalBonus} actor={userId} playLabel="Play Bonus Round" skipLabel="Skip" disabled={pending||snapshot.held||now>=Date.parse(snapshot.expiresAt)} error={error} onReconnect={()=>void refresh()} onChoice={choice=>void act({type:choice==='play'?'bonus_play':'bonus_skip'})}/></div></AsyncTurnStage>;
+ if(snapshot?.optionalBonus?.choice==='pending'&&snapshot.optionalBonus.actor===userId&&!ended)return <AsyncTurnStage matchId={matchId} title="Bonus round"><div style={{display:'contents'}} onPointerCancelCapture={triCaptureActive?cancelTriCaptureInput:undefined} onPointerDownCapture={triCaptureActive?e=>triCaptureInputEvent(e,'pointer',true):undefined} onClickCapture={triCaptureActive?e=>triCaptureInputEvent(e,'click',true):undefined}><OptionalBonusDialog decision={snapshot.optionalBonus} actor={userId} playLabel="Play Bonus Round" skipLabel="Skip" disabled={returned.current||pending||snapshot.held||now>=Date.parse(snapshot.expiresAt)} error={error} onReconnect={()=>void refresh()} onChoice={choice=>void act({type:choice==='play'?'bonus_play':'bonus_skip'})}/></div></AsyncTurnStage>;
  if(!snapshot||!board)return <AsyncTurnStage matchId={matchId} title={entryConfirmed||!snapshot&&onComplete?undefined:asyncRoundTitle(snapshot?.flowVersion?snapshot.round:expectedRound)}>
   {autoStart&&!ended&&!error&&!snapshot?.held&&(!snapshot||now<Date.parse(snapshot.expiresAt))?(!turnConfirmed&&<button className="async-result-ok" disabled={!snapshot||pending} onClick={()=>setTurnConfirmed(true)}>OK</button>):<>
   {error&&<p role="alert">{error} <button onClick={()=>void refresh()}>Retry safely</button></p>}

@@ -2,6 +2,7 @@ import {useEffect, useRef, useState, type PointerEvent} from 'react';
 import type {DropBoardGame} from './Drop357Board';
 
 type Stage = {target: number; source: number};
+const DOUBLE_TAP_MS = 350;
 
 function readStage(key: string, identity: string, cards: (number | null)[]): Stage | null {
   try {
@@ -25,6 +26,7 @@ export function useDrop357Carry(game: DropBoardGame, userId: string, lane: numbe
   const pointer = useRef<{id: number; source: number; x: number; y: number} | null>(null);
   const targetTap = useRef<{id: number; x: number; y: number} | null>(null);
   const skipClick = useRef(false);
+  const lastTap = useRef<{source: number; touchAt?: number; revision: number} | null>(null);
   const submitted = useRef(false);
   useEffect(() => {
     if (game.error || (landing && !game.pending && landing.revision !== board.revision)) {
@@ -33,24 +35,39 @@ export function useDrop357Carry(game: DropBoardGame, userId: string, lane: numbe
     }
   }, [game.error, game.pending, board.revision, landing]);
   useEffect(() => {
+    if (locked) lastTap.current = null;
     if (lane === null && !locked) {
       try { sessionStorage.removeItem(key); } catch { /* Optional draft. */ }
     }
   }, [key, lane, locked]);
 
   function stage(value: Stage | null) {
+    lastTap.current = null;
     setStaged(value);
     try {
       if (value) sessionStorage.setItem(key, JSON.stringify({...value, identity}));
       else sessionStorage.removeItem(key);
     } catch { /* Only the transport owner persists committed commands. */ }
   }
-  function choose(source: number) {
+  function choose(source: number, touchAt?: number, clickCount = 0) {
     if (locked || submitted.current) return;
-    if (source === staged?.source) { stage(null); setSelected(null); }
-    else setSelected(current => current === source ? null : source);
+    const previous = lastTap.current;
+    lastTap.current = null;
+    if (source === staged?.source) { stage(null); setSelected(null); return; }
+    const sameCard = previous?.source === source && previous.revision === board.revision;
+    // A mouse reports the OS double-click on its second click. Touch uses
+    // pointer releases only. Neither path delays the first tap's selection.
+    if (sameCard && (touchAt === undefined
+      ? previous.touchAt === undefined && clickCount === 2
+      : previous.touchAt !== undefined && touchAt - previous.touchAt <= DOUBLE_TAP_MS)) {
+      drop(source, staged?.target === 0 ? 1 : 0);
+      return;
+    }
+    if (touchAt !== undefined || clickCount === 1) lastTap.current = {source, touchAt, revision: board.revision};
+    setSelected(current => current === source ? null : source);
   }
   function drop(source: number | null, target: number) {
+    lastTap.current = null;
     if (locked || submitted.current || lane === null || source === null || cards[source] == null ||
         target < 0 || target > lane || board.lanes[lane + 1][target] != null) return;
     if (staged && (staged.source === source || staged.target === target)) return;
@@ -76,7 +93,7 @@ export function useDrop357Carry(game: DropBoardGame, userId: string, lane: numbe
         const start = pointer.current;
         if (!start || start.id !== e.pointerId) return;
         const x = e.clientX - start.x, y = e.clientY - start.y;
-        if (Math.hypot(x, y) > 4) { skipClick.current = true; setDrag({source, x, y}); }
+        if (Math.hypot(x, y) > 4) { lastTap.current = null; skipClick.current = true; setDrag({source, x, y}); }
       },
       onPointerUp: (e: PointerEvent<HTMLElement>) => {
         if (pointer.current?.id !== e.pointerId) return;
@@ -87,14 +104,15 @@ export function useDrop357Carry(game: DropBoardGame, userId: string, lane: numbe
         } else if (e.pointerType === 'touch' && !skipClick.current &&
             e.currentTarget.contains(document.elementFromPoint(e.clientX, e.clientY))) {
           skipClick.current = true;
-          choose(source);
+          choose(source, e.timeStamp);
         }
         endPointer();
       },
-      onPointerCancel: () => { skipClick.current = true; endPointer(); },
+      onPointerCancel: () => { lastTap.current = null; skipClick.current = true; endPointer(); },
       onLostPointerCapture: endPointer,
+      onKeyDown: () => { skipClick.current = false; },
       onClick: (e: React.MouseEvent) => {
-        if (!skipClick.current || e.detail === 0) choose(source);
+        if (!skipClick.current && e.detail <= 2) choose(source, undefined, e.detail);
         skipClick.current = false;
       },
     };
@@ -108,6 +126,7 @@ export function useDrop357Carry(game: DropBoardGame, userId: string, lane: numbe
     return {
       disabled: locked || !!landing, 'data-drop357-target': target,
       onPointerDown: (e: PointerEvent<HTMLElement>) => {
+        lastTap.current = null;
         skipClick.current = false;
         if (e.pointerType === 'touch' && e.isPrimary)
           targetTap.current = {id:e.pointerId, x:e.clientX, y:e.clientY};
@@ -121,8 +140,9 @@ export function useDrop357Carry(game: DropBoardGame, userId: string, lane: numbe
         if (Math.hypot(e.clientX-tap.x,e.clientY-tap.y) <= 8 &&
             e.currentTarget.contains(document.elementFromPoint(e.clientX,e.clientY))) activate();
       },
-      onClick: (e: React.MouseEvent) => {
-        if (!skipClick.current || e.detail === 0) activate();
+      onKeyDown: () => { skipClick.current = false; },
+      onClick: () => {
+        if (!skipClick.current) activate();
         skipClick.current = false;
       },
     };

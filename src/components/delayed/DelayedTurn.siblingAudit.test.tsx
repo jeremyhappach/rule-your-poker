@@ -283,6 +283,38 @@ function pendingBonus(game:string){
  return {...v,round:3,segment:5,actor:'me',optionalBonus:{actor:'me',choice:'pending'},totals:{me:90000,other:70000},
   ownResults:v.ownResults.map((r:any)=>({...r,round:2}))};
 }
+it.each(['tri-towers','quintzee','boxdrop'])('%s skip keeps the decision until Game Complete, with no fourth round or extra Start',async game=>{
+ mock.snapshot={...pendingBonus(game),flowVersion:'delayed/sealed/1',terminal:true,bonusAvailable:true};
+ const home={id:'match',status:'active',policyVersion:'delayed/sealed/1',organizer:'me',opponent:'other',
+  players:[{id:'me',name:'Viewer'},{id:'other',name:'Opponent'}],realMoney:true,held:false,lineup:[
+   {id:'child',game,stake:5,flowVersion:'delayed/sealed/1',round:3,regularRounds:2,regularComplete:true,terminal:true,
+    playable:true,bonusAvailable:true,completedRounds:{me:2,other:2},config:mock.snapshot.config}]};
+ const reviews={orderedReviews:true,events:[{id:'final',kind:'child',receipt:{winner:'me'},seen:false}],
+  terminal:true,bonusAvailable:true,actor:'me',segment:5,revision:2,started:false,expiresAt:mock.snapshot.expiresAt,held:false,serverAt:1000};
+ let release!:()=>void;
+ const loading=new Promise<void>(resolve=>{release=resolve;});
+ mock.rpc.mockImplementation(async name=>{
+  if(!mock.snapshot.bonusAvailable)await loading;
+  return name==='delayed_home'?structuredClone(home):structuredClone(reviews);
+ });
+ mock.request.mockImplementation(async body=>{
+  if(body.intent?.type==='bonus_skip'){
+   mock.snapshot={...mock.snapshot,revision:3,segment:6,round:4,actor:null,optionalBonus:undefined,bonusAvailable:false};
+   Object.assign(home.lineup[0],{round:4,playable:false,bonusAvailable:false});
+   reviews.bonusAvailable=false;
+  }
+  return structuredClone(mock.snapshot);
+ });
+ render(<TooltipProvider><ResponsiveGeometryProvider><MemoryRouter><ChildResults childId="child" matchId="match" userId="me"/></MemoryRouter></ResponsiveGeometryProvider></TooltipProvider>);
+ await flush();
+ fireEvent.click(screen.getByRole('button',{name:'Skip'}));await flush();await tick(500);
+ expect(document.body.textContent).not.toMatch(/Round 4|Begin round|Turn complete/);
+ expect((screen.getByRole('button',{name:'Skip'}) as HTMLButtonElement).disabled).toBe(true);
+ release();await flush();
+ expect(screen.getByText('Game Complete')).toBeTruthy();
+ expect(mock.request.mock.calls.filter(([body])=>body.op==='action').map(([body])=>body.intent.type)).toEqual(['bonus_skip']);
+ expect(mock.rpc.mock.calls.filter(([name])=>name==='delayed_review_ack')).toHaveLength(0);
+});
 for(const game of ['quintzee','boxdrop'])describe(game+' immediate bonus handoff',()=>{
  it.each(['skip','play'])('opponent round two first: holds our score, offers choice here, then %s',async choice=>{
   mock.snapshot={...initial(game),round:2,segment:4};mount(false,true,true);await flush();

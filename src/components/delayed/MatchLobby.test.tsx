@@ -111,7 +111,7 @@ it('requires completion and this viewer final ACK independently of unread turns'
 it('shows compact metadata, dynamic dialog and no numbering; opening lobby does not ACK',async()=>{
  const ui=mount();await flush();
  expect(ui.container.querySelector('.async-brand-ordinal')).toBeNull();expect(screen.queryByText('HEAD-TO-HEAD')).toBeNull();
- const info=screen.getByRole('region',{name:'Match Info'});expect(info.querySelector('.async-current-net-player')?.textContent).toBe('Hap−$8');
+ const info=screen.getByRole('region',{name:'Match Info'});expect(info.querySelector('.async-current-net-player')?.textContent).toBe('Hap+$3');
  expect(within(info).getByText('$14 unsettled')).toBeTruthy();
  fireEvent.click(screen.getByRole('button',{name:'Match information'}));
  const dialog=screen.getByRole('dialog');expect(within(dialog).getByText('Real Money')).toBeTruthy();expect(within(dialog).getByText('3/5 Complete')).toBeTruthy();expect(within(dialog).getByText('$27')).toBeTruthy();
@@ -130,14 +130,21 @@ it('keeps review prominent, uses actual delta, expands one at a time and resets 
  ui.unmount();ui=mount();await flush();expect(screen.getByRole('button',{name:/Run 21.*W.*\$3/}).getAttribute('aria-expanded')).toBe('false');
 });
 it.each([true,false])('refresh uses persisted viewer projection and actual loss in money mode %s',async realMoney=>{
+ mock.home.lineup[2].result={winner:'other',delta:-11,reason:'normal',at:''};
  mock.home.realMoney=realMoney;const ui=mount();await flush();
- mock.home={...mock.home,revision:2,lineup:mock.home.lineup.map((c:any)=>c.id==='unreviewed'?{...c,viewed:true,result:{winner:'other',delta:-2.5,reason:'normal',at:''}}:c)};
+ const net=()=>Array.from(document.querySelectorAll('.async-current-net-player strong'),node=>node.textContent);
+ expect(net()).toEqual(['+$3','−$3']);
+ expect(ui.container.querySelector('[data-child-id="unreviewed"] .delayed-loss')).toBeNull();
+ // Viewer acknowledgments can arrive at the same gameplay revision.
+ mock.home={...mock.home,lineup:mock.home.lineup.map((c:any)=>c.id==='unreviewed'?{...c,viewed:true,result:{winner:'other',delta:-2.5,reason:'normal',at:''}}:c)};
  await act(async()=>window.dispatchEvent(new Event('online')));await flush();
+ expect(net()).toEqual(['+$0.5','−$0.5']);
  const loss=screen.getByRole('button',{name:/Tri Towers.*L.*\$2.5/});expect(loss.querySelector('.delayed-loss')).toBeTruthy();
  expect(screen.queryByRole('link',{name:'View Game Results'})).toBeNull();ui.unmount();
  // A separate authenticated viewer receives their independent server projection.
  mock.user='other';mock.home={...mock.home,lineup:mock.home.lineup.map((c:any)=>({...c,viewed:false,result:null}))};
  mount();await flush();expect(screen.queryByRole('button',{name:'Tri Towers L $2.5'})).toBeNull();expect(screen.getAllByRole('link',{name:'View Game Results'})).toHaveLength(3);
+ expect(net()).toEqual(['$0','$0']);
  expect(mock.rpc.mock.calls.some(([name])=>name.includes('ack'))).toBe(false);
 });
 

@@ -9,20 +9,27 @@ import { serveFixture } from './server.mjs';
 process.env.DROP357_CASE = 'spade';
 const { installDeck } = await import('./repeat-checks.mjs');
 const realMoney = process.argv.includes('--real-money');
+const desktop = process.argv.includes('--desktop');
 const fast = await createFixture({realMoney});
 let enforced, server, browser;
 const report = {
   passed: false, modes: {}, startedAt: new Date().toISOString(), addedResponseDelayMs: 600,
-  browser: 'Edge, 390 x 844, touch emulation', moneyMode: realMoney ? 'synthetic real money' : 'synthetic play money'
+  browser: desktop ? 'Edge, 1280 x 850, mouse and touch' : 'Edge, 390 x 844, touch emulation', moneyMode: realMoney ? 'synthetic real money' : 'synthetic play money'
 };
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 
 function observeScoreFrames() {
   window.scoreFrames = [];
+  window.rankWindow = {};
   const sample = () => {
     const pill = document.querySelector('.drop357-page .async-score-comparison [data-active=true] strong');
     const label = document.querySelector('.drop357-replay-award strong');
+    const rank = document.querySelector('[data-lane="7"] .drop357-hand b');
+    if (pill && !label && rank && !window.rankWindow.start) {
+      window.rankWindow = { start: performance.now(), rank: rank.textContent };
+    }
     if (!pill || !label) return;
+    window.rankWindow.end ??= performance.now();
     const frame = {
       score: Number(pill.textContent.replaceAll(',', '')), label: label.textContent,
       amount: document.querySelector('[data-drop357-award]')?.textContent ?? null,
@@ -90,7 +97,7 @@ async function verifyMoves(f, local, actions, prefinal) {
 async function runRound(f) {
   const local = f.frozenMode === 'friendly_fast';
   const result = report.modes[f.frozenMode] = {};
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const context = await browser.newContext({ viewport: desktop ? { width: 1280, height: 850 } : { width: 390, height: 844 }, isMobile: !desktop, hasTouch: true });
   await context.addCookies([server.cookie(f.actor)]);
   await context.route('**/*', route => new URL(route.request().url()).origin === server.origin ? route.continue() : route.abort());
   const page = await context.newPage();
@@ -162,7 +169,11 @@ async function runRound(f) {
     await drag(source(3, 1), target(5, 1), true);
     assert.equal(gameplay().length, before);
     await expect(target(5, 1).locator('[data-card-id]')).toHaveCount(0);
-    await drag(source(3, 1), target(5, 1));
+    if (desktop) await source(3, 1).dblclick();
+    else if (local) {
+      await source(3, 1).tap();
+      await source(3, 1).tap();
+    } else await drag(source(3, 1), target(5, 1));
     if (!local) {
       await expect(button(page, 'Reconnect')).toBeVisible();
       await button(page, 'Reconnect').click();
@@ -180,6 +191,13 @@ async function runRound(f) {
     for (const slot of [4, 5, 6, 7]) await fill(7, slot);
     await expect(source(5, 3)).toBeEnabled();
     const beforeStage = gameplay().length;
+    await source(5, 3).tap();
+    await source(5, 3).tap();
+    await button(page, 'Undo carry in 7 lane slot 1').tap();
+    await expect(target(7, 1)).toBeEnabled();
+    await source(5, 3).click();
+    await target(7, 2).click();
+    await undo.tap();
     await drag(source(5, 3), target(7, 2));
     await expect(undo).toBeEnabled();
     await undo.tap();
@@ -199,10 +217,13 @@ async function runRound(f) {
       held.resolve();
       result.secondRowWhileFirstReplyHeld = true;
       await context.setOffline(true);
+      // Confirmed offline play is locked until the authoritative reconnect read.
+      await expect(undo).toBeDisabled();
+      await context.setOffline(false);
+      await expect(undo).toBeEnabled();
       await undo.tap();
       await drag(source(5, 3), target(7, 2));
       await expect(undo).toBeEnabled();
-      await context.setOffline(false);
     }
     await page.reload();
     await expect(undo).toBeEnabled({ timeout: 18000 });
@@ -215,13 +236,22 @@ async function runRound(f) {
     assert.deepEqual(await lanes.allTextContents(), ['372', '2,350']);
     await page.evaluate(observeScoreFrames);
     const prefinal = gameplay().length;
-    await drag(source(5, 1), target(7, 1));
+    if (desktop) await source(5, 1).dblclick();
+    else {
+      await source(5, 1).tap();
+      await source(5, 1).tap();
+    }
     await expect(page.getByText('Round complete', { exact: true })).toBeVisible({ timeout: 18000 });
+    const reading = await page.evaluate(() => window.rankWindow);
+    assert.equal(reading.rank, 'Flush');
+    result.rankVisibleMs = Math.round(reading.end - reading.start);
+    assert(result.rankVisibleMs >= 1900 && result.rankVisibleMs < 2400, JSON.stringify(reading));
     const frames = await page.evaluate(() => window.scoreFrames);
     result.firstFrame = frames[0];
     const saved = (await f.state(f.actor)).ownResults;
     assert.equal(saved.length, 1);
     const board = saved[0].board, score = saved[0].score;
+    assert.equal(board.result.remainingMs, deadline - board.result.completedAt);
     const ordered = verifyScoring(board, score, frames);
     const counts = await verifyMoves(f, local, gameplay(), prefinal);
     const countAtScore = gameplay().length;

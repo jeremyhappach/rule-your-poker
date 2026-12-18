@@ -1,4 +1,29 @@
-# Async Run It Back — December 17, 2026 — owner smoke pending
+# Async gameplay polish — December 17, 2026 — iPhone smoke pending
+
+357 Drop shows the verified 7s hand for two seconds before the player's
+existing Async awards. The final move is sent immediately and the saved time
+bonus stays fixed. Double-tapping or double-clicking carries a card through
+the same selection and commit path as drag and tap-to-place. A single staged
+5s card remains reversible.
+
+Skipping an optional bonus in Tri-Towers, Quintzee or Boxdrop goes directly
+to the saved result. Match Home shows the signed deltas of games acknowledged
+by this viewer, using the same eligibility as the completed game cards.
+Unsettled stakes, final settlement and match history keep their existing
+owners. No database, scoring, clock or Fast protocol changes.
+
+TypeScript, 5,064 application tests, 241 harness tests, 46 release-tooling
+tests and the production build passed. Edge touch and desktop runs against
+isolated local databases covered Fast and Server-Enforced play. The rank
+remained visible for 2.01–2.10 seconds. Both carries committed exactly once
+and the saved timer matched the original deadline less the completion time.
+Checkpoint `async-gameplay-polish-20261217`.
+
+On iPhone, check both carries including undo, the 7s rank and awards, Skip
+after opponent review, and a mixed match with sealed results before and
+after review, refresh and a second-device visit.
+
+# Async Run It Back — December 17, 2026 — owner smoke passed
 
 The December 11 rematch draft (`9de269b9b`) stayed on a local branch.
 Production still treated the current sealed policy as unsupported. Run It Back
@@ -14,7 +39,7 @@ matches and server-owned play modes are unchanged. No migration.
 
 Local browser checks covered all 12 Async games, both money modes, a mixed
 lineup with a repeat, and changed Chess and Words rules with edits and reload.
-Production smoke should cover an unchanged single game and a mixed rematch.
+Jeremy confirmed that the published Run It Back fix works on December 17.
 
 # 357 Drop Fast and gameplay polish — December 14, 2026
 

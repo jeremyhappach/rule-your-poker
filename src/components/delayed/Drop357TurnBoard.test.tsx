@@ -74,6 +74,49 @@ describe('357 Drop shared Async presentation',()=>{
   expect(onIntent.mock.calls).toEqual([[{type:'carry',items:[1,0,3]}]]);
   expect(screen.queryByRole('button',{name:'Confirm'})).toBeNull();
  });
+ it('moves a double-clicked 3 once without depending on a separate dblclick listener',()=>{
+  const pair={vector:[1,15],selected:[0,1,2],natural:false,points:100,bonus:0,score:100,category:'Pair',completedAt:900};
+  const onIntent=vi.fn();
+  show({board:{...board,lanes:[[0,1,2],...board.lanes.slice(1)],laneResults:[pair,null,null]},onIntent});
+  const source=screen.getByRole('button',{name:'Carry 3 lane card 2'});
+  fireEvent.click(source,{detail:1});
+  expect(source.getAttribute('aria-pressed')).toBe('true');
+  expect(onIntent).not.toHaveBeenCalled();
+  fireEvent.click(source,{detail:2});fireEvent.doubleClick(source);fireEvent.click(source,{detail:3});
+  expect(onIntent.mock.calls).toEqual([[{type:'carry',items:[0,1]}]]);
+  expect((source as HTMLButtonElement).disabled).toBe(true);
+ });
+ it('pairs only quick touches on the same source, suppresses compatibility clicks and fills the remaining slot',()=>{
+  const scored={vector:[1,15],selected:[0,1,2],natural:false,points:100,bonus:0,score:100,category:'Pair',completedAt:900};
+  const onIntent=vi.fn(),btn=(name:string)=>screen.getByRole('button',{name});
+  show({board:{...board,lanes:[[0,1,2],[2,3,4,5,6],board.lanes[2]],carryChoices:[[2],null],laneResults:[scored,scored,null]},onIntent});
+  const hit=Object.getOwnPropertyDescriptor(document,'elementFromPoint');
+  function tap(name:string,at:number){
+   const el=btn(name);
+   Object.defineProperty(document,'elementFromPoint',{configurable:true,value:()=>el});
+   for(const type of ['pointerdown','pointerup']){
+    const e=new MouseEvent(type,{bubbles:true,button:0});
+    Object.defineProperties(e,{pointerId:{value:1},pointerType:{value:'touch'},isPrimary:{value:true},timeStamp:{value:at}});
+    fireEvent(el,e);
+   }
+   fireEvent.click(el,{detail:1});
+  }
+  try{
+   tap('Carry 5 lane card 2',100);tap('Carry 5 lane card 2',700);
+   tap('Carry 5 lane card 4',800);
+   expect(screen.queryByRole('button',{name:/Undo carry/})).toBeNull();
+   tap('Carry 5 lane card 4',900);
+   tap('Undo carry in 7 lane slot 1',1000);
+   expect(screen.queryByRole('button',{name:/Undo carry/})).toBeNull();
+   tap('Carry 5 lane card 4',1100);tap('Drop carry into 7 lane slot 2',1200);
+   expect(onIntent).not.toHaveBeenCalled();
+   tap('Carry 5 lane card 1',1300);tap('Carry 5 lane card 1',1400);
+   expect(onIntent.mock.calls).toEqual([[{type:'carry',items:[1,0,3]}]]);
+  }finally{
+   if(hit)Object.defineProperty(document,'elementFromPoint',hit);
+   else Reflect.deleteProperty(document,'elementFromPoint');
+  }
+ });
  it('drops a stale selection across round identity and disables carries after the deadline',()=>{
   const scored={vector:[],selected:[],natural:false,points:0,bonus:0,score:0,category:'High Card',completedAt:900};
   const carryBoard={...board,lanes:[[0,1,2],[0,3,4,5,6],board.lanes[2]],carryChoices:[[0],null],laneResults:[scored,scored,null]};
@@ -110,5 +153,29 @@ describe('357 Drop shared Async presentation',()=>{
   view.rerender(renderAt(completed,10000));
   expect(pill()).toBe(300);
   expect(screen.getByText('Round complete')).toBeTruthy();
+ });
+ it.each([false,true])('reads the verified 7s for two seconds before unchanged awards (Fast=%s)',fast=>{
+  const pair={vector:[1,15],selected:[0,1,2],natural:false,points:100,bonus:0,score:100,category:'Pair',completedAt:900};
+  const completed:DropSnapshot={...board,phase:'stage_complete',current:null,deadline:10000,allFilledMs:4000,
+   lanes:[[0,1,2],[2,3,4,5,6],[2,3,7,8,9,10,11]],laneResults:[pair,pair,{...pair,category:'Flush',vector:[5,13],selected:[2,3,4,5,6],completedAt:1000}],
+   result:{reason:'filled',base:800,allBonus:500,timeBonus:80,scoreBefore:100,score:980,roundScore:880,completedAt:1000,remainingMs:60000}};
+  const copy=structuredClone(completed);
+  const at=(snapshot:DropSnapshot,now:number)=><MemoryRouter><Drop357TurnBoard id="child" revision={1}
+   board={snapshot} userId="me" now={now} continuedFromPlay={fast}/></MemoryRouter>;
+  const ui=render(fast?at(completed,1500):at(board,900));
+  for(const t of [1500,3499]){
+   ui.rerender(at(completed,t));
+   expect(screen.getByText('Flush')).toBeTruthy();
+   expect(screen.getAllByText('Pair of Aces')).toHaveLength(2);
+   expect(screen.getByText('Score 100')).toBeTruthy();
+   expect((screen.getByRole('meter') as HTMLMeterElement).value).toBe(.5);
+   expect(ui.container.querySelector('.drop357-replay-award')).toBeNull();
+  }
+  for(const [i,label] of ['3-card hand','5-card hand','7-card hand','Time bonus','All filled','Round complete'].entries()){
+   ui.rerender(at(completed,3500+i*1550));
+   expect(screen.getByText(label)).toBeTruthy();
+  }
+  expect(screen.getByText('Score 980')).toBeTruthy();
+  expect(completed).toEqual(copy);
  });
 });

@@ -4,8 +4,18 @@ import {afterEach,expect,it} from 'vitest';
 import {CurrentNet} from './CurrentNet';
 import type {Home} from '@/lib/delayed/client';
 afterEach(cleanup);
-it('uses the already projected viewer net and unsettled value without inspecting hidden results',()=>{
- const home={players:[{id:'a',name:'Alex Long Name'},{id:'b',name:'Blair'}],net:-1234567.89,unsettled:9876543.21,lineup:[{terminal:false,stake:1}]} as Home;
+it('sums only reviewed deltas in viewer orientation and leaves open stakes independent',()=>{
+ const home={players:[{id:'a',name:'Alex Long Name'},{id:'b',name:'Blair'}],net:9999,unsettled:9876543.21,lineup:[
+  {terminal:true,viewed:true,result:{delta:-1234568}},
+  {terminal:true,viewed:true,result:{delta:0.11}},
+  {terminal:true,viewed:true,result:{delta:0}},
+  {terminal:false,viewed:true,result:{delta:1}},
+  {terminal:true,viewed:false,result:{delta:2}},
+  {terminal:true,result:{delta:4}},
+  {terminal:true,viewed:true,result:null},
+  {terminal:true,viewed:true,bonusAvailable:true,result:{delta:8}},
+  {terminal:true,viewed:true,flowVersion:'delayed/sealed/1',reviewCount:1,result:{delta:16}},
+ ]} as Home;
  const ui=render(<CurrentNet home={home} userId="b"/>);
  expect(ui.getByText('$9,876,543.21 unsettled')).toBeTruthy();
  expect(ui.container.querySelectorAll('.async-current-net-player')[0].textContent).toBe('Alex Long Name+$1,234,567.89');

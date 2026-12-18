@@ -2,6 +2,7 @@ import {useMemo,useRef,useState,type ReactNode,type RefObject} from 'react';
 import {Drop357Board,type DropBoardGame} from '@/components/arcade/Drop357Board';
 import {Drop357AwardBoard,type DropPlayback} from './Drop357AwardBoard';
 import type {DropCommand,DropSnapshot} from '@/lib/drop357/model';
+import {finalRankMs} from '@/lib/drop357/presentation';
 import type {GameplayOpponent} from '@/lib/canonicalShell/CompactGameplayHeader';
 
 /** Presentation adapter only. DelayedTurn owns transport, commands and completion. */
@@ -39,7 +40,7 @@ export function Drop357TurnBoard({id,revision,board,userId,now,pending=false,err
   const saved=playback??{
    actor:userId,scope:'357-own:'+id+':'+board.roundId,before:result!.scoreBefore??Math.max(0,result!.score-(result!.roundScore??(result!.base+result!.timeBonus))),
    after:result!.score,players:[{id:userId,name:ownName??'You',active:true,score:result!.score}],
-   elapsed:now-startedAt,availableMs:board.deadline-startedAt,audio:(liveEntry||!!cue)&&!error,
+   elapsed:now-startedAt,rankMs:finalRankMs(board),availableMs:board.deadline-startedAt,audio:(liveEntry||!!cue)&&!error,
   };
   return <Drop357AwardBoard key={saved.scope} game={game} board={board} userId={userId} playback={saved} controls={controls} opponent={opponent}/>;
  }

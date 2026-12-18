@@ -1,3 +1,9 @@
+# Async Run It Back — December 17, 2026 — owner smoke passed
+
+Jeremy confirmed the production rematch fix works. Closed at
+`d3661719725a6f49a094c63b114312e8bf1d7108`, tag `async-runback-consent-20261217`,
+Vercel `dpl_HF8Z3XjFMfGhfDfgBk3HRQjTUAR3`.
+
 # Run21 Fast placement sound — December 9, 2026 — automated release checks passed
 
 Runtime `5143b8699c373af3935519a9e5c96c74a5fca9b6`, checkpoint

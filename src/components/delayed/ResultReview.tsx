@@ -214,7 +214,7 @@ export function ChildResults({childId,matchId,userId}:Identity){
    }else setOverlay(holdChess?false:words?played.current:query.has('finished')||!r.events.some(e=>e.kind==='attempt')||played.current);
  }catch{if(ticket===generation.current)setError('Unable to restore saved results.');if(requireSuccess)throw Error('Unable to restore saved results.');}},[matchId,childId,userId,navigate,query,nextReview,postRound,bonusEntry]);
  useEffect(()=>{setChessContinued(query.has('chess-reviewed'));setHistoryOpen(false);void load();return()=>{generation.current++;};},[load]);
- useEffect(()=>{if(home?.receipt)void prepareFinaleArt(home).catch(()=>{});},[home?.receipt,home?.net]);
+ useEffect(()=>{if(home&&mayViewFinale(home))void prepareFinaleArt(home).catch(()=>{});},[home]);
  const final=state?.events.find(e=>e.kind==='child'),child=home?.lineup.find(c=>c.id===childId),winner=final?.receipt.winner??child?.result?.winner,won=winner===userId;
  const reviewingFiveAlive=child?.game==='five-alive'&&!fiveAliveReviewed;
  const finishFiveAlive=useCallback(async()=>{played.current=true;await load(true);setFiveAliveReviewed(true);},[load]);

@@ -6,7 +6,17 @@ import {isAvailableTurn,turnDeadline,opponentTurnDeadline} from './notifications
 
 // Only an explicit server-projected ACK admits the compact presentation.
 export const isReviewedGame=(child:ChildSummary,userId:string)=>
- child.terminal&&child.viewed===true&&!needsChildReview(child,userId);
+ child.terminal&&child.viewed===true&&!child.bonusAvailable&&!needsChildReview(child,userId);
+
+// Result deltas are signed for the authenticated viewer. The settlement net
+// includes sealed games, even when their per-game results have been withheld.
+export function reviewedNet(lineup:ChildSummary[],userId:string){
+ const cents=lineup.reduce((sum,child)=>{
+  if(!isReviewedGame(child,userId)||!child.result)return sum;
+  return sum+Math.round(child.result.delta*100);
+ },0);
+ return cents/100;
+}
 
 export const availableBonus=(child:ChildSummary,home:Home,now:number)=>
  child.bonusAvailable===true&&child.playable===true&&!home.held&&!home.removedAt&&turnDeadline(child)>now;

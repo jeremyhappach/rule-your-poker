@@ -54,17 +54,31 @@ afterEach(()=>{cleanup();vi.useRealTimers();vi.unstubAllGlobals();});
 it('returns home for remaining results, then goes directly from the final ACK to the match finale',async()=>{
  mount();await flush();expect(screen.getAllByRole('link',{name:'View Game Results'})).toHaveLength(2);
  expect(document.querySelectorAll('[data-completed]')).toHaveLength(1);
+ expect(document.querySelector('.async-current-net-player strong')?.textContent).toBe('+$1');
  fireEvent.click(screen.getAllByRole('link',{name:'View Game Results'})[1]);await flush();
  expect(screen.getByText("Showing Opponent's results")).toBeTruthy();expect(screen.queryByRole('img',{name:/wins the match/})).toBeNull();
  await advance(16000);await advance(6100);expect(acks()).toEqual(['tri-attempt','tri-child']);
  expect(screen.getByTestId('path').textContent).toBe('/delayed/match');expect(screen.getAllByRole('link',{name:'View Game Results'})).toHaveLength(1);
  expect(document.querySelectorAll('[data-completed]')).toHaveLength(2);
+ expect(document.querySelector('.async-current-net-player strong')?.textContent).toBe('−$4');
  expect(screen.getByRole('button',{name:/Tri Towers.*L.*\$5/}).getAttribute('aria-expanded')).toBe('false');
  expect(mock.rpc.mock.calls.some(c=>c[0]==='delayed_finale_ack')).toBe(false);
  fireEvent.click(screen.getByRole('link',{name:'View Game Results'}));await flush();await advance(16000);await advance(6100);
  expect(acks()).toEqual(['tri-attempt','tri-child','run-attempt','run-child']);
  expect(screen.getByTestId('path').textContent).toBe('/delayed/match?finale=1');expect(mock.finaleSeen).toBe(false);expect(home().reviewsComplete).toBe(true);
  expect(screen.getByRole('img',{name:/wins the match/})).toBeTruthy();
+});
+it('counts an explicitly dismissed result immediately and once on a fresh visit',async()=>{
+ mock.events.tri[0].seen=true;
+ const ui=mount('/delayed/match?review=tri&finished=1');await flush();
+ expect(screen.getByText('Game Complete')).toBeTruthy();
+ expect(acks()).toEqual([]);
+ fireEvent.click(screen.getByRole('button',{name:'OK'}));await flush();
+ expect(acks()).toEqual(['tri-child']);
+ expect(document.querySelector('.async-current-net-player strong')?.textContent).toBe('−$4');
+ ui.unmount();mount();await flush();
+ expect(document.querySelector('.async-current-net-player strong')?.textContent).toBe('−$4');
+ expect(acks()).toEqual(['tri-child']);
 });
 it.each([false,true])('direct finale/reload blocks outstanding reviews despite old finale ACK=%s',async oldAck=>{
  mock.finaleSeen=oldAck;const ui=mount('/delayed/match?finale=1');await flush();
