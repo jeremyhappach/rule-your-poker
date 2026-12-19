@@ -44,6 +44,7 @@ export function AsyncLineupEditor({lineup,caps,reviews,source,realMoney,locked,c
       <div className="midnight-config-card"><AsyncGameHeader game={editing.game} name={name}/><div className="midnight-config-controls"><label htmlFor={'stake-'+editing.key}>Stake</label>
         <AmountControl label={'Stake '+(index<0?lineup.length+1:index+1)} id={'stake-'+editing.key} value={editing.stake} invalid={invalidStake} describedBy={invalidStake?'stake-error-'+editing.key:undefined} min={1} max={9999} disabled={locked||(!realMoney&&!source)} onChange={stake=>setEditing({...editing,stake})}/>
         {!realMoney&&!source&&<small>Play-money stake: {editing.stake}</small>}
+        {editing.game==='backgammon'&&!invalidStake&&<small>Single 1× · Gammon 2× · Backgammon 3× · Maximum loss {realMoney?'$':''}{Number(editing.stake)*3} · No doubling cube</small>}
         {invalidStake&&<p id={'stake-error-'+editing.key} role="alert">Stake must be a whole number from 1 to 9,999.</p>}
         {editing.game==='mega-card-golf'&&!!editing.config&&<MegaCompetitionSettings courses={caps.games.find(g=>g.id===editing.game)?.courses??[]} value={editing.config as MegaCompetitionConfig} disabled={locked} onChange={config=>setEditing({...editing,config})}/>}
         {issue&&<p role="alert">{issue} {review?.rules!==undefined&&<button type="button" onClick={()=>setEditing({...editing,config:structuredClone(review.rules)})}>Use current rules for game {index+1}</button>}</p>}

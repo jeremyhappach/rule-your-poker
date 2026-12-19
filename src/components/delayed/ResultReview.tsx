@@ -8,6 +8,7 @@ import {DelayedTurn} from './DelayedTurn';
 import {WordsEndSequence} from '@/components/ptownWords/WordsEndSequence';
 import {Dialog,DialogContent,DialogTitle,DialogDescription} from '@/components/ui/dialog';
 import {nonWordTurn,turnLabel} from '@/lib/ptownWords/turnPresentation';
+import {backgammonOutcome} from '@/components/backgammon/result';
 import {ChessFinalReview} from '@/components/chess/ChessFinalReview';
 import {FiveAliveSession} from '@/components/fiveAlive/FiveAliveSession';
 import {ChessHistoryButton} from '@/components/chess/ChessHistory';
@@ -258,7 +259,10 @@ export function ChildResults({childId,matchId,userId}:Identity){
  if(wordsFinal&&!wordsAdjusted)return <div className="async-words-turn"><PtownWordsView gameplay={false} view={wordsFinal} displayScores={Object.keys(wordsScores).length?wordsScores:wordsFinal.preAdjustmentScores??wordsFinal.scores} terminalContent={<WordsEndSequence view={wordsFinal} mode="async" active={wordsTab==='cards'} onScores={setWordsScores} onComplete={()=>setWordsAdjusted(true)}/>} now={wordsFinal.serverAt} pending={false} connected error="" activeTab={wordsTab} setActiveTab={setWordsTab} panel={<p>Remaining tiles and final score adjustments</p>} navigation={<Link to={'/delayed/'+matchId}>Match home</Link>} sessionEnded={false} onIntent={async()=>false} onReconnect={noop}/></div>;
  return <div className="arcade-run" data-shell-presentation-mode="fullscreen"><FullscreenGameShell gameplay={false} title="Game result" description="" activeTab="cards" setActiveTab={noop} navigation={<>{child.game==='chess'&&<ChessHistoryButton mode="async" matchId={matchId} onOpenChange={setHistoryOpen}/>}<Link aria-label="Match home" to={'/delayed/'+matchId}><AsyncSessionName realMoney={home.realMoney}>{home.players.map(p=>p.name).join(' vs. ')}</AsyncSessionName></Link></>} panel={<p>Saved game result</p>} announcement={false}><div className="async-winner-overlay" data-winner={won||undefined}>
   {won&&!reduced&&play.elapsed<3000&&<Confetti identity={'child:'+childId+(final?.seen?':replay:'+playId:'')} userId={userId} winner={winner!}/>}<strong>Game Complete</strong>{child.game==='chess'&&(final?.receipt.reason??child.result?.reason)==='timeout_forfeit'&&<p>{home.players.find(p=>p.id!==winner)?.name??'Player'} timed out</p>}
-  <strong>{winner?(home.players.find(p=>p.id===winner)?.name??'Winner')+(child.game==='five-alive'?' won the $':' banked the $')+child.stake+' stake':'Tie · $0'}</strong>
+  <strong>{child.game==='backgammon'&&winner?
+    (home.players.find(p=>p.id===winner)?.name??'Winner')+' won · '+backgammonOutcome(child.stake,
+      final?.receipt.organizerDelta??child.result?.delta,final?.receipt.reason??child.result?.reason):
+    winner?(home.players.find(p=>p.id===winner)?.name??'Winner')+(child.game==='five-alive'?' won the $':' banked the $')+child.stake+' stake':'Tie · $0'}</strong>
   {error&&<p role="alert">{error}{automaticEnding&&<button onClick={()=>{setError('');setFinalRetry(n=>n+1);}}>Retry</button>}</p>}
   {<button className="async-result-ok" disabled={confirmed} onClick={()=>{setError('');setConfirmed(true);}}>{confirmed?'Working…':'OK'}</button>}
  </div></FullscreenGameShell></div>;

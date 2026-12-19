@@ -1,3 +1,7 @@
+## 2026-12-19 · Backgammon stakes
+
+Multiplayer and Async freeze the same Backgammon rules. Multiplayer has an untimed 4× maximum cube. Async disables cube actions and keeps 1×, 2× and 3× outcomes with a one-stake timeout. Each Async entry contributes three stakes to displayed maximum exposure. Record its actual signed outcome before the shared match finalizer nets the lineup. See [Backgammon](BACKGAMMON.md).
+
 ## 2026-12-14 · 357 Drop timeout credit
 
 New 357 games freeze one admin choice across both money settings and Arcade. Fast preserves only server-accepted completed rows when the timer expires. The server verifies 3s and 5s checkpoints without blocking input and replays remaining moves on final submission. There is no late-credit window. Server-Enforced is the initial setting. See [the release contract](DROP357_FAST.md).

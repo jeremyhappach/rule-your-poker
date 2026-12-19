@@ -44,7 +44,7 @@ export async function prepareAsyncTransition(path:string,userId:string):Promise<
  if(playChild&&(game==='ptown-words'||game==='chess')){
   data.entry=game==='ptown-words'?await wordsRpc<WordsSnapshot>('delayed_words_inspect',{p_child:childId}):await inspectAsyncChess(childId!);
   if(data.entry.identity.sessionId!==matchId||data.entry.identity.dealerGameId!==childId||data.entry.viewerId!==userId)throw Error('Match identity mismatch.');
- }else if(childId&&(!playChild||game!=='five-alive')){
+ }else if(childId&&(!playChild||game!=='five-alive'&&game!=='backgammon')){
   const r=await delayedRpc<Reviews>('delayed_reviews',{p_child:childId});
   const through=r.orderedReviews?playChild?(Number(url.searchParams.get('round'))||home.lineup.find(c=>c.id===childId)?.round||1)-1:home.lineup.find(c=>c.id===childId)?.completedRounds?.[userId]??(Number(url.searchParams.get('postRound'))||Infinity):Infinity;
   const child=home.lineup.find(c=>c.id===childId);

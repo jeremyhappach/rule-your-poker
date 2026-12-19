@@ -1,6 +1,6 @@
 vi.mock('@/hooks/useQuintzeeAccess',()=>({useQuintzeeAccess:()=>true}));
 vi.mock('@/hooks/usePtownWordsAccess',()=>({usePtownWordsAccess:()=>true}));
-vi.mock('@/hooks/useChessAccess',()=>({useChessAccess:()=>state.chessAllowed}));
+vi.mock('@/hooks/useChessAccess',()=>({useChessAccess:()=>state.chessAllowed,useBackgammonAccess:()=>true}));
 vi.mock('@/hooks/useBattle31Access',()=>({useBattle31Access:()=>true}));
 vi.mock('@/hooks/useCanastaAccess',()=>({useCanastaAccess:()=>false}));
 // @vitest-environment jsdom
@@ -57,6 +57,16 @@ describe('dealer stake defaults cannot overwrite a financial offer',()=>{
 
 describe('Chess selection and submission share catalog admission',()=>{
  const props={gameId:'session',dealerUsername:'Caller',isBot:false,dealerPlayerId:'caller',dealerPosition:2,gameSetupTimerSeconds:600,anteDecisionTimerSeconds:30,onConfigComplete:()=>{},onSessionEnd:()=>{}};
+ it('uses the base Backgammon stake and discloses the 4× cube maximum before creation',async()=>{
+  const deadline=new Date(Date.now()+600000).toISOString();
+  render(<DealerGameSetup {...props} configDeadline={deadline} activePlayerCount={2} activeHumanCount={2} realMoney={false}/>);
+  fireEvent.mouseDown(await screen.findByRole('tab',{name:'Other'}),{button:0,ctrlKey:false});
+  fireEvent.click(document.querySelector('[data-dealer-game-option="backgammon"]')!);
+  fireEvent.change(await screen.findByLabelText('Match stake ($)'),{target:{value:'5'}});
+  expect(screen.getByText(/maximum loss \$60/i)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button',{name:'Start Backgammon'}));
+  await waitFor(()=>expect(state.configure).toHaveBeenCalledExactlyOnceWith({gameId:'session',dealerPlayerId:'caller',expectedDealerPosition:2,expectedConfigDeadline:deadline,gameType:'backgammon',config:{ante_amount:5}}));
+ });
  async function selectChess(){
   fireEvent.mouseDown(await screen.findByRole('tab',{name:'Other'}),{button:0,ctrlKey:false});
   fireEvent.click(document.querySelector('[data-dealer-game-option="chess"]')!);

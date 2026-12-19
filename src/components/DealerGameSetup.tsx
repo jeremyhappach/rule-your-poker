@@ -3,7 +3,7 @@ import {GameArtwork} from '@/components/midnight/GameArtwork';
 import {SettingRow,InlineSettingRow,AmountControl,ToggleRow} from '@/components/midnight/Settings';
 import type {ReactNode} from 'react';
 import {FARKLE_ENDGAME_LABELS,type FarkleEndgame} from '@/lib/farkle/types';
-import {useChessAccess} from '@/hooks/useChessAccess';
+import {useChessAccess,useBackgammonAccess} from '@/hooks/useChessAccess';
 import {useMegaCompetitionConfig} from '@/hooks/useMegaCompetitionConfig';
 import {MegaCompetitionSettings} from './megaCardGolf/MegaCompetitionConfig';
 import type {MegaCompetitionConfig} from '@/lib/megaCardGolf/competition';
@@ -229,6 +229,7 @@ const DealerGameSetupInner = ({
   const racePokerAllowed = useRacePokerAccess(gameId);
   const battle31Allowed = useBattle31Access(gameId);
   const quintzeeAllowed = useQuintzeeAccess(gameId);
+  const backgammonAllowed=useBackgammonAccess(gameId);
   const chessAllowed=useChessAccess(gameId);
   const wordsAllowed = usePtownWordsAccess(gameId);
   const boxdropAllowed = useBoxdropAccess(gameId);
@@ -236,7 +237,7 @@ const DealerGameSetupInner = ({
   const takeTwoAllowed = useTakeTwoAccess(gameId);
   const royalAllowed = useRoyalFlashAccess(gameId);
   const originalsAccess=useOriginalsAccess(gameId);
-  const catalogAccess = {'chess':chessAllowed,...originalsAccess,'mega-card-golf':megaCatalog?.enabled??false,'canasta':canastaAllowed,'six-card-golf':golfAllowed,'race-poker':racePokerAllowed,'battle-31':battle31Allowed,'run21':run21Allowed,'tri-towers':triTowersAllowed,'eleven-up':elevenAllowed,'quintzee':quintzeeAllowed,'ptown-words':wordsAllowed,'boxdrop':boxdropAllowed,'trip-flip':tripFlipAllowed,'take-two':takeTwoAllowed,'royal-flash':royalAllowed};
+  const catalogAccess = {backgammon:backgammonAllowed,'chess':chessAllowed,...originalsAccess,'mega-card-golf':megaCatalog?.enabled??false,'canasta':canastaAllowed,'six-card-golf':golfAllowed,'race-poker':racePokerAllowed,'battle-31':battle31Allowed,'run21':run21Allowed,'tri-towers':triTowersAllowed,'eleven-up':elevenAllowed,'quintzee':quintzeeAllowed,'ptown-words':wordsAllowed,'boxdrop':boxdropAllowed,'trip-flip':tripFlipAllowed,'take-two':takeTwoAllowed,'royal-flash':royalAllowed};
   const catalogRoster = {players:activePlayerCount,humans:activeHumanCount,realMoney};
   const selectionReason = (id:string) => { const game=findGame(id); return game?eligibility(game,catalogRoster,catalogAccess):'Game unavailable'; };
   // ── DIAGNOSTIC: lifecycle continuity audit (Step 1 of poker shell refactor) ──
@@ -905,7 +906,7 @@ const DealerGameSetupInner = ({
   };
   
   const isSimpleAnteGame = (gameType: string) => {
-    return ['crib-lab','chucky-showdown'].includes(gameType) || gameType === 'canasta' || isDiceGame(gameType) || gameType === 'cribbage' || gameType === 'gin-rummy' || gameType === 'run21' || gameType === TRI_TOWERS.id || gameType === 'eleven-up' || gameType === 'royal-flash' || gameType === 'mega-card-golf' || gameType === 'six-card-golf' || gameType === 'race-poker' || gameType === 'battle-31' || gameType === 'quintzee' || gameType === 'chess' || gameType === 'ptown-words' || gameType === 'boxdrop' || gameType === 'trip-flip' || gameType === 'take-two';
+    return ['crib-lab','chucky-showdown'].includes(gameType) || gameType === 'canasta' || isDiceGame(gameType) || gameType === 'cribbage' || gameType === 'gin-rummy' || gameType === 'run21' || gameType === TRI_TOWERS.id || gameType === 'eleven-up' || gameType === 'royal-flash' || gameType === 'mega-card-golf' || gameType === 'six-card-golf' || gameType === 'race-poker' || gameType === 'battle-31' || gameType === 'quintzee' || gameType === 'backgammon' || gameType === 'chess' || gameType === 'ptown-words' || gameType === 'boxdrop' || gameType === 'trip-flip' || gameType === 'take-two';
   };
 
   const handleGameSelect = async (gameType: string) => {
@@ -928,6 +929,7 @@ const DealerGameSetupInner = ({
     if (gameType === 'run21' && !run21Allowed) return;
     if (gameType === 'canasta' && (!canastaAllowed||activeHumanCount<1)) return;
     if (gameType === 'battle-31' && (!battle31Allowed||activeHumanCount<1)) return;
+    if(gameType==='backgammon'&&!backgammonAllowed)return;
     if(gameType==='chess'&&!chessAllowed)return;
     if (gameType === 'ptown-words' && !wordsAllowed) return;
     if (gameType === 'boxdrop' && (!boxdropAllowed||activeHumanCount<1)) return;
@@ -1055,7 +1057,7 @@ const DealerGameSetupInner = ({
       return;
     }
     const simpleTypes = new Set<DealerGameType>([
-      'crib-lab','chucky-showdown','canasta', 'cribbage', 'gin-rummy', 'horses', 'ship-captain-crew', 'yahtzee', 'run21', 'tri-towers', 'eleven-up', 'royal-flash', 'take-two', 'trip-flip', 'battle-31', 'quintzee', 'chess', 'ptown-words', 'boxdrop', 'mega-card-golf', 'six-card-golf','race-poker',
+      'crib-lab','chucky-showdown','canasta', 'cribbage', 'gin-rummy', 'horses', 'ship-captain-crew', 'yahtzee', 'run21', 'tri-towers', 'eleven-up', 'royal-flash', 'take-two', 'trip-flip', 'battle-31', 'quintzee', 'backgammon', 'chess', 'ptown-words', 'boxdrop', 'mega-card-golf', 'six-card-golf','race-poker',
     ]);
     if (!simpleTypes.has(gameTypeToSubmit as DealerGameType)) {
       toast.error('Select a supported game');
@@ -1314,6 +1316,7 @@ const DealerGameSetupInner = ({
 
               <div className="midnight-setup-body min-h-0 flex-1">
                 <div className="midnight-settings">
+                {selectedGameType==='backgammon'&&<p>Stake per point · cube up to 4× · maximum loss ${12*Number(anteAmount||0)}</p>}
                 {inlineSetting(stakeLabel,amount(stakeLabel==='Ante'?'Ante ($)':'Match stake ($)',anteAmount,setAnteAmount))}
                 {selectedGameType==='mega-card-golf'&&megaCatalog&&megaConfig&&setting('Course',megaConfig.course.name,<MegaCompetitionSettings courses={megaCatalog.courses} value={megaConfig} onChange={setMegaConfig}/>)}
                 {selectedGameType==='ptown-words'&&<>

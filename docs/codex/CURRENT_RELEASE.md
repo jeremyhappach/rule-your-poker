@@ -1,3 +1,7 @@
+# Backgammon candidate · December 19, 2026 · admission closed
+
+[Multiplayer and Async implementation and qualification](BACKGAMMON.md) passed isolated financial, rollback and concurrent caller checks. Hosted gate **MISSING**. No production activation or live migration. Async has no cube and pays 1×, 2× or 3× through the existing match net.
+
 # Async gameplay polish — December 17, 2026 — iPhone smoke pending
 
 357 Drop shows the verified 7s hand for two seconds before the player's

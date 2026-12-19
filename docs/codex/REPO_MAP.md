@@ -1,3 +1,7 @@
+## Backgammon
+
+[Qualification and ownership](BACKGAMMON.md) covers the shared rules and RPCs in `supabase/migrations/20261219183000_backgammon.sql`, shell and Async adapters in `src/components/backgammon/`, SQL proofs in `supabase/backgammon/` and concurrent test harness in `dev/backgammon/qualify.cjs`.
+
 ## 357 Drop Fast
 
 [357 Drop Fast](DROP357_FAST.md) uses `src/lib/drop357/fastRound.ts`, the two game-local `Drop357FastBoard.tsx` adapters and `server/drop357Fast.ts`. The journal, mode capture and guarded step functions are in `supabase/migrations/20261214201950_drop357_fast_rounds.sql`. Run local proofs from `dev/drop357/fast/`.

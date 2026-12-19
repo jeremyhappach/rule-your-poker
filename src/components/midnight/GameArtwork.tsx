@@ -50,6 +50,14 @@ export function GameArtwork({game,className='',surface='motif'}:{game:string;cla
     </g>)}
     {game==='farkle'&&<><Die n={1} x={70} y={70} size={62} fill={`url(#${paper})`}/><Die n={5} x={145} y={55} size={62} fill={`url(#${paper})`}/></>}
     {game==='eleven-up'&&[1,11,3].map((n,i)=><g key={n}><circle cx={85+i*56} cy={100-(i%2)*15} r="39" fill={['#aa8b35','#2c4e64','#733e3a'][i]} stroke="#cfbc8a"/><circle cx={85+i*56} cy={100-(i%2)*15} r="22" fill="#eee1c6"/><text x={85+i*56} y={108-(i%2)*15} textAnchor="middle" fontSize="25" fontFamily="Georgia" fill="#142636">{n}</text></g>)}
+    {game==='backgammon'&&<g transform="rotate(-6 140 90)">
+      <rect x="22" y="16" width="236" height="148" rx="10" fill="#572a1c" stroke="#d4a755" strokeWidth="5"/>
+      {[0,1].map(side=><g key={side} transform={side?'rotate(180 140 90)':undefined}>
+        {Array.from({length:12},(_,i)=><path key={i} transform={'translate('+(32+17*i+(i>=6?12:0))+' 25)'} d="M0 0h16l-8 58Z" fill={i%2?'#bf4434':'#f9dda1'}/>)}
+        {[0,1,2,3].map(i=><circle key={i} cx={i<2?40:108} cy={34+i%2*18} r="8.5" fill={i<2?'#fff1d1':'#d8312f'} stroke="#442114"/>)}
+      </g>)}
+      <Die n={5} x={116} y={74} size={34} fill="#ffedc9"/>
+    </g>}
     {game==='chess'&&<text x="140" y="148" textAnchor="middle" fill={`url(#${paper})`} fontSize="155">♞</text>}
     {['ptown-words','five-alive'].includes(game)&&'WORD'.split('').map((letter,i)=><g key={i} transform={`translate(${30+i*57} ${65+(i%2)*10}) rotate(${i%2?8:-8} 25 25)`}><rect width="52" height="57" rx="6" fill={`url(#${paper})`} stroke="#d0b583"/><text x="26" y="41" textAnchor="middle" fontSize="36" fontFamily="Georgia" fill="#183047">{letter}</text></g>)}
     {game==='river-city-run'&&<><path d="M40 110h200l-25 35H62Z" fill={`url(#${gold})`}/><path d="M80 109V63h118v46M100 63V40h67v23" fill="#d1b57d" stroke="#87683c" strokeWidth="3"/><path d="M25 155q30-15 60 0t60 0 60 0 50 0" fill="none" stroke="#4c6d7f" strokeWidth="7"/></>}

@@ -1,3 +1,6 @@
+import {backgammonOutcome} from '@/components/backgammon/result';
+import {project,type Position} from '@/components/backgammon/projection';
+import {paint} from '@/components/backgammon/paint';
 import {AdminBoardUndo} from '@/components/admin/AdminBoardUndo';
 import {useEffect,useState} from 'react';
 import {Link} from 'react-router-dom';
@@ -24,6 +27,7 @@ function Outcome({child,home}:{child:ChildSummary;home:Home}){
   {result.reason&&result.reason!=='normal'?' · '+text(result.reason):''}</span>;
 }
 function Scores({child,home}:{child:ChildSummary;home:Home}){
+ if(child.game==='backgammon'&&child.result)return <p>{backgammonOutcome(child.stake,child.result.delta,child.result.reason)}</p>;
  if(child.game==='chess')return null;
  return <div className="delayed-scoreboard" aria-label="Final game scores">{home.players.map(p=>
   <div key={p.id}><span>{p.name}</span><strong>{number(child.scores?.[p.id])}</strong></div>)}</div>;
@@ -134,6 +138,7 @@ function NumberCards({cards,label}:{cards:unknown[];label:string}){
  return <div className="record-card-row"><strong>{label}</strong><div>{cards.map((card,i)=><span className="record-card" key={i}>{typeof card==='number'&&Number.isInteger(card)&&card>=0&&card<52?cardName(card):'▧'}</span>)}</div></div>;
 }
 export function GameDetails({record,home,userId}:{record:GameRecord;home:Home;userId:string}){
+ if(record.game==='backgammon')return record.board?<SavedBackgammon view={record.board as Position} userId={userId}/>:<p>Saved final board unavailable.</p>;
  if(record.game==='chess')return record.board?<ChessFinalPosition view={record.board as ChessSavedPosition}/>:<p>Saved final board unavailable.</p>;
  if(record.game==='five-alive')return <WordResults record={record} home={home} userId={userId}/>;
  if(record.game==='ptown-words')return record.board?<SavedWords board={record.board as WordsSnapshot} home={home}/>:<p>Saved final board unavailable.</p>;
@@ -147,4 +152,10 @@ export function GameDetails({record,home,userId}:{record:GameRecord;home:Home;us
   </details>)}
   {record.board&&<details><summary>State when the game ended · unfinished round</summary><AttemptBoard game={record.game} board={record.board}/></details>}
  </>;
+}
+
+function SavedBackgammon({view,userId}:{view:Position;userId:string}){
+ const position=project({...view,viewerId:userId,plays:[]},[],null);
+ return <figure><div style={{aspectRatio:'5 / 3'}} dangerouslySetInnerHTML={{__html:paint(position,600,360)}}/>
+   <figcaption>Final board · {position.ownOff} off · Opponent {position.theirOff} off</figcaption></figure>;
 }

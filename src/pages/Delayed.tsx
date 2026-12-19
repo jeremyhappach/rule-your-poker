@@ -10,6 +10,8 @@ import {ChessHistoryButton} from '@/components/chess/ChessHistory';
 import {CompletedMatchRecord} from '@/components/delayed/CompletedMatchRecord';
 import {matchRecordPath} from '@/lib/delayed/matchRecord';
 import {RunbackLink} from '@/components/delayed/RunbackLink';
+import {backgammonOutcome} from '@/components/backgammon/result';
+import {AsyncBackgammon} from '@/components/backgammon/AsyncBackgammon';
 import {ChessTurn} from '@/components/delayed/ChessTurn';
 import {GameplaySoundButton} from '@/components/GameplaySoundButton';
 import {FiveAliveSession} from '@/components/fiveAlive/FiveAliveSession';
@@ -119,8 +121,9 @@ function MatchHome({id,userId}:{id:string;userId:string}){
      <span className={'async-completed-outcome '+(c.result&&c.result.delta>0?'delayed-win':c.result&&c.result.delta<0?'delayed-loss':'')}>
       {c.result?<>{c.result.delta>0?'W':c.result.delta<0?'L':'T'} {money(Math.abs(c.result.delta)).replace('+','')}</>:'Result unavailable'}
      </span>}}/>
-     <div id={panelId} hidden={!expanded} className="async-completed-details">{scores}{c.game==='five-alive'&&expanded&&<FiveAliveMatchWords key={c.id} childId={c.id} revision={c.revision} opponentName={home.players.find(p=>p.id!==userId)?.name??'Opponent'}/>}{c.game==='chess'&&<ChessHistoryButton mode="async" matchId={id} id={c.id}/>} {timeoutLabel&&<p>{timeoutLabel}</p>}</div>
+     <div id={panelId} hidden={!expanded} className="async-completed-details">{scores}{c.game==='backgammon'&&c.result&&<p>{backgammonOutcome(c.stake,c.result.delta,c.result.reason)}</p>}{c.game==='five-alive'&&expanded&&<FiveAliveMatchWords key={c.id} childId={c.id} revision={c.revision} opponentName={home.players.find(p=>p.id!==userId)?.name??'Opponent'}/>}{c.game==='chess'&&<ChessHistoryButton mode="async" matchId={id} id={c.id}/>} {timeoutLabel&&<p>{timeoutLabel}</p>}</div>
     </>:<><AsyncGameHeader game={c.game} name={gameName(c.game)} stake={c.stake}/>
+    {c.game==='backgammon'&&!c.terminal&&<p>Maximum loss {home.realMoney?'$':''}{3*c.stake} · No doubling cube</p>}
     {scores}
     {c.game==='five-alive'&&home.acceptedAt&&<FiveAliveMatchWords key={c.id} childId={c.id} revision={c.revision} opponentName={home.players.find(p=>p.id!==userId)?.name??'Opponent'}/>}
     {!home.removedAt&&(simultaneousCard(c)?finalReviewAvailable(c)&&(hasPendingReview(c,userId)||c.playable||c.bonusAvailable):hasPendingReview(c,userId))&&<AsyncResultLink userId={userId} className="delayed-primary" state={bonusRoundAvailable(c,userId)?{asyncBonusEntry:{childId:c.id,round:c.round,segment:c.segment}}:undefined} to={'/delayed/'+id+'?review='+c.id}>{simultaneousCard(c)?finalReviewLabel(c,userId):c.terminal?'View Game Results':'View Round Results'}</AsyncResultLink>}
@@ -130,7 +133,7 @@ function MatchHome({id,userId}:{id:string;userId:string}){
       {!ours&&c.game==='ptown-words'&&c.bagCount!==undefined&&<small>{c.bagCount} letters left in the bag</small>}
       {ours&&!home.held&&remaining>0&&(simultaneousCard(c)?!finalReviewAvailable(c):!hasPendingReview(c,userId))&&<AsyncResultLink userId={userId} className="delayed-primary async-round-action" state={turnEntryHint(home,c.id,userId)} to={'/delayed/'+id+'/play/'+c.id+(simultaneousCard(c)?'?round='+(c.round??1):'')}>{simultaneousCard(c)?'Play Round '+(c.round??1):c.startedAt?'Resume Turn':'Take Turn'}</AsyncResultLink>}
       {simultaneous&&!ours&&!home.held&&remaining>0&&<small>{c.roundSubmitted?<>Round {c.round??1} submitted. Waiting for opponent.</>:'Your submitted rounds are complete.'}</small>}
-      {!ours&&(c.game==='ptown-words'||c.game==='chess')&&!home.held&&<AsyncResultLink userId={userId} className="delayed-view-board" state={turnEntryHint(home,c.id,userId)} to={'/delayed/'+id+'/play/'+c.id}>View board</AsyncResultLink>}</div>:<p>Waiting for acceptance</p>}</>}
+      {!ours&&(c.game==='ptown-words'||c.game==='chess'||c.game==='backgammon')&&!home.held&&<AsyncResultLink userId={userId} className="delayed-view-board" state={turnEntryHint(home,c.id,userId)} to={'/delayed/'+id+'/play/'+c.id}>View board</AsyncResultLink>}</div>:<p>Waiting for acceptance</p>}</>}
    {reviewed&&expanded&&c.flowVersion===SEALED_POLICY&&c.game!=='five-alive'&&!home.removedAt&&<AsyncResultLink userId={userId} className="delayed-secondary" to={'/delayed/'+id+'?review='+c.id+'&replay=1'}>Replay results</AsyncResultLink>}
    {reviewed&&expanded&&home.status==='settled'&&<Link className="delayed-secondary" to={matchRecordPath(id,c.id)}>View Game Results</Link>}
    {!simultaneousCard(c)&&availableBonus(c,home,now)&&<AsyncResultLink userId={userId} className="delayed-secondary" to={'/delayed/'+id+'/play/'+c.id}>Optional bonus · Play or Skip</AsyncResultLink>}
@@ -145,7 +148,7 @@ function MatchHome({id,userId}:{id:string;userId:string}){
    <p><AsyncSessionName realMoney={home.realMoney}>{home.players.map(p=>p.name).join(' vs. ')}</AsyncSessionName></p>
    <p>{home.lineup.length} {home.lineup.length===1?'game':'games'} · Maximum loss per player: <strong>${home.exposure}</strong>. Per-game stakes are shown in the invitation.</p>
    <p>No funds are reserved. One net amount is posted to both players’ actual balances after all games finish.</p>
-   <p>Last Call is at 24 hours. Missing a 36-hour turn deadline forfeits that game and its stake; other games continue.</p>
+   <p>For timed turns, Last Call is at 48 hours. Missing a 72-hour turn deadline forfeits one base stake for that game. Other games continue.</p>
   </RealMoneyWarningDialog>
   {!historical&&!home.realMoney&&home.organizer===userId&&<RemoveMatch id={id} refresh={refresh}/>}
   {home.receipt&&home.realMoney&&<p>Balances have been settled</p>}
@@ -168,5 +171,6 @@ function ChildTurn({childId,matchId,userId}:{childId:string;matchId:string;userI
  useUpdates(userId,matchId,refresh,child?.game!=='ptown-words');
  if(!child)return error?<AsyncTurnStage matchId={matchId} title={error}/>:<AsyncTurnEntry/>;
  if(child.game==='five-alive')return <FiveAliveSession key={userId+':'+childId} mode="async" id={childId} userId={userId} matchId={matchId} expectedRound={expectedRound} opponentName={home!.players.find(p=>p.id!==userId)?.name??'Opponent'}/>;
+ if(child.game==='backgammon')return <AsyncBackgammon key={userId+':'+childId} id={childId} userId={userId} matchId={matchId}/>;
  return child.game==='chess'?<ChessTurn childId={childId} matchId={matchId} userId={userId}/>:child.game==='ptown-words'?<WordsTurn key={userId+':'+childId} reviewHome={home!} childId={childId} matchId={matchId} userId={userId} sessionName={home!.players.map(p=>p.name).join(' vs. ')} realMoney={home!.realMoney}/>:<ReviewGate key={userId+':'+childId} home={home!} expectedRound={expectedRound} childId={childId} matchId={matchId} userId={userId}>{(_reviews,confirmed)=> <DelayedTurn entryConfirmed={confirmed} childId={childId} matchId={matchId} expectedRound={expectedRound??(child.flowVersion===SEALED_POLICY?child.round:undefined)} userId={userId} players={home!.players} headerOpponent={gameplayOpponent(home!,childId,userId)} realMoney={home!.realMoney} autoStart/>}</ReviewGate>;
 }

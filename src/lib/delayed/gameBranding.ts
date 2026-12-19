@@ -13,6 +13,7 @@ export const ASYNC_GAME_BRANDING:Readonly<Record<string,AsyncGameBrand>>={
   'five-alive':{theme:'#003b2d'},
   'chucky-showdown':{theme:'#472b24',motif:'/arcade/approved-v1/chucky-portrait.webp'},
   'crib-lab':{theme:'#173e39'},
+  'backgammon':{theme:'#123e33'},
   'chess':{theme:'#18352b'},
   'ptown-words':{theme:'#123f58',letterTiles:true},
   run21:artwork('run21','#123c2b'),

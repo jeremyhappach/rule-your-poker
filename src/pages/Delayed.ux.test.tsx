@@ -38,7 +38,7 @@ it('returns the recipient to the list when the pending invitation is deleted rem
 it('requires the live warning for real money; cancel leaves the invitation pending',async()=>{
  mount();fireEvent.click(await screen.findByRole('button',{name:'Accept lineup and stakes'}));
  expect(screen.getByRole('alertdialog')).toBeTruthy();expect(screen.getByText('This is a Real Money Game!')).toBeTruthy();
- expect(screen.getByText(/Missing a 36-hour turn deadline/)).toBeTruthy();expect(screen.getByText(/Maximum loss per player:/).textContent).toContain('$15');
+ expect(screen.getByText(/Missing a 72-hour turn deadline/)).toBeTruthy();expect(screen.getByText(/Maximum loss per player:/).textContent).toContain('$15');
  expect(responses()).toHaveLength(0);fireEvent.click(screen.getByRole('button',{name:'Cancel'}));
  expect(screen.queryByRole('alertdialog')).toBeNull();expect(responses()).toHaveLength(0);
  expect(screen.getByRole('button',{name:'Accept lineup and stakes'})).toBeTruthy();

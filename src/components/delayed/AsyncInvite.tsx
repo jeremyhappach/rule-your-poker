@@ -3,6 +3,7 @@ import {Link,useNavigate,useSearchParams} from 'react-router-dom';
 import {ArrowDownAZ,History,Info} from 'lucide-react';
 import {Dialog,DialogTrigger,DialogContent,DialogTitle,DialogDescription} from '@/components/ui/dialog';
 import {delayedRpc,realChessTimer,type Home} from '@/lib/delayed/client';
+import {asyncExposure} from '@/components/backgammon/result';
 import {AsyncLineupEditor} from './AsyncLineupEditor';
 import '@/components/midnight/midnight.css';
 import {AlertDialog,AlertDialogAction,AlertDialogCancel,AlertDialogContent,AlertDialogDescription,AlertDialogFooter,AlertDialogTitle} from '@/components/ui/alert-dialog';
@@ -37,7 +38,7 @@ export function AsyncInvite({userId=''}:{userId?:string}){
   ?{...g,rules:chessTimer&&g.rules&&typeof g.rules==='object'?{...g.rules,...chessTimer}:undefined}:g)}:available;
  const realAvailable=!caps.fake_money_only,enabled=caps.enabled,maxChildren=caps.max_children;
  const defaultStake=(game:string)=>String(caps.games.find(g=>g.id===game)?.stake??5);
- const stake=lineup.reduce((sum,c)=>sum+(Number(c.stake)||0),0);
+ const stake=asyncExposure(lineup);
  const policyIssue=!!source&&!draft?.submission&&!supportedRunbackPolicy(draft?.policyVersion);
  const reviews=lineup.map(c=>reviewConfiguration(c,caps,realMoney));
  const valid=loaded&&!storageError&&!policyIssue&&(!realMoney||realAvailable)&&lineup.length>0&&lineup.length<=maxChildren&&lineup.every((c,i)=>!reviews[i].issue&&/^[1-9][0-9]{0,3}$/.test(c.stake));
@@ -96,7 +97,7 @@ export function AsyncInvite({userId=''}:{userId?:string}){
    const message=e instanceof Error?e.message:'Unable to invite.';
    // A declared validation rejection rolls the SQL transaction back. A lost response
    // stays locked to its original payload until the existing receipt is recovered.
-   if(source&&draft&&/^(delayed:(unsupported_configuration|invalid_child|invalid_offer|not_authorized|real_money_closed|admission_closed|scope_closed|maintenance|invalid_mode|fast_unavailable|fast_rules)|chess:async_closed|originals:async_closed)$/.test(message)){
+   if(source&&draft&&/^(delayed:(unsupported_configuration|invalid_child|invalid_offer|not_authorized|real_money_closed|admission_closed|scope_closed|maintenance|invalid_mode|fast_unavailable|fast_rules)|backgammon:async_closed|chess:async_closed|originals:async_closed)$/.test(message)){
     const editable={...draft,lineup,opponent:opponent!,realMoney,submission:undefined};
     try{saveRunback(userId,draftId,editable);setDraft(editable);}catch(storage){setStorageError((storage as Error).message);}
    }

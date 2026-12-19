@@ -80,6 +80,7 @@ function describeChange(key:string,before:unknown,after:unknown){
 export function reviewConfiguration(entry:InviteEntry,caps:Capabilities,realMoney=true):{issue:string|null;rules?:unknown}{
  const supported=caps.games.find(g=>g.id===entry.game);
  if(!supported)return {issue:'This game is no longer available. Choose another game or remove it.'};
+ if(realMoney&&entry.game==='backgammon'&&supported.realQualified===false)return {issue:'Backgammon is currently play money only.'};
  if(entry.config===undefined)return {issue:null}; // Ordinary new invitations use server defaults.
  if(realMoney&&supported.realQualified===false)return {issue:'This game is unavailable for real money. Change money mode or remove it.'};
  const saved=entry.config;

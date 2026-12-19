@@ -56,7 +56,7 @@ export const AnteUpDialog = ({
   const isCribbageGame = gameType === 'cribbage';
   const isGinRummyGame = gameType === 'gin-rummy' || gameType === 'ginrummy';
   const isYahtzeeGame = gameType === 'yahtzee';
-  const isMegatouch = ['six-card-golf','race-poker','battle-31','quintzee','ptown-words','boxdrop','trip-flip','take-two', 'royal-flash', 'eleven-up', 'tri-towers', 'run21'].includes(gameType ?? '');
+  const isMegatouch = gameType === 'backgammon' || ['six-card-golf','race-poker','battle-31','quintzee','ptown-words','boxdrop','trip-flip','take-two', 'royal-flash', 'eleven-up', 'tri-towers', 'run21'].includes(gameType ?? '');
   const isFarkleGame = gameType === 'farkle';
   
   const getGameDisplayName = () => {
@@ -67,6 +67,7 @@ export const AnteUpDialog = ({
     if (isGinRummyGame) return 'Gin Rummy';
     if (isYahtzeeGame) return 'Yahtzee';
     if (isFarkleGame) return 'Farkle';
+    if (gameType === 'backgammon') return 'Backgammon';
     if (gameType === 'six-card-golf') return 'Six-Card Golf';
     if (gameType === 'race-poker') return 'Race Poker';
     if (gameType === 'battle-31') return 'Battle 31';
@@ -281,6 +282,7 @@ export const AnteUpDialog = ({
           </div>
           
           <div className="grid grid-cols-2 gap-2 text-sm">
+            {gameType==='backgammon'&&<div className="col-span-2">Up to 4× on the cube · Maximum loss ${12*anteAmount}</div>}
             <div className="font-semibold">{isMegatouch ? 'Match stake:' : 'Ante Amount:'}</div>
             <div className="text-right">${anteAmount}</div>
             

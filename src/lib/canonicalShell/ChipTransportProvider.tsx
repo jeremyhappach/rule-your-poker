@@ -344,6 +344,7 @@ export function ChipTransportProvider({
     || gameType === '3-5-7-game'
     || gameType === '357'
     || gameType === 'canasta'
+    || gameType === 'backgammon'
     || gameType === 'chess'
     || gameType === 'run21'
     || gameType === 'tri-towers'
