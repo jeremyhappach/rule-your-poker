@@ -36,6 +36,7 @@ export async function arcadeRequest<T>(body:Record<string,unknown>):Promise<T>{
   let value:any;try{value=await response.json();}catch(e){if(run21)throw new UncertainRun21Action('Response was lost.');if(timed)throw new UncertainTriAction('Response was lost.');throw e;}finally{clearTimeout(timeout);}
   if(run21&&(response.status>=500||lostResponse&&!response.ok))throw new UncertainRun21Action('Server response uncertain.');
   if(timed&&response.status>=500)throw new UncertainTriAction('Server response uncertain.');
+  if(!response.ok&&body.game==='hill-country')throw Object.assign(Error(response.status===409?'Resume to restore your saved ball.':messages[value.error]??'Connection interrupted. Resume to retry.'),{status:response.status});
   if(!response.ok&&body.game==='chucky-showdown'&&value.error==='arcade:refresh_required')throw Object.assign(Error('Refresh to play the updated Chucky Showdown.'),{definitive:true});
   if(!response.ok&&(body.game==='ship-cap-voyage'||body.game==='crib-lab'||body.game==='357-drop'||body.game==='horses-blitz'))throw Object.assign(Error(messages[value.error]??(response.status>=500?'Connection uncertain. Reconnect to retry.':'Review the current cards and try again.')),{definitive:response.status<500&&!lostResponse});
   if(!response.ok&&(body.game==='quintzee'||body.game==='chucky-showdown'))throw Object.assign(Error(response.status>=500||lostResponse?'Connection uncertain. Reconnect to retry.':value.error??'arcade:database_rejected'),{definitive:response.status<500&&!lostResponse});

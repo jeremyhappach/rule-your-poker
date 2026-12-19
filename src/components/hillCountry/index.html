@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>P-Town Golf</title><link rel="icon" href="/tee.png"><link rel="stylesheet" href="/play.css"></head>
+<body id="hillview">
+<div class="phone" id="hvPhone">
+
+ <div class="glass">
+  <div class="nav"><button type="button" class="cursor-interaction" id="hvBack" aria-label="Golf lobby">‹</button><div class="center" id="hvTitle">Hill Country</div><button type="button" class="cursor-interaction" id="hvPlan">Plan</button></div>
+  <div class="game" hidden id="hvGame" data-canonical-felt-interaction-layer>
+   <div class="hdr"><span>1 · PAR 4</span><span id="hvDistance">386 YD</span><span id="hvWind">6 MPH ↗</span></div>
+   <div class="scene" id="hvScene">
+    <div class="view" id="hvView">
+     <img class="tall" id="hvTall" alt="Hill Country fairway with bunkers and water on the right" draggable="false">
+     <img class="wide" id="hvWide" alt="" draggable="false">
+     <svg class="marks" id="hvAim" viewBox="0 0 941 1020" preserveAspectRatio="none" aria-hidden="true">
+      <g id="hvProject"><path id="hvLine" stroke="#adffe6" stroke-dasharray="7 13" stroke-linecap="round" stroke-width="5" fill="none"/><ellipse id="hvZone" fill="#77ffdf44" stroke="#a1ffeb" stroke-width="5"/></g>
+     </svg>
+    </div>
+    <canvas id="hvMap" class="map" hidden aria-label="Hole 1 with the projected landing area"></canvas>
+    <div id="hvLie" class="lie"><canvas id="hvThumb" aria-hidden="true" width="300" height="240"></canvas><span><span id="hvName">Tee</span><b id="hvMul">100%</b></span></div>
+    <div id="hvStroke" class="stroke">Stroke 1</div>
+    <div id="hvArrows" class="arrows"><button type="button" id="hvL" class="cursor-interaction" aria-label="Aim left">‹</button><button type="button" id="hvR" class="cursor-interaction" aria-label="Aim right">›</button></div>
+   </div>
+   <div class="controls">
+    <div id="hvBag" class="bag">
+     <button type="button" id="hvPrev" class="cursor-interaction" aria-label="Previous club">‹</button>
+     <select class="cursor-interaction" id="hvClub" aria-label="Select a club">
+
+     </select>
+     <button type="button" id="hvNext" class="cursor-interaction" aria-label="Next club">›</button>
+    </div>
+
+    <div class="meter" role="img" aria-label="Swing meter with teal accuracy window"><div class="fill" id="hvFill"></div><div class="ticks"></div><div class="target" id="hvTarget"></div><i class="lock" id="hvLock" hidden></i><i class="needle" id="hvNeedle"></i></div>
+    <button class="cursor-interaction gold" id="hvTap" type="button">Swing</button>
+   </div>
+  </div>
+  <div id="hvReplay" class="replay" hidden>
+   <div class="hdr"><span>HOLE 1</span><span>PAR 4</span><span>386 YD</span></div>
+   <div class="film"><canvas class="map" id="hvFilm" aria-label="Opponent hole replay" role="img"></canvas></div>
+   <div class="reel-foot">
+    <div class="line"><strong id="hvShot"></strong><span id="hvFilmLabel" class="label"></span></div>
+    <div class="timeline"><div id="hvElapsed"></div></div>
+    <div class="bar">
+     <button type="button" id="hvPause" class="cursor-interaction">Pause</button>
+     <button type="button" data-rate="1" class="cursor-interaction" aria-pressed="true">1×</button>
+     <button type="button" data-rate="2" class="cursor-interaction" aria-pressed="false">2×</button>
+     <button id="hvSkip" type="button" class="cursor-interaction">Skip →</button>
+    </div>
+   </div>
+  </div>
+  <section id="panel" hidden></section>
+</div><div id="notice" role="status" hidden></div></div>
+<script type="module" src="/client.mjs"></script></body></html>

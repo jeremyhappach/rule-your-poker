@@ -1,0 +1,151 @@
+import {randomInt,randomBytes,createHash} from 'node:crypto'
+import {check,legal,rest,strike,dist,version} from '../../src/lib/hillCountry/rules.mjs'
+import {freeze} from './import.mjs'
+const hour=3600000
+export const uid=s=>typeof s==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(s)
+export const digest=s=>createHash('sha256').update(s).digest('hex')
+export const token=()=>randomBytes(24).toString('hex')
+function card(h) {
+  return {ball:rest(h,h.tee.at,randomInt,true),score:0,shots:[],miss:0,review:'sealed',offset:0,done:false,attempt:null}
+}
+export function create(id,user,mode,course,tee,pin,now){
+  check(uid(id)&&uid(user)&&['arcade','live','async'].includes(mode))
+  const h=freeze(course,tee,pin)
+  const s={id,mode,h,phase:'invitation',users:[user],cards:[],created:now,expires:now+24*hour,invite:token(),receipts:{}}
+  if(mode==='arcade')start(s,now)
+  return s
+}
+function start(s,now) {
+  delete s.invite
+  s.phase='play'; s.cards=s.users.map(()=>card(s.h))
+  s.expires=s.mode==='async'?now+48*hour:null
+  if(s.mode==='live'){s.turn=0;s.turnDue=now+35000;s.events=[]}
+}
+function close(s,reason,winner){
+  s.phase='complete';s.result={reason,winner}
+  s.turnDue=null
+}
+function commit(s,i,e,now){
+  const c=s.cards[i]
+  c.attempt=null
+  c.miss=e.whiff?c.miss+1:0
+  c.score=Math.min(8,c.score+1+e.penalty)
+  c.ball=e.after
+  c.done=e.holed||c.score===8
+  if(s.mode==='live'&&c.miss===2){c.score=8;c.done=true;e.pickup=true}
+  e.score=c.score;e.at=now;e.seq=c.shots.length+1
+  c.shots.push(e)
+  c.ready=now+e.ms
+  if(s.mode==='live')s.events.push({i,seq:e.seq})
+  if(s.cards.every(v=>v.done)){
+    const diff=c.score-(s.cards[1-i]?.score??c.score)
+    return close(s,s.mode==='arcade'?'solo':diff===0?'draw':'normal',diff===0?null:diff<0?i:1-i)
+  }
+  if(s.mode==='live'){
+    const [a,b]=s.cards
+    s.turn=a.done?1:b.done?0:b.shots.length===0?1:dist(a.ball.p,s.h.pin)>=dist(b.ball.p,s.h.pin)?0:1
+    s.notBefore=c.ready;s.turnDue=s.notBefore+35000
+  }
+}
+function whiff(s,i,now){
+  const c=s.cards[i]
+  commit(s,i,{whiff:true,penalty:0,before:c.ball,after:c.ball,ms:900,trace:[[0,...c.ball.p,0]]},now)
+}
+export function due(s) {
+  if(s.phase==='invitation')return s.expires
+  if(s.phase!=='play')return null
+  const attempts=s.cards.flatMap(c=>c.attempt?[c.attempt.due]:[])
+  if(s.mode==='live')return attempts[0]??s.turnDue
+  if(s.mode==='async'&&!s.closing)attempts.push(s.expires)
+  return attempts.length?Math.min(...attempts):null
+}
+export function recover(s,now) {
+  let changed=false
+  while(due(s)!==null&&now>=due(s)){
+    const at=due(s)
+    changed=true
+    if(s.phase==='invitation'){s.phase='expired';delete s.invite;break}
+    for(const [i,c] of s.cards.entries())if(c.attempt?.due===at)whiff(s,i,at)
+    if(s.phase!=='play')break
+    if(s.mode==='live'&&!s.cards[s.turn].attempt&&s.turnDue===at)whiff(s,s.turn,at)
+    if(s.mode==='async'&&at>=s.expires){
+      s.closing=true
+      recoverClose(s)
+    }
+  }
+  return changed
+}
+export function apply(s,user,r,now){
+  check(s.h.rules===version&&uid(user)&&uid(r.key)&&r.id===s.id)
+  check(Object.keys(r).every(k=>['key','id','op','join','club','aim','seq','attempt','powerTap','accuracyTap','offset'].includes(k)))
+  const hash=digest(JSON.stringify([user,r]))
+  if(s.receipts[r.key]){check(s.receipts[r.key]===hash,'Duplicate request changed');return false}
+  const i=s.users.indexOf(user),c=s.cards[i]
+  if(r.op==='accept'){
+    check(i===-1&&s.phase==='invitation'&&now<s.expires&&s.invite===r.join&&!!r.join,'Invitation unavailable')
+    s.users.push(user);start(s,now)
+  }else if(r.op==='cancel'){
+    check(i===0&&s.phase==='invitation')
+    s.phase='expired';delete s.invite
+  }else if(r.op==='begin'){
+    check(c&&!c.done&&s.phase==='play'&&!c.attempt&&c.shots.length===r.seq,'Shot already started or finished')
+    check(s.mode!=='live'||(i===s.turn&&now<s.turnDue&&now>=(s.notBefore??0)),'Wait for your turn')
+    check(now>=(c.ready??0)&&(!s.expires||now<s.expires),'Outside play window')
+    check(legal(c.ball).includes(r.club)&&Number.isFinite(r.aim)&&Math.abs(r.aim)<=360)
+    c.attempt={key:r.key,at:now,club:r.club,aim:r.aim,due:now+2*s.h.meterMs+600}
+  }else if(r.op==='finish'){
+    const a=c?.attempt
+    check(s.phase==='play'&&a&&a.key===r.attempt&&now<a.due,'Attempt unavailable')
+    check(r.accuracyTap<=now-a.at+600,'Timing outside attempt')
+    const e=strike(s.h,c.ball,{...a,powerTap:r.powerTap,accuracyTap:r.accuracyTap},randomInt)
+    commit(s,i,e,now)
+    if(s.phase==='play'&&s.closing)recoverClose(s)
+  }else{
+    check(c&&s.phase==='complete'&&s.mode==='async')
+    if(r.op==='open'){if(c.review==='sealed')c.review='opened'}
+    else if(r.op==='checkpoint'){
+      check(c.review==='opened'&&Number.isFinite(r.offset))
+      c.offset=Math.min(Math.max(c.offset,r.offset),duration(s.cards[1-i])-1)
+    }else if(r.op==='viewed'){
+      check(c.review!=='sealed');c.review='viewed';c.offset=0
+    }else throw Error('Unsupported operation')
+  }
+  s.receipts[r.key]=hash
+  return true
+}
+function recoverClose(s) {
+  if(!s.cards.some(c=>c.attempt)){
+    const i=s.cards.findIndex(c=>c.done)
+    close(s,i<0?'draw':'timeout_forfeit',i<0?null:i);s.expired=true
+  }
+}
+const duration=c=>c.shots.reduce((sum,e)=>sum+e.ms,1)
+function playback(c){
+  return c.shots.map(({before,after,club,whiff,penalty,hazard,trace,ms,holed,seq,score,pickup,hitTree})=>
+    ({before,after,club,whiff,penalty,hazard,trace,ms,holed,seq,score,pickup,hitTree}))
+}
+// All client responses are constructed here. Never serialize an entire match or an opponent's pending inputs.
+export function view(s,user){
+  const i=s.users.indexOf(user)
+  check(i!==-1,'Unavailable')
+  const v={id:s.id,mode:s.mode,h:s.h,phase:s.phase,expires:s.expires}
+  if(s.phase==='invitation')return {...v,invite:s.invite}
+  if(!s.cards.length)return v
+  const me=s.cards[i],other=s.cards[1-i]
+  v.me={ball:me.ball,score:me.score,done:me.done,shots:playback(me),attempt:me.attempt,ready:me.ready}
+  if(s.mode==='live'){
+    v.mine=s.turn===i;v.turnDue=s.turnDue;v.notBefore=s.notBefore
+    v.events=s.events.map(e=>({mine:e.i===i,seq:e.seq,at:s.cards[e.i].shots[e.seq-1].at}))
+  }
+  if(s.mode==='async'&&s.phase==='complete'){v.review=me.review;v.offset=me.offset}
+  if(other&&s.mode==='async'&&me.review==='opened')v.other={shots:playback(other).map(({score,...event})=>event)}
+  if(other&&(s.mode==='live'||me.review==='viewed'))v.other={score:other.score,shots:playback(other),done:other.done}
+  if(s.result&&(s.mode!=='async'||me.review==='viewed')){
+    v.result={reason:s.result.reason,won:s.result.winner===i,expired:!!s.expired}
+  }
+  return v
+}
+export function summary(s,user){
+  const v=view(s,user)
+  return {id:v.id,mode:v.mode,name:v.h.course,phase:v.phase,expires:v.expires,review:v.review,mine:v.mine,done:v.me?.done}
+}

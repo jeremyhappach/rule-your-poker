@@ -1,3 +1,10 @@
+# Hill Country Golf · December 19, 2026 · admin Arcade only
+
+Signed-in, enabled admins can test the 386-yard par 4 from [Arcade Golf](https://ptown-poker.vercel.app/arcade/hill-country).
+The hosted rollback proof passed against `20261219193718_hill_country_admin_arcade.sql` with no retained fixtures and one active recovery job.
+Live, Async, course management and both money modes remain closed on the hosted site.
+See [qualification and phone acceptance](HILL_COUNTRY_PLAYTEST.md). Jeremy’s iPhone smoke is pending.
+
 # Backgammon candidate · December 19, 2026 · admission closed
 
 **Financial gate PASS** · [Hosted qualification](BACKGAMMON_RELEASE.md) passed before and after installing `20261219185421_backgammon.sql`. Both modes and both money settings remain closed. The client is staged on `codex/backgammon`. Production publication, Jeremy’s activation approval and [two-account iPhone acceptance](BACKGAMMON_IPHONE.md) remain pending. Do not replay the migration.

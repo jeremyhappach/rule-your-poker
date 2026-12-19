@@ -1,0 +1,137 @@
+#hillview{display:grid;gap:10px;justify-items:center;width:100%;min-width:0;color-scheme:dark;font:500 14px/1.25 system-ui,sans-serif;--iv:#fff7df;--mut:#bfd1d3;--au:#ffda84;--aqua:#64ebc6;--ink:#0a1a27;--light:#173446;--line:#406170;color:var(--iv);font-variant-numeric:tabular-nums}
+#hillview *{box-sizing:border-box}
+#hillview [hidden]{display:none!important}
+#hillview button,#hillview select{appearance:none;-webkit-appearance:none;border:0;background:transparent;padding:0 9px;min-height:44px;min-width:44px;color:inherit;font:650 14px/1.1 system-ui;touch-action:manipulation}
+#hillview option{background:#132b3b;color:#fff}
+#hillview button:active{filter:brightness(1.23)}
+#hillview .phone{container:phone/size;width:min(390px,100%);aspect-ratio:390/844;position:relative;isolation:isolate;overflow:hidden;border-radius:24px;background:#071724;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#hillview .glass{display:grid;position:absolute;inset:var(--top,5.57cqh) var(--right,0px) var(--bottom,4.03cqh) var(--left,0px);grid-template-columns:minmax(0,1fr);grid-template-rows:48px minmax(0,1fr);isolation:isolate;background:linear-gradient(165deg,#143947,#091a29 65%)}
+#hillview .homebar{position:absolute;bottom:1.25cqh;height:5px;left:33%;width:34%;background:#faf8ef;border-radius:3px}
+#hillview .nav{display:grid;grid-template-columns:66px auto 66px;align-items:center;padding:0 5px;background:#091e2d;border-bottom:1px solid #25424d}
+#hillview .nav .center{text-align:center;font:600 19px Georgia,serif}
+#hillview .nav button{color:var(--au);font-size:13px}
+#hillview #hvBack{justify-self:start;display:flex;align-items:center;justify-content:center;font-size:25px}
+#hillview .hdr{display:flex;align-items:center;justify-content:space-between;gap:4px;background:#0b2432;border-bottom:1px solid #aa894f;padding:0 4%;font:600 clamp(12px,3.6cqw,16px) Georgia,serif;letter-spacing:.02em;color:var(--iv)}
+#hillview .game{display:grid;grid-template-rows:36px minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);min-height:0}
+#hillview .scene{position:relative;isolation:isolate;container:course/size;overflow:hidden;touch-action:none;background:#354e28}
+#hillview .view{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:max(100cqw,92.255cqh);aspect-ratio:941/1020}
+#hillview .view img{position:absolute;top:-18.43137%;width:100%;height:auto;display:block;pointer-events:none}
+#hillview .view .wide{display:none}
+#hillview .marks,#hillview .map{width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+#hillview .lie{display:flex;align-items:center;position:absolute;top:2%;left:2.7%;gap:8px;border:1px solid #dcba74;background:linear-gradient(120deg,#0e2c38,#071926);border-radius:12px;padding:3px 9px 3px 3px;box-shadow:0 2px 7px #03132280;max-width:48%}
+#hillview .lie canvas{border-radius:8px;width:clamp(48px,15.5cqw,72px);aspect-ratio:1.25}
+#hillview .lie span{display:grid;gap:2px;text-transform:uppercase;font:700 clamp(10px,2.9cqw,12px)/1.1 system-ui;letter-spacing:.02em}
+#hillview .lie b{font:700 21px/1 Georgia,serif;color:var(--au)}
+#hillview .lie.diagram{top:24%;max-width:25%;display:grid;text-align:center;justify-items:center;padding:3px;gap:4px}
+#hillview .stroke{position:absolute;top:2.3%;right:3%;border-radius:20px;padding:7px 11px;background:#071927ee;color:var(--iv);font:600 13px system-ui}
+#hillview .arrows{display:flex;justify-content:space-between;position:absolute;left:3%;right:3%;bottom:3%;pointer-events:none}
+#hillview .arrows button{width:48px;height:48px;border-radius:50%;pointer-events:auto;font:600 25px Georgia,serif;color:var(--au);background:#081927ed;border:1px solid #eccd89}
+#hillview .controls{display:grid;gap:10px;padding:8px 4% 9px;background:linear-gradient(#102b3d,#081824);border-top:1px solid #c6a561}
+#hillview .bag,#hillview .putters{display:flex;align-items:center;min-width:0;background:#081928;border:1px solid #ae8b4f;border-radius:26px}
+#hillview .bag button{flex:0 0 48px;color:var(--au);font:600 27px Georgia,serif}
+#hillview .bag select{min-width:0;flex:1;text-align-last:center;text-align:center;text-transform:uppercase;font:600 clamp(14px,4.1cqw,18px) Georgia,serif}
+#hillview .putters button{flex:1;border-radius:24px;font:600 16px Georgia,serif}
+#hillview .putters button[aria-pressed=true]{color:#152534;background:linear-gradient(#ffe797,#ebae39)}
+#hillview .meter{position:relative;margin:7px 7px;height:22px;background:linear-gradient(#607789,#364b5e);border-radius:6px}
+#hillview .meter .fill{position:absolute;inset:0 auto 0 0;border-radius:5px;background:linear-gradient(#ffe698,#ca8920)}
+#hillview .meter .ticks{position:absolute;inset:60% 0 0;background:repeating-linear-gradient(90deg,transparent 0 calc(5% - 1px),#fff8e688 calc(5% - 1px) 5%)}
+#hillview .meter .target{position:absolute;top:-1px;bottom:-1px;border-radius:3px;background:#40ddba}
+#hillview .target:after{content:"";position:absolute;inset:-4px auto -4px calc(50% - 1px);width:2px;background:#082b2c}
+#hillview .lock{position:absolute;top:0;bottom:0;width:3px;background:#62390c;transform:translateX(-50%)}
+#hillview .lock:after{content:"";position:absolute;top:-9px;left:-5px;border:6.5px solid transparent;border-top-color:#ffdb82}
+#hillview .needle{position:absolute;height:calc(100% + 12px);top:-6px;transform:translateX(-50%);border-radius:3px;box-shadow:0 0 8px #fff5d5,0 0 2px #081826;background:#fff;width:4px}
+#hillview .gold{font:700 19px/1 Georgia,serif;border-radius:30px;width:100%;min-height:54px;color:#241807;letter-spacing:.025em;background:linear-gradient(170deg,#fff1aa,#ffca57 50%,#d09026);box-shadow:inset 0 0 0 1px #ffe297,inset 0 2px 5px #fffcda}
+#hillview #hvTap{touch-action:none;font-size:22px;text-transform:uppercase}
+#hillview .photo{position:relative;margin:0 -4.82%;height:min(30cqh,235px);min-height:100px;overflow:hidden;isolation:isolate;display:grid;align-content:end;gap:4px;padding:0 5% 18px}
+#hillview .photo img{position:absolute;width:100%;inset:auto 0;top:0;transform:translateY(-15%);z-index:-2}
+#hillview .photo:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 26%,#0a192466 48%,#0a1f2c 100%)}
+#hillview .headline{font:500 clamp(25px,7.7cqw,32px)/1.07 Georgia,serif;color:var(--iv)}
+#hillview .eyebrow{color:var(--au);text-transform:uppercase;letter-spacing:.1em;font-weight:700;font-size:11px}
+#hillview .muted{font-size:13px;color:var(--mut);line-height:1.4}
+#hillview .label{font-size:13px;color:#c0d2d4}
+#hillview .versus{font-size:17px;font-weight:650}
+#hillview .line{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
+#hillview .small-act{color:#ffe2a0;font-weight:650;border:1px solid #9d8655;border-radius:24px;padding:0 16px;font-size:14px}
+#hillview .scorecard{background:#0c202e;border-radius:15px;border:1px solid #3c5766;padding:5px 15px}
+#hillview .scoreline{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:12px 0;font-size:15px}
+#hillview .scoreline+.scoreline{border-top:1px solid #294553}
+#hillview .scoreline strong{font:600 20px Georgia,serif;color:var(--au)}
+#hillview .replay{display:grid;min-height:0;grid-template-rows:42px minmax(0,1fr) auto}
+#hillview .film{position:relative;overflow:hidden;background:#27492d}
+#hillview .reel-foot{padding:13px 4%;display:grid;gap:11px;background:#0a202f}
+#hillview .reel-foot strong{font-size:17px;color:#f8e5b0}
+#hillview .timeline{height:4px;border-radius:4px;overflow:hidden;background:#385460}
+#hillview .timeline div{height:100%;background:#ffc958}
+#hillview .bar button{border-radius:23px;padding-inline:13px;background:#193747}
+#hillview .bar button[aria-pressed=true]{color:#172737;background:var(--au)}
+#hillview .bar button:last-child{margin-left:auto;color:var(--au)}
+#hillview .recap .line{font-size:14px;gap:5px;flex-wrap:nowrap}
+@container course (aspect-ratio > 1.12){
+#hillview .view{width:max(100cqw,237.163cqh);aspect-ratio:1672/705}
+#hillview .view .tall{display:none}
+#hillview .view img.wide{display:block;top:-14.18%}
+}
+html,body{margin:0;width:100%;height:100%;background:#050e17}
+#hillview{display:flex;justify-content:center;align-items:center;overflow:hidden}
+#hillview .phone{width:min(100%,1180px);height:100%;aspect-ratio:auto;border-radius:0;--top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);--left:env(safe-area-inset-left,0px);--right:env(safe-area-inset-right,0px)}
+#hillview .glass{grid-template-rows:46px minmax(0,1fr)}
+#hillview button,#hillview select{cursor:pointer}
+#hillview button:disabled{cursor:default}
+#hillview .nav{grid-template-columns:65px 1fr 65px}
+#hillview .nav .center{font-size:18px}
+#hillview #panel{overflow-y:auto;padding:0 max(4%,calc((100% - 510px)/2)) 20px;scrollbar-width:thin}
+#hillview .photo{height:clamp(130px,28cqh,250px);min-height:0;padding-bottom:16px;margin:0 -4.4% 18px}
+#hillview .photo img{top:0;transform:translateY(-15%);height:auto}
+#hillview .photo:after{background:linear-gradient(transparent 15%,#091d2f55 46%,#0a1f2c 99%)}
+#hillview .photo .headline{font-size:32px}
+#hillview .photo .eyebrow{font-size:12px}
+#hillview .heroType{display:grid;gap:5px;position:relative}
+#hillview #panel h2{font:500 24px Georgia;margin:20px 0 12px}
+#hillview #panel summary{cursor:pointer;color:var(--au);min-height:44px;padding:12px 4px;font-size:14px}
+#hillview #panel details{margin-top:-10px;margin-bottom:6px}
+#hillview #panel p{font-size:15px;line-height:1.5;color:#c3d8dd;margin:10px 0 16px}
+#hillview #panel button{width:100%;margin:6px 0}
+#hillview #panel .row{display:flex;justify-content:space-between;align-items:center;text-align:left;border:1px solid #395567;background:linear-gradient(120deg,#163649,#102533);min-height:66px;border-radius:14px;padding:12px 16px;gap:10px}
+#hillview #panel .row strong{font:600 19px Georgia;color:#fff4d8}
+#hillview #panel .row span{display:grid;gap:4px}
+#hillview #panel .row small{font:500 13px system-ui;color:#bdd1d8}
+#hillview #panel .row b{color:var(--au);text-align:right;font-size:14px}
+#hillview #panel .row i{font-style:normal;font-size:22px;color:var(--au)}
+#hillview #panel .scoreline{padding:12px 0}
+#hillview #panel .scorecard{margin:15px 0}
+#hillview #panel input,#hillview #panel select{display:block;background:#061a28;border:1px solid #416072;width:100%;min-height:46px;padding:10px;border-radius:10px;font:500 16px system-ui;color:var(--iv);margin:9px auto;user-select:text}
+#hillview #panel .pill{color:var(--aqua);display:block;font:600 11px system-ui;text-transform:uppercase;letter-spacing:.09em;margin:18px 0 6px}
+#hillview .bar{display:flex;align-items:center;gap:6px}
+#hillview .bar button{padding-inline:12px}
+#hillview #notice{position:absolute;top:calc(52px + var(--top));left:50%;transform:translateX(-50%);max-width:96%;width:max-content;padding:12px 16px;border-radius:18px;background:#081928ed;border:1px solid #bb934e;color:#ffdb8e;pointer-events:none;text-align:center;z-index:4}
+#hillview .controls{padding-bottom:14px}
+#hillview .stroke{font-size:12px;max-width:47%}
+#hillview .lie{max-width:45%}
+#hillview #hvTap{font-size:20px}
+#hillview .arrows{bottom:4%}
+#hillview .controls.busy .meter,#hillview .controls.busy .bag{visibility:hidden}
+#hillview .controls.busy #hvTap{font-size:16px}
+#hillview #panel .sub{margin-top:12px;text-align:center;font-size:13px;color:var(--mut)}
+@container phone (height < 730px){
+ #hillview .controls{padding-block:6px;gap:6px}
+ #hillview .gold{min-height:46px}
+ #hillview .meter{height:18px}
+ #hillview .game{grid-template-rows:30px minmax(0,1fr) auto}
+ #hillview .photo{height:24cqh}
+}
+@container phone (aspect-ratio > 6/5){
+ #hillview .game{grid-template-columns:minmax(0,1fr) max(258px,34%);grid-template-rows:34px minmax(0,1fr)}
+ #hillview .scene{grid-area:2/1}
+ #hillview .controls{grid-area:1/2/3/3;align-content:center;border-top:none}
+ #hillview .bag select{font-size:14px;padding-inline:0}
+ #hillview .replay{grid-template-columns:minmax(0,1fr) max(276px,35%);grid-template-rows:38px minmax(0,1fr)}
+ #hillview .film{grid-area:2/1}
+ #hillview .reel-foot{grid-area:1/2/3/3;align-content:center;gap:18px}
+ #hillview .bar button{padding-inline:8px}
+ #hillview .photo{margin:0 auto 12px}
+}
+@container phone (width < 352px){
+ #hillview .bar button{padding-inline:8px}
+ #hillview .nav .center{font-size:16px}
+ #hillview .lie canvas{width:42px}
+}

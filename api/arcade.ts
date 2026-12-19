@@ -19,6 +19,16 @@ export default async function handler(req:IncomingMessage&{body?:unknown},res:Se
   if(raw.length>65536)throw Error('arcade:request_size');
   let body;try{body=JSON.parse(raw);}catch(e){if(raw.length>4096)throw Error('arcade:request_size');throw e;}
   if(raw.length>4096&&!(body?.game==='run21'&&body.op==='fast_actions'))throw Error('arcade:request_size');
+  if(body?.game==='hill-country'){
+    const {hillArcade}=await import('../server/hillCountry/arcade.mjs');
+    const golfRpc=async(name:string,args:Record<string,unknown>)=>{
+      const {data:row,error,status}=await db.rpc(name,args);
+      if(error){res.statusCode=status>=500?503:409;throw Error('arcade:database_rejected');}
+      return row;
+    };
+    const result=await hillArcade(golfRpc,data.user.id,body);
+    res.statusCode=200;res.end(JSON.stringify(result));return;
+  }
   const rpc=async(name:string,args:Record<string,unknown>)=>{
    const at=performance.now();const {data,error,status}=await db.rpc(name,args);timings.push(`${name};dur=${(performance.now()-at).toFixed(1)}`);if(error){if(!error.code||status>=500)res.statusCode=503;throw Error(error.message.startsWith('arcade:')?error.message:'arcade:database_rejected');}return data;
   };

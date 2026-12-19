@@ -1,3 +1,7 @@
+## Hill Country Golf
+
+[Golf ownership and tests](HILL_COUNTRY_PLAYTEST.md) cover `src/lib/hillCountry` for shared rules and course data, `server/hillCountry` for simulation and orchestration, and `src/components/hillCountry` for play. The hosted admin route uses `api/arcade.ts`, `server/hillCountry/arcade.mjs` and `supabase/migrations/20261219193718_hill_country_admin_arcade.sql`. The LAN transport in `dev/hill-country` and the qualification candidate in `supabase/hill-country/settlement.sql` are separate from hosted play.
+
 ## Backgammon
 
 [Qualification and ownership](BACKGAMMON.md) covers the shared rules and RPCs in `supabase/migrations/20261219185421_backgammon.sql`, shell and Async adapters in `src/components/backgammon/`, SQL proofs in `supabase/backgammon/` and the local concurrency and hosted rollback harnesses in `dev/backgammon/`. [Hosted evidence, rollback and two-account acceptance](BACKGAMMON_RELEASE.md).

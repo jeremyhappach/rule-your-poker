@@ -70,6 +70,7 @@ import { AdminPlayerListDialog } from "@/components/AdminPlayerListDialog";
 // LayoutTuningAdminSection now lives inside Geometry Lab.
 import { DebugPillsAdminSection } from "@/components/admin/DebugPillsAdminSection";
 import { ArcadeOrderingPanel } from "@/components/admin/ArcadeOrderingPanel";
+import { HillCountryImport } from "@/components/admin/HillCountryImport";
 import { GeometryLab } from "@/components/admin/GeometryLab";
 import { GeometryLabCrashBoundary } from "@/components/admin/GeometryLabCrashBoundary";
 import { GeometryLabDraftProvider } from "@/lib/geometryLab/GeometryLabDraftProvider";
@@ -527,6 +528,12 @@ const Index = ({lobbyMode='multiplayer'}:{lobbyMode?:LobbyMode}) => {
         </div>
         <div ref={setInstallPromptTarget} className="empty:hidden" />
         <Run21CaptureIndicator/>
+        {import.meta.env.DEV && import.meta.env.VITE_HILL_COUNTRY_PLAYTEST && lobbyMode!=='arcade' && (
+          <a className="block rounded-lg border border-amber-300/40 p-3 text-center text-amber-100"
+            referrerPolicy="no-referrer" href={import.meta.env.VITE_HILL_COUNTRY_PLAYTEST.replace('/arcade/hill-country#','/#')}>
+            Hill Country Golf · {lobbyMode==='multiplayer'?'Live':'Async'} playtest
+          </a>
+        )}
         <LobbyBanner disabled={isMaintenanceMode&&!isAdmin}/>
         {lobbyMode==='multiplayer'?<GameLobby userId={user.id} isMaintenanceMode={isMaintenanceMode} onInitialLoad={setLobbyReady} onOnboardingBlocked={setOnboardingBlocked}/>:lobbyMode==='arcade'?<ArcadeSwitchboard userId={user.id} embedded/>:<Suspense fallback={<p role="status">Loading matches…</p>}><AsyncMatchList userId={user.id}/></Suspense>}
         {isAdmin&&<GameDefaultsConfig open={showLobbyDefaults} onOpenChange={setShowLobbyDefaults}/>}
@@ -636,6 +643,7 @@ const Index = ({lobbyMode='multiplayer'}:{lobbyMode?:LobbyMode}) => {
                     <TriTowersDiagnostics/>
                     <Button variant="outline" onClick={() => setShowRecentLogins(true)}>Recent logins</Button>
                     <ArcadeOrderingPanel />
+                    {isAdmin && import.meta.env.DEV && import.meta.env.VITE_HILL_COUNTRY_PLAYTEST && <HillCountryImport />}
                     {/* Under Maintenance Toggle */}
                     <div className="flex items-center justify-between py-2 bg-amber-900/20 rounded-lg px-3 border border-amber-600/30">
                       <div className="space-y-0.5">
