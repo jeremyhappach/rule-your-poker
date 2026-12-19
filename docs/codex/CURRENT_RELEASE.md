@@ -1,17 +1,8 @@
-# Hill Country Golf · December 19, 2026 · admin Arcade only
+# Hill Country Golf · December 19, 2026 · admin play chips only
 
-[Admin Practice](https://ptown-poker.vercel.app/arcade/hill-country?practice=1) offers five starting lies, six putting distances and private JSON course previews. No practice action writes a score or replaces a saved solo run. Refresh returns to the picker.
+**Live and Async financial and privacy gates PASS for five play chips only.** [Qualification and phone smoke](HILL_COUNTRY_PLAYTEST.md#admin-matches). Migration `20261219215350_hill_country_multiplayer.sql` passed the same rollback checks before and after installation. Two enabled admins can use [Golf matches](https://ptown-poker.vercel.app/arcade/hill-country?matches=1). Public play and real money remain disabled. Two-account production iPhone smoke is pending.
 
-**Multiplayer financial gate MISSING.** The [release boundaries](HILL_COUNTRY_PLAYTEST.md#release-boundaries) cover the absent hosted Live binding and 48-hour sealed Async support. Both multiplayer modes remain closed for admins and public accounts.
-
-Hill Country revision 2 keeps the tee timing and switches putting to aim and power.
-The player camera supports zooming to the landing area and returning from Map.
-The six-distance [phone smoke setup](HILL_COUNTRY_PLAYTEST.md) uses isolated practice cards. No schema changes or multiplayer activation.
-
-Signed-in, enabled admins can test the 386-yard par 4 from [Arcade Golf](https://ptown-poker.vercel.app/arcade/hill-country).
-The hosted rollback proof passed against `20261219193718_hill_country_admin_arcade.sql` with no retained fixtures and one active recovery job.
-Live, Async, course management and both money modes remain closed on the hosted site.
-See [qualification and phone acceptance](HILL_COUNTRY_PLAYTEST.md). Jeremy’s iPhone smoke is pending.
+[Solo Arcade](https://ptown-poker.vercel.app/arcade/hill-country) and [Practice](https://ptown-poker.vercel.app/arcade/hill-country?practice=1) remain separate from multiplayer. The one-hole course uses revision 2, with power-only putts and the landing and map cameras.
 
 # Backgammon candidate · December 19, 2026 · admission closed
 

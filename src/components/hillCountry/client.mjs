@@ -9,6 +9,7 @@ const lifecycle=new AbortController()
 const options={signal:lifecycle.signal}
 const images=host?.images??{tee:'/tee.png',wide:'/wide.png',green:'/green.png'}
 let disposed=false,attemptWake
+let pendingWake=false,peers=[]
 const say=(k,text)=>q(k).textContent=text
 const show=(el,visible)=>el.hidden=!visible
 const btn=q('Tap'),panel=$('panel'),bag=q('Club')
@@ -59,6 +60,7 @@ async function send(cmd) {
   }
 }
 function panelView(title){
+  if(host?.matches){q('Back').textContent='‹';q('Back').setAttribute('aria-label','Golf lobby')}
   cancelAnimationFrame(animation);film=null
   screen='panel';show(panel,true);show(q('Game'),false);show(q('Replay'),false)
   q('Back').style.visibility='visible';q('Plan').style.visibility='hidden'
@@ -91,7 +93,10 @@ function fail(e){
 async function act(fn){
   if(disposed||busy||shot)return
   busy=true;ticket++
-  try{await fn()}catch(e){fail(e)}finally{busy=false}
+  try{await fn()}catch(e){fail(e)}finally{
+    busy=false
+    if(pendingWake&&!disposed){pendingWake=false;refresh()}
+  }
 }
 function rankings(container,board,tee,pin){
   container.replaceChildren()
@@ -146,7 +151,8 @@ async function lobby(loaded){
   if(host?.practice)return practiceMenu()
   const data=loaded??await request({op:'lobby'})
   game=null;delete saved.golfCurrent
-  panelView(host?'Arcade Golf':'P‑Town Golf');screen='lobby';q('Back').style.visibility='hidden'
+  panelView(host?.matches?'Admin matches':host?'Arcade Golf':'P‑Town Golf');screen='lobby';q('Back').style.visibility='hidden'
+  peers=data.peers??[]
   selected=data.courses.find(c=>c.hash===selected?.hash)??data.courses.find(c=>c.id==='hill-country')
   hero(selected.name,'GOLF   /   HOLE 1   ·   '+selected.tees[0].yards+' YD')
   if(data.courses.length>1){
@@ -168,12 +174,22 @@ async function lobby(loaded){
   }
   tee.onchange=pin.onchange=update;update()
   const pending=data.games.find(g=>g.mode==='arcade'&&g.phase==='play')
-  const newGame=async mode=>{
-    const v=await send({op:'create',mode,id:uuid(),course:selected.hash,tee:tee.selectedIndex,pin:pin.selectedIndex})
+  const newGame=async(mode,peer)=>{
+    const v=await send({op:'create',mode,id:uuid(),course:selected.hash,tee:tee.selectedIndex,pin:pin.selectedIndex,peer})
     render(v)
   }
-  row('Arcade','Solo · Play at your pace',pending?'Resume ›':'Play ›',()=>pending?open(pending.id):newGame('arcade'))
-  if(host){
+  if(!host?.matches)row('Arcade','Solo · Play at your pace',pending?'Resume ›':'Play ›',()=>pending?open(pending.id):newGame('arcade'))
+  if(host?.matches){
+    add('p','Admins only · 5 play chips per hole · No real money','sub')
+    if(!peers.length)add('p','Another enabled admin is needed to play.')
+    for(const peer of peers){
+      add('h2',peer.name)
+      for(const mode of ['live','async']){
+        if(data.games.some(g=>g.peer===peer.id&&g.mode===mode&&g.phase!=='complete'))continue
+        row(modes[mode],mode==='live'?'Alternate shots · 35s per turn':'Play independently · 48 hours','Invite ›',()=>newGame(mode,peer.id))
+      }
+    }
+  }else if(host){
     leaders=add('div','','scorecard');update()
   }else{
     row('Live','Two players · Shot by shot','Invite ›',()=>newGame('live'))
@@ -183,18 +199,29 @@ async function lobby(loaded){
   if(games.length)add('span','Your rounds','pill')
   for(const g of games){
     let text='Resume',desc=g.name
-    if(g.phase==='invitation'){text='Share invite';desc+=' · Until '+fmt(g.expires)}
+    if(host?.matches)desc=peers.find(p=>p.id===g.peer)?.name??desc
+    if(g.phase==='invitation'){text=host?.matches?g.incoming?'Respond':'Invited':'Share invite';desc+=' · Until '+fmt(g.expires)}
     else if(g.phase==='complete')text=g.review==='sealed'?'Review':g.review==='opened'?'Resume replay':'Scorecard'
     else if(g.mode==='live')text=g.mine?'Your turn':'Watch'
     else if(g.done)text='Submitted'
     else if(g.expires)desc+=' · Due '+fmt(g.expires)
     row(modes[g.mode],desc,text+' ›',()=>open(g.id))
   }
-  add('p',host?'Admin Arcade · No stakes':'Private playtest · No stakes','sub')
+  if(!host?.matches)add('p',host?'Admin Arcade · No stakes':'Private playtest · No stakes','sub')
 }
 function invite(v){
   panelView(modes[v.mode]+' invitation');screen='invite'
   hero(v.h.course,'HOLE 1   ·   PAR '+v.h.par+'   ·   '+v.h.tee.yards+' YD')
+  if(host?.matches){
+    const name=peers.find(p=>p.id===v.peer)?.name??'Another admin'
+    add('h2',v.incoming?name+' invited you':'Waiting for '+name)
+    add('p',v.mode==='live'?'Play starts on acceptance. The inviter tees off first.':'Each player gets the same 48 hours to complete the hole. An unfinished card forfeits to a finished one.')
+    add('p','Pin '+(v.h.pins.findIndex(p=>p.toString()===v.h.pin.toString())+1)+' · 5 play chips · No real money')
+    add('p','Invitation expires '+fmt(v.expires))
+    if(v.incoming)button('Accept invitation',async()=>render(await send({op:'accept'})))
+    button(v.incoming?'Decline':'Cancel invitation',async()=>{await send({op:v.incoming?'decline':'cancel'});await lobby()},'small-act')
+    return
+  }
   add('h2','Invite a second player')
   add('p','Send this private link to another browser on your Wi-Fi. It expires '+fmt(v.expires)+'.')
   const input=add('input','')
@@ -229,6 +256,12 @@ function render(v){
     delete saved.golfCurrent;panelView('Invitation closed');button('Back to Golf',lobby);return
   }
   const last=v.mode==='live'?v.events.at(-1):null
+  if(v.paused){
+    panelView('Live Golf')
+    hero('Play paused',v.h.course+' · Hole 1')
+    button('Resume play',async()=>render(await send({op:'resume'})))
+    return
+  }
   const e=last?(last.mine?v.me:v.other).shots[last.seq-1]:v.me.shots.at(-1)
   const at=last?.at??(v.me.ready-e?.ms)
   if(e&&now()-at<e.ms)return playback([e],Math.max(0,now()-at),false,last&&!last.mine?'Opponent':'Your shot')
@@ -263,16 +296,20 @@ function scoreRows(v,reveal){
 }
 function scorecard(){
   const v=game
-  panelView('Final scorecard')
+  panelView(host?.matches&&v.mode==='live'?'Session Ended':'Final scorecard')
   const r=v.result, delta=v.me.score-v.h.par
   const label=v.mode==='arcade'?delta===0?'Par':(delta>0?'+':'')+delta+' to par':r.reason==='draw'?'Draw':r.won?'You won the hole':'Opponent won'
   hero(label,v.h.course+' · Hole 1 · Par '+v.h.par)
   scoreRows(v,true)
   if(r.expired)add('p',r.reason==='draw'?'Neither player finished before the deadline.':'Hole decided by forfeit at the deadline.')
   if(host?.practice)add('p','Practice complete')
+  else if(host?.matches)add('p',r.reason==='draw'?'No play chips moved.':r.won?'+5 play chips':'−5 play chips')
   else if(host)rankings(add('div','','scorecard'),v.board,v.h.tee,v.h.pin)
   else if(v.mode==='arcade')add('p','Arcade leaderboard  ·  '+v.board.join('    /    '))
   button(host?.practice?'Choose another shot':'Back to Golf',lobby)
+  if(host?.matches)button('Run Back',async()=>render(await send({op:'create',mode:v.mode,peer:v.peer,previous:v.id,
+    id:uuid(),course:v.h.hash,tee:v.h.tees.findIndex(t=>t.name===v.h.tee.name),
+    pin:v.h.pins.findIndex(p=>p.toString()===v.h.pin.toString())})),'small-act')
   if(v.other?.shots.length)button('Replay opponent',()=>playback(v.other.shots,0,true,'Opponent replay'),'small-act')
   if(v.me.shots.length)button('Replay my hole',()=>playback(v.me.shots,0,true,'Your replay'),'small-act')
   add('h2','Your shots')
@@ -293,6 +330,10 @@ function round(v){
   const b=v.me.ball??v.other?.shots.at(-1)?.after??v.me.shots.at(-1).before
   const h=v.h,watch=v.mode==='live'&&!v.mine
   const wait=watch||v.me.attempt
+  if(host?.matches){
+    const pause=v.mode==='live'&&!wait
+    q('Back').textContent=pause?'Ⅱ':'‹';q('Back').setAttribute('aria-label',pause?'Pause play':'Golf lobby')
+  }
   const ball=watch?v.other.shots.at(-1)?.after??{ground:'tee',id:'tee',mul:100,p:h.tee.at}:b
   game.display=ball
   say('Title',v.mode==='arcade'?h.course:v.mode==='live'?'You  '+v.me.score+'   ·   '+v.other.score+'  Opponent':'Async · '+h.course)
@@ -503,8 +544,16 @@ q('Pause').onclick=()=>{
   if(!film)return
   film.paused=!film.paused;say('Pause',film.paused?'Play':'Pause');checkpoint()
 }
-q('Back').onclick=()=>{if(shot)return;checkpoint();cancelAnimationFrame(animation);film=null;act(lobby)}
+q('Back').onclick=()=>{
+  if(shot||busy)return
+  if(host?.matches&&screen==='round'&&game?.mode==='live'&&game.mine&&!game.me.attempt){
+    return act(async()=>render(await send({op:'pause'})))
+  }
+  checkpoint();cancelAnimationFrame(animation);film=null;act(lobby)
+}
 function refresh(){
+  if(disposed)return
+  if(host?.matches&&busy){pendingWake=true;return}
   if(busy||shot||film||screen==='join')return
   const stamp=++ticket
   if(!game){
@@ -513,7 +562,7 @@ function refresh(){
   }
   request({op:'read',id:game.id}).then(v=>{
     if(stamp!==ticket||film||busy||shot)return
-    if(screen==='round'&&game.phase===v.phase&&game.me.shots.length===v.me.shots.length&&game.me.attempt?.key===v.me.attempt?.key&&game.events?.length===v.events?.length)return
+    if(screen==='round'&&!v.paused&&game.phase===v.phase&&game.me.shots.length===v.me.shots.length&&game.me.attempt?.key===v.me.attempt?.key&&game.events?.length===v.events?.length)return
     render(v)
   }).catch(()=>note('Reconnecting…'))
 }
@@ -549,9 +598,11 @@ async function boot(){
     return practiceMenu()
   }
   if(host){
+    host.subscribe?.(refresh)
     const data=await request({op:'lobby'})
-    const active=data.games.find(g=>g.phase==='play')
-    if(active)return open(active.id)
+    peers=data.peers??[]
+    const active=data.games.find(g=>g.phase==='play'&&(!host.matches||g.mode==='live'))
+    if(active&&(!host.matches||active.mode==='live'))return open(active.id)
     return lobby(data)
   }
   const join=url.get('join'),id=url.get('id'),gate=url.get('gate')

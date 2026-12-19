@@ -53,7 +53,7 @@ function whiff(s,i,now){
 }
 export function due(s) {
   if(s.phase==='invitation')return s.expires
-  if(s.phase!=='play')return null
+  if(s.phase!=='play'||s.pausedAt!=null)return null
   const attempts=s.cards.flatMap(c=>c.attempt?[c.attempt.due]:[])
   if(s.mode==='live')return attempts[0]??s.turnDue
   if(s.mode==='async'&&!s.closing)attempts.push(s.expires)
@@ -84,11 +84,21 @@ export function apply(s,user,r,now){
   if(r.op==='accept'){
     check(i===-1&&s.phase==='invitation'&&now<s.expires&&s.invite===r.join&&!!r.join,'Invitation unavailable')
     s.users.push(user);start(s,now)
+  }else if(r.op==='pause'||r.op==='resume'){
+    check(c&&s.mode==='live'&&s.phase==='play'&&!s.cards.some(v=>v.attempt))
+    if(r.op==='pause'){
+      check(s.pausedAt==null&&now<s.turnDue&&now>=(s.notBefore??0))
+      s.pausedAt=now
+    }else{
+      check(s.pausedAt!=null)
+      s.turnDue+=now-s.pausedAt
+      delete s.pausedAt
+    }
   }else if(r.op==='cancel'){
     check(i===0&&s.phase==='invitation')
     s.phase='expired';delete s.invite
   }else if(r.op==='begin'){
-    check(c&&!c.done&&s.phase==='play'&&!c.attempt&&c.shots.length===r.seq,'Shot already started or finished')
+    check(c&&!c.done&&s.phase==='play'&&s.pausedAt==null&&!c.attempt&&c.shots.length===r.seq,'Shot already started or finished')
     check(s.mode!=='live'||(i===s.turn&&now<s.turnDue&&now>=(s.notBefore??0)),'Wait for your turn')
     check(now>=(c.ready??0)&&(!s.expires||now<s.expires),'Outside play window')
     check(legal(c.ball).includes(r.club)&&Number.isFinite(r.aim)&&Math.abs(r.aim)<=360)
@@ -135,7 +145,7 @@ export function view(s,user){
   const me=s.cards[i],other=s.cards[1-i]
   v.me={ball:me.ball,score:me.score,done:me.done,shots:playback(me),attempt:me.attempt,ready:me.ready}
   if(s.mode==='live'){
-    v.mine=s.turn===i;v.turnDue=s.turnDue;v.notBefore=s.notBefore
+    v.mine=s.turn===i;v.turnDue=s.turnDue;v.notBefore=s.notBefore;v.paused=s.pausedAt!=null
     v.events=s.events.map(e=>({mine:e.i===i,seq:e.seq,at:s.cards[e.i].shots[e.seq-1].at}))
   }
   if(s.mode==='async'&&s.phase==='complete'){v.review=me.review;v.offset=me.offset}

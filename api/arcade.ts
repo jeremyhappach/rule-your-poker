@@ -29,6 +29,11 @@ export default async function handler(req:IncomingMessage&{body?:unknown},res:Se
       if(error){res.statusCode=status>=500?503:409;throw Error('arcade:database_rejected');}
       return row;
     };
+    if(body.multiplayer===true){
+      const {hillMatch}=await import('../server/hillCountry/matches.mjs');
+      const result=await hillMatch(golfRpc,data.user.id,body);
+      res.statusCode=200;res.end(JSON.stringify(result));return;
+    }
     const practiceKey=drill?createHmac('sha256',key).update('ptown/hill-country/practice/v1').digest():undefined;
     const result=await hillArcade(golfRpc,data.user.id,body,practiceKey);
     res.statusCode=200;res.end(JSON.stringify(result));return;

@@ -35,6 +35,9 @@ export async function arcadeRequest<T>(body:Record<string,unknown>):Promise<T>{
   if(timed)triTiming('response-headers',id,performance.now()-started,response.headers.get('Server-Timing')??undefined);
   let value:any;try{value=await response.json();}catch(e){if(run21)throw new UncertainRun21Action('Response was lost.');if(timed)throw new UncertainTriAction('Response was lost.');throw e;}finally{clearTimeout(timeout);}
   if(run21&&(response.status>=500||lostResponse&&!response.ok))throw new UncertainRun21Action('Server response uncertain.');
+  if(!response.ok&&body.game==='hill-country'&&body.multiplayer===true){
+    throw Object.assign(Error('The match changed. Resume to load your saved hole.'),{status:response.status});
+  }
   if(timed&&response.status>=500)throw new UncertainTriAction('Server response uncertain.');
   if(!response.ok&&body.game==='hill-country')throw Object.assign(Error(response.status===409?'Resume to restore your saved ball.':messages[value.error]??'Connection interrupted. Resume to retry.'),{status:response.status});
   if(!response.ok&&body.game==='chucky-showdown'&&value.error==='arcade:refresh_required')throw Object.assign(Error('Refresh to play the updated Chucky Showdown.'),{definitive:true});
