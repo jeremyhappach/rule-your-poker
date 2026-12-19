@@ -10,6 +10,14 @@ The hosted migration is `20261219193718_hill_country_admin_arcade.sql`. Do not r
 
 For rollback, remove the hosted entry and API dispatch together, then revoke service execution of the new RPC if needed. Preserve existing records and recovery. The hosted UI uses WebP exports at the same dimensions as the approved source PNGs. Development links, multiplayer, uploads and financial settlement are excluded from production Golf.
 
+## Phone smoke · revision 2
+
+On the private LAN server, open `/smoke#gate=<guest-key>` to choose Tee, Fairway, Rough, Sand, Pitch or a putt. Use ‹ to change shots. These are disposable server-owned practice cards, separate from the course, saved rounds and rankings. The 100 ft and 200 ft presets extend the practice green. For automation, set `GOLF_PREVIEW` to that private URL and optionally `GOLF_CAPTURES` to a screenshot directory, then run `node dev/hill-country/camera-browser.mjs`.
+
+1. Double-tap the projected oval or use the magnifier. Adjust aim and verify the projected landing area stays centered. Player restores the previous aim and club. Map switches to an overhead view on every lie.
+2. Hit outside the teal band and confirm DUFFED IT appears during that shot and clears automatically. Let a swing time out to check that a missed input is distinct.
+3. Check 1, 3, 10, 30, 100 and 200 ft. Compare the cup size and gap, change between the 30, 100 and 200 ft putters, and adjust aim. Tap Putt, then Stop to lock power. No accuracy window or return pass should appear.
+
 ## LAN playtest
 
 This is an isolated, no-stakes vertical slice. Use the private link on the same Wi-Fi as the test computer. Use two separate browser profiles or devices for Live and Async. The invitation grants access to the second seat and should be shared privately. Browser storage identifies a guest for reconnect. Clearing that storage loses access. The LAN server uses HTTP and accepts disposable playtest credentials only. Keep production credentials out of it.
@@ -18,7 +26,7 @@ This is an isolated, no-stakes vertical slice. Use the private link on the same 
 
 Choose the Gold tee and first pin for the approved 386-yard par 4. White tees and the second pin test course-driven changes. Choose Arcade for solo play with a local leaderboard. Choose Live or Async and send the generated invitation to a second player. The invite expires in 24 hours. Live starts on acceptance and gives the first drive to the inviter. The two players tee off, then the ball farther from the pin plays next. Two consecutive timeouts in Live result in a pickup.
 
-Tap the same button to start, set power and stop the returning cursor inside teal. Drag across the scene or use the arrows to aim. Plan shows actual geometry. The original tee and green illustrations are flattened views. Approaches and replays use the course map, including the actual lie, hazards, slopes, shots and relief. A whiff retains the previous lie. A hole ends at cup capture or eight strokes.
+For a full swing, tap the same button to start, set power and stop the returning cursor inside teal. Drag across the scene or use the arrows to aim. Map and landing zoom show the authored terrain. The player view uses the approved Hill Country illustrations as scenery with a dynamic projection. A whiff retains the previous lie. A hole ends at cup capture or eight strokes.
 
 Async gives each player the same 48 hours from acceptance. A single submitted player wins by forfeit at expiry. Neither submitted means a draw. No fictional shots are added. Each player opens the result separately. Replay can pause, resume, run at 1× or 2× or skip. Skip records the same reviewed state as completion. Review never expires. There is only one playable hole.
 

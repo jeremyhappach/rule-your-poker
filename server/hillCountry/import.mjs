@@ -28,6 +28,7 @@ export function validate(c) {
   check(count(c.meterMs,2400)&&c.meterMs>=700&&vec(c.wind,25),'Invalid pace or wind')
   check(Array.isArray(c.holes)&&count(c.holes.length,18),'Holes')
   for(const [i,h] of c.holes.entries()){
+    check(h.putting===undefined||h.putting==='power','Unknown putting configuration')
     check(h.number===i+1&&count(h.revision)&&[3,4,5].includes(h.par)&&count(h.handicap,18),'Hole identity')
     for(const a of [h.bounds,h.green,h.fairway,...h.rough,...h.sand,...h.water])polygon(a)
     check([h.green,h.fairway,...h.rough,...h.sand,...h.water].every(a=>a.every(p=>inside(h.bounds,p))),'Surface outside course')

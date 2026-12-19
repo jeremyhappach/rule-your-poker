@@ -1,5 +1,7 @@
 ## Hill Country Golf
 
+`src/components/hillCountry/camera.mjs` renders the player and putting views. `course.mjs` owns planning and landing zoom. The private LAN shot selector and its verification live in `dev/hill-country/practice*.mjs` and `camera-browser.mjs`.
+
 [Golf ownership and tests](HILL_COUNTRY_PLAYTEST.md) cover `src/lib/hillCountry` for shared rules and course data, `server/hillCountry` for simulation and orchestration, and `src/components/hillCountry` for play. The hosted admin route uses `api/arcade.ts`, `server/hillCountry/arcade.mjs` and `supabase/migrations/20261219193718_hill_country_admin_arcade.sql`. The LAN transport in `dev/hill-country` and the qualification candidate in `supabase/hill-country/settlement.sql` are separate from hosted play.
 
 ## Backgammon

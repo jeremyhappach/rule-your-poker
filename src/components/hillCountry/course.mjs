@@ -1,7 +1,7 @@
 import {dist,bearing,project} from '../../lib/hillCountry/rules.mjs'
 
 // The same transform projects authored polygons, saved traces and the current target.
-export function map(canvas,h,ball,overview=false,club) {
+export function map(canvas,h,ball,overview=false,club,focus=null) {
   const d=Math.min(2,devicePixelRatio||1), w=canvas.width=Math.round(canvas.clientWidth*d), H=canvas.height=Math.round(canvas.clientHeight*d)
   const surface=document.createElement('canvas')
   surface.width=w;surface.height=H
@@ -11,11 +11,13 @@ export function map(canvas,h,ball,overview=false,club) {
   const landing=club<5?dist(from,project(h,ball,club,bearing(from,h.pin))):0
   const span=Math.max(green?2.6:overview?410:55,dist(from,h.pin),landing*1.05)
   const landscape=w/H>1.25&&!green
-  const scale=(landscape?w:H)*.70/span
-  const lateral=overview?Math.min(scale*1.7,(landscape?H:w)/143):scale
+  const scale=focus?Math.min(w,H)/Math.max(48,dist(ball.p,focus)*.36):(landscape?w:H)*.70/span
+  const lateral=overview&&!focus?Math.min(scale*1.7,(landscape?H:w)/143):scale
   const az=bearing(from,h.pin)*Math.PI/180,co=Math.cos(az),si=Math.sin(az)
   const trans=([x,y])=>{
-    const dx=x-from[0],dy=y-from[1],u=(dx*co-dy*si)*lateral,v=(dx*si+dy*co)*scale
+    const origin=focus??from
+    const dx=x-origin[0],dy=y-origin[1],u=(dx*co-dy*si)*lateral,v=(dx*si+dy*co)*scale
+    if(focus)return [w*.5+u,H*.5-v]
     return landscape?[w*.14+v,H*.5+u]:[w*.5+u,H*.85-v]
   }
   const pi=Math.PI
@@ -101,9 +103,10 @@ export function map(canvas,h,ball,overview=false,club) {
       const p=project(h,ball,k,a,k>=5?dist(ball.p,h.pin)*3:undefined)
       line([ball.p,p],true)
       const [u,v]=trans(p)
-      c.beginPath();c.ellipse(u,v,Math.max(5*d,dist(ball.p,p)*lateral*.065),Math.max(3*d,dist(ball.p,p)*scale*.03),landscape?pi/2:0,0,2*pi)
+      c.beginPath();c.ellipse(u,v,Math.max(5*d,dist(ball.p,p)*lateral*.065),Math.max(3*d,dist(ball.p,p)*scale*.03),landscape&&!focus?pi/2:0,0,2*pi)
       c.fillStyle='#ffed8061';c.fill();c.strokeStyle='#fff89f';c.lineWidth=2*d;c.stroke()
       ballAt(ball.p)
+      return [u/d,v/d]
     },
     frame(e,t){
       reset()

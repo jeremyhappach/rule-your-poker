@@ -4,6 +4,8 @@ import {randomUUID as id} from 'node:crypto'
 import {legal,lies,dist,contact,project,strike,rest,band,surface} from '../../src/lib/hillCountry/rules.mjs'
 import {apply,create,view,summary,due,recover} from '../../server/hillCountry/game.mjs'
 import {hill,freeze,validate} from '../../server/hillCountry/import.mjs'
+import {greenLens} from '../../src/components/hillCountry/camera.mjs'
+import {practice} from './practice.mjs'
 import {importCourse} from '../../server/hillCountry/admin.mjs'
 const h=freeze(hill)
 test('admin workflow verifies the user and the current role again at publication',async()=>{
@@ -87,14 +89,74 @@ test('correct club restrictions, water relief, OB stroke and distance and bunker
 })
 test('putt capture, overshoot and slope, immutable path',()=>{
   const ball=rest(h,[0,382],min)
-  const putt={...input,club:5,powerTap:520}
+  const putt={aim:0,club:5,powerTap:520}
   assert.deepEqual(legal(ball),[5,6,7])
   assert.equal(strike(h,ball,putt,min).holed,true)
-  const fast=strike(h,ball,{...input,club:6},max)
+  const long={aim:0,club:6,powerTap:1152}
+  const fast=strike(h,ball,long,max)
   assert.equal(fast.holed,false)
   assert.notEqual(fast.after.p[0],0)
   assert.notEqual(fast.after.ground,'green')
-  assert.deepEqual(fast,strike(h,ball,{...input,club:6},max))
+  assert.deepEqual(fast,strike(h,ball,long,max))
+})
+test('all putters finish on the outward power tap and retry without adding strokes',()=>{
+  for(const mode of ['arcade','live','async'])for(const club of [5,6,7]){
+    const s=setup(mode),c=s.cards[0]
+    c.ball=rest(s.h,[0,382],min)
+    const begin=command(s,'begin',{club,aim:7,seq:0})
+    apply(s,a,begin,1000)
+    assert.equal(due(s),2800)
+    const finish=command(s,'finish',{attempt:begin.key,powerTap:450})
+    for(const invalid of [{accuracyTap:2256},{accuracyTap:null},{powerTap:0},{powerTap:1201},{powerTap:NaN}]){
+      assert.throws(()=>apply(s,a,{...finish,...invalid},1500))
+    }
+    assert.equal(apply(s,a,finish,1450),true)
+    assert.equal(apply(s,a,finish,1451),false)
+    assert.equal(c.shots.length,1)
+    assert.equal(c.shots[0].duff,false)
+    assert.equal(Object.hasOwn(c.shots[0],'accuracyTap'),false)
+    assert.equal(c.shots[0].aim,7)
+  }
+})
+test('old frozen putts, new putt timeout, and genuine duffs have distinct outcomes',()=>{
+  const old=setup('arcade')
+  delete old.h.putting
+  old.cards[0].ball=rest(old.h,[0,382],min)
+  const putt=command(old,'begin',{club:5,aim:0,seq:0})
+  apply(old,a,putt,0)
+  assert.equal(due(old),3000)
+  const finish=command(old,'finish',{attempt:putt.key,powerTap:400})
+  assert.throws(()=>apply(old,a,finish,400))
+  apply(old,a,{...finish,accuracyTap:2256},2256)
+  const s=setup('arcade')
+  s.cards[0].ball=rest(s.h,[0,382],min)
+  apply(s,a,command(s,'begin',{club:6,aim:0,seq:0}),1)
+  assert.equal(recover(s,1800),false)
+  assert.equal(recover(s,1801),true)
+  assert.equal(view(s,a).me.shots[0].whiff,true)
+  assert.ok(!view(s,a).me.shots[0].duff)
+  const bad=setup('async')
+  const start=command(bad,'begin',{club:0,aim:0,seq:0})
+  apply(bad,a,start,10)
+  const cmd=command(bad,'finish',{attempt:start.key,powerTap:1000})
+  assert.throws(()=>apply(bad,a,cmd,1010))
+  apply(bad,a,{...cmd,accuracyTap:1550},1560)
+  assert.equal(view(bad,a).me.shots[0].duff,true)
+  assert.equal(view(bad,b).other,undefined)
+})
+test('practice lens separates 1, 3, 10, 30, 100, 200 ft on portrait and wide screens',()=>{
+  for(const [w,H] of [[320,330],[390,583],[430,686],[554,310]]){
+    let previous=0
+    for(const ft of [1,3,10,30,100,200]){
+      const {ballY,ballR,cupY,cupR,reach}=greenLens(w,H,ft)
+      assert.ok(reach>previous+5)
+      assert.ok(cupY>cupR&&cupY+cupR*.42<ballY-ballR&&ballY+ballR<H)
+      const shot=practice(a,{op:'practice',spot:String(ft)})
+      assert.equal(shot.me.ball.id,'green')
+      assert.ok(Math.abs(3*dist(shot.me.ball.p,shot.h.pin)-ft)<.001)
+      previous=reach
+    }
+  }
 })
 test('course validation, alternate tees and immutable admission',()=>{
   assert.equal(freeze(hill,1).tee.yards,364)

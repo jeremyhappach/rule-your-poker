@@ -1,8 +1,8 @@
 {
-  "schema": 1, "rules": "ptown-golf/1", "id": "hill-country", "version": 1,
+  "schema": 1, "rules": "ptown-golf/1", "id": "hill-country", "version": 2,
   "name": "Hill Country", "theme": "limestone", "meterMs": 1200, "wind": [4.24264,4.24264],
   "units": "yd", "holes": [{
-    "number": 1, "revision": 1, "par": 4, "handicap": 7,
+    "number": 1, "revision": 2, "par": 4, "handicap": 7, "putting": "power",
     "tees": [{"name":"Gold","at":[0,0],"yards":386},{"name":"White","at":[-3,22],"yards":364}],
     "pins": [[0,386],[5,390]], "relief": [[12,125],[13,160],[14,190],[13,210]],
     "bounds": [[-41,-19],[-61,110],[-72,245],[-53,363],[-37,420],[43,420],[67,305],[84,163],[55,50],[39,-19]],

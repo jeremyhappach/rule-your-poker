@@ -1,5 +1,7 @@
 ## 2026-12-19 · Hill Country Golf
 
+Revision 2 freezes `putting: "power"` on the hole. All modes end the putt at the outward tap. A second input after starting a putt commits power without an accuracy value. The same simulator keeps the original return pass for saved first-revision cards. The hole revision changes the course hash, separating leaderboards while preserving previous scores and replays.
+
 Production admission starts with nonfinancial admin Arcade. The server checks the current admin role and enabled account on each operation. It saves a frozen course and `ptown-golf/1` state, including a precomputed missed swing that Postgres can commit without a client. Lower scores rank first for each course version, tee and pin.
 
 The isolated Live and Async tests use the same rules. Async gives invitations 24 hours and both players 48 hours after acceptance. Only a completed card beats an unfinished one at expiry. Two unfinished cards draw. The eight-stroke cap stays independent of deadlines. Opening admits replay for that viewer. Replay completion and Skip both record review without expiry. See [scope and remaining gates](HILL_COUNTRY_PLAYTEST.md).

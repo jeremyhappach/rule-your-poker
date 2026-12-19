@@ -44,7 +44,7 @@ export const band = (b,k) => k>=5?clubs[k][3]:k===4&&['tee','fairway'].includes(
 export function recommend(h,b) {
   const bag=legal(b), d=dist(b.p,h.pin)
   if(b.ground==='tee')return 0
-  if(b.ground==='green')return bag.find(k=>clubs[k][1]>=d*3.1)??7
+  if(b.ground==='green')return bag.find(k=>clubs[k][1]+.001>=d*(powerOnly(h,k)?3:3.1))??7
   return [...bag].reverse().find(k=>clubs[k][1]*b.mul/100>=d*.99)??bag[0]
 }
 function elevation(h,p) {
@@ -54,12 +54,20 @@ function elevation(h,p) {
   const [y,z]=rows[i-1], [end,top]=rows[i]
   return z+(top-z)*(p[1]-y)/(end-y)
 }
-export function contact(b,k,T,powerTap,accuracyTap) {
-  check(Number.isFinite(powerTap)&&Number.isFinite(accuracyTap)&&powerTap>0&&powerTap<=T&&accuracyTap>=T&&accuracyTap<=2*T&&accuracyTap>powerTap)
+// Pre-revision-2 rests have no putting setting. They retain their original return pass.
+export const powerOnly=(h,k)=>k>=5&&h.putting==='power'
+export const swingDuration=(h,k)=>h.meterMs*(powerOnly(h,k)?1:2)
+export function contact(b,k,T,powerTap,accuracyTap,h) {
+  check(Number.isFinite(powerTap)&&powerTap>0&&powerTap<=T)
+  const power=powerTap/T*b.mul/100
+  if(h&&powerOnly(h,k)){
+    check(accuracyTap===undefined,'Putt already ends at power')
+    return {bend:0,power,length:clubs[k][1]*power,duff:false}
+  }
+  check(Number.isFinite(accuracyTap)&&accuracyTap>=T&&accuracyTap<=2*T&&accuracyTap>powerTap)
   const error=(1.88*T-accuracyTap)*100/T, width=band(b,k)
   const duff=Math.abs(error)>width+1e-8
   const bend=duff||Math.abs(error)<1e-8?0:clubs[k][2]*error/width
-  const power=powerTap/T*b.mul/100
   return {error,bend,power,length:clubs[k][1]*power*(duff?.15:1),duff}
 }
 export function project(h,b,k,angle,length=clubs[k][1]*b.mul/100) {
@@ -69,7 +77,7 @@ export function project(h,b,k,angle,length=clubs[k][1]*b.mul/100) {
 }
 export function strike(h,b,{club:k,aim,powerTap,accuracyTap},random) {
   check(legal(b).includes(k)&&Number.isFinite(aim)&&Math.abs(aim)<=360)
-  const {bend,length,duff}=contact(b,k,h.meterMs,powerTap,accuracyTap)
+  const {bend,length,duff}=contact(b,k,h.meterMs,powerTap,accuracyTap,h)
   const dir=aim+bend, putt=k>=5, trace=[], start=b.p
   let p=start,land=start,holed=false,hitTree=false,t=0,ground=b.ground
   const mark=(z=0)=>trace.push([t,...round(p),Math.round(z*100)/100])
@@ -116,6 +124,6 @@ export function strike(h,b,{club:k,aim,powerTap,accuracyTap},random) {
   if(ground==='out')end=start
   if(penalty){t+=400;mark();t+=400;p=end;mark()}
   const after=holed?null:dist(start,end)<.001?b:rest(h,round(end),random)
-  return {before:b,after,club:k,aim,powerTap,accuracyTap,duff,hitTree,holed,penalty,
+  return {before:b,after,club:k,aim,powerTap,...(accuracyTap===undefined?{}:{accuracyTap}),duff,hitTree,holed,penalty,
     hazard:penalty?ground:null,land:round(land),trace,ms:t+350}
 }

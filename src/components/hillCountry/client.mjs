@@ -1,4 +1,5 @@
-import {band,clubs,dist,legal,lies,bearing,recommend} from '../../lib/hillCountry/rules.mjs'
+import {band,clubs,dist,legal,lies,bearing,recommend,project,powerOnly,swingDuration} from '../../lib/hillCountry/rules.mjs'
+import {playerCamera} from './camera.mjs'
 import {illustrate} from './art.mjs'
 import {map} from './course.mjs'
 
@@ -16,7 +17,13 @@ const uuid=()=> '10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(+c^c
 const url=new URLSearchParams(location.hash.slice(1))
 const saved=host?.storage??localStorage
 let secret=saved.golfSecret,game=null,screen='',ticket=0,busy=false,animation,shot,film,clockOffset=0
-let k=0,angle=0,overview=false,courseMap,alertTimer,drag,selected,stream
+let k=0,angle=0,camera='player',courseMap,alertTimer,drag,selected,stream,zone,lastTap
+const atlas={tee:q('Tall'),green:q('Green'),wide:q('Wide')}
+const readyArt=()=>Object.values(atlas).every(img=>img.complete&&img.naturalWidth)
+for(const [id,img] of Object.entries(atlas)){
+  img.addEventListener('load',()=>{if(readyArt())draw()},options)
+  img.src=images[id]
+}
 const now=()=>Date.now()+clockOffset
 const fmt=t=>new Date(t).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'})
 function note(text){
@@ -257,7 +264,7 @@ function round(v){
   if(ball.ground!=='green'){
     say('Name',lies[ball.id][0]);say('Mul',ball.mul+'%');illustrate(q('Thumb'),ball.id,ball.mul)
   }
-  k=recommend(h,ball);angle=bearing(ball.p,h.pin);overview=watch
+  k=recommend(h,ball);angle=bearing(ball.p,h.pin);camera='player';lastTap=null;drag=null
   bag.replaceChildren()
   legal(ball).forEach(i=>bag.add(new Option(clubs[i][0]+' · '+clubs[i][1]+(i>=5?' ft':' yd'),i)))
   bag.value=k
@@ -278,57 +285,71 @@ function clock(){
 }
 const clockTimer=setInterval(clock,500)
 function draw(){
-  if(screen!=='round')return
+  if(disposed||screen!=='round')return
   const {h,display:b}=game
-  const putt=k>=5
-  const art=!overview&&h.courseId==='hill-country'&&h.version===1&&
-    ((b.ground==='tee'&&dist(h.tee.at,[0,0])<.01&&dist(h.pin,[0,386])<.01)||putt)
-  show(q('View'),art);show(q('Map'),!art)
-  say('Plan',overview?'Shot':'Plan')
-  const width=band(b,k)
-  q('Target').style.left=(12-width)+'%';q('Target').style.width=2*width+'%'
-  if(!art){
-    courseMap=map(q('Map'),h,b,overview,k)
-    courseMap.aim(k,angle);return
+  const single=powerOnly(h,k)
+  const landing=camera==='landing',aerial=camera==='map'
+  const canvas=q('Map')
+  say('Plan',camera==='player'?'Map':'Player')
+  q('Plan').setAttribute('aria-label',camera==='player'?'Bird’s-eye view':'Return to player')
+  canvas.setAttribute('aria-label',landing?'Projected landing area':aerial?'Bird’s-eye view':k>=5?'Putting green':'Behind player')
+  show(q('Zoom'),!landing&&k<5)
+  show(q('Target'),!single)
+  root.querySelector('.meter').setAttribute('aria-label',single?'Putt power':'Swing meter with teal accuracy window')
+  if(!single){
+    const width=band(b,k)
+    q('Target').style.left=(12-width)+'%';q('Target').style.width=2*width+'%'
   }
-  q('Tall').src=putt?images.green:images.tee;q('Wide').src=putt?images.green:images.wide
-  const wide=getComputedStyle(q('Wide')).display!=='none'
-  if(putt&&wide){
-    show(q('View'),false);show(q('Map'),true)
-    courseMap=map(q('Map'),h,b);courseMap.aim(k,angle);return
+  if(camera==='player'&&readyArt()){
+    courseMap=playerCamera(canvas,h,b,atlas)
+  }else{
+    courseMap=map(canvas,h,b,aerial&&k<5,k,landing?project(h,b,k,angle):null)
   }
-  const x=putt?469:wide?844:520,y=putt?827:wide?615:916
-  const delta=angle-bearing(b.p,h.pin)
-  const r=putt?433:clubs[k][1]*(wide?1.38:2.03)
-  const ex=(putt?469:wide?905:472)+delta*(putt?14:12)
-  q('Aim').setAttribute('viewBox',wide?'0 0 1672 705':'0 0 941 1020')
-  q('Project').style.display=delta||(!putt&&k!==0)?'':'none'
-  q('Line').setAttribute('d','M'+x+' '+y+' L'+ex+' '+(y-r))
-  for(const [a,v] of Object.entries({cx:ex,cy:y-r,rx:putt?12:Math.max(24,clubs[k][1]*.34),ry:putt?6:17}))q('Zone').setAttribute(a,v)
+  zone=courseMap.aim(k,angle)
 }
 function setControls(lock){
-  for(const el of [bag,q('Prev'),q('Next'),q('Plan'),q('L'),q('R')])el.disabled=lock
+  for(const el of [bag,q('Prev'),q('Next'),q('Plan'),q('L'),q('R'),q('Zoom')])el.disabled=lock
   btn.disabled=lock
 }
 function aim(a){
   if(shot||btn.disabled||screen!=='round')return
   const center=bearing(game.display.p,game.h.pin)
   angle=Math.max(center-90,Math.min(center+90,a))
-  if(!q('Map').hidden)courseMap.aim(k,angle)
-  else draw()
+  if(camera==='landing')draw()
+  else zone=courseMap.aim(k,angle)
 }
 q('L').onclick=()=>aim(angle-.5);q('R').onclick=()=>aim(angle+.5)
-q('Scene').onpointerdown=e=>{
-  if(!e.isPrimary||shot||btn.disabled||e.target.closest('button'))return
-  drag={x:e.clientX,a:angle,id:e.pointerId};q('Scene').setPointerCapture(e.pointerId)
+const scene=q('Scene')
+function setCamera(next){
+  if(shot||btn.disabled||screen!=='round')return
+  camera=next;lastTap=null;drag=null;draw()
 }
-q('Scene').onpointermove=e=>{if(drag?.id===e.pointerId)aim(drag.a+42*(e.clientX-drag.x)/q('Scene').clientWidth)}
-q('Scene').onlostpointercapture=()=>drag=null
-bag.onchange=()=>{k=Number(bag.value);draw()}
+scene.onpointerdown=e=>{
+  if(!e.isPrimary||shot||btn.disabled||e.target.closest('button'))return
+  drag={x:e.clientX,y:e.clientY,a:angle,id:e.pointerId,moved:false};scene.setPointerCapture(e.pointerId)
+}
+scene.onpointermove=e=>{
+  if(drag?.id!==e.pointerId)return
+  if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>5)drag.moved=true
+  if(drag.moved)aim(drag.a+42*(e.clientX-drag.x)/scene.clientWidth)
+}
+scene.onpointerup=e=>{
+  const touch=drag
+  if(touch?.id!==e.pointerId)return
+  drag=null
+  if(touch.moved||!zone||camera==='landing'||k>=5){lastTap=null;return}
+  const box=scene.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top
+  if(Math.abs(x-zone[0])>Math.max(30,box.width*.16)||Math.abs(y-zone[1])>34){lastTap=null;return}
+  if(lastTap&&e.timeStamp-lastTap.at<360&&Math.hypot(x-lastTap.x,y-lastTap.y)<34)setCamera('landing')
+  else lastTap={x,y,at:e.timeStamp}
+}
+scene.onlostpointercapture=()=>drag=null
+bag.onchange=()=>{k=Number(bag.value);lastTap=null;draw()}
 for(const [name,step] of [['Next',1],['Prev',-1]])q(name).onclick=()=>{
   bag.selectedIndex=(bag.selectedIndex+step+bag.length)%bag.length;bag.onchange()
 }
-q('Plan').onclick=()=>{overview=!overview;draw()}
+q('Zoom').onclick=()=>setCamera('landing')
+q('Plan').onclick=()=>setCamera(camera==='player'?'map':'player')
 const resize=new ResizeObserver(()=>{if(screen==='round')draw();if(film)film.index=-1})
 resize.observe(q('Phone'))
 function move(x,w){
@@ -336,10 +357,10 @@ function move(x,w){
 }
 function tick(){
   if(!shot||shot.done)return
-  const t=performance.now()-shot.at,T=game.h.meterMs
-  move(Math.max(0,t<T?t/T:2-t/T),Math.min(1,(shot.powerTap??t)/T))
-  say('Tap',t<T?'Power':'Accuracy')
-  if(t>=2*T){
+  const t=performance.now()-shot.at,T=game.h.meterMs,single=powerOnly(game.h,k)
+  move(single?Math.min(1,t/T):Math.max(0,t<T?t/T:2-t/T),Math.min(1,(shot.powerTap??t)/T))
+  say('Tap',single?'Stop':t<T?'Power':'Accuracy')
+  if(t>=swingDuration(game.h,k)){
     shot.done=true;btn.disabled=true;say('Tap','Waiting')
     shot.begin.then(()=>{shot=null;act(()=>open(game.id))})
   }else animation=requestAnimationFrame(tick)
@@ -360,15 +381,16 @@ function tap(e){
   if(t<=0)return
   if(!shot.powerTap&&t<=T){
     shot.powerTap=t;show(q('Lock'),true);q('Lock').style.left=100*t/T+'%'
-  }else if(shot.powerTap&&t>=T&&t<=2*T){
-    const current=shot
-    current.done=true;btn.disabled=true;cancelAnimationFrame(animation);move(2-t/T,current.powerTap/T)
-    say('Tap',k>=5?'Putt':'Swing')
-    current.begin.then(async receipt=>{
-      if(!receipt||current!==shot)return
-      try{render(await send({op:'finish',attempt:current.key,powerTap:current.powerTap,accuracyTap:t}))}catch(e){fail(e)}
-    })
-  }
+    if(!powerOnly(game.h,k))return
+  }else if(!shot.powerTap||t<T||t>2*T)return
+  const current=shot
+  const single=powerOnly(game.h,k)
+  current.done=true;btn.disabled=true;cancelAnimationFrame(animation);move(single?t/T:2-t/T,current.powerTap/T)
+  say('Tap',k>=5?'Putt':'Swing')
+  current.begin.then(async receipt=>{
+    if(!receipt||current!==shot)return
+    try{render(await send({op:'finish',attempt:current.key,powerTap:current.powerTap,...(single?{}:{accuracyTap:t})}))}catch(e){fail(e)}
+  })
 }
 btn.onpointerdown=e=>{if(e.isPrimary&&e.button===0){e.preventDefault();tap(e)}}
 btn.onclick=e=>{if(e.detail===0)tap(e)}
@@ -382,6 +404,7 @@ function playback(events,offset,review,label){
   const total=events.reduce((sum,e)=>sum+e.ms,0)
   film={events,elapsed:offset,index:-1,last:performance.now(),rate:1,total,review,paused:false,checkpoint:offset}
   say('Pause','Pause');rates()
+  show(q('Duff'),false)
   if(!events.length){
     say('Shot','No shots recorded');say('FilmLabel','Deadline')
     q('Film').width=1;return
@@ -399,10 +422,14 @@ function animate(){
   while(t>=f.events[i].ms)t-=f.events[i++].ms
   const e=f.events[i]
   if(f.index!==i){
-    f.index=i;f.map=map(q('Film'),game.h,e.before,e.before.ground!=='green')
+    f.index=i
+    f.map=readyArt()&&(!f.review||e.before.ground==='green')
+      ?playerCamera(q('Film'),game.h,e.before,atlas)
+      :map(q('Film'),game.h,e.before,e.before.ground!=='green')
     say('Shot',e.seq+' · '+strokeLabel(e))
   }
   f.map.frame(e,t)
+  show(q('Duff'),!!e.duff&&t<Math.min(e.ms,1250))
   say('FilmLabel',t>e.ms-530?outcome(e):lies[e.before.id][0])
   q('Elapsed').style.width=100*f.elapsed/f.total+'%'
   if(f.review&&f.elapsed-f.checkpoint>1400)checkpoint()

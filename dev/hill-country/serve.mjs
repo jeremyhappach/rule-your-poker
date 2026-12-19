@@ -3,6 +3,7 @@ import {randomUUID} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {networkInterfaces} from 'node:os'
 import {database} from './database.mjs'
+import {practice} from './practice.mjs'
 import {check} from '../../src/lib/hillCountry/rules.mjs'
 import {apply,create,recover,due,digest,summary,token,view,uid} from '../../server/hillCountry/game.mjs'
 
@@ -86,10 +87,11 @@ async function handle(user,r){
   })
 }
 const files=new Map()
-for(const file of ['index.html','client.mjs','art.mjs','course.mjs','play.css','tee.png','wide.png','green.png']){
+for(const file of ['index.html','client.mjs','art.mjs','course.mjs','camera.mjs','play.css','tee.png','wide.png','green.png']){
   files.set('/'+file,new URL('../../src/components/hillCountry/'+file,import.meta.url))
 }
 files.set('/rules.mjs',new URL('../../src/lib/hillCountry/rules.mjs',import.meta.url))
+files.set('/practice-client.mjs',new URL('./practice-client.mjs',import.meta.url))
 files.set('/lib/hillCountry/rules.mjs',files.get('/rules.mjs'))
 const hosts=['localhost','127.0.0.1',...Object.values(networkInterfaces()).flat().filter(v=>v.family==='IPv4').map(v=>v.address)]
 const server=createServer(async(req,res)=>{
@@ -102,6 +104,11 @@ const server=createServer(async(req,res)=>{
     check(hosts.includes(req.headers.host?.split(':')[0]))
     const url=req.url
     if(req.method==='GET'){
+      if(url==='/smoke'){
+        res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'})
+        return res.end(readFileSync(files.get('/index.html'),'utf8')
+          .replace('id="hillview"','id="practice"').replace('src="/client.mjs"','src="/practice-client.mjs"'))
+      }
       const file=files.get(['/','/arcade','/arcade/hill-country'].includes(url)?'/index.html':url)
       if(!file)return send({},404)
       const body=readFileSync(file)
@@ -112,6 +119,11 @@ const server=createServer(async(req,res)=>{
     let str=''
     for await(const chunk of req){str+=chunk;check(str.length<=4096)}
     const r=JSON.parse(str)
+    if(url==='/practice'){
+      const user=await db.account(digest(req.headers.authorization||''))
+      check(user)
+      return send(practice(user,r))
+    }
     check(r&&typeof r.op==='string'&&Object.keys(r).every(k=>['op','id','key','mode','course','tee','pin','seq','club','aim','powerTap','accuracyTap','attempt','offset','join','gate'].includes(k)))
     if(url==='/enter'){
       check(r.op==='enter'&&(r.gate===gate||uid(r.id)&&(await db.read(r.id))?.s.invite===r.join&&!!r.join))

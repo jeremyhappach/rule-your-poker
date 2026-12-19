@@ -1,5 +1,9 @@
 # Hill Country Golf · December 19, 2026 · admin Arcade only
 
+Hill Country revision 2 keeps the tee timing and switches putting to aim and power.
+The player camera supports zooming to the landing area and returning from Map.
+The six-distance [phone smoke setup](HILL_COUNTRY_PLAYTEST.md) uses isolated practice cards. No schema changes or multiplayer activation.
+
 Signed-in, enabled admins can test the 386-yard par 4 from [Arcade Golf](https://ptown-poker.vercel.app/arcade/hill-country).
 The hosted rollback proof passed against `20261219193718_hill_country_admin_arcade.sql` with no retained fixtures and one active recovery job.
 Live, Async, course management and both money modes remain closed on the hosted site.

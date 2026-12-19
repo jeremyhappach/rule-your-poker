@@ -14,10 +14,13 @@
 #hillview .hdr{display:flex;align-items:center;justify-content:space-between;gap:4px;background:#0b2432;border-bottom:1px solid #aa894f;padding:0 4%;font:600 clamp(12px,3.6cqw,16px) Georgia,serif;letter-spacing:.02em;color:var(--iv)}
 #hillview .game{display:grid;grid-template-rows:36px minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);min-height:0}
 #hillview .scene{position:relative;isolation:isolate;container:course/size;overflow:hidden;touch-action:none;background:#354e28}
-#hillview .view{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:max(100cqw,92.255cqh);aspect-ratio:941/1020}
-#hillview .view img{position:absolute;top:-18.43137%;width:100%;height:auto;display:block;pointer-events:none}
-#hillview .view .wide{display:none}
-#hillview .marks,#hillview .map{width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+#hillview .map{width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+#hillview .scene .zoom{position:absolute;right:3%;top:calc(2.3% + 43px);border:1px solid #dcba74;border-radius:50%;color:var(--au);background:#081927ed;display:grid;place-items:center}
+#hillview #hvDuff{position:absolute;top:31%;left:50%;transform:translate(-50%,-50%) rotate(-4deg);pointer-events:none;border:2px solid #ffcd77;border-radius:13px;background:linear-gradient(165deg,#b73f22,#782019);color:#fff3cc;text-shadow:0 2px #581007;box-shadow:0 6px 24px #0a18146e;white-space:nowrap;font:900 clamp(24px,8cqw,44px)/1.1 system-ui;letter-spacing:.025em;padding:.28em .65em}
+@media (prefers-reduced-motion:no-preference){
+ #hillview #hvDuff{animation:golf-duff .18s ease-out}
+ @keyframes golf-duff{from{scale:1.18;opacity:0}}
+}
 #hillview .lie{display:flex;align-items:center;position:absolute;top:2%;left:2.7%;gap:8px;border:1px solid #dcba74;background:linear-gradient(120deg,#0e2c38,#071926);border-radius:12px;padding:3px 9px 3px 3px;box-shadow:0 2px 7px #03132280;max-width:48%}
 #hillview .lie canvas{border-radius:8px;width:clamp(48px,15.5cqw,72px);aspect-ratio:1.25}
 #hillview .lie span{display:grid;gap:2px;text-transform:uppercase;font:700 clamp(10px,2.9cqw,12px)/1.1 system-ui;letter-spacing:.02em}
@@ -66,11 +69,6 @@
 #hillview .bar button[aria-pressed=true]{color:#172737;background:var(--au)}
 #hillview .bar button:last-child{margin-left:auto;color:var(--au)}
 #hillview .recap .line{font-size:14px;gap:5px;flex-wrap:nowrap}
-@container course (aspect-ratio > 1.12){
-#hillview .view{width:max(100cqw,237.163cqh);aspect-ratio:1672/705}
-#hillview .view .tall{display:none}
-#hillview .view img.wide{display:block;top:-14.18%}
-}
 html,body{margin:0;width:100%;height:100%;background:#050e17}
 #hillview{display:flex;justify-content:center;align-items:center;overflow:hidden}
 #hillview .phone{width:min(100%,1180px);height:100%;aspect-ratio:auto;border-radius:0;--top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);--left:env(safe-area-inset-left,0px);--right:env(safe-area-inset-right,0px)}

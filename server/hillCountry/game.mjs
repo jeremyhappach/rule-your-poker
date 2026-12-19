@@ -1,5 +1,5 @@
 import {randomInt,randomBytes,createHash} from 'node:crypto'
-import {check,legal,rest,strike,dist,version} from '../../src/lib/hillCountry/rules.mjs'
+import {check,legal,rest,strike,dist,version,powerOnly,swingDuration} from '../../src/lib/hillCountry/rules.mjs'
 import {freeze} from './import.mjs'
 const hour=3600000
 export const uid=s=>typeof s==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(s)
@@ -92,11 +92,12 @@ export function apply(s,user,r,now){
     check(s.mode!=='live'||(i===s.turn&&now<s.turnDue&&now>=(s.notBefore??0)),'Wait for your turn')
     check(now>=(c.ready??0)&&(!s.expires||now<s.expires),'Outside play window')
     check(legal(c.ball).includes(r.club)&&Number.isFinite(r.aim)&&Math.abs(r.aim)<=360)
-    c.attempt={key:r.key,at:now,club:r.club,aim:r.aim,due:now+2*s.h.meterMs+600}
+    c.attempt={key:r.key,at:now,club:r.club,aim:r.aim,due:now+swingDuration(s.h,r.club)+600}
   }else if(r.op==='finish'){
     const a=c?.attempt
     check(s.phase==='play'&&a&&a.key===r.attempt&&now<a.due,'Attempt unavailable')
-    check(r.accuracyTap<=now-a.at+600,'Timing outside attempt')
+    const lastTap=powerOnly(s.h,a.club)?r.powerTap:r.accuracyTap
+    check(lastTap<=now-a.at+600,'Timing outside attempt')
     const e=strike(s.h,c.ball,{...a,powerTap:r.powerTap,accuracyTap:r.accuracyTap},randomInt)
     commit(s,i,e,now)
     if(s.phase==='play'&&s.closing)recoverClose(s)
@@ -121,8 +122,8 @@ function recoverClose(s) {
 }
 const duration=c=>c.shots.reduce((sum,e)=>sum+e.ms,1)
 function playback(c){
-  return c.shots.map(({before,after,club,whiff,penalty,hazard,trace,ms,holed,seq,score,pickup,hitTree})=>
-    ({before,after,club,whiff,penalty,hazard,trace,ms,holed,seq,score,pickup,hitTree}))
+  return c.shots.map(({before,after,club,whiff,duff,penalty,hazard,trace,ms,holed,seq,score,pickup,hitTree})=>
+    ({before,after,club,whiff,duff,penalty,hazard,trace,ms,holed,seq,score,pickup,hitTree}))
 }
 // All client responses are constructed here. Never serialize an entire match or an opponent's pending inputs.
 export function view(s,user){

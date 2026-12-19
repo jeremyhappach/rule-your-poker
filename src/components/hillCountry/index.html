@@ -4,18 +4,15 @@
 <div class="phone" id="hvPhone">
 
  <div class="glass">
-  <div class="nav"><button type="button" class="cursor-interaction" id="hvBack" aria-label="Golf lobby">‹</button><div class="center" id="hvTitle">Hill Country</div><button type="button" class="cursor-interaction" id="hvPlan">Plan</button></div>
+  <div class="nav"><button type="button" class="cursor-interaction" id="hvBack" aria-label="Golf lobby">‹</button><div class="center" id="hvTitle">Hill Country</div><button type="button" class="cursor-interaction" id="hvPlan">Map</button></div>
   <div class="game" hidden id="hvGame" data-canonical-felt-interaction-layer>
    <div class="hdr"><span>1 · PAR 4</span><span id="hvDistance">386 YD</span><span id="hvWind">6 MPH ↗</span></div>
    <div class="scene" id="hvScene">
-    <div class="view" id="hvView">
-     <img class="tall" id="hvTall" alt="Hill Country fairway with bunkers and water on the right" draggable="false">
-     <img class="wide" id="hvWide" alt="" draggable="false">
-     <svg class="marks" id="hvAim" viewBox="0 0 941 1020" preserveAspectRatio="none" aria-hidden="true">
-      <g id="hvProject"><path id="hvLine" stroke="#adffe6" stroke-dasharray="7 13" stroke-linecap="round" stroke-width="5" fill="none"/><ellipse id="hvZone" fill="#77ffdf44" stroke="#a1ffeb" stroke-width="5"/></g>
-     </svg>
-    </div>
-    <canvas id="hvMap" class="map" hidden aria-label="Hole 1 with the projected landing area"></canvas>
+    <div hidden><img id="hvTall" alt=""><img id="hvWide" alt=""><img id="hvGreen" alt=""></div>
+    <canvas id="hvMap" class="map" aria-label="Hole 1 with the projected landing area"></canvas>
+    <button type="button" class="cursor-interaction zoom" id="hvZoom" aria-label="Zoom to landing area" hidden>
+     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L21 21 M7 10h6 M10 7v6"/></svg>
+    </button>
     <div id="hvLie" class="lie"><canvas id="hvThumb" aria-hidden="true" width="300" height="240"></canvas><span><span id="hvName">Tee</span><b id="hvMul">100%</b></span></div>
     <div id="hvStroke" class="stroke">Stroke 1</div>
     <div id="hvArrows" class="arrows"><button type="button" id="hvL" class="cursor-interaction" aria-label="Aim left">‹</button><button type="button" id="hvR" class="cursor-interaction" aria-label="Aim right">›</button></div>
@@ -35,7 +32,7 @@
   </div>
   <div id="hvReplay" class="replay" hidden>
    <div class="hdr"><span>HOLE 1</span><span>PAR 4</span><span>386 YD</span></div>
-   <div class="film"><canvas class="map" id="hvFilm" aria-label="Opponent hole replay" role="img"></canvas></div>
+    <div class="film"><canvas class="map" id="hvFilm" aria-label="Hole replay" role="img"></canvas><div id="hvDuff" role="status" hidden>DUFFED IT</div></div>
    <div class="reel-foot">
     <div class="line"><strong id="hvShot"></strong><span id="hvFilmLabel" class="label"></span></div>
     <div class="timeline"><div id="hvElapsed"></div></div>

@@ -34,7 +34,8 @@ async function swing(p){
     const frac=k===0?.94:k>=5?Math.min(.975,(distance+1.3)/length):Math.min(.97,distance*.956/length/mul)
     const btn=el('Tap'),start=performance.now()
     const wait=ms=>new Promise(resolve=>setTimeout(resolve,Math.max(0,ms+start-performance.now())))
-    btn.click();await wait(1200*frac);btn.click();await wait(2256);btn.click()
+    btn.click();await wait(1200*frac);btn.click()
+    if(k<5){await wait(2256);btn.click()}
   })
 }
 async function finish(p){
