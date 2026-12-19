@@ -34,10 +34,10 @@ const draw=(override:Partial<Position>={},connected=true)=>{
 const press=(name:string)=>fireEvent.click(screen.getByRole('button',{name}));
 afterEach(cleanup);
 describe('Backgammon contract',()=>{
-  it('is gated, two human, Multiplayer and Async only',()=>{
+  it('is gated and requires an explicit play-money mode for a bot seat',()=>{
     const game=findGame('backgammon')!;
     expect(isDiscovered(game,{})).toBe(false);
-    expect(eligibility(game,{players:2,humans:1},{backgammon:true})).toBe('Humans only');
+    expect(eligibility(game,{players:2,humans:1},{backgammon:true})).toBe('Bots require fake money');
     expect(rulesModes(game)).toEqual(['multiplayer','async']);
   });
   it('offers only server-approved point sequences and submits once at the last usable die',()=>{

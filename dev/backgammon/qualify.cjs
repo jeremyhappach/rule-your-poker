@@ -7,8 +7,9 @@ const template=process.argv[2],port=Number(process.argv[3]);
 assert(/^backgammon_[a-z0-9_]+$/.test(template)&&port>0);
 const name='bg_race_'+randomUUID().replaceAll('-','');
 const client=database=>new Client({host:'127.0.0.1',port,user:process.argv[4],database});
-const migration=readFileSync('supabase/migrations/20261219185421_backgammon.sql','utf8');
-const proof=['proof','rules','gameplay'].map(file=>readFileSync('supabase/backgammon/'+file+'.sql','utf8')).join('\n');
+const migration=['supabase/migrations/20261219185421_backgammon.sql','supabase/migrations/20261219215603_backgammon_multiplayer_bots.sql']
+  .map(file=>readFileSync(file,'utf8').replaceAll('\r','')).join('\n');
+const proof=['proof','rules','gameplay','bots'].map(file=>readFileSync('supabase/backgammon/'+file+'.sql','utf8')).join('\n');
 const row=async(c,text,args)=>(await c.query(text,args)).rows[0];
 async function rollback(c,install){
   await c.query('BEGIN');
@@ -110,6 +111,65 @@ async function race(admin,connections,fixture,real){
   }
   console.log({mode,real,waiting,amount,duplicate:dup.value.state.replayed,stale:stale.reason.message});
 }
+// Three independent connections contest a bot revision while the first
+// commit is held. Then complete a real game via the two production paths.
+async function botGame(admin,[worker,second,third],difficulty){
+  const game=randomUUID(),players=[randomUUID(),randomUUID()],users=[randomUUID(),randomUUID()];
+  const run=async(sql,params=[])=>{
+    await admin.query('BEGIN');
+    try{
+      await login(admin,users[0]);
+      const result=await row(admin,sql,params);
+      await admin.query('COMMIT');
+      return result;
+    }catch(e){await admin.query('ROLLBACK');throw e;}
+  };
+  await admin.query('UPDATE private.backgammon_release SET bots_enabled=true,real_qualified=false');
+  await admin.query('SELECT private.bg_drive_bots()');
+  await admin.query("UPDATE public.game_defaults SET backgammon_bot_difficulty=$1 WHERE game_type='backgammon'",[difficulty]);
+  for(const [index,user] of users.entries()){
+    await admin.query('INSERT INTO auth.users(id) VALUES($1)',[user]);
+    await admin.query('UPDATE public.account_access SET enabled=true,ever_enabled=true WHERE user_id=$1',[user]);
+    await admin.query('UPDATE public.profiles SET is_active=true,username=$2 WHERE id=$1',[user,'BG test '+index+' '+user]);
+  }
+  await admin.query(`INSERT INTO public.games(id,status,real_money,dealer_position,config_deadline,pot,is_paused,pending_session_end,current_host)
+    VALUES($1,'game_selection',false,2,clock_timestamp()+interval '5 minutes',0,false,false,$2)`,[game,users[0]]);
+  for(const [i,id] of players.entries())await admin.query('INSERT INTO public.players(id,game_id,user_id,position,chips,is_bot) VALUES($1,$2,$3,$4,100,$5)',[id,game,users[i],2-i,i===1]);
+  const {id}=await run(`SELECT public.backgammon_configure(id,$2,2,'backgammon','{"ante_amount":5}',config_deadline)#>>'{dealer_game,id}' id FROM public.games WHERE id=$1`,[game,players[0]]);
+  await admin.query('SELECT private.advance_ante_phase_exact(id,$2,ante_decision_deadline,clock_timestamp()) FROM public.games WHERE id=$1',[game,id]);
+  let raced=false,botMoves=0;
+  for(let turn=0;turn<1500;turn++){
+    const {s}=await run("SELECT public.backgammon_turn('live',$1) s",[id]);
+    if(s.phase==='complete'){
+      assert(raced&&botMoves>0);
+      assert.equal(s.balances[players[0]]+s.balances[players[1]],200);
+      assert.equal(s.batch.transfers.length,1);
+      assert.equal(s.batch.transfers[0].amount,5*s.units);
+      console.log({difficulty,botMoves,reason:s.reason,units:s.units});
+      return;
+    }
+    if(s.canAct){
+      const intent=s.phase==='rolled'?{type:'play',steps:s.plays[0]}:{type:s.phase==='offer'?'take':'roll'};
+      await run("SELECT public.backgammon_turn('live',$1,$2,$3,$4)",[id,s.revision,randomUUID(),intent]);
+    }else{
+      const step=async c=>(await row(c,'SELECT private.bg_bot_step($1,$2) ok',[id,s.revision])).ok;
+      if(!raced){
+        await worker.query('BEGIN');
+        try{
+          assert.equal(await step(worker),true);
+          assert.deepEqual(await Promise.all([step(second),step(third)]),[false,false]);
+          await worker.query('COMMIT');
+        }catch(e){await worker.query('ROLLBACK');throw e;}
+        assert.equal(await step(second),false);
+        raced=true;
+      }else await admin.query('SELECT private.bg_drive_bots()');
+      const {next}=await row(admin,'SELECT revision::int AS next FROM private.backgammon_matches WHERE dealer_game_id=$1',[id]);
+      assert(next>s.revision);
+      botMoves++;
+    }
+  }
+  throw Error('bot game did not finish');
+}
 (async()=>{
  const owner=client('postgres'),admin=client(name),connections=[client(name),client(name),client(name)];
  await owner.connect();
@@ -121,6 +181,7 @@ async function race(admin,connections,fixture,real){
     await admin.query('BEGIN');await admin.query(migration);await admin.query('COMMIT');
     await rollback(admin,false);
     for(const real of [false,true])for(const fixture of await seed(admin,real))await race(admin,connections,fixture,real);
+    for(const level of ['easy','medium','expert'])await botGame(admin,connections,level);
   }finally{
     await Promise.allSettled([admin,...connections].map(c=>c.end()));
     await owner.query('DROP DATABASE '+name);
