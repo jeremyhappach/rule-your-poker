@@ -1,6 +1,6 @@
 ## Backgammon
 
-[Qualification and ownership](BACKGAMMON.md) covers the shared rules and RPCs in `supabase/migrations/20261219183000_backgammon.sql`, shell and Async adapters in `src/components/backgammon/`, SQL proofs in `supabase/backgammon/` and concurrent test harness in `dev/backgammon/qualify.cjs`.
+[Qualification and ownership](BACKGAMMON.md) covers the shared rules and RPCs in `supabase/migrations/20261219185421_backgammon.sql`, shell and Async adapters in `src/components/backgammon/`, SQL proofs in `supabase/backgammon/` and the local concurrency and hosted rollback harnesses in `dev/backgammon/`. [Hosted evidence, rollback and two-account acceptance](BACKGAMMON_RELEASE.md).
 
 ## 357 Drop Fast
 

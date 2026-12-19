@@ -7,7 +7,7 @@ const template=process.argv[2],port=Number(process.argv[3]);
 assert(/^backgammon_[a-z0-9_]+$/.test(template)&&port>0);
 const name='bg_race_'+randomUUID().replaceAll('-','');
 const client=database=>new Client({host:'127.0.0.1',port,user:process.argv[4],database});
-const migration=readFileSync('supabase/migrations/20261219183000_backgammon.sql','utf8');
+const migration=readFileSync('supabase/migrations/20261219185421_backgammon.sql','utf8');
 const proof=['proof','rules','gameplay'].map(file=>readFileSync('supabase/backgammon/'+file+'.sql','utf8')).join('\n');
 const row=async(c,text,args)=>(await c.query(text,args)).rows[0];
 async function rollback(c,install){

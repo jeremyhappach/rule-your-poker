@@ -1,6 +1,6 @@
 # Backgammon candidate · December 19, 2026 · admission closed
 
-[Multiplayer and Async implementation and qualification](BACKGAMMON.md) passed isolated financial, rollback and concurrent caller checks. Hosted gate **MISSING**. No production activation or live migration. Async has no cube and pays 1×, 2× or 3× through the existing match net.
+**Financial gate PASS** · [Hosted qualification](BACKGAMMON_RELEASE.md) passed before and after installing `20261219185421_backgammon.sql`. Both modes and both money settings remain closed. The client is staged on `codex/backgammon`. Production publication, Jeremy’s activation approval and [two-account iPhone acceptance](BACKGAMMON_IPHONE.md) remain pending. Do not replay the migration.
 
 # Async gameplay polish — December 17, 2026 — iPhone smoke pending
 

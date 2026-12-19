@@ -2,7 +2,7 @@
 
 ## Release status
 
-**MISSING for hosted activation.** The implementation is on `codex/backgammon`, based on `cae13f6d373c887c63361acc84180391765d8b96`. Identify the candidate with `git log -1 --format=%H -- supabase/migrations/20261219183000_backgammon.sql`. Both Multiplayer and Async default to closed, including play money. No hosted schema, admission or account changes are part of this local qualification. The isolated proof passes. Hosted financial trigger and scheduler parity, a rollback proof against the hosted candidate, post-install verification and device acceptance are outstanding.
+**Hosted qualification passed. Activation held.** Multiplayer and Async remain closed in both money settings. The schema is installed on the hosted project. The production client and two-account iPhone smoke are pending. See the [release candidate, evidence and rollback](BACKGAMMON_RELEASE.md) and [iPhone checklist](BACKGAMMON_IPHONE.md).
 
 ## Ownership
 
@@ -16,7 +16,7 @@
 
 Run `node dev/backgammon/qualify.cjs <local-template> <port> <local-role>` using an isolated PostgreSQL template whose name starts with `backgammon_`. Supply the installed pg driver through `PG_DRIVER` when it is outside Node's lookup path. The runner connects only to loopback and creates and drops a unique scratch clone. It runs `supabase/backgammon/{proof,rules,gameplay}.sql` inside a rollback before installation and again after local installation. It checks rollback before exposing fixtures to independent connections exclusively inside that scratch clone.
 
-The proof used PostgreSQL 17.10, a local financial fixture with the inspected shared owner definitions and local prerequisite definitions for older Chess and Words support. It exercised actual session transfer triggers. Local notification triggers and scheduler heartbeat fixtures differ from hosted operation. This is the reason hosted qualification is still required.
+The proof used PostgreSQL 17.10, a local financial fixture with the inspected shared owner definitions and local prerequisite definitions for older Chess and Words support. It exercised actual session transfer triggers. Local notification triggers and scheduler heartbeat fixtures differ from hosted operation. The separate hosted proof used real triggers and scheduler heartbeats.
 
 | Case | Expected and observed locally |
 | --- | --- |
@@ -29,10 +29,4 @@ The proof used PostgreSQL 17.10, a local financial fixture with the inspected sh
 | Recovery | Duplicate and late replay, no-client expiry, ordinary continuation, pending session closure and retention until transfer reconciliation |
 | UI | Direct touch on four emulated phone sizes, both orientations, hit, undo, bar, bearing off, mid-turn rotation, offer, opponent, reconnect and result. The local preview uses sample positions and simulated responses |
 
-The Run21 sibling in the mixed settlement test enters through the existing outcome owner with a controlled result. The independent full playthrough uses only Backgammon gameplay RPCs. The hosted scheduler, Safari, two signed-in devices and production account movements were not exercised.
-
-## Device acceptance after qualification
-
-1. With two accounts, invite a $5 Async Backgammon game alongside a $7 game. Check $22 on both sides. Verify the opening rolls agree, only the mover can play, and no cube action is available.
-2. Rotate after a hit, undo it, then finish the turn. Reopen after a roll and confirm identical dice and deadline. Inspect the saved result on both sides and check that only the final match net posts.
-3. Start a $5 Multiplayer game. Check the $60 ceiling, offer, take and redouble. Drop at the previous value and confirm the balances and one history result. Repeat with session end requested and check that fresh entry returns to the lobby.
+The Run21 sibling in the mixed settlement test enters through the existing outcome owner with a controlled result. The independent full playthrough uses only Backgammon gameplay RPCs.

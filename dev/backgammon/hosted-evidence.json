@@ -1,0 +1,259 @@
+{
+  "project": "xvhmbuppghwmwpwrkzao",
+  "source": "4a28c2fd802296af8ac485bab30a7a25980a329e",
+  "preflight": {
+    "checked_at": "2026-12-19 18:49:42.9302+00",
+    "previous_ledger_version": "20261214203527",
+    "active_tables": 0,
+    "active_async": 5
+  },
+  "release_flags_order": [
+    "enabled",
+    "admission_enabled",
+    "async_enabled",
+    "real_qualified"
+  ],
+  "before_install_after_rollback": {
+    "checked_at": "2026-12-19 18:54:06.798052+00",
+    "candidate_table": null,
+    "defaults": 0,
+    "original_owners": 13,
+    "auth_rows": 0,
+    "profiles": 0,
+    "players": 0,
+    "ledger_rows": 0,
+    "invitations": 0,
+    "registration_notices": 0,
+    "registration_pushes": 0,
+    "snapshots": 0,
+    "results": 0,
+    "children": 0
+  },
+  "after_install_after_rollback": {
+    "checked_at": "2026-12-19 18:54:44.565649+00",
+    "pg": "17.6",
+    "history": [
+      [
+        "20261219185421",
+        "backgammon"
+      ]
+    ],
+    "flags": [
+      [
+        false,
+        false,
+        false,
+        false
+      ]
+    ],
+    "live": 0,
+    "requests": 0,
+    "live_tick": [
+      "completed",
+      "2026-12-19T18:54:43.739737+00:00",
+      0
+    ],
+    "async_tick": [
+      true,
+      "2026-12-19T18:54:06.804797+00:00"
+    ],
+    "auth_rows": 0,
+    "profiles": 0,
+    "players": 0,
+    "ledger_rows": 0,
+    "invitations": 0,
+    "registration_notices": 0,
+    "registration_pushes": 0,
+    "snapshots": 0,
+    "results": 0,
+    "children": 0
+  },
+  "installed_audit": {
+    "checked_at": "2026-12-19 18:55:10.756713+00",
+    "all_existing_triggers": {
+      "total": 149,
+      "matching": 149
+    },
+    "migration_ledger": [
+      [
+        "20261219185421",
+        "backgammon",
+        1,
+        "c0d84dc803197267f92875a2ec8174810225dd70d079e8d56d5b1e87232160ab"
+      ]
+    ],
+    "incidents": 0,
+    "failures": 0,
+    "default_digest": "f8ca0270ddf05687470aafe28508a35e",
+    "active_async": 5,
+    "private_exec": 0,
+    "participants": 0,
+    "pg": "17.6",
+    "history": [
+      [
+        "20261219185421",
+        "backgammon"
+      ]
+    ],
+    "flags": [
+      [
+        false,
+        false,
+        false,
+        false
+      ]
+    ],
+    "live": 0,
+    "requests": 0,
+    "live_tick": [
+      "completed",
+      "2026-12-19T18:55:09.856674+00:00",
+      0
+    ],
+    "async_tick": [
+      true,
+      "2026-12-19T18:55:00.048181+00:00"
+    ],
+    "auth_rows": 0,
+    "profiles": 0,
+    "players": 0,
+    "ledger_rows": 0,
+    "invitations": 0,
+    "registration_notices": 0,
+    "registration_pushes": 0,
+    "snapshots": 0,
+    "results": 0,
+    "children": 0
+  },
+  "recovery_observation": {
+    "checked_at": "2026-12-19 18:57:11.319183+00",
+    "live_tick": [
+      "completed",
+      "2026-12-19T18:57:11.02091+00:00",
+      0
+    ],
+    "async_tick": [
+      true,
+      "2026-12-19T18:57:00.056199+00:00"
+    ],
+    "jobs": [
+      {
+        "active": true,
+        "status": "succeeded",
+        "jobname": "delayed-words-recovery",
+        "end_time": "2026-12-19T18:57:00.153417+00:00",
+        "schedule": "* * * * *",
+        "start_time": "2026-12-19T18:57:00.034279+00:00"
+      },
+      {
+        "active": true,
+        "status": "succeeded",
+        "jobname": "delayed-words-recovery",
+        "end_time": "2026-12-19T18:56:00.144649+00:00",
+        "schedule": "* * * * *",
+        "start_time": "2026-12-19T18:56:00.026401+00:00"
+      },
+      {
+        "active": true,
+        "status": "succeeded",
+        "jobname": "delayed-words-recovery",
+        "end_time": "2026-12-19T18:55:00.213749+00:00",
+        "schedule": "* * * * *",
+        "start_time": "2026-12-19T18:55:00.024519+00:00"
+      }
+    ],
+    "flags": [
+      [
+        false,
+        false,
+        false,
+        false
+      ]
+    ],
+    "live": 0,
+    "requests": 0
+  },
+  "ledger_comparison": {
+    "hosted_only_version_ids": 46,
+    "repo_only_version_ids": 155,
+    "shared_version_ids": 559,
+    "latest_preexisting": [
+      "20261214203527",
+      "drop357_fast_rounds",
+      1,
+      "b7001d2b27f381e9044625c776f9da34eb80281d9b034d628efbf85073854d14",
+      "20261214201950"
+    ],
+    "backgammon": [
+      "20261219185421",
+      "backgammon",
+      1,
+      "c0d84dc803197267f92875a2ec8174810225dd70d079e8d56d5b1e87232160ab",
+      "20261219185421"
+    ],
+    "columns": [
+      "hosted_version",
+      "name",
+      "statement_count",
+      "sha256_normalized_lf",
+      "repository_version_matching_digest"
+    ]
+  },
+  "last_read_only_check": {
+    "checked_at": "2026-12-19 19:02:28.644999+00",
+    "pg": "17.6",
+    "history": [
+      [
+        "20261219185421",
+        "backgammon"
+      ]
+    ],
+    "flags": [
+      [
+        false,
+        false,
+        false,
+        false
+      ]
+    ],
+    "live": 0,
+    "requests": 0,
+    "live_tick": [
+      "completed",
+      "2026-12-19T19:02:27.729376+00:00",
+      0
+    ],
+    "async_tick": [
+      true,
+      "2026-12-19T19:02:00.046832+00:00"
+    ],
+    "jobs": [
+      {
+        "active": true,
+        "status": "succeeded",
+        "jobname": "delayed-words-recovery",
+        "end_time": "2026-12-19T19:02:00.157496+00:00",
+        "schedule": "* * * * *",
+        "start_time": "2026-12-19T19:02:00.024695+00:00"
+      },
+      {
+        "active": true,
+        "status": "succeeded",
+        "jobname": "delayed-words-recovery",
+        "end_time": "2026-12-19T19:01:00.161302+00:00",
+        "schedule": "* * * * *",
+        "start_time": "2026-12-19T19:01:00.030629+00:00"
+      },
+      {
+        "active": true,
+        "status": "succeeded",
+        "jobname": "delayed-words-recovery",
+        "end_time": "2026-12-19T19:00:00.168157+00:00",
+        "schedule": "* * * * *",
+        "start_time": "2026-12-19T19:00:00.036414+00:00"
+      }
+    ],
+    "results": 0,
+    "children": 0
+  }
+}

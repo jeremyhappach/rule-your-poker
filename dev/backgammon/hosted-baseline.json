@@ -1,0 +1,334 @@
+{
+  "project": "xvhmbuppghwmwpwrkzao",
+  "candidate": "4a28c2fd802296af8ac485bab30a7a25980a329e",
+  "observed": "2026-12-19 18:49:42.9302+00",
+  "pg": "17.6",
+  "prior": "20261214203527",
+  "constraint": "CHECK ((game_type = ANY (ARRAY['chess'::text, 'ptown-words'::text, 'run21'::text, 'tri-towers'::text, 'quintzee'::text, 'boxdrop'::text, 'mega-card-golf'::text, 'take-two'::text, 'crib-lab'::text, 'chucky-showdown'::text, 'five-alive'::text, '357-drop'::text])))",
+  "shared": [
+    {
+      "fn": "private.advance_ante_phase_exact(uuid, uuid, timestamp with time zone, timestamp with time zone)",
+      "h": "d62a401c3937e2a77f30cf90de1e480d",
+      "role": "postgres",
+      "acl": "dfda960bf9e0be03ea7516906ee58e3b"
+    },
+    {
+      "fn": "private.delayed_child_scores(private.delayed_children)",
+      "h": "aa446cacd3cafee67b5722c44490ab09",
+      "role": "postgres",
+      "acl": "dfda960bf9e0be03ea7516906ee58e3b"
+    },
+    {
+      "fn": "private.delayed_record_outcome(uuid, bigint, text, uuid, jsonb)",
+      "h": "25dd78892d40be7ea4b0c61f624cd0af",
+      "role": "postgres",
+      "acl": "dfda960bf9e0be03ea7516906ee58e3b"
+    },
+    {
+      "fn": "private.delayed_words_recover()",
+      "h": "ee0e1eb395a23039b07b670e528dc4d3",
+      "role": "postgres",
+      "acl": "dfda960bf9e0be03ea7516906ee58e3b"
+    },
+    {
+      "fn": "private.megatouch_begin(uuid, uuid)",
+      "h": "c60ad49837ef451b2d74bdb81c561344",
+      "role": "postgres",
+      "acl": "dfda960bf9e0be03ea7516906ee58e3b"
+    },
+    {
+      "fn": "private.megatouch_frozen_stake()",
+      "h": "3ddd6fd49f5ba1a3b82152c3557b90d4",
+      "role": "postgres",
+      "acl": "dfda960bf9e0be03ea7516906ee58e3b"
+    },
+    {
+      "fn": "public.delayed_capabilities()",
+      "h": "f6d7ded64d69c1e6500296c5f805bc4c",
+      "role": "postgres",
+      "acl": "5fc13192159b7c60c3a808895ae2c2c8"
+    },
+    {
+      "fn": "public.delayed_create(uuid, uuid, boolean, jsonb)",
+      "h": "1a0a4ce28cf06554a637ea3112d5fef7",
+      "role": "postgres",
+      "acl": "5fc13192159b7c60c3a808895ae2c2c8"
+    },
+    {
+      "fn": "public.delayed_home_before_reviews(uuid)",
+      "h": "16d60dec793bf28e63ea9d133b330d23",
+      "role": "postgres",
+      "acl": "dfda960bf9e0be03ea7516906ee58e3b"
+    },
+    {
+      "fn": "public.delayed_home(uuid)",
+      "h": "a571757fb55fa13410e22d6002bcb0b5",
+      "role": "postgres",
+      "acl": "5fc13192159b7c60c3a808895ae2c2c8"
+    },
+    {
+      "fn": "public.delayed_match_record(uuid, uuid)",
+      "h": "917a4baae61d2bada090fd91575985fb",
+      "role": "postgres",
+      "acl": "5fc13192159b7c60c3a808895ae2c2c8"
+    },
+    {
+      "fn": "public.delayed_recovery_claim(uuid)",
+      "h": "071629f217a36b074378e75a5c7aa784",
+      "role": "postgres",
+      "acl": "db23e67d6fad77fdfa003856d807d6af"
+    },
+    {
+      "fn": "public.delayed_respond(uuid, uuid, text, text)",
+      "h": "0b8dcd2ef13830112aed31abd82763d3",
+      "role": "postgres",
+      "acl": "5fc13192159b7c60c3a808895ae2c2c8"
+    }
+  ],
+  "owners": {
+    "private.delayed_held": "3b5d5f610a1cff2ab4b65f1905dc477f",
+    "private.chess_recover": "06482451051d73375fe3caef141fcc4f",
+    "private.delayed_expire": "f89847e71a9987c8333c43b134c33344",
+    "private.delayed_notify": "c5d9343e4ded2233edfd49af7ad7c144",
+    "public.delayed_reviews": "033f7419f7622575b1ddb9ba9d94aa00",
+    "private.delayed_finalize": "76da498eb3eefede95a02f3296c0c1e7",
+    "private.delayed_terms_guard": "1fba65f165fd8fa7860b0f81c4c07720",
+    "private.delayed_turn_window": "3e1c6714f434b0ea44cdea3bd7e6b6eb",
+    "public.submit_ante_decision": "c633a318c7f2605104c92e03d3b3b09a",
+    "public.delayed_history_detail": "7c4d24bee7ac11406b3c37e02dc93cc0",
+    "private.delayed_capture_reviews": "0d6771ff98880c25289abbb756c7a70f",
+    "private.delayed_words_check_health": "d07c5e932ae3664cc48b79c48d2db670",
+    "private.delayed_words_recover_local": "d9844bc5741593caa775fe121dc6a102",
+    "public.resolve_postgame_participation": "d27c2f1d6b4818adcade85d81019ed3b",
+    "public.settle_gameplay_chip_transfers": "86c0feb55524f14ab9f58a06cdee2ef6",
+    "private.resolve_postgame_participation": "03f62dd7e265ebe888851e53eae7ebc4",
+    "public.finalize_gameplay_transfer_batch": "5d1c8703caee40ce7392d4eb6de1aaf9"
+  },
+  "triggers": [
+    [
+      "public.gameplay_transfer_batches",
+      "annotate_transfer_batch_round",
+      "5a162610bf184a0e6ee7607b2d20d710",
+      false,
+      false,
+      "a3510c64fc1574969ffc0579b5e214e1"
+    ],
+    [
+      "public.gameplay_transfer_batches",
+      "history_transfer",
+      "477c58b05386aac0c7b8979706edbc59",
+      false,
+      false,
+      "ea711a2051373caddd4e8c25eb88f299"
+    ],
+    [
+      "public.gameplay_transfer_pending_changes",
+      "capture_transfer_source_round",
+      "9271671c18bb1d39e387404e1a67ef6e",
+      false,
+      false,
+      "57824112c4b1360b8f57ef4f19fdd05e"
+    ],
+    [
+      "public.gameplay_transfer_pending_changes",
+      "gameplay_transfer_pending_finalize",
+      "5d1c8703caee40ce7392d4eb6de1aaf9",
+      true,
+      true,
+      "8600f1e2e6f1da8af471e212a03f66af"
+    ],
+    [
+      "public.games",
+      "enforce_real_money_liveness_admission",
+      "a7ff0af3bb9977c70d4ac1b9f6ac9181",
+      false,
+      false,
+      "f037bd5a16c62e3a40570bba33644d90"
+    ],
+    [
+      "public.games",
+      "gameplay_transfer_games_journal",
+      "5f05c7ce668a24766b0e27cf4b6fd487",
+      false,
+      false,
+      "ef4a7482c84866575b637dbdbcbca925"
+    ],
+    [
+      "public.player_transactions",
+      "owner_close_no_posting",
+      "0a94e7f73be3cef39203e3dde8facdfc",
+      false,
+      false,
+      "b6f2aa519feb46b70ae925e9cac52d62"
+    ],
+    [
+      "public.player_transactions",
+      "reject_account_history_mutation",
+      "006e27bfc0773750d3eaed7f89889223",
+      false,
+      false,
+      "f99c288c6db2987e624d1b4a1e171fb1"
+    ],
+    [
+      "public.players",
+      "gameplay_transfer_players_journal",
+      "8a6f2e789c4d481f04226c71a3092379",
+      false,
+      false,
+      "08bc89699a57baccd7ad197cc67aed13"
+    ],
+    [
+      "public.players",
+      "gameplay_transfer_players_stage_cursor",
+      "8d8e819f9519ce3bb78c0f6a61c174d7",
+      false,
+      false,
+      "5fd76828401ae5a7530b0fbb267b6f6f"
+    ],
+    [
+      "private.delayed_children",
+      "delayed_00_turn_window",
+      "3e1c6714f434b0ea44cdea3bd7e6b6eb",
+      false,
+      false,
+      "632bfc3bf91944ec4290c60ee3fca572"
+    ],
+    [
+      "private.delayed_children",
+      "delayed_capture_reviews",
+      "0d6771ff98880c25289abbb756c7a70f",
+      false,
+      false,
+      "3a19d2d1eb7dbc64cc9569babcf1e933"
+    ],
+    [
+      "private.delayed_children",
+      "delayed_frozen_child",
+      "1fba65f165fd8fa7860b0f81c4c07720",
+      false,
+      false,
+      "41554dff8784e5e296f4d1907e5db593"
+    ],
+    [
+      "private.delayed_children",
+      "push_child_changed",
+      "19bfc3535d6e1a12dda38b92c01ad505",
+      true,
+      true,
+      "6e52f5ea2f8a71261d95dfcf760bc885"
+    ],
+    [
+      "private.delayed_matches",
+      "push_match_changed",
+      "19bfc3535d6e1a12dda38b92c01ad505",
+      true,
+      true,
+      "a3148a56c2d0c3a1b8d22b5244318cd8"
+    ],
+    [
+      "private.delayed_outcomes",
+      "delayed_outcomes_immutable",
+      "a55c503d6b47c5cbd65443f4c5d6293c",
+      false,
+      false,
+      "339abaa59afa2ad738ddbf143b8be524"
+    ],
+    [
+      "private.delayed_settlements",
+      "delayed_settlements_immutable",
+      "a55c503d6b47c5cbd65443f4c5d6293c",
+      false,
+      false,
+      "9acb1f261cb85f38cd97d5ba6f3e49b7"
+    ],
+    [
+      "public.session_player_snapshots",
+      "snapshot_identity_guard",
+      "b635bb4e7265d2b2b21ebeb26a87af6c",
+      false,
+      false,
+      "e47b2d2e2bda0168ecd673c8b5eaef68"
+    ],
+    [
+      "public.games",
+      "on_game_completed_record_results",
+      "760ceb5949923a21826252da91772361",
+      false,
+      false,
+      "b0dab77135bd61dc07dc3351da1698e0"
+    ]
+  ],
+  "scheduled": [
+    [
+      "advance-due-game-state-1s",
+      "1 second",
+      "11423dc4d9a6f9d4c4f5033f2ad3a4f3"
+    ],
+    [
+      "delayed-words-recovery",
+      "* * * * *",
+      "9f2c61e5b3d9a507e4d39ff4754ecd31"
+    ]
+  ],
+  "indexes": [
+    "CREATE UNIQUE INDEX dealer_game_setup_commits_pkey ON private.dealer_game_setup_commits USING btree (game_id, expected_config_deadline, expected_dealer_position)",
+    "CREATE UNIQUE INDEX delayed_outcomes_pkey ON private.delayed_outcomes USING btree (child_id)",
+    "CREATE UNIQUE INDEX delayed_requests_pkey ON private.delayed_requests USING btree (actor, request_id)",
+    "CREATE UNIQUE INDEX delayed_settlements_dealer_game_id_key ON private.delayed_settlements USING btree (dealer_game_id)",
+    "CREATE UNIQUE INDEX delayed_settlements_game_id_key ON private.delayed_settlements USING btree (game_id)",
+    "CREATE UNIQUE INDEX delayed_settlements_pkey ON private.delayed_settlements USING btree (match_id)",
+    "CREATE UNIQUE INDEX delayed_settlements_result_id_key ON private.delayed_settlements USING btree (result_id)",
+    "CREATE UNIQUE INDEX game_defaults_game_type_key ON public.game_defaults USING btree (game_type)",
+    "CREATE UNIQUE INDEX game_defaults_pkey ON public.game_defaults USING btree (id)",
+    "CREATE UNIQUE INDEX game_results_pkey ON public.game_results USING btree (id)",
+    "CREATE UNIQUE INDEX game_results_terminal_settlement_key ON public.game_results USING btree (dealer_game_id, hand_number, settlement_key) WHERE (settlement_key IS NOT NULL)",
+    "CREATE UNIQUE INDEX gameplay_transfer_batches_game_cursor_key ON public.gameplay_transfer_batches USING btree (game_id, cursor)",
+    "CREATE UNIQUE INDEX gameplay_transfer_batches_pkey ON public.gameplay_transfer_batches USING btree (id)",
+    "CREATE UNIQUE INDEX player_transactions_pkey ON public.player_transactions USING btree (id)",
+    "CREATE UNIQUE INDEX player_transactions_request_key ON public.player_transactions USING btree (request_id)",
+    "CREATE UNIQUE INDEX player_transactions_reversal_key ON public.player_transactions USING btree (reversal_of)",
+    "CREATE UNIQUE INDEX player_transactions_session_result_game_profile_key ON public.player_transactions USING btree (source_game_id, profile_id, session_result_generation) WHERE ((transaction_type = 'SessionResult'::text) AND (source_game_id IS NOT NULL))",
+    "CREATE UNIQUE INDEX session_player_snapshots_dealer_hand_participant_key ON public.session_player_snapshots USING btree (game_id, dealer_game_id, hand_number, player_id)",
+    "CREATE UNIQUE INDEX session_player_snapshots_pkey ON public.session_player_snapshots USING btree (id)"
+  ],
+  "installed": {
+    "version": "20261219185421",
+    "name": "backgammon",
+    "sha256": "c0d84dc803197267f92875a2ec8174810225dd70d079e8d56d5b1e87232160ab",
+    "functions": {
+      "private.bg_die()": "2a00941f2b30a73be1053d15d070fd38",
+      "private.bg_pause()": "64731968acbdf6ab747022b8a3c1824b",
+      "private.bg_publish()": "a27eeec9158704bb3a623886b1c264a9",
+      "private.bg_recover()": "9044863160a9600090bb78bd2b9655d2",
+      "private.bg_win(int[])": "98ca72736a45c0f30d9c0fdbb7a7a568",
+      "private.bg_flip(int[])": "4f7a455969eeae021ae0d1ae73e3791c",
+      "private.bg_actor(jsonb)": "34b6f96d3b428b98417be1e4b622727d",
+      "public.delayed_home(uuid)": "1f70ed50e0146d112875a021831def84",
+      "private.backgammon_rules()": "4728fd450bf3dd852de576f65c1d93fc",
+      "private.bg_seed(jsonb,text)": "2bc973f04a3bd296b4529e7a5dac0142",
+      "private.bg_plays(int[],int[])": "e5eceb2b30a50c40a9d368123670f553",
+      "public.delayed_capabilities()": "df26d693aad2a1ae45408004dd46bfff",
+      "private.bg_reduce(jsonb,jsonb)": "6c3a14f61be8fd3323ee4fc9c09e6e4d",
+      "private.backgammon_settle(uuid)": "ee974c264302f505d0c05f9a68758215",
+      "private.delayed_words_recover()": "c8fe9c25309b71d5bbd92779a31d6042",
+      "private.megatouch_frozen_stake()": "7deb629d5a17ff7272659eca99a76136",
+      "private.bg_result(jsonb,int,text)": "568457dfbb5ec9932003e15da63bb7c1",
+      "private.bg_paths(int[],int[],jsonb)": "72e04378590ba0259cb5f324eb550fad",
+      "private.megatouch_begin(uuid, uuid)": "f9e862df6406c5ffac626cadbcbf89c8",
+      "public.delayed_recovery_claim(uuid)": "59e9b61ac761b26ced6041e0170f275d",
+      "public.backgammon_capabilities(uuid)": "9c059a2d98048483fc9af276a740e831",
+      "private.backgammon_actor_allowed(uuid)": "0a208bd1940c9b5903e8f016e4dc1e3a",
+      "public.delayed_match_record(uuid, uuid)": "87b2649fc6dc4a2685195c436f4574e7",
+      "private.backgammon_finish_postgame(uuid)": "0b8fecb9897e06121bd5edfa22bec132",
+      "public.delayed_home_before_reviews(uuid)": "ae702b0012ef5301b40fa14ed2220c8b",
+      "public.delayed_respond(uuid, uuid, text, text)": "342fb995f7f6d46d3361a62761559384",
+      "public.delayed_create(uuid, uuid, boolean, jsonb)": "ffec6fc8a8661fd3da47e8662d278226",
+      "public.backgammon_turn(text,uuid,bigint,uuid,jsonb)": "10d0ac69c4c3839cb4c72fc6053e2a7a",
+      "private.delayed_child_scores(private.delayed_children)": "b867ea81c2b0b86dbec4710d4fcc0ce5",
+      "private.delayed_record_outcome(uuid, bigint, text, uuid, jsonb)": "63554ec5666a1ee7e3f395778cfab54a",
+      "public.backgammon_configure(uuid,uuid,integer,text,jsonb,timestamp with time zone)": "37c636d064701eeccb77e50aef3ae668",
+      "private.advance_ante_phase_exact(uuid, uuid, timestamp with time zone, timestamp with time zone)": "933f6dd43230cb8a95a6a1d91cb4d0e7"
+    },
+    "defaults": "f8ca0270ddf05687470aafe28508a35e"
+  }
+}
