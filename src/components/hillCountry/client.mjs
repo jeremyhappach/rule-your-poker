@@ -47,7 +47,7 @@ async function request(data,path='/rpc'){
 async function send(cmd) {
   const body={id:game?.id,key:uuid(),...cmd}
   const name='stroke:'+body.id
-  const retry=['begin','finish','viewed'].includes(body.op)
+  const retry=!host?.practice&&['begin','finish','viewed'].includes(body.op)
   if(retry)saved.setItem(name,JSON.stringify(body))
   try {
     const v=await request(body)
@@ -105,7 +105,45 @@ function rankings(container,board,tee,pin){
     add('strong',String(entry.score),'',line)
   }
 }
+function practiceMenu(){
+  clearTimeout(attemptWake)
+  game=null;delete saved.golfCurrent
+  panelView('Golf practice');screen='practice'
+  q('Back').style.visibility='hidden'
+  hero('Choose a shot','HILL COUNTRY   /   PRACTICE')
+  const launch=async spot=>render(await send({op:'practice',spot,id:uuid()}))
+  for(const [title,choices] of [
+    ['Player camera',['Tee','Fairway','Rough','Sand','Pitch']],
+    ['Putting distance',['1 ft','3 ft','10 ft','30 ft','100 ft','200 ft']]
+  ]){
+    add('h2',title)
+    const group=add('div','','practice-options')
+    for(const label of choices){
+      const spot=label.split(' ')[0].toLowerCase()
+      group.append(button(label,()=>launch(spot),'small-act'))
+    }
+  }
+  add('p','Practice is unranked. Tap ‹ to change shots. The two longest putts use an extended green.')
+  const details=add('details','')
+  add('summary','Try a course file','',details)
+  add('p','Choose a versioned JSON course to play its first hole privately. Map shows its terrain.','',details)
+  const file=add('input','','',details)
+  file.type='file';file.accept='.json,application/json';file.setAttribute('aria-label','Golf course package')
+  const report=add('p','','',details)
+  report.setAttribute('role','status')
+  const preview=button('Check and play',async()=>{
+    const pkg=file.files[0]
+    if(!pkg||pkg.size>170000){report.textContent='Select a JSON file under 170 KB.';return}
+    try{
+      const data=JSON.parse(await pkg.text())
+      const v=await send({op:'preview',package:data,tee:0,pin:0,id:uuid()})
+      render(v)
+    }catch{report.textContent='Could not open this course. Check the file, version and connection.'}
+  },'small-act')
+  details.append(preview)
+}
 async function lobby(loaded){
+  if(host?.practice)return practiceMenu()
   const data=loaded??await request({op:'lobby'})
   game=null;delete saved.golfCurrent
   panelView(host?'Arcade Golf':'P‑Town Golf');screen='lobby';q('Back').style.visibility='hidden'
@@ -231,9 +269,10 @@ function scorecard(){
   hero(label,v.h.course+' · Hole 1 · Par '+v.h.par)
   scoreRows(v,true)
   if(r.expired)add('p',r.reason==='draw'?'Neither player finished before the deadline.':'Hole decided by forfeit at the deadline.')
-  if(host)rankings(add('div','','scorecard'),v.board,v.h.tee,v.h.pin)
+  if(host?.practice)add('p','Practice complete')
+  else if(host)rankings(add('div','','scorecard'),v.board,v.h.tee,v.h.pin)
   else if(v.mode==='arcade')add('p','Arcade leaderboard  ·  '+v.board.join('    /    '))
-  button('Back to Golf',lobby)
+  button(host?.practice?'Choose another shot':'Back to Golf',lobby)
   if(v.other?.shots.length)button('Replay opponent',()=>playback(v.other.shots,0,true,'Opponent replay'),'small-act')
   if(v.me.shots.length)button('Replay my hole',()=>playback(v.me.shots,0,true,'Your replay'),'small-act')
   add('h2','Your shots')
@@ -505,6 +544,10 @@ document.addEventListener('visibilitychange',()=>{
 window.addEventListener('online',()=>{connect();refresh()},options)
 window.addEventListener('pagehide',checkpoint,options)
 async function boot(){
+  if(host?.practice){
+    q('Back').setAttribute('aria-label','Choose another shot')
+    return practiceMenu()
+  }
   if(host){
     const data=await request({op:'lobby'})
     const active=data.games.find(g=>g.phase==='play')

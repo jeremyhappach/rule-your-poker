@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
-import {randomUUID as uuid} from 'node:crypto'
+import {randomUUID as uuid,randomBytes} from 'node:crypto'
 import {hillArcade} from '../../server/hillCountry/arcade.mjs'
 import {hill} from '../../server/hillCountry/import.mjs'
 import {proof} from './admin-rollback.mjs'
@@ -25,7 +25,8 @@ const rpc=async(name,v)=>{
   return (await one('select public.arcade_hill_country($1,$2,$3,$4,$5,$6,$7) payload',
     v.p_actor,v.p_action,v.p_run,v.p_version,v.p_revision,v.p_state,v.p_expiry)).payload
 }
-const play=(cmd,actor=uid)=>hillArcade(rpc,actor,cmd)
+const practiceKey=randomBytes(32)
+const play=(cmd,actor=uid)=>hillArcade(rpc,actor,cmd,practiceKey)
 try {
   await sql('begin')
   // This older local snapshot lacks the public wrapper. Use the deployed definition.
@@ -62,11 +63,53 @@ try {
   const id=uuid()
   const create={op:'create',id,key:uuid(),mode:'arcade',course:hill.hash,tee:0,pin:0}
   const state=await play(create)
+  const practice={practice:true,op:'practice',id:uuid(),key:uuid(),spot:'10'}
+  await reject(()=>play(practice,stranger),/forbidden/)
+  for(const spot of ['tee','fairway','rough','sand','pitch','1','3','10','30','100','200']){
+    const {card,h,me}=await play({...practice,spot})
+    assert.equal(h.practice,spot)
+    assert.equal(me.score,0)
+    assert.ok(card)
+  }
+  const drill=await play(practice)
+  const pkg=structuredClone(hill)
+  delete pkg.hash
+  pkg.id='test-golf';pkg.name='Test Golf'
+  const upload={practice:true,op:'preview',id:uuid(),key:uuid(),package:pkg,tee:0,pin:0}
+  await reject(()=>play(upload,stranger),/forbidden/)
+  const preview=await play(upload)
+  assert.equal(preview.h.course,pkg.name)
+  assert.equal(preview.h.practice,'preview')
+  await assert.rejects(()=>play({...upload,package:{...pkg,meterMs:1}}))
+  await assert.rejects(()=>play({...upload,op:'publish'}))
+  const fetchDrill={practice:true,op:'read',id:practice.id,card:drill.card}
+  await assert.rejects(()=>play(fetchDrill,admin2))
+  await assert.rejects(()=>play({...fetchDrill,card:drill.card+' '}))
+  await assert.rejects(()=>play({...fetchDrill,card:drill.card.replace('"score":0','"score":1')}))
+  await assert.rejects(()=>play({...fetchDrill,op:'begin',key:uuid(),seq:0,club:0,aim:10}))
+  await assert.rejects(()=>play({...fetchDrill,id}))
+  await assert.rejects(()=>play({...fetchDrill,op:'accept'}))
+  await assert.rejects(()=>play({...practice,stake:1}))
+  await assert.rejects(()=>play({...practice,spot:'unlisted'}))
+  await assert.rejects(()=>play({...fetchDrill,practice:false}))
+  await reject(()=>play({op:'read',id:practice.id}),/no rows/)
+  const swing={...fetchDrill,op:'begin',key:uuid(),aim:0,club:5,seq:0}
+  const attempt=await play(swing)
+  // Leave a little extra power for the uphill break at ten feet.
+  const practiceResult=await play({...fetchDrill,card:attempt.card,op:'finish',key:uuid(),attempt:swing.key,powerTap:460})
+  assert.equal(practiceResult.me.done,true)
+  assert.equal(practiceResult.me.score,1)
+  assert.equal(practiceResult.board,undefined)
+  assert.ok(practiceResult.me.shots.every(e=>!Object.hasOwn(e,'powerTap')))
+  assert.deepEqual((await play({...fetchDrill,card:practiceResult.card})).me,practiceResult.me)
+  assert.deepEqual((await play({op:'read',id})).me,state.me)
+  assert.deepEqual((await play({op:'lobby'})).board,[])
   assert.equal((await play({...create,id:uuid()})).id,id)
   assert.equal(state.h.hash,hill.hash);assert.equal(state.h.tee.yards,386)
   await reject(()=>play({op:'read',id},admin2),/no rows/)
   await sql('reset role')
   await sql('delete from public.user_roles where user_id=$1',uid)
+  await reject(()=>play(fetchDrill),/forbidden/)
   await reject(()=>play({op:'read',id}),/forbidden/)
   await sql("insert into public.user_roles(user_id,role) values ($1,'admin')",uid)
   const begin={op:'begin',key:uuid(),id,club:0,aim:0,seq:0}

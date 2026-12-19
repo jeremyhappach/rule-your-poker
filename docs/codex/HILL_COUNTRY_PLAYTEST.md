@@ -12,6 +12,10 @@ For rollback, remove the hosted entry and API dispatch together, then revoke ser
 
 ## Phone smoke · revision 2
 
+From admin Arcade, open Hill Country Golf and tap [Practice](https://ptown-poker.vercel.app/arcade/hill-country?practice=1). Choose any of the eleven starting positions. The 100 ft and 200 ft exercises use an extended green. Tap ‹ to change shots or Play hole to resume the scored round. Try a course file validates a JSON package and plays its first hole from the first tee to the first pin. Check the authored geometry with Map. The player art represents Hill Country. There is no publication or leaderboard write from this screen.
+
+Practice uses the existing admin-only access check for every shot, including reads. The server applies the same rules and signs each returned snapshot for the owner, exercise ID and course build. The page holds this snapshot in memory. A refresh, navigation away or signing-key rotation can discard an exercise. A prior valid exercise can be replayed without competitive effects. No practice or file-preview actions are accepted as scored run updates.
+
 On the private LAN server, open `/smoke#gate=<guest-key>` to choose Tee, Fairway, Rough, Sand, Pitch or a putt. Use ‹ to change shots. These are disposable server-owned practice cards, separate from the course, saved rounds and rankings. The 100 ft and 200 ft presets extend the practice green. For automation, set `GOLF_PREVIEW` to that private URL and optionally `GOLF_CAPTURES` to a screenshot directory, then run `node dev/hill-country/camera-browser.mjs`.
 
 1. Double-tap the projected oval or use the magnifier. Adjust aim and verify the projected landing area stays centered. Player restores the previous aim and club. Map switches to an overhead view on every lie.
@@ -56,6 +60,8 @@ Validate a draft offline with `node dev/hill-country/import.mjs path/to/package.
 - `dev/hill-country/finance.mjs` requires the existing local pg module path in `PTOWN_LOCAL_PG` and a disposable canonical qualification clone named `hill_country_20261219` on loopback port 15439. This run used the local `tri_fast_1796857249445` template. The script installs the candidate in a rollback transaction only. It admits the Golf child type only in that fixture. It tests synthetic completed cards through canonical chip transfers, delayed parent settlement, journals, results and final snapshots. It injects a failure after chips and verifies rollback. It never applies a hosted migration.
 
 ## Release boundaries
+
+**Hosted multiplayer gate MISSING · December 19, 2026.** The hosted migration head at inspection was `20261219193718`. Only `public.arcade_hill_country` handles the hole. No Live Golf admission or turn function is installed. The deployed delayed creation and outcome functions lack Hill Country, and the child game type and timing constraints exclude it. Before opening either mode, bind the two authorized admin seats to the canonical game, prove actual settlement, recovery and continuation on the installed authority, and test opponent confidentiality across account balances, receipts, notifications and replay. The local settlement candidate is guarded for the qualification database and cannot be installed as a production migration.
 
 The LAN preview authenticates independent guest UUIDs. The multiplayer table shell, native Async inbox, consent, pause, notification worker and continuation still need hosted integration. Golf cannot enter the hosted Async game list as installed. The existing child timing constraint accepts 36 or 72 hours and Golf requires 48. The guest database has no account balances, transfer endpoint, stakes or access to the production ledger.
 

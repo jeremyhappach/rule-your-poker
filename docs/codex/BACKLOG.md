@@ -1,3 +1,7 @@
+## Queued — Complete admin Hill Country multiplayer and course publishing — December 19, 2026
+
+Jeremy requested all Golf features in production for admins. Solo Arcade, practice starts and private course-file previews are separate from this release gate. Live still needs authoritative seat binding, recovery, settlement and canonical continuation. Async needs 24-hour invitations, 48-hour hole windows, sealed results, opponent replay and independent review with no expiry. Prove that account and notification reads cannot expose an unopened outcome. Qualify both modes under the mandatory financial gate before admin activation. Persistent course publishing needs private version storage. See [current evidence](HILL_COUNTRY_PLAYTEST.md#release-boundaries).
+
 ## Queued — Diagnose original five-minute Vercel stalls — December 5, 2026
 
 Jeremy reported repeated Async disruptions. Five /api/delayed executions timed out at 300 seconds during 07:35–07:39 CST. Supabase completed overlapping Auth/RPC calls successfully; prior logs cannot identify the stalled invocation stage. Scoped connectivity work bounds waits and introduces correlated configurable stage events. Follow up on a captured occurrence to establish the underlying stall cause; do not increase execution limits or infer transaction cancellation. Physical iPhone/iPad PWA smoke and production latency capture remain pending. Provenance: December 5 production connectivity investigation and Jeremy’s approved requirements. See [evidence](CONNECTIVITY_RECOVERY_20261205.md).

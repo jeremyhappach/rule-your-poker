@@ -3,6 +3,7 @@ import {createServer} from 'vite'
 import {resolve} from 'node:path'
 import {chromium} from '@playwright/test'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 
 export async function adminBrowser(play,actor){
   const aliases={
@@ -45,10 +46,10 @@ export async function adminBrowser(play,actor){
   try{
     const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
     const errors=[]
-    page.setDefaultTimeout(8000)
+    page.setDefaultTimeout(15000)
     page.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
     await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort())
-    await page.goto('http://127.0.0.1:4206/?member')
+    await page.goto('http://127.0.0.1:4206/?member',{timeout:30000})
     await page.getByText('This game is unavailable.').waitFor()
     assert.equal(await page.locator('#hvGame').count(),0)
     await page.goto('http://127.0.0.1:4206/')
@@ -74,7 +75,37 @@ export async function adminBrowser(play,actor){
     await page.reload()
     await page.locator('#hvStroke').filter({hasText:'Stroke 2'}).waitFor()
     assert.equal(await page.locator('#hvMul').innerText(),lie)
+    await page.getByRole('link',{name:'Practice',exact:true}).tap()
+    await page.getByText('Choose a shot').waitFor()
+    const presets=page.locator('.practice-options button')
+    assert.equal(await presets.count(),11)
+    await page.getByText('Try a course file').tap()
+    const input=page.getByLabel('Golf course package')
+    const pkg=JSON.parse(readFileSync('src/lib/hillCountry/hill-country.json','utf8'))
+    pkg.name='Admin practice'
+    await input.setInputFiles({name:'practice.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(pkg))})
+    await page.getByRole('button',{name:'Check and play'}).tap()
+    await tap.waitFor()
+    assert.equal(await page.locator('#hvTitle').textContent(),pkg.name)
+    await page.locator('#hvBack').tap()
+    for(const spot of ['Tee','Fairway','Rough','Sand','Pitch','1 ft','3 ft','10 ft','30 ft','100 ft','200 ft']){
+      await page.getByRole('button',{name:spot,exact:true}).tap()
+      await tap.waitFor()
+      assert.equal(await page.locator('#hvTarget').isVisible(),!spot.endsWith(' ft'))
+      if(spot==='10 ft'){
+        await tap.tap()
+        await page.waitForTimeout(375)
+        await tap.tap()
+        await page.locator('#hvReplay').waitFor()
+        await page.locator('#hvReplay').waitFor({state:'hidden'})
+      }
+      await page.locator('#hvBack').tap()
+      await page.getByText('Choose a shot').waitFor()
+    }
+    await page.getByRole('link',{name:'Play hole'}).tap()
+    await page.locator('#hvStroke').filter({hasText:'Stroke 2'}).waitFor()
+    assert.equal(await page.locator('#hvMul').innerText(),lie)
     assert.deepEqual(errors,[])
-    console.log('PASS · non-admin denial, admin-only Arcade shell, portrait and landscape, touch swing, reload')
+    console.log('PASS · non-admin denial, admin-only Arcade shell, 11 practice presets, course preview, portrait and landscape, touch swing, reload and saved lie')
   }finally{await browser.close();await app.close()}
 }

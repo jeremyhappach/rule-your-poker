@@ -1,5 +1,6 @@
 import {apply,create,due,recover,uid,view} from './game.mjs'
 import {hill} from './import.mjs'
+import {exercise} from './practice.mjs'
 
 const args={
   access:[],lobby:[],read:['id'],create:['id','key','course','tee','pin','mode'],
@@ -8,7 +9,13 @@ const args={
 function requireValid(value){
   if(!value)throw Error('arcade:invalid_action')
 }
-export async function hillArcade(rpc,user,body){
+export async function hillArcade(rpc,user,body,practiceKey){
+  if(body.practice===true){
+    // Recheck the live role and account on every action, including reads.
+    const access=await hillArcade(rpc,user,{op:'access'})
+    requireValid(access?.enabled===true)
+    return exercise(user,body,practiceKey,Date.now())
+  }
   const op=body.op
   requireValid(uid(user)&&typeof op==='string'&&Object.hasOwn(args,op))
   const fields=args[op]

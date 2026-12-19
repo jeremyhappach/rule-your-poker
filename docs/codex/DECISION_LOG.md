@@ -1,5 +1,7 @@
 ## 2026-12-19 · Hill Country Golf
 
+Admin practice is an unranked, disposable exercise. The server checks current role and account status each time, applies the shared simulator and signs the resulting exercise for the same user and card. Only the active page holds it. Reopening Practice resets the selection. The scored Arcade service has no operation that accepts these exercises. A private course preview never registers a published course.
+
 Revision 2 freezes `putting: "power"` on the hole. All modes end the putt at the outward tap. A second input after starting a putt commits power without an accuracy value. The same simulator keeps the original return pass for saved first-revision cards. The hole revision changes the course hash, separating leaderboards while preserving previous scores and replays.
 
 Production admission starts with nonfinancial admin Arcade. The server checks the current admin role and enabled account on each operation. It saves a frozen course and `ptown-golf/1` state, including a precomputed missed swing that Postgres can commit without a client. Lower scores rank first for each course version, tee and pin.

@@ -1,5 +1,9 @@
 # Hill Country Golf · December 19, 2026 · admin Arcade only
 
+[Admin Practice](https://ptown-poker.vercel.app/arcade/hill-country?practice=1) offers five starting lies, six putting distances and private JSON course previews. No practice action writes a score or replaces a saved solo run. Refresh returns to the picker.
+
+**Multiplayer financial gate MISSING.** The [release boundaries](HILL_COUNTRY_PLAYTEST.md#release-boundaries) cover the absent hosted Live binding and 48-hour sealed Async support. Both multiplayer modes remain closed for admins and public accounts.
+
 Hill Country revision 2 keeps the tee timing and switches putting to aim and power.
 The player camera supports zooming to the landing area and returning from Map.
 The six-distance [phone smoke setup](HILL_COUNTRY_PLAYTEST.md) uses isolated practice cards. No schema changes or multiplayer activation.

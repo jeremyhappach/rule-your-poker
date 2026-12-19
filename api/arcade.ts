@@ -1,4 +1,5 @@
 import {createClient} from '@supabase/supabase-js';
+import {createHmac} from 'node:crypto';
 import type {IncomingMessage,ServerResponse} from 'node:http';
 import {arcadeOperation,boxdropShortcut,quintzeeShortcut,triShortcut,takeTwoShortcut,tripFlipShortcut} from '../server/arcade/service.js';
 export default async function handler(req:IncomingMessage&{body?:unknown},res:ServerResponse){
@@ -15,10 +16,12 @@ export default async function handler(req:IncomingMessage&{body?:unknown},res:Se
   const authAt=performance.now();const {data,error}=await db.auth.getUser(token);timings.push(`auth;dur=${(performance.now()-authAt).toFixed(1)}`);if(error||!data.user){res.statusCode=401;throw Error('arcade:authentication_required');}
   let raw='';
   if(req.body!==undefined)raw=typeof req.body==='string'?req.body:JSON.stringify(req.body);
-  else for await(const chunk of req){raw+=chunk;if(raw.length>65536)throw Error('arcade:request_size');}
-  if(raw.length>65536)throw Error('arcade:request_size');
+  else for await(const chunk of req){raw+=chunk;if(raw.length>262144)throw Error('arcade:request_size');}
+  if(raw.length>262144)throw Error('arcade:request_size');
   let body;try{body=JSON.parse(raw);}catch(e){if(raw.length>4096)throw Error('arcade:request_size');throw e;}
-  if(raw.length>4096&&!(body?.game==='run21'&&body.op==='fast_actions'))throw Error('arcade:request_size');
+  const drill=body?.game==='hill-country'&&body.practice===true;
+  if(raw.length>65536&&!drill)throw Error('arcade:request_size');
+  if(raw.length>4096&&!drill&&!(body?.game==='run21'&&body.op==='fast_actions'))throw Error('arcade:request_size');
   if(body?.game==='hill-country'){
     const {hillArcade}=await import('../server/hillCountry/arcade.mjs');
     const golfRpc=async(name:string,args:Record<string,unknown>)=>{
@@ -26,7 +29,8 @@ export default async function handler(req:IncomingMessage&{body?:unknown},res:Se
       if(error){res.statusCode=status>=500?503:409;throw Error('arcade:database_rejected');}
       return row;
     };
-    const result=await hillArcade(golfRpc,data.user.id,body);
+    const practiceKey=drill?createHmac('sha256',key).update('ptown/hill-country/practice/v1').digest():undefined;
+    const result=await hillArcade(golfRpc,data.user.id,body,practiceKey);
     res.statusCode=200;res.end(JSON.stringify(result));return;
   }
   const rpc=async(name:string,args:Record<string,unknown>)=>{

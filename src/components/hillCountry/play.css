@@ -97,6 +97,8 @@ html,body{margin:0;width:100%;height:100%;background:#050e17}
 #hillview #panel .row i{font-style:normal;font-size:22px;color:var(--au)}
 #hillview #panel .scoreline{padding:12px 0}
 #hillview #panel .scorecard{margin:15px 0}
+#hillview .practice-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#hillview .practice-options .small-act{padding-inline:4px;min-height:46px}
 #hillview #panel input,#hillview #panel select{display:block;background:#061a28;border:1px solid #416072;width:100%;min-height:46px;padding:10px;border-radius:10px;font:500 16px system-ui;color:var(--iv);margin:9px auto;user-select:text}
 #hillview #panel .pill{color:var(--aqua);display:block;font:600 11px system-ui;text-transform:uppercase;letter-spacing:.09em;margin:18px 0 6px}
 #hillview .bar{display:flex;align-items:center;gap:6px}
