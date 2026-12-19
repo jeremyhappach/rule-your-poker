@@ -4,9 +4,9 @@
 
 [Solo Arcade](https://ptown-poker.vercel.app/arcade/hill-country) and [Practice](https://ptown-poker.vercel.app/arcade/hill-country?practice=1) remain separate from multiplayer. The one-hole course uses revision 2, with power-only putts and the landing and map cameras.
 
-# Backgammon candidate · December 19, 2026 · admission closed
+# Backgammon · December 19, 2026 · play money
 
-**Financial gate PASS** · [Hosted qualification](BACKGAMMON_RELEASE.md) passed before and after installing `20261219185421_backgammon.sql`. Both modes and both money settings remain closed. The client is staged on `codex/backgammon`. Production publication, Jeremy’s activation approval and [two-account iPhone acceptance](BACKGAMMON_IPHONE.md) remain pending. Do not replay the migration.
+**Financial gate PASS** · Human play is enabled in Multiplayer and Async. The [bot release](BACKGAMMON_BOTS.md) adds one opponent in Multiplayer play money only. Hosted pre-install and installed proofs passed. Real money stays disabled. Physical iPhone acceptance is pending.
 
 # Async gameplay polish — December 17, 2026 — iPhone smoke pending
 

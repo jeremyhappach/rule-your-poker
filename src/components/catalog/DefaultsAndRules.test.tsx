@@ -19,6 +19,27 @@ describe('defaults persistence and rules versions',()=>{
   fireEvent.change(screen.getByRole('combobox',{name:'Game'}),{target:{value:game}});
   expect(await screen.findByRole('combobox',{name:title+' play default'})).toBeTruthy();
  });
+ it('saves only the Backgammon stake and bot difficulty and restores them on reopen',async()=>{
+  reset([{...defaultsFixture.defaults[0],game_type:'backgammon',ante_amount:5} as typeof defaultsFixture.defaults[number]]);
+  async function open(){
+    const view=render(<GameDefaultsConfig open onOpenChange={()=>{}}/>);
+    await screen.findByRole('combobox',{name:'Game'});
+    category('Other');
+    fireEvent.change(screen.getByRole('combobox',{name:'Game'}),{target:{value:'backgammon'}});
+    return view;
+  }
+  const first=await open();
+  const select=screen.getByLabelText('Bot difficulty') as HTMLSelectElement;
+  expect(select.value).toBe('medium');
+  expect(Array.from(select.options,o=>o.value)).toEqual(['easy','medium','expert']);
+  fireEvent.change(select,{target:{value:'expert'}});
+  fireEvent.click(screen.getByRole('button',{name:'Save Defaults'}));
+  await waitFor(()=>expect(writes).toHaveLength(1));
+  expect(writes[0]).toMatchObject({key:'backgammon',patch:{ante_amount:5,backgammon_bot_difficulty:'expert'}});
+  first.unmount();
+  await open();
+  expect((screen.getByLabelText('Bot difficulty') as HTMLSelectElement).value).toBe('expert');
+ });
  it('defaults Chess timer off, validates duration and persists the toggle with bot difficulty',async()=>{
   reset([{...defaultsFixture.defaults[0],game_type:'chess',chess_bot_difficulty:'medium'} as typeof defaultsFixture.defaults[number]]);
   render(<GameDefaultsConfig open onOpenChange={()=>{}}/>);await screen.findByRole('combobox',{name:'Game'});category('Other');

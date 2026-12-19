@@ -41,6 +41,16 @@ describe('integrated catalog parity',()=>{
  expect(eligibility(game,{players:game.players.min,humans:game.players.min,realMoney:false},access)).toBeNull();
  if(game.availability!=='existing-setup'){expect(isDiscovered(game,{})).toBe(false);expect(eligibility(game,{players:2,humans:2},{})).toBe('Currently unavailable');}
  });
+ it('allows exactly one bot at a two-seat play-money Backgammon table',()=>{
+  const game=findGame('backgammon')!;
+  const check=(humans:number,realMoney?:boolean,players=2)=>eligibility(game,{players,humans,realMoney},{backgammon:true});
+  expect(check(1,false)).toBeNull();
+  expect(check(1,true)).toBe('Bots require fake money');
+  expect(check(1)).toBe('Bots require fake money');
+  expect(check(0,false)).toBe('A human player is required');
+  expect(check(1,false,3)).toBe('Exactly 2 players');
+  expect(check(2,false)).toBeNull();
+ });
  it('keeps bot policy distinct from seat count and money mode',()=>{
  for(const realMoney of [false,true]){
   expect(eligibility(findGame('eleven-up')!,{players:2,humans:1,realMoney},{'eleven-up':true})).toBe(realMoney?'Bots require fake money':null);

@@ -6,6 +6,8 @@
 
 ## Backgammon
 
+[Multiplayer bot policy and recovery](BACKGAMMON_BOTS.md) live in `supabase/migrations/20261219215603_backgammon_multiplayer_bots.sql`. `src/components/GameDefaultsConfig.tsx` selects difficulty and `dev/backgammon/hosted-bots.cjs` emits the rollback proofs.
+
 [Qualification and ownership](BACKGAMMON.md) covers the shared rules and RPCs in `supabase/migrations/20261219185421_backgammon.sql`, shell and Async adapters in `src/components/backgammon/`, SQL proofs in `supabase/backgammon/` and the local concurrency and hosted rollback harnesses in `dev/backgammon/`. [Hosted evidence, rollback and two-account acceptance](BACKGAMMON_RELEASE.md).
 
 ## 357 Drop Fast
