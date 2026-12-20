@@ -1,4 +1,4 @@
-import {dist,putter} from '../../lib/hillCountry/rules.mjs'
+import {dist,putter,meterPercent} from '../../lib/hillCountry/rules.mjs'
 
 const clamp=v=>Math.min(1,Math.max(0,v))
 export const ease=v=>clamp(v)**2*(3-2*clamp(v))
@@ -6,8 +6,19 @@ export const mix=(a,b,t)=>a+(b-a)*t
 
 // A pointer event may wait behind a paint. Use the last frame that existed
 // at pointer-down, never a later frame or a position between two paints.
-export function returnTap(frames,elapsed){
+export function meterFrame(frames,elapsed){
   return frames.findLast(t=>t<=elapsed)
+}
+
+// Power is submitted in outward-pass milliseconds. On the early return
+// lock the visible strength, never a free 100% for tapping past the peak.
+export function powerOffset(h,k,t){
+  const T=h.meterMs
+  if(!Number.isFinite(t)||t<=0)return
+  if(t<=T)return t
+  if(putter(k))return
+  const percent=meterPercent(h,k,T,t)
+  if(percent>=50)return T*percent/100
 }
 
 // Only the local foreground presentation may hold a failed strike. The saved

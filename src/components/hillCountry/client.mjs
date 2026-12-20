@@ -6,7 +6,7 @@ import {map} from './course.mjs'
 import {target} from './contours.mjs'
 import {playImpact,preloadSounds,holeOut,scoreName} from './impact.mjs'
 import {courseGestures} from './gestures.mjs'
-import {shotSummary,sampleShotClock,returnTap,foregroundShot} from './tracking.mjs'
+import {shotSummary,sampleShotClock,meterFrame,powerOffset,foregroundShot} from './tracking.mjs'
 
 export function mountGolf(root,host=null,sound=host?.sound){
 const $=id=>root.querySelector('#'+id), q=id=>$('hv'+id)
@@ -544,9 +544,12 @@ function move(x,w){
 function tick(){
   if(!shot||shot.done)return
   const t=performance.now()-shot.at,T=game.h.meterMs,single=powerOnly(game.h,k)
-  if(!single&&t>=T)shot.frames.push(t)
-  move(meterPercent(game.h,k,T,t)/100,Math.min(1,(shot.powerTap??t)/T))
-  say('Tap',single?'Stop':t<T?'Power':'Accuracy')
+  if(!single)shot.frames.push(t)
+  const position=meterPercent(game.h,k,T,t)/100
+  move(position,shot.powerTap?shot.powerTap/T:position)
+  if(single)say('Tap','Stop')
+  else if(shot.powerTap)say('Tap',t<T?'Power set':'Accuracy')
+  else say('Tap',t<=T||powerOffset(game.h,k,t)!==undefined?'Power':'Missed power')
   // Paint the endpoint before retiring the button. A queued pointer-down
   // can still select the in-range frame it saw.
   if(shot.atEnd){
@@ -579,14 +582,22 @@ function tap(e){
   }
   const t=at-shot.at
   if(t<=0)return
-  if(!shot.powerTap&&t<=T){
-    shot.powerTap=t;show(q('Lock'),true);q('Lock').style.left=100*t/T+'%'
-    if(!powerOnly(game.h,k))return
-  }else if(!shot.powerTap||t<T)return
   const current=shot
   const single=powerOnly(game.h,k)
-  const stop=single?t:returnTap(current.frames,t)
-  if(!single&&(stop===undefined||stop<=current.powerTap||stop>swingDuration(game.h,k)))return
+  const stop=single?t:meterFrame(current.frames,t)
+  if(!current.powerTap){
+    const power=powerOffset(game.h,k,t<=T||single?t:stop)
+    if(power===undefined)return
+    current.powerTap=power
+    current.lockedAt=t
+    show(q('Lock'),true);q('Lock').style.left=100*power/T+'%'
+    q('Fill').style.width=100*power/T+'%'
+    if(!single){
+      say('Tap',t<T?'Power set':'Accuracy')
+      return
+    }
+  }
+  if(!single&&(stop===undefined||stop<T||stop<=current.lockedAt||stop>swingDuration(game.h,k)))return
   current.done=true;btn.disabled=true;cancelAnimationFrame(animation)
   move(meterPercent(game.h,k,T,stop)/100,current.powerTap/T)
   say('Tap',putter(k)?'Putt':'Swing')

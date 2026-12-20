@@ -1,6 +1,6 @@
 import {pinchView} from '../../src/components/hillCountry/gestures.mjs'
 import {slopeBand} from '../../src/components/hillCountry/contours.mjs'
-import {trackShot,shotSummary,sampleShotClock,returnTap,foregroundShot} from '../../src/components/hillCountry/tracking.mjs'
+import {trackShot,shotSummary,sampleShotClock,meterFrame,powerOffset,foregroundShot} from '../../src/components/hillCountry/tracking.mjs'
 import {scoreName,scoreClip} from '../../src/components/hillCountry/impact.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
@@ -103,9 +103,41 @@ test('full swing meter and server share center, hook, slice, inclusive edges and
     }
   }
 })
+test('a second tap around the peak locks power and a separate centered third tap completes one shot',()=>{
+  const T=h.meterMs
+  for(const time of [1199,1200,1201,1240,1500]){
+    const power=powerOffset(h,0,time)
+    assert.ok(Math.abs(power/T*100-meterPercent(h,0,T,time))<1e-8)
+    const s=setup('arcade')
+    const begin=command(s,'begin',{seq:0,club:0,aim:0})
+    apply(s,a,begin,0)
+    const finish=command(s,'finish',{attempt:begin.key,powerTap:power,accuracyTap:2256})
+    assert.equal(apply(s,a,finish,2256),true)
+    assert.equal(apply(s,a,finish,2257),false)
+    const [e]=s.cards[0].shots
+    assert.equal(e.duff,false)
+    assert.equal(e.score,1)
+    assert.equal(e.powerTap,power)
+    assert.equal(contact(tee,0,T,power,2256,h).bend,0)
+    assert.equal(due(s),null)
+  }
+})
+test('power follows the last visible frame across a stall, closes at halfway and leaves putts alone',()=>{
+  const delayed=meterFrame([1170,1240],1201)
+  assert.equal(powerOffset(h,0,delayed),1170)
+  assert.equal(powerOffset(h,0,0),undefined)
+  assert.equal(powerOffset(h,0,2256),undefined)
+  assert.equal(powerOffset(h,5,1200),1200)
+  assert.equal(powerOffset(h,5,1201),undefined)
+  const old={...h};delete old.accuracy
+  assert.equal(powerOffset(old,0,1800),600)
+  assert.equal(powerOffset(old,0,1801),undefined)
+  assert.ok(powerOffset(h,0,1705)>=600)
+  assert.equal(powerOffset(h,0,1706),undefined)
+})
 test('a delayed pointer uses the painted return frame, including after a dropped frame',()=>{
   for(const t of [1980,2244,2256,2268,2532]){
-    const sampled=returnTap([t-16,t,t+145],t+130)
+    const sampled=meterFrame([t-16,t,t+145],t+130)
     assert.equal(sampled,t)
     const result=contact(tee,0,1200,1100,sampled,h)
     assert.equal(result.duff,false)

@@ -1,3 +1,15 @@
+# P-Town Links power tap · December 20, 2026 · phone smoke pending
+
+The second tap now locks the displayed strength on the early return through
+the halfway mark. Accuracy requires a power lock and a separate third tap.
+If power was missed, the button says Missed power. The outward pass, putting,
+teal window, shot reducer, deadlines and saved results are unchanged.
+
+The reported tee failure reproduced at 1,201 ms with no finish request.
+The same input now submits one shot, including when the last visible frame
+still shows Power. On the phone, try locking the driver at the turn and just
+after it, then stopping in the middle of teal.
+
 # P-Town Links swing and landing view · December 20, 2026 · phone smoke pending
 
 New cards freeze `return/2` in the shared hole snapshot. Center stays at 12%

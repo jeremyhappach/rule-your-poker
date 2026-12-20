@@ -175,7 +175,11 @@ try{
        assert.equal((await pose())[0],1)
      }
      await el('Plan').tap()
+     // Let the first overview paint complete before sending the two touches.
+     // Otherwise rasterization can separate them by more than a double-tap.
+     await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))
      await twice(x,y)
+     assert.equal(await view(),'Projected landing area')
      await el('Zoom').tap()
      assert.equal(await view(),'Bird’s-eye view')
      await el('Zoom').tap()
@@ -191,6 +195,7 @@ try{
  }
  for(const [spot,power,accuracy,expected] of [
    ['Tee',1100,2256,'clean'],['Tee',1020,2328,'hook'],['Fairway',880,2184,'slice'],
+   ['Tee',1201,2256,'turnaround'],['Tee',1370,2256,'return'],
    ['Sand',840,1650,'duff'],['Tee',850,1610,'muted duff'],
    ['Tee',920,null,'timeout'],['10 ft',180,null,'putt'],
    ['10 ft',180,null,'mute'],['10 ft',490,null,'cup']
@@ -203,22 +208,43 @@ try{
    delay=expected==='duff'?950:0
    const stopped=await page.evaluate(async ({power,accuracy,mute})=>{
      window.record=[];window.mute(mute)
-     const btn=document.querySelector('#hvTap'),start=performance.now()
+     const btn=document.querySelector('#hvTap')
+     const down=()=>new PointerEvent('pointerdown',{pointerType:'touch',isPrimary:true,button:0,cancelable:true})
+     const first=down(),start=first.timeStamp
      const until=ms=>new Promise(r=>setTimeout(r,Math.max(0,start+ms-performance.now())))
-     btn.click()
+     btn.dispatchEvent(first)
      if(document.querySelector('#hvMul').getClientRects().length)throw Error('Multiplier visible')
-     await until(power);btn.click()
+     if(power===1201){
+       // Hold the last outward paint through the turnaround, as on a busy phone.
+       await until(1170)
+       while(performance.now()-start<power){}
+     }else await until(power)
+     const needle=document.querySelector('#hvNeedle'),lock=document.querySelector('#hvLock')
+     if(accuracy&&power>1200&&btn.textContent!=='Power')throw Error('Accuracy offered before power was set')
+     const strength=Number.parseFloat(needle.style.left)
+     const second=down()
+     if(power===1201)Object.defineProperty(second,'timeStamp',{value:start+power})
+     btn.dispatchEvent(second)
+     if(accuracy&&power>1200){
+       if(lock.hidden||btn.textContent!=='Accuracy'||btn.disabled)throw Error('Late power did not arm a separate accuracy tap')
+       if(Math.abs(Number.parseFloat(lock.style.left)-strength)>.001)throw Error('Power lock missed the visible marker')
+     }
      if(accuracy){
        await until(accuracy)
-       const needle=document.querySelector('#hvNeedle')
+       if(lock.hidden||btn.textContent!=='Accuracy')throw Error('Accuracy tap unavailable')
        const painted=Number.parseFloat(needle.style.left)
-       btn.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch',isPrimary:true,button:0,cancelable:true}))
+       btn.dispatchEvent(down())
        if(Number.parseFloat(needle.style.left)!==painted)throw Error('Needle jumped at '+(performance.now()-start)+'ms from '+painted+' to '+needle.style.left)
        return painted
      }
    },{power,accuracy,mute:expected.startsWith('mute')})
    await el('Replay').waitFor()
    if(accuracy)assert.ok(Math.abs(stopped-meterPercent(hole,shot.club,hole.meterMs,finish.accuracyTap))<.001)
+   if(expected==='turnaround'||expected==='return'){
+     assert.equal(shot.duff,false)
+     assert.equal(shot.score,1)
+     assert.ok(finish.powerTap>600&&finish.powerTap<=1200)
+   }
    if(expected==='hook'||expected==='slice'){
      assert.equal(shot.duff,false)
      assert.equal(Math.sign(stopped-12),expected==='hook'?-1:1)

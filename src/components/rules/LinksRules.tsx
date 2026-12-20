@@ -5,7 +5,8 @@ export default function LinksRules(){
     <p>Finish in the fewest strokes. Gold plays 386 yards to the first pin. The tee, pin, wind and course stay fixed for your round. Each card closes at eight strokes.</p>
     <h3>Making a shot</h3>
     <p>Drag to aim or use the arrows. Tap the club to open your bag. Use Map to plan. Double-tap the course or tap the magnifier to read the slopes around your target. Pinch to inspect them more closely.</p>
-    <p>Tap Swing to start, tap again for power and stop the returning marker in teal. Center contact gives the best power for your lie. Left of center hooks the ball and right of center slices it. Outside teal you duff the shot. Missing the return pass costs a stroke and leaves the ball in place.</p>
+    <p>Tap Swing to start. Tap again to set power as the marker moves out or while it’s still in the right half on its way back. When the button says Accuracy, tap a third time to stop the marker in teal.</p>
+    <p>Center contact gives the best power for your lie. Left of center hooks the ball and right of center slices it. Outside teal you duff the shot. Missing the return pass costs a stroke and leaves the ball in place.</p>
     <p>On the green, aim and tap Putt, then Stop for power. Distances on the green are in feet.</p>
     <h3>What scores</h3>
     <p>Par is four strokes. Three is a birdie, two an eagle and five a bogey.</p>
