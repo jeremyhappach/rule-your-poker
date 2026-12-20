@@ -1,4 +1,4 @@
-import {band,clubs,dist,legal,lies,bearing,recommend,putter,powerOnly,swingDuration} from '../../lib/hillCountry/rules.mjs'
+import {band,clubs,dist,legal,lies,bearing,recommend,putter,powerOnly,swingDuration,tealCenter} from '../../lib/hillCountry/rules.mjs'
 import {playerCamera} from './camera.mjs'
 import {illustrate} from './art.mjs'
 import {map} from './course.mjs'
@@ -263,7 +263,7 @@ function render(v){
   if(disposed)return
   clearTimeout(attemptWake)
   if(host&&v.me?.attempt)attemptWake=setTimeout(refresh,Math.max(50,v.me.attempt.due-now()+100))
-  closeBag();q('Scene').classList.remove('swinging')
+  closeBag();q('Scene').classList.toggle('swinging',!!v.me?.attempt)
   ticket++;game=v;saved.golfCurrent=v.id
   cancelAnimationFrame(animation);shot=null;film=null
   if(v.phase==='invitation')return invite(v)
@@ -396,7 +396,7 @@ function draw(){
   root.querySelector('.meter').setAttribute('aria-label',single?'Putt power':'Swing meter with teal accuracy window')
   if(!single){
     const width=band(b,k)
-    q('Target').style.left=(12-width)+'%';q('Target').style.width=2*width+'%'
+    q('Target').style.left=(tealCenter-width)+'%';q('Target').style.width=2*width+'%'
   }
   if(camera==='player'&&readyArt()){
     courseMap=playerCamera(canvas,h,b,atlas)

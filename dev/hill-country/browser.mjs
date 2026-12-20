@@ -140,8 +140,19 @@ async function missReturn(){
   await p.waitForFunction(()=>document.getElementById('hvStroke').textContent==='Stroke 2'&&!document.getElementById('hvTap').disabled)
   assert.equal(await q.locator('#hvStroke').textContent(),'Stroke 1')
   assert.equal(await p.locator('#hvMul').textContent(),'100%')
+  // Reload the other card after the server has accepted its swing.
+  const started=q.waitForResponse(r=>r.url().endsWith('/rpc')&&r.request().postDataJSON()?.op==='begin'&&r.ok())
+  await q.locator('#hvTap').tap()
+  await started
+  await q.reload({waitUntil:'domcontentloaded'})
+  await q.locator('#hvTap').filter({hasText:'Swing in progress'}).waitFor()
+  assert.equal(await q.locator('#hvMul').isVisible(),false)
+  await q.locator('#hvTap:not(:disabled)').waitFor()
+  assert.equal(await q.locator('#hvMul').isVisible(),true)
+  assert.equal(await q.locator('#hvMul').textContent(),'100%')
+  assert.equal(await q.locator('#hvStroke').textContent(),'Stroke 2')
   await p.close();await q.close()
-  console.log('Missed return resolves on the original rest without waking the opponent')
+  console.log('Missed return keeps the rest private and reload hides the lie percentage until the next shot')
 }
 try {
   await Promise.race([once(proc.stdout,'data'),once(proc,'exit').then(()=>{throw Error('Start the qualification database')})])

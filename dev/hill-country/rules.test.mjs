@@ -72,6 +72,7 @@ test('one draw per rest, symmetric contact power, duff outside and green and tee
       let draws=0
       const ball=rest(h,p,n=>{draws++;assert.equal(n,ids.length);return j})
       assert.equal(draws,1);assert.equal(ball.id,name);assert.equal(ball.mul,undefined)
+      assert.deepEqual(ball.range,lies[name].slice(1,3))
       for(const k of legal(ball))for(const sign of [-1,1])for(const offset of [0,.5,1]){
         const [lo,hi]=ball.range
         const x=contact(ball,k,1200,1200,2256+sign*12*band(ball,k)*offset,h)
@@ -93,6 +94,8 @@ test('one draw per rest, symmetric contact power, duff outside and green and tee
 })
 test('older saved rests keep rolled multipliers, bag and putting contract',()=>{
   const legacy={...h};delete legacy.shotModel
+  assert.equal(rest(legacy,[30,280],n=>n===3?1:0).mul,61)
+  assert.equal(rest(legacy,[30,280],n=>n===3?1:n-1).mul,79)
   assert.equal(contact(rest(legacy,[30,280],n=>n===3?2:15),4,1200,1152,2256,legacy).power,.528)
   assert.deepEqual(legal(rest(legacy,[30,280],max)),[4])
   assert.deepEqual(legal(rest(legacy,[42,60],max)),[2,3,4])

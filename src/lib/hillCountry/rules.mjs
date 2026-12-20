@@ -16,10 +16,11 @@ export const clubs = [
 const longBag=[0,1,8,9,10,11,12,2,13,3,14,15,4,16,17]
 export const putter=k=>k>=5&&k<=7
 export const graduated=h=>h?.shotModel==='contact/1'
+export const tealCenter=12
 export const lies = {
   tee:['Tee',100,100,9], fairway:['Fairway',95,100,8],
   light:['Light rough',86,94,7], medium:['Medium rough',76,85,5], heavy:['Heavy rough',60,75,3.5],
-  good:['Good sand',80,90,5], settled:['Settled sand',61,79,4], buried:['Buried sand',40,60,2.5],
+  good:['Good sand',80,90,5], settled:['Settled sand',60,80,4], buried:['Buried sand',40,60,2.5],
   tight:['Tight fairway',95,98,7], green:['Green',100,100,7]
 }
 export function check(v, reason='Invalid request') { if(!v) throw Error(reason) }
@@ -49,12 +50,12 @@ export function rest(h,p,random,tee=false) {
   if(graduated(h)){
     const options={rough:['light','medium','heavy'],sand:['good','settled','buried'],fairway:['fairway','tight']}[ground]
     const id=options?options[random(options.length)]:ground
-    const range=id==='settled'?[60,80]:lies[id].slice(1,3)
-    return {p:round(p),ground,id,range}
+    return {p:round(p),ground,id,range:lies[id].slice(1,3)}
   }
+  // Rounds admitted before contact/1 keep their original draws and sand range.
   const choices={rough:['light','medium','heavy'],sand:['good','settled','buried']}[ground]
   const id=choices?choices[random(choices.length)]:ground
-  const [,min,max]=lies[id]
+  const [min,max]=id==='settled'?[61,79]:lies[id].slice(1,3)
   return {p:round(p),ground,id,mul:min===max?min:min+random(max-min+1)}
 }
 export const legal = b => b.range&&b.ground!=='green'?longBag:({tee:[0,1,2,3,4],fairway:[1,2,3,4],rough:[2,3,4],sand:[4],green:[5,6,7]})[b.ground]
@@ -115,15 +116,15 @@ export function contact(b,k,T,powerTap,accuracyTap,h) {
     return {bend:0,power:selected,length:clubs[k][1]*selected,duff:false,multiplier:100}
   }
   check(Number.isFinite(accuracyTap)&&accuracyTap>=T&&accuracyTap<=2*T&&accuracyTap>powerTap)
-  const error=(1.88*T-accuracyTap)*100/T, width=band(b,k)
-  const duff=Math.abs(error)>width+1e-8
-  const bend=duff||Math.abs(error)<1e-8?0:clubs[k][2]*error/width
+  const error=((2-tealCenter/100)*T-accuracyTap)*100/T, width=band(b,k)
+  const distance=Math.abs(error)
   const [min,max]=b.range??[b.mul,b.mul]
-  if(duff){
+  if(distance>width+1e-8){
     const power=selected*min/100
     return {error,bend:0,power,length:clubs[k][1]*power*.15,duff:true}
   }
-  const accuracyDistance=Math.min(1,Math.abs(error)/width)
+  const bend=distance<1e-8?0:clubs[k][2]*error/width
+  const accuracyDistance=Math.min(1,distance/width)
   const multiplier=max-accuracyDistance*(max-min)
   const power=selected*multiplier/100
   return {error,bend,power,length:clubs[k][1]*power,duff:false,multiplier}
