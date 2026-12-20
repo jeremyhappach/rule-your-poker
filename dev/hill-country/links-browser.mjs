@@ -1,12 +1,14 @@
 // Local-only touch and Web Audio checks. Use the shared server's unranked
 // practice cards with the real Web Audio graph, speaker preference and receipts.
-import {chromium} from '@playwright/test'
+import {chromium,devices} from '@playwright/test'
 import {randomUUID} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {build} from 'esbuild'
 import {join,resolve} from 'node:path'
 import assert from 'node:assert/strict'
 import {practice} from './practice.mjs'
+import {meterPercent} from '../../src/lib/hillCountry/rules.mjs'
+import {foregroundShot} from '../../src/components/hillCountry/tracking.mjs'
 
 // Bundle the production adapter and audio manager, replacing only profile I/O.
 const {outputFiles}=await build({
@@ -22,22 +24,27 @@ const {outputFiles}=await build({
 
 const browser=await chromium.launch({channel:'msedge',headless:true,args:['--autoplay-policy=user-gesture-required']})
 try{
- const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
+ const page=await browser.newPage(devices['iPhone 13'])
  const errors=[],player=randomUUID(),dir='src/components/hillCountry/'
- const capture=async name=>{if(process.env.HILL_CAPTURES)await page.screenshot({path:join(process.env.HILL_CAPTURES,name+'.png')})}
- let shot
+ const capture=async name=>{if(process.env.HILL_CAPTURES)await page.screenshot({path:join(process.env.HILL_CAPTURES,name+'.png'),scale:'css'})}
+ let shot,finish,hole,delay=0
  page.setDefaultTimeout(12000)
  page.on('pageerror',e=>{console.log(e.message);errors.push(e.message)})
- await page.exposeFunction('rpc',cmd=>{
+ await page.exposeFunction('rpc',async cmd=>{
    const v=practice(player,cmd)
-   if(cmd.op==='finish')shot=v.me.shots.at(-1)
+   hole=v.h
+   shot=v.me.shots.at(-1)
+   if(cmd.op==='finish'){
+     finish=cmd
+     if(delay)await new Promise(r=>setTimeout(r,delay))
+   }
    return {...v,now:Date.now()}
  })
  await page.route('**/*',async route=>{
    const path=new URL(route.request().url()).pathname
    if(path==='/audio.js')return route.fulfill({body:outputFiles[0].text,contentType:'application/javascript'})
    if(path==='/')return route.fulfill({contentType:'text/html',body:readFileSync(dir+'index.html','utf8')
-    .replace('id="hillview"','id="starting"').replace('<script type="module" src="/client.mjs"></script>',`<style>body{margin:0}#hillview .phone{height:844px}</style>
+    .replace('id="hillview"','id="starting"').replace('<script type="module" src="/client.mjs"></script>',`<style>html,body{height:100%;margin:0}#hillview{grid-template-rows:minmax(0,1fr)}</style>
     <script type="module">
     import {mountGolf} from '/src/components/hillCountry/client.mjs'
     import {preloadSounds,holeOut} from '/src/components/hillCountry/impact.mjs'
@@ -104,8 +111,8 @@ try{
  })
  await page.goto('http://links.test/')
  await page.waitForFunction(()=>window.decoded)
- assert.equal((await page.evaluate(()=>window.decoded)).length,9)
- console.log('PASS nine decoded clips',process.env.HILL_PRODUCTION_MEDIA==='1'?'from production':'from disk')
+ assert.equal((await page.evaluate(()=>window.decoded)).length,10)
+ console.log('PASS ten decoded clips',process.env.HILL_PRODUCTION_MEDIA==='1'?'from production':'from disk')
  const click=name=>page.getByRole('button',{name,exact:true}).click()
  const el=name=>page.locator('#hv'+name)
  const touches=await page.context().newCDPSession(page)
@@ -116,17 +123,23 @@ try{
    await page.touchscreen.tap(x,y)
    await page.touchscreen.tap(x,y)
  }
- for(const spot of ['Flat fairway','Sloped fairway','Fairway','Pitch','Tiered green','Downhill putt','10 ft']){
+ for(const spot of ['Tee','Flat fairway','Sloped fairway','Fairway','Pitch','Tiered green','Downhill putt','10 ft']){
    await click(spot)
    await el('Tap').waitFor()
    await el('R').tap()
    const slug=spot.replace(' ','-')
    await capture(slug)
-   if(spot==='Sloped fairway'||spot==='Tiered green'){
+   if(['Tee','Sloped fairway','Tiered green'].includes(spot)){
      const pixels=()=>el('Map').evaluate(c=>c.toDataURL())
      const still=await pixels()
      await page.waitForTimeout(180)
-     assert.notEqual(still,await pixels(),'Downhill markers did not move')
+     assert.equal(still===await pixels(),true,'Unexpected moving player grid')
+     await el('Zoom').tap()
+     await capture(slug+'-zoom')
+     const zoomed=await pixels()
+     await page.waitForTimeout(200)
+     assert.equal(zoomed!==await pixels(),true,'Zoomed slopes did not move on '+spot)
+     await el('Zoom').tap()
    }
    if(['Flat fairway','Tiered green','10 ft'].includes(spot)){
      await page.emulateMedia({reducedMotion:'reduce'})
@@ -177,7 +190,9 @@ try{
    await el('Back').tap()
  }
  for(const [spot,power,accuracy,expected] of [
-   ['Tee',1100,2256,'clean'],['Sand',840,1650,'duff'],['10 ft',180,null,'putt'],
+   ['Tee',1100,2256,'clean'],['Tee',1020,2328,'hook'],['Fairway',880,2184,'slice'],
+   ['Sand',840,1650,'duff'],['Tee',850,1610,'muted duff'],
+   ['Tee',920,null,'timeout'],['10 ft',180,null,'putt'],
    ['10 ft',180,null,'mute'],['10 ft',490,null,'cup']
  ]){
    await click(spot)
@@ -185,16 +200,41 @@ try{
    if(expected==='cup')for(let i=0;i<4;i++)await el('R').click()
    if(expected==='clean')assert.ok((await el('Pick').boundingBox()).y<(await el('Tap').boundingBox()).y)
    if(expected==='clean')await el('Plan').click()
-   await page.evaluate(async ({power,accuracy,mute})=>{
+   delay=expected==='duff'?950:0
+   const stopped=await page.evaluate(async ({power,accuracy,mute})=>{
      window.record=[];window.mute(mute)
      const btn=document.querySelector('#hvTap'),start=performance.now()
      const until=ms=>new Promise(r=>setTimeout(r,Math.max(0,start+ms-performance.now())))
      btn.click()
      if(document.querySelector('#hvMul').getClientRects().length)throw Error('Multiplier visible')
      await until(power);btn.click()
-     if(accuracy){await until(accuracy);btn.click()}
-   },{power,accuracy,mute:expected==='mute'})
+     if(accuracy){
+       await until(accuracy)
+       const needle=document.querySelector('#hvNeedle')
+       const painted=Number.parseFloat(needle.style.left)
+       btn.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch',isPrimary:true,button:0,cancelable:true}))
+       if(Number.parseFloat(needle.style.left)!==painted)throw Error('Needle jumped at '+(performance.now()-start)+'ms from '+painted+' to '+needle.style.left)
+       return painted
+     }
+   },{power,accuracy,mute:expected.startsWith('mute')})
    await el('Replay').waitFor()
+   if(accuracy)assert.ok(Math.abs(stopped-meterPercent(hole,shot.club,hole.meterMs,finish.accuracyTap))<.001)
+   if(expected==='hook'||expected==='slice'){
+     assert.equal(shot.duff,false)
+     assert.equal(Math.sign(stopped-12),expected==='hook'?-1:1)
+   }
+   if(expected.includes('duff')||expected==='timeout'){
+     await el('Duff').waitFor()
+     assert.equal(await el('Duff').innerText(),'DUFFED IT')
+     await capture(expected)
+     if(expected==='timeout'){
+       assert.equal(shot.whiff,true)
+       assert.deepEqual(shot.before,shot.after)
+       await el('Tap').waitFor()
+       assert.equal(await el('Stroke').innerText(),'Stroke 2')
+       assert.equal(await el('Summary').isVisible(),false)
+     }else assert.equal(shot.duff,true)
+   }
    if(expected==='clean'){
      await page.waitForTimeout(360);await capture('backswing')
      await page.waitForTimeout(790);await capture('flight')
@@ -215,7 +255,7 @@ try{
      await capture('cup')
      await page.getByText('Practice complete').waitFor()
      assert.equal(await el('Summary').isVisible(),false)
-   }else{
+   }else if(expected!=='timeout'){
      await el('Summary').waitFor()
      assert.match(await el('Travel').innerText(),accuracy?/yd/:/ft/)
      if(!accuracy)assert.match(await el('Remaining').innerText(),/ft/)
@@ -235,11 +275,19 @@ try{
      }
    }
    const audio=await page.evaluate(()=>window.record)
-   const cues=expected==='cup'?['impact-putt','ball-in-cup','announcer','birdie']:expected==='mute'?[]:['impact-'+expected]
+   const cues=expected==='cup'?['impact-putt','ball-in-cup','announcer','birdie']:expected.startsWith('mute')?[]:
+     expected==='duff'||expected==='timeout'?['impact-duff','duff']:expected==='putt'?['impact-putt']:['impact-clean']
    assert.deepEqual(audio.map(a=>a.name),cues)
    assert(audio.every(v=>v.signal&&v.state==='running'))
    if(expected==='cup')assert(audio.every(v=>v.ended))
-   if(audio.length)assert.ok(Math.abs(audio[0].frame*shot.ms/100-shot.contactMs)<.1)
+   if(audio.length){
+     const visual=foregroundShot(shot)
+     assert.ok(Math.abs(audio[0].frame*visual.ms/100-visual.contactMs)<.1)
+     if(cues[0]==='impact-duff'){
+       assert.ok(Math.abs(audio[1].at-audio[0].at-audio[0].duration)<.0001)
+       assert.ok(audio.every(v=>v.ended))
+     }
+   }
    console.log('PASS',spot,expected,cues)
    if(expected==='cup'){
      await click('Replay my hole')

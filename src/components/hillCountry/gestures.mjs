@@ -6,7 +6,7 @@ export function pinchView(start,from,to,w,h){
   return {scale,x:bound(to.x-(from.x-start.x)*ratio,w),y:bound(to.y-(from.y-start.y)*ratio,h)}
 }
 
-export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,signal}){
+export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,detail,signal}){
   const points=new Map()
   let drag,pinch,tap,frame,view
   const reset=()=>{
@@ -14,6 +14,7 @@ export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,sig
     drag=pinch=tap=null
     cancelAnimationFrame(frame)
     view={scale:1,x:0,y:0}
+    detail?.(1)
     canvas.style.transform=''
   }
   reset()
@@ -48,6 +49,7 @@ export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,sig
       cancelAnimationFrame(frame)
       frame=requestAnimationFrame(()=>{
         canvas.style.transform='translate3d('+view.x+'px,'+view.y+'px,0) scale('+view.scale+')'
+        detail?.(Math.round(view.scale*2)/2)
       })
     }else if(drag){
       if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>7)drag.moved=true

@@ -1,6 +1,6 @@
 import {dist,bearing} from '../../lib/hillCountry/rules.mjs'
 
-import {contours,target} from './contours.mjs'
+import {landingMark,target} from './contours.mjs'
 import {trackShot,mix,ease} from './tracking.mjs'
 import {landscape} from './landscape.mjs'
 import {golfer,putterHead} from './swing.mjs'
@@ -26,7 +26,9 @@ function layer(canvas){
   const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight)
   const base=document.createElement('canvas')
   canvas.width=base.width=Math.round(w*d);canvas.height=base.height=Math.round(h*d)
-  const g=base.getContext('2d'),c=canvas.getContext('2d')
+  // Rasterize the many tiny turf/sand marks on the static source. Queuing
+  // thousands of GPU fills here can block the first return pass on mobile.
+  const g=base.getContext('2d',{willReadFrequently:true}),c=canvas.getContext('2d')
   for(const ctx of [g,c])ctx.scale(d,d)
   return {g,c,w,H:h,reset:()=>c.drawImage(base,0,0,w,h)}
 }
@@ -102,18 +104,9 @@ function putting(canvas,h,b,atlas){
       reset()
       const p=target(h,b,k,a),screen=q=>position(basis(q))
       const [u,v]=screen(p)
-      c.save()
-      c.beginPath();c.rect(0,sky,w,H-sky);c.clip()
-      const flow=contours(c,h,b,k,a,p,screen,{perspective:true,scale:reach/Math.max(distance,.1)})
-      c.restore()
       ellipse(c,x,cupY,cupR,cupR*.36,'#152012')
       guide(c,x,ballY,u,v,clamp(ballR*.17,2,4))
       ball(x,ballY,ballR)
-      return flow&&((time)=>{
-        c.save();c.beginPath();c.rect(0,sky,w,H-sky);c.clip()
-        flow(time)
-        c.restore()
-      })
     },
     frame(e,t){
       const {p,close,drop}=trackShot(e,t)
@@ -289,7 +282,7 @@ export function playerCamera(canvas,h,b,assets,animated=false){
     const u=clamp(x+(X(pin[0])-x)*clamp(ratio,0,1)+Math.sin(theta)*w*1.35*clamp(ratio*4,0,1),w*.09,w*.91)
     return [u,v]
   }
-  // The standing golfer is in front of the terrain, including moving breaks.
+  // Keep the aim guide behind the standing golfer.
   const turfMask=new Path2D()
   turfMask.rect(0,0,w,H)
   if(!tee){
@@ -299,21 +292,10 @@ export function playerCamera(canvas,h,b,assets,animated=false){
   return {aim(k,a){
     reset()
     const p=target(h,b,k,a),[u,v]=screen(p)
-    const span=Math.max(6,Math.min(26,dist(b.p,p)*.12))
-    const density=Math.min(w*.32,H*.265)/span
-    const local=q=>{
-      const dx=q[0]-p[0],dy=q[1]-p[1],az=rad(face)
-      const up=(dx*Math.sin(az)+dy*Math.cos(az))
-      const f=density/Math.max(.68,1+up*.15/span)
-      return [u+(dx*Math.cos(az)-dy*Math.sin(az))*f,v-up*f*.49]
-    }
     c.save();c.clip(turfMask,'evenodd')
-    const flow=contours(c,h,b,k,a,p,local,{perspective:true,scale:density})
     guide(c,x,y-6,u,v,clamp(H/184,2,3.4))
+    landingMark(c,u,v,Math.min(w,H)*.042,.36)
     c.restore()
-    return flow&&((time)=>{
-      c.save();c.clip(turfMask,'evenodd');flow(time);c.restore()
-    })
   },frame(e,t){
     const dt=t-(e.contactMs??0)
     const {p,height,close,approach,drop,landing,i}=trackShot(e,t)
@@ -335,7 +317,7 @@ export function playerCamera(canvas,h,b,assets,animated=false){
       c.save();c.globalAlpha=approach
       patch(c,p,u,v,1+.58*approach);c.restore()
     }
-    if(e.whiff||drop>=1)return
+    if((e.whiff&&!e.contactMs)||drop>=1)return
     // Draw the marker once, above both views. The trail fades into the
     // shadow at touchdown, leaving the bounce and roll unobstructed.
     const r=(4.5+close*2)*(1-drop),cy=v-lift+r*drop

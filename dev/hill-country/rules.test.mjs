@@ -1,11 +1,11 @@
 import {pinchView} from '../../src/components/hillCountry/gestures.mjs'
 import {slopeBand} from '../../src/components/hillCountry/contours.mjs'
-import {trackShot,shotSummary,sampleShotClock} from '../../src/components/hillCountry/tracking.mjs'
+import {trackShot,shotSummary,sampleShotClock,returnTap,foregroundShot} from '../../src/components/hillCountry/tracking.mjs'
 import {scoreName,scoreClip} from '../../src/components/hillCountry/impact.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID as id} from 'node:crypto'
-import {clubs,grade,elevation,putter,legal,lies,dist,contact,project,strike,rest,band,surface} from '../../src/lib/hillCountry/rules.mjs'
+import {clubs,grade,elevation,putter,legal,lies,dist,contact,project,strike,rest,band,surface,meterPercent,swingDuration,tealCenter} from '../../src/lib/hillCountry/rules.mjs'
 import {apply,create,view,summary,due,recover} from '../../server/hillCountry/game.mjs'
 import {hill,freeze,validate} from '../../server/hillCountry/import.mjs'
 import {swingPose} from '../../src/components/hillCountry/swing.mjs'
@@ -70,6 +70,61 @@ test('contact uses one outward and one return pass with signed edges',()=>{
   assert.equal(band(tee,4),10)
   assert.equal(band(tee,0),9)
 })
+test('full swing meter and server share center, hook, slice, inclusive edges and one-ms misses',()=>{
+  const T=h.meterMs,center=2256
+  const old={...h};delete old.accuracy
+  assert.equal(swingDuration(old,0),2400)
+  assert.equal(swingDuration(h,0),2544)
+  assert.equal(swingDuration(h,5),1200)
+  assert.equal(contact(tee,0,T,T,2400,old).duff,true)
+  assert.throws(()=>contact(tee,0,T,T,2401,old))
+  assert.throws(()=>contact(tee,0,T,T,2545,h))
+  for(const b of [tee,rest(h,[0,150],min),rest(h,[0,150],max),rest(h,[45,54],max),rest(h,[30,280],max)]){
+    for(const k of legal(b)){
+      const width=band(b,k,h),edge=24*width
+      assert.ok(width<tealCenter)
+      assert.equal(meterPercent(h,k,T,center),tealCenter)
+      assert.equal(contact(b,k,T,T,center,h).bend,0)
+      for(const side of [-1,1]){
+        for(const offset of [1,12,edge/2,edge,edge+1]){
+          const t=center-side*offset
+          const x=contact(b,k,T,T,t,h)
+          assert.ok(Math.abs(meterPercent(h,k,T,t)-tealCenter-side*offset/24)<1e-8)
+          assert.equal(x.duff,offset>edge)
+          if(x.duff)continue
+          assert.ok(Math.abs(x.bend-side*clubs[k][2]*offset/edge)<1e-8)
+          assert.ok(Math.abs(x.multiplier-(b.range[1]-(b.range[1]-b.range[0])*offset/edge))<1e-8)
+        }
+      }
+      if(['tee','fairway'].includes(b.ground)){
+        assert.ok(width>band(b,k,old))
+        for(let t=center-210;t<=center+210;t++)assert.equal(contact(b,k,T,1020,t,h).duff,false)
+      }else assert.ok(width<band(tee,k,h))
+    }
+  }
+})
+test('a delayed pointer uses the painted return frame, including after a dropped frame',()=>{
+  for(const t of [1980,2244,2256,2268,2532]){
+    const sampled=returnTap([t-16,t,t+145],t+130)
+    assert.equal(sampled,t)
+    const result=contact(tee,0,1200,1100,sampled,h)
+    assert.equal(result.duff,false)
+    assert.equal(Math.sign(result.bend),Math.sign(2256-t))
+  }
+})
+test('a recovered missed swing gets one local failed strike without changing the server shot',()=>{
+  const s=setup('arcade')
+  apply(s,a,command(s,'begin',{seq:0,club:0,aim:0}),1000)
+  recover(s,due(s))
+  const miss=view(s,a).me.shots[0],film=foregroundShot(miss)
+  assert.equal(miss.whiff,true)
+  assert.equal(miss.contactMs,undefined)
+  assert.equal(miss.ms,900)
+  assert.deepEqual(film.before,film.after)
+  assert.equal(sampleShotClock(film,0,4000),610)
+  assert.equal(film.ms-film.contactMs,1250)
+  assert.equal(shotSummary(film,h),null)
+})
 test('one draw per rest, symmetric contact power, duff outside and green and tee fixed',()=>{
   for(const [p,ids] of [[[0,150],['fairway','tight']],[[45,54],['light','medium','heavy']],[[30,280],['good','settled','buried']]]){
     for(const [j,name] of ids.entries()){
@@ -79,7 +134,7 @@ test('one draw per rest, symmetric contact power, duff outside and green and tee
       assert.deepEqual(ball.range,lies[name].slice(1,3))
       for(const k of legal(ball))for(const sign of [-1,1])for(const offset of [0,.5,1]){
         const [lo,hi]=ball.range
-        const x=contact(ball,k,1200,1200,2256+sign*12*band(ball,k)*offset,h)
+        const x=contact(ball,k,1200,1200,2256+sign*24*band(ball,k,h)*offset,h)
         assert.ok(Math.abs(x.power-(hi-(hi-lo)*offset)/100)<1e-10)
         assert.equal(x.duff,false)
         if(offset)assert.equal(Math.sign(x.bend),-sign)
@@ -88,7 +143,7 @@ test('one draw per rest, symmetric contact power, duff outside and green and tee
   }
   const ball=rest(h,[30,280],()=>1)
   assert.deepEqual(ball.range,[60,80])
-  const edge=band(ball,0)*12
+  const edge=band(ball,0,h)*24
   for(const [power,f,length] of [[1200,0,208],[1200,.5,182],[1200,1,156],[600,0,104]]){
     assert.ok(Math.abs(contact(ball,0,1200,power,2256+edge*f,h).length-length)<1e-9)
   }

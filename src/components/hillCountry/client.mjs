@@ -1,19 +1,19 @@
-import {band,clubs,dist,legal,lies,bearing,recommend,putter,powerOnly,swingDuration,tealCenter} from '../../lib/hillCountry/rules.mjs'
+import {band,clubs,dist,legal,lies,bearing,recommend,putter,powerOnly,swingDuration,tealCenter,meterPercent} from '../../lib/hillCountry/rules.mjs'
 import {playerCamera} from './camera.mjs'
 import {illustrate} from './art.mjs'
 import {map} from './course.mjs'
 
 import {target} from './contours.mjs'
-import {impactCue,preloadSounds,holeOut,scoreName} from './impact.mjs'
+import {playImpact,preloadSounds,holeOut,scoreName} from './impact.mjs'
 import {courseGestures} from './gestures.mjs'
-import {shotSummary,sampleShotClock} from './tracking.mjs'
+import {shotSummary,sampleShotClock,returnTap,foregroundShot} from './tracking.mjs'
 
 export function mountGolf(root,host=null,sound=host?.sound){
 const $=id=>root.querySelector('#'+id), q=id=>$('hv'+id)
 const lifecycle=new AbortController()
 const options={signal:lifecycle.signal}
 const images=host?.images??{tee:'/tee.png',wide:'/wide.png',green:'/green.png'}
-let disposed=false,attemptWake
+let disposed=false,attemptWake,localSwing
 let pendingWake=false,peers=[]
 const say=(k,text)=>q(k).textContent=text
 const show=(el,visible)=>el.hidden=!visible
@@ -120,6 +120,7 @@ function row(title,desc,label,action){
 }
 function fail(e){
   if(disposed)return
+  localSwing=null
   busy=false;shot=null;cancelAnimationFrame(animation)
   panelView('P-Town Links')
   add('h2','Play paused')
@@ -291,7 +292,7 @@ async function open(id){
   }
   render(await request({op:'read',id}))
 }
-function render(v,finishedHere=false){
+function render(v){
   if(disposed)return
   clearTimeout(attemptWake)
   if(host&&v.me?.attempt)attemptWake=setTimeout(refresh,Math.max(50,v.me.attempt.due-now()+100))
@@ -312,8 +313,12 @@ function render(v,finishedHere=false){
   }
   const e=last?(last.mine?v.me:v.other).shots[last.seq-1]:v.me.shots.at(-1)
   const at=last?.at??(v.me.ready-e?.ms)
-  const freshCup=finishedHere&&e?.holed&&(!last||last.mine)
-  if(e&&(freshCup||now()-at<e.ms))return playback([e],freshCup?0:Math.max(0,now()-at),false,last&&!last.mine?'Opponent':'Your shot')
+  // A slow finish response or the server's no-input recovery can arrive
+  // after contact. Present this swing once, without rewinding reconnects.
+  const fresh=localSwing&&localSwing.id===v.id&&e?.seq===localSwing.seq&&(!last||last.mine)
+  if(fresh||localSwing?.id!==v.id)localSwing=null
+  if(fresh)return playback([foregroundShot(e)],0,false,'Your shot')
+  if(e&&now()-at<e.ms)return playback([e],Math.max(0,now()-at),false,last&&!last.mine?'Opponent':'Your shot')
   if(host?.asyncBoard&&v.phase==='play'&&v.me.done)return host.asyncBoard.exit()
   if(v.phase==='complete'){
     if(v.review==='sealed'){
@@ -430,7 +435,7 @@ function draw(){
   show(q('Target'),!single)
   root.querySelector('.meter').setAttribute('aria-label',single?'Putt power':'Swing meter with teal accuracy window')
   if(!single){
-    const width=band(b,k)
+    const width=band(b,k,h)
     q('Target').style.left=(tealCenter-width)+'%';q('Target').style.width=2*width+'%'
   }
   if(camera==='player'&&readyArt()){
@@ -442,11 +447,11 @@ function draw(){
 }
 // Only animate the downhill markers. Reuse the full, still planning image.
 const aimBase=document.createElement('canvas')
-let flowFrame
+let flowFrame,detailScale=1
 function stopFlow(){cancelAnimationFrame(flowFrame)}
 function drawAim(){
   stopFlow()
-  const flow=courseMap.aim(k,angle)
+  const flow=courseMap.aim(k,angle,detailScale)
   if(!flow||shot||btn.disabled)return
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return flow(0)
   const canvas=q('Map'),c=canvas.getContext('2d')
@@ -487,6 +492,11 @@ function setCamera(next){
 const toggleZoom=()=>setCamera(camera==='landing'?beforeZoom:'landing')
 const resetZoom=courseGestures(scene,q('Map'),{
   enabled:()=>screen==='round'&&!btn.disabled&&!shot&&!busy,
+  detail(scale){
+    if(detailScale===scale)return
+    detailScale=scale
+    if(camera==='landing'&&screen==='round'&&!shot)drawAim()
+  },
   zoomed:()=>camera==='landing',toggle:toggleZoom,angle:()=>angle,aim,signal:lifecycle.signal
 })
 function closeBag(){
@@ -534,12 +544,19 @@ function move(x,w){
 function tick(){
   if(!shot||shot.done)return
   const t=performance.now()-shot.at,T=game.h.meterMs,single=powerOnly(game.h,k)
-  move(single?Math.min(1,t/T):Math.max(0,t<T?t/T:2-t/T),Math.min(1,(shot.powerTap??t)/T))
+  if(!single&&t>=T)shot.frames.push(t)
+  move(meterPercent(game.h,k,T,t)/100,Math.min(1,(shot.powerTap??t)/T))
   say('Tap',single?'Stop':t<T?'Power':'Accuracy')
-  if(t>=swingDuration(game.h,k)){
+  // Paint the endpoint before retiring the button. A queued pointer-down
+  // can still select the in-range frame it saw.
+  if(shot.atEnd){
     shot.done=true;btn.disabled=true;say('Tap','Waiting')
-    shot.begin.then(()=>{shot=null;act(()=>open(game.id))})
-  }else animation=requestAnimationFrame(tick)
+    const current=shot
+    current.begin.then(receipt=>{if(receipt&&current===shot){shot=null;act(()=>open(game.id))}})
+    return
+  }
+  shot.atEnd=t>=swingDuration(game.h,k)
+  animation=requestAnimationFrame(tick)
 }
 function tap(e){
   if(screen!=='round'||busy||btn.disabled)return
@@ -554,7 +571,8 @@ function tap(e){
     scene.classList.add('swinging')
     sound?.unlock?.()
     setControls(true);btn.disabled=false
-    shot={at,key}
+    shot={at,key,frames:[]}
+    localSwing={id:game.id,seq:game.me.shots.length+1}
     ticket++
     shot.begin=send({op:'begin',key,club:k,aim:angle,seq:game.me.shots.length}).catch(e=>{fail(e);return null})
     tick();return
@@ -564,14 +582,17 @@ function tap(e){
   if(!shot.powerTap&&t<=T){
     shot.powerTap=t;show(q('Lock'),true);q('Lock').style.left=100*t/T+'%'
     if(!powerOnly(game.h,k))return
-  }else if(!shot.powerTap||t<T||t>2*T)return
+  }else if(!shot.powerTap||t<T)return
   const current=shot
   const single=powerOnly(game.h,k)
-  current.done=true;btn.disabled=true;cancelAnimationFrame(animation);move(single?t/T:2-t/T,current.powerTap/T)
+  const stop=single?t:returnTap(current.frames,t)
+  if(!single&&(stop===undefined||stop<=current.powerTap||stop>swingDuration(game.h,k)))return
+  current.done=true;btn.disabled=true;cancelAnimationFrame(animation)
+  move(meterPercent(game.h,k,T,stop)/100,current.powerTap/T)
   say('Tap',putter(k)?'Putt':'Swing')
   current.begin.then(async receipt=>{
     if(!receipt||current!==shot)return
-    try{render(await send({op:'finish',attempt:current.key,powerTap:current.powerTap,...(single?{}:{accuracyTap:t})}),true)}catch(e){fail(e)}
+    try{render(await send({op:'finish',attempt:current.key,powerTap:current.powerTap,...(single?{}:{accuracyTap:stop})}))}catch(e){fail(e)}
   })
 }
 btn.onpointerdown=e=>{if(e.isPrimary&&e.button===0){e.preventDefault();tap(e)}}
@@ -632,7 +653,11 @@ function animate(){
   f.map.frame(e,t)
   if(contact){
     f.sounded=i
-    if(audible)try{sound.present(id,impactCue(e))}catch{/* Presentation only. */}
+    if(audible)try{
+      stopVoice()
+      announcement=new AbortController()
+      playImpact(sound,id,e,announcement.signal)
+    }catch{/* Presentation only. */}
   }
   const cup=e.trace.at(-1)[0]
   if(!f.review&&e.holed&&t>=cup&&Number.isFinite(e.score)){
@@ -650,7 +675,7 @@ function animate(){
     if(f.scoreEnd&&t>=cup+175)f.resultUntil=f.scoreEnd
   }
   f.interrupted=false
-  show(q('Duff'),!!e.duff&&impact>=0&&impact<1250)
+  show(q('Duff'),!!(e.duff||e.whiff&&e.before.ground!=='green')&&impact>=0&&impact<1250&&!f.cup)
   say('FilmLabel',t>e.ms-530?outcome(e):lies[e.before.id][0])
   q('Elapsed').style.width=100*(contact?at:f.elapsed)/f.total+'%'
   if(f.review&&f.elapsed-f.checkpoint>1400)checkpoint()
@@ -666,6 +691,7 @@ function endMovie(skipped=false){
   if(!film)return
   cancelAnimationFrame(animation)
   const {review,events,side}=film
+  stopVoice()
   film=null
   const finish=async()=>{
     if(!review){
@@ -739,6 +765,7 @@ async function connect(){
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){
+    localSwing=null
     dismiss();resetZoom();stopVoice()
     if(film&&!film.review)film.interrupted=true
     if(film?.review&&!film.paused)q('Pause').click()

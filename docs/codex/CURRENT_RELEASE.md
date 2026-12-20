@@ -1,3 +1,20 @@
+# P-Town Links swing and landing view · December 20, 2026 · phone smoke pending
+
+New cards freeze `return/2` in the shared hole snapshot. Center stays at 12%
+and 2,256 ms. The driver window on the tee spans 1,980–2,532 ms including both
+edges. The return slows evenly through teal. The tap sends the frame visible
+at pointer-down. Existing cards keep their timing, and putting stays power-only.
+
+A duff and a missed full swing both show DUFFED IT at the failed strike and
+play the approved impact followed by a spoken call when sound is on. A missed
+swing still costs one stroke without moving the ball. The normal view keeps
+the guide and a compact landing ring. Zoom in to read the local slopes.
+
+The 30 Links and Async checks and the portrait touch browser passed, including
+delayed contact, mute, timeout, cup and four score cues. No database changes.
+On iPhone Safari and from the Home Screen, start a new card and check both
+sides of teal, an early duff, mute, zoom and the hole-out sequence.
+
 # P-Town Links in Async · December 20, 2026 · phone smoke pending
 
 Choose P-Town Links under **Async → + New Match**. The normal invitation and match tabs handle a five-play-chip hole, including mixed lineups. Arcade keeps its solo tile. Existing Links invitations, cards and replay progress carry over with their original identities.

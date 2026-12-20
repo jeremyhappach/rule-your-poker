@@ -4,6 +4,21 @@ const clamp=v=>Math.min(1,Math.max(0,v))
 export const ease=v=>clamp(v)**2*(3-2*clamp(v))
 export const mix=(a,b,t)=>a+(b-a)*t
 
+// A pointer event may wait behind a paint. Use the last frame that existed
+// at pointer-down, never a later frame or a position between two paints.
+export function returnTap(frames,elapsed){
+  return frames.findLast(t=>t<=elapsed)
+}
+
+// Only the local foreground presentation may hold a failed strike. The saved
+// zero-travel timeout, shot duration and multiplayer replay offsets stay intact.
+export function foregroundShot(e){
+  if(e.holed)return e
+  if(e.whiff&&e.before.ground!=='green')return {...e,contactMs:610,ms:1860}
+  if(e.duff)return {...e,ms:Math.max(e.ms,(e.contactMs??0)+1250)}
+  return e
+}
+
 // Times are the saved trace clock, including the hold at address and the
 // first ground contact. Never infer landing from the end of the roll.
 export function trackShot(e,t){

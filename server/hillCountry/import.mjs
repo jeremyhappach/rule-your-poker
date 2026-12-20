@@ -51,6 +51,7 @@ export function freeze(c,tee=0,pin=0){
   const h=c.holes[0]
   check(Number.isInteger(tee)&&h.tees[tee]&&Number.isInteger(pin)&&h.pins[pin])
   return structuredClone({...h,course:c.name,courseId:c.id,hash:c.hash,theme:c.theme,version:c.version,rules:c.rules,
+    accuracy:h.shotModel==='contact/1'?'return/2':undefined,
     tee:h.tees[tee],pin:h.pins[pin],meterMs:c.meterMs,wind:c.wind})
 }
 export const hill=validate(JSON.parse(readFileSync(new URL('../../src/lib/hillCountry/hill-country.json',import.meta.url))))

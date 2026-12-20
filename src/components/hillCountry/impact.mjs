@@ -1,6 +1,7 @@
 import {putter} from '../../lib/hillCountry/rules.mjs'
 
-const names=['ball-in-cup','announcer','birdie','par','bogey','double-bogey','impact-putt','impact-clean','impact-duff']
+const wav=['ball-in-cup','announcer','duff']
+const names=[...wav,'birdie','par','bogey','double-bogey','impact-putt','impact-clean','impact-duff']
 const clips=new Map()
 let loading
 // Load once for the route. A failed clip can retry on the next gesture
@@ -13,7 +14,7 @@ export function preloadSounds(){
     const Decoder=window.OfflineAudioContext??window.webkitOfflineAudioContext
     const decoder=new Decoder(1,1,44100)
     await Promise.allSettled(missing.map(async name=>{
-      const ext=name==='ball-in-cup'||name==='announcer'?'.wav':'.flac'
+      const ext=wav.includes(name)?'.wav':'.flac'
       const response=await fetch('/ptown-links/'+name+ext)
       if(!response.ok)throw Error('Missing Links audio')
       clips.set(name,await decoder.decodeAudioData(await response.arrayBuffer()))
@@ -58,9 +59,10 @@ function sequence(group,names,call){
     }
   }
 }
-export function impactCue(e){
-  const name=putter(e.club)?'impact-putt':e.duff?'impact-duff':'impact-clean'
-  return sequence(name,[name])
+export function playImpact(sound,id,e,signal){
+  if(e.duff||e.whiff)return playSequence(sound,id,signal,'impact-duff',['impact-duff','duff'])
+  const name=putter(e.club)?'impact-putt':'impact-clean'
+  sound.present(id,sequence(name,[name]))
 }
 
 export function scoreName(score,par){
@@ -77,13 +79,16 @@ export function scoreClip(score,par){
 // Neither changing panels nor a missing browser speech callback can cut it short.
 export function holeOut(sound,id,e,par,signal){
   const name=scoreName(e.score,par),music=scoreClip(e.score,par)
-  const parts=['ball-in-cup','announcer',music]
+  playSequence(sound,id+':cup',signal,music,['ball-in-cup','announcer',music],name)
+}
+function playSequence(sound,id,signal,group,parts,call){
+  if(!sound.enabled())return
   const play=()=>{
     if(signal.aborted||document.hidden||!sound.enabled())return
-    const cue=sequence(music,parts,name)
+    const cue=sequence(group,parts,call)
     if(!cue)return
-    if(sound.result)sound.result(id+':cup',cue)
-    else sound.present(id+':cup',cue)
+    if(sound.result)sound.result(id,cue)
+    else sound.present(id,cue)
   }
   if(parts.every(p=>clips.has(p)))play()
   else Promise.resolve(preloadSounds()).then(play)

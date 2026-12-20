@@ -1,7 +1,7 @@
 import {dist,bearing,project,putter} from '../../lib/hillCountry/rules.mjs'
 
 import {landscape} from './landscape.mjs'
-import {contours,target} from './contours.mjs'
+import {contours,landingMark,target} from './contours.mjs'
 
 const cache=new WeakMap()
 // The same transform projects authored polygons, saved traces and the current target.
@@ -19,8 +19,8 @@ export function map(canvas,h,ball,overview=false,club,focus=null) {
   const scale=focus?Math.min(w,H)/spanAtFocus:(horizontal?w:H)*.70/span
   const lateral=overview&&!focus?Math.min(scale*1.7,(horizontal?H:w)/143):scale
   const az=bearing(from,h.pin)*Math.PI/180,co=Math.cos(az),si=Math.sin(az)
+  const origin=focus&&green?[(from[0]+focus[0])/2,(from[1]+focus[1])/2]:focus??from
   const trans=([x,y])=>{
-    const origin=focus??from
     const dx=x-origin[0],dy=y-origin[1],u=(dx*co-dy*si)*lateral,v=(dx*si+dy*co)*scale
     if(focus)return [w*.5+u,H*.5-v]
     return horizontal?[w*.14+v,H*.5+u]:[w*.5+u,H*.85-v]
@@ -61,12 +61,13 @@ export function map(canvas,h,ball,overview=false,club,focus=null) {
     c.lineWidth=2*d;c.strokeStyle='#fff7bc';c.stroke();c.setLineDash([])
   }
   return {
-    aim(k,a){
+    aim(k,a,zoom=1){
       reset()
       const p=target(h,ball,k,a)
-      line([ball.p,p],true)
       const [u,v]=trans(p)
-      const flow=contours(c,h,ball,k,a,p,trans,{scale,pixel:d,overview:overview&&!focus})
+      const flow=focus?contours(c,h,ball,k,a,p,trans,{scale,pixel:d,zoom}):null
+      line([ball.p,p],true)
+      if(!putter(k))landingMark(c,u,v,Math.min(w,H)*.032/zoom,1)
       ballAt(ball.p)
       return flow
     },

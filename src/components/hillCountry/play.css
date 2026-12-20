@@ -19,7 +19,7 @@
 #hillview #hvDuff{position:absolute;top:31%;left:50%;transform:translate(-50%,-50%) rotate(-4deg);pointer-events:none;border:2px solid #ffcd77;border-radius:13px;background:linear-gradient(165deg,#b73f22,#782019);color:#fff3cc;text-shadow:0 2px #581007;box-shadow:0 6px 24px #0a18146e;white-space:nowrap;font:900 clamp(24px,8cqw,44px)/1.1 system-ui;letter-spacing:.025em;padding:.28em .65em}
 @media (prefers-reduced-motion:no-preference){
  #hillview #hvDuff{animation:golf-duff .18s ease-out}
- @keyframes golf-duff{from{scale:1.18;opacity:0}}
+ @keyframes golf-duff{from{scale:1.14}}
 }
 #hillview .lie{display:flex;align-items:center;position:absolute;top:2%;left:2.7%;gap:8px;border:1px solid #dcba74;background:linear-gradient(120deg,#0e2c38,#071926);border-radius:12px;padding:3px 9px 3px 3px;box-shadow:0 2px 7px #03132280;max-width:48%}
 #hillview .lie canvas{border-radius:8px;width:clamp(48px,15.5cqw,72px);aspect-ratio:1.25}

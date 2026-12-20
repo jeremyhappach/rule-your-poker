@@ -59,11 +59,15 @@ export function rest(h,p,random,tee=false) {
   return {p:round(p),ground,id,mul:min===max?min:min+random(max-min+1)}
 }
 export const legal = b => b.range&&b.ground!=='green'?longBag:({tee:[0,1,2,3,4],fairway:[1,2,3,4],rough:[2,3,4],sand:[4],green:[5,6,7]})[b.ground]
-export function band(b,k) {
+// The server freezes this profile on new cards. Saved holes without it retain
+// their original linear return, widths and deadline.
+const slowReturn=(h,k)=>graduated(h)&&h.accuracy==='return/2'&&!putter(k)
+export function band(b,k,h) {
   if(!b.range)return putter(k)?clubs[k][3]:k===4&&['tee','fairway'].includes(b.ground)?10:lies[b.id][3]
   if(putter(k))return 0
   const base=lies[b.id][3],bonus=clubs[k][5]
   if(b.ground==='sand'||b.ground==='rough')return Math.max(1.5,base+(bonus-1)*.6)
+  if(slowReturn(h,k))return Math.min(11.75,base+bonus+(b.ground==='tee'?2.5:3))
   return Math.min(10,base+bonus)
 }
 export const potential=b=>b.range?.[1]??b.mul
@@ -106,8 +110,20 @@ export function grade(h,[x,y]){
     (elevation(h,[x,y+.1])-elevation(h,[x,y-.1]))*500]
 }
 // Pre-revision-2 rests have no putting setting. They retain their original return pass.
-export const powerOnly=(h,k)=>putter(k)&&h.putting==='power'
-export const swingDuration=(h,k)=>h.meterMs*(powerOnly(h,k)?1:2)
+export const powerOnly=(h,k)=>putter(k)&&h?.putting==='power'
+// Keep the center at 12% and 1.88 passes. Cross the final 24% at half
+// speed so equal offsets to either side have equal time and equal bend.
+export function swingDuration(h,k){
+  if(powerOnly(h,k))return h.meterMs
+  return 2*h.meterMs+(slowReturn(h,k)?Math.ceil(h.meterMs*tealCenter/100):0)
+}
+export function meterPercent(h,k,T,t){
+  if(t<=T||powerOnly(h,k))return Math.min(100,t*100/T)
+  const left=200-t*100/T
+  if(!slowReturn(h,k))return Math.max(0,left)
+  const join=3*tealCenter
+  return left>join?100-(100-left)*(100-2*tealCenter)/(100-join):Math.max(0,(left+tealCenter)/2)
+}
 export function contact(b,k,T,powerTap,accuracyTap,h) {
   check(Number.isFinite(powerTap)&&powerTap>0&&powerTap<=T)
   const selected=powerTap/T
@@ -115,8 +131,8 @@ export function contact(b,k,T,powerTap,accuracyTap,h) {
     check(accuracyTap===undefined,'Putt already ends at power')
     return {bend:0,power:selected,length:clubs[k][1]*selected,duff:false,multiplier:100}
   }
-  check(Number.isFinite(accuracyTap)&&accuracyTap>=T&&accuracyTap<=2*T&&accuracyTap>powerTap)
-  const error=((2-tealCenter/100)*T-accuracyTap)*100/T, width=band(b,k)
+  check(Number.isFinite(accuracyTap)&&accuracyTap>=T&&accuracyTap<=(h?swingDuration(h,k):2*T)&&accuracyTap>powerTap)
+  const error=meterPercent(h,k,T,accuracyTap)-tealCenter, width=band(b,k,h)
   const distance=Math.abs(error)
   const [min,max]=b.range??[b.mul,b.mul]
   if(distance>width+1e-8){

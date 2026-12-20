@@ -36,8 +36,9 @@ export function swingPose(e,t){
   // decelerates through the follow-through to a motionless finish.
   const top=contact*.61,down=contact-top
   const up=dt>=0?0:t<top?smooth(t/top):1-((t-top)/down)**2
-  const release=e.duff?.26:amount
-  const duration=Math.min(e.duff?270:410,3*release*3.72*down/(2*amount*4.33))
+  const failed=e.duff||e.whiff
+  const release=failed?.26:amount
+  const duration=Math.min(failed?270:410,3*release*3.72*down/(2*amount*4.33))
   const f=dt<=0?0:clamp(dt/duration)
   const speed=down?2*amount*4.33*duration/(down*release*3.72):0
   const back=up*amount,finish=release*(smooth(f)+speed*f*(1-f)**2)

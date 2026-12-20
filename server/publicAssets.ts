@@ -5,6 +5,7 @@ export const publicAssets=new Set(["/apple-touch-icon.png","/favicon.ico","/mani
   "/game-branding/async-v1/hill-country-logo.webp",
   "/game-branding/async-v1/hill-country-motif.webp",
   "/ptown-links/announcer.wav",
+  "/ptown-links/duff.wav",
   "/ptown-links/ball-in-cup.wav",
   "/ptown-links/birdie.flac",
   "/ptown-links/bogey.flac",
