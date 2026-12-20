@@ -1,9 +1,3 @@
-# Hill Country Golf · December 20, 2026 · private smoke only
-
-The [revision 3 phone preview](HILL_COUNTRY_PLAYTEST.md#private-phone-smoke--revision-3) adds accuracy-based lie ranges, an 18-club bag, terrain contours, camera return controls and synchronized swings. It uses disposable local practice cards and isolated LAN multiplayer. No hosted database or production change. Physical iPhone testing is pending.
-
-Settled sand uses 60–80%. Reloading during a swing keeps the range hidden until the next shot is ready. A missed swing keeps the same lie.
-
 # Hill Country Golf · December 19, 2026 · admin play chips only
 
 **Live and Async financial and privacy gates PASS for five play chips only.** [Qualification and phone smoke](HILL_COUNTRY_PLAYTEST.md#admin-matches). Migration `20261219215350_hill_country_multiplayer.sql` passed the same rollback checks before and after installation. Two enabled admins can use [Golf matches](https://ptown-poker.vercel.app/arcade/hill-country?matches=1). Public play and real money remain disabled. Two-account production iPhone smoke is pending.

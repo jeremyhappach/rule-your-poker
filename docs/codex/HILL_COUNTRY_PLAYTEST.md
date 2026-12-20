@@ -1,5 +1,14 @@
 # Hill Country Golf
 
+## December 20 admin release
+
+Financial and privacy gates **PASS** for Hill Country gameplay commit `21791d6d0`, including `e33151ab5`. Course package 4 freezes revision 3 of hole 1. The tag is `hill-country-admin-polish-20261220`. Admin admission and the five-play-chip limit stay in force. This update requires no database migration.
+
+- Hosted PostgreSQL 17.6 at migration head `20261220170214` retained both installed Golf migrations. The Golf function bodies matched after normalizing line endings. The service role retains exclusive application access to the two RPCs. The conflict indexes, financial triggers, five-chip constraint and both recovery jobs were checked.
+- Ran `dev/hill-country/admin-rollback.mjs` and `supabase/hill-country/multiplayer-proof.sql` inside one hosted transaction using synthetic admins and the candidate course. The Arcade score, timeout, stale write, ownership and isolation checks passed. All nine Live and Async cases in the qualification table below passed with hosted notification checks, independent review and zero retained fixtures. Unauthorized users and altered stakes or real-money requests were rejected. Rollback covered the injected post-transfer failure and the full proof.
+- Ran `dev/hill-country/races.mjs` with `HILL_PHONE=1` against the disposable local clone described below. Two browser profiles at 390 × 844 exercised Live and sealed Async. Both simultaneous terminal putts and recovery races produced one result and two snapshots per game. Each decisive putt yielded one balanced transfer batch and a 10-chip spread. The local clone omits hosted push workers, which the hosted proof covered.
+- All 17 shared rules tests passed. Test the range before and during a swing, the return camera, club picker, putting, impact sound and mute on a physical iPhone. For sealed Async, confirm each account opens and reviews independently.
+
 ## Hosted admin Arcade
 
 Sign in with an enabled admin account, open Arcade and select Hill Country Golf, or open [the hole](https://ptown-poker.vercel.app/arcade/hill-country). The default is Gold, Pin 1. On a phone, start a solo round, hit a drive, refresh and confirm the saved lie and shot count. Finish the hole, check the scorecard and leaderboard, then use Back to Arcade. A regular account should have no Golf link and the direct route should be unavailable. Device acceptance is pending.
@@ -8,7 +17,7 @@ The solo API path authenticates the bearer token and accepts only solo Golf oper
 
 The hosted migration is `20261219193718_hill_country_admin_arcade.sql`. Do not replay it. With the local qualification clone below, `dev/hill-country/admin-proof.mjs` runs the server and rollback checks. Set `GOLF_BROWSER=1` to include the mobile browser fixture. The service's synthetic eight-stroke result and single missed swing from `admin-rollback.mjs` were checked locally and again on the installed hosted authority in a rollback transaction. Both verified access restrictions, stale write denial, owner isolation, immutable completion and zero writes outside the two Golf tables. Hosted proof ended with zero Golf runs, zero scores and one recovery job. No account or balance changes were required.
 
-For rollback, remove the hosted entry and API dispatch together, then revoke service execution of the new RPC if needed. Preserve existing records and recovery. The hosted UI uses WebP exports at the same dimensions as the approved source PNGs. Development links, multiplayer, uploads and financial settlement are excluded from production Golf.
+For rollback, remove the hosted entry and API dispatch together, then revoke service execution of the new RPC if needed. Preserve existing records and recovery. The hosted UI uses WebP exports at the same dimensions as the approved source PNGs. Development guest links stay private. Solo Arcade and practice never enter financial settlement. See Admin matches below for multiplayer.
 
 ## Private phone smoke · revision 3
 
@@ -22,7 +31,7 @@ The map uses the course surface polygons. The elevation profile, local mounds an
 
 ## Camera and putt checks
 
-From admin Arcade, open Hill Country Golf and tap [Practice](https://ptown-poker.vercel.app/arcade/hill-country?practice=1). Choose any of the eleven starting positions. The 100 ft and 200 ft exercises use an extended green. Tap ‹ to change shots or Play hole to resume the scored round. Try a course file validates a JSON package and plays its first hole from the first tee to the first pin. Check the authored geometry with Map. The player art represents Hill Country. There is no publication or leaderboard write from this screen.
+From admin Arcade, open Hill Country Golf and tap [Practice](https://ptown-poker.vercel.app/arcade/hill-country?practice=1). Choose any of the 17 starting positions. The 100 ft and 200 ft exercises use an extended green. Tap ‹ to change shots or Play hole to resume the scored round. Try a course file validates a JSON package and plays its first hole from the first tee to the first pin. Check the authored geometry with Map. The player art represents Hill Country. There is no publication or leaderboard write from this screen.
 
 Practice uses the existing admin-only access check for every shot, including reads. The server applies the same rules and signs each returned snapshot for the owner, exercise ID and course build. The page holds this snapshot in memory. A refresh, navigation away or signing-key rotation can discard an exercise. A prior valid exercise can be replayed without competitive effects. No practice or file-preview actions are accepted as scored run updates.
 
