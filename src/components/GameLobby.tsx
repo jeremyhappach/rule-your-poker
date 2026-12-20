@@ -1,3 +1,4 @@
+import {LinksEntry} from '@/components/hillCountry/LinksEntry';
 import { requestSessionEnd } from "@/lib/sessionLifecycleAuthority";
 import {findGame} from "@/lib/gameCatalog";
 import { useLayoutEffect, useState } from "react";
@@ -224,6 +225,7 @@ export const GameLobby = ({ userId, isMaintenanceMode, onInitialLoad, onOnboardi
         </div>
       )}
       <button className="midnight-create" onClick={()=>setShowCreateDialog(true)} disabled={isBlocked}>Create New Game</button>
+      {!isBlocked&&<LinksEntry mode="live"/>}
 
       <Tabs defaultValue={new URLSearchParams(window.location.search).get('sessions')==='completed'?'historical':'active'} className="w-full">
         <TabsList className="grid w-full grid-cols-2 bg-slate-800/50 border border-amber-700/30">

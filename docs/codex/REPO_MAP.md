@@ -11,11 +11,13 @@
 It returns prompt skips to Match Home and uses `delayed_skip_final` for eligible finished games.
 See `supabase/migrations/20261220164126_mega_fast_async_skip.sql` and `supabase/mega-card-golf/fast-skip-proof.sql`.
 
-## Hill Country Golf
+## P-Town Links (Hill Country)
+
+The catalog ID and route remain `hill-country`. `LinksEntry.tsx` connects the Live and Async lobbies to the one-hole match list. `server/hillCountry/matches.mjs` owns the two-player adapter. Migration `20261220190827_ptown_links_players.sql` opens existing RPC admission to enabled, non-Kids accounts. `tracking.mjs` samples the frozen trace and formats resting distances. `impact.mjs` loads the approved clips in `public/ptown-links` for the shared audio manager.
 
 `src/components/hillCountry/camera.mjs` renders the player and putting views. `course.mjs` owns planning and landing zoom. `server/hillCountry/practice.mjs` supplies both sets of practice positions and the signed admin exercise. Hosted UI and isolation tests live in `dev/hill-country/admin-browser.mjs` and `admin-proof.mjs`. The private LAN selector and its verification live in `dev/hill-country/practice*.mjs` and `camera-browser.mjs`.
 
-[Golf ownership and tests](HILL_COUNTRY_PLAYTEST.md) cover `src/lib/hillCountry` for shared rules and course data, `server/hillCountry` for simulation and orchestration, and `src/components/hillCountry` for play. The hosted admin route uses `api/arcade.ts`, `server/hillCountry/arcade.mjs` and `supabase/migrations/20261219193718_hill_country_admin_arcade.sql`. The LAN transport in `dev/hill-country` and the qualification candidate in `supabase/hill-country/settlement.sql` are separate from hosted play.
+[Golf ownership and tests](HILL_COUNTRY_PLAYTEST.md) cover `src/lib/hillCountry` for shared rules and course data, `server/hillCountry` for simulation and orchestration, and `src/components/hillCountry` for play. The hosted solo route uses `api/arcade.ts`, `server/hillCountry/arcade.mjs` and `supabase/migrations/20261219193718_hill_country_admin_arcade.sql`. The LAN transport in `dev/hill-country` and the qualification candidate in `supabase/hill-country/settlement.sql` are separate from hosted play.
 
 ## Backgammon
 

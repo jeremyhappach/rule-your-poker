@@ -32,9 +32,15 @@ const shaft=['#071725','#edf4fa','#26333b']
 export function swingPose(e,t){
   const contact=e.contactMs??0,dt=t-contact
   const amount=.66+.34*(e.stroke??12)/12
-  const up=dt<0?(t<contact*.69?smooth(t/(contact*.69)):1-((t-contact*.69)/(contact*.31))**2):0
-  const follow=dt>0?Math.sin(clamp(dt/(e.duff?270:410))*pi/2):0
-  const back=up*amount,finish=follow*(e.duff?.26:amount)
+  // Join the downswing and release at the same angular velocity. A cubic
+  // decelerates through the follow-through to a motionless finish.
+  const top=contact*.61,down=contact-top
+  const up=dt>=0?0:t<top?smooth(t/top):1-((t-top)/down)**2
+  const release=e.duff?.26:amount
+  const duration=Math.min(e.duff?270:410,3*release*3.72*down/(2*amount*4.33))
+  const f=dt<=0?0:clamp(dt/duration)
+  const speed=down?2*amount*4.33*duration/(down*release*3.72):0
+  const back=up*amount,finish=release*(smooth(f)+speed*f*(1-f)**2)
   const twist=1.42*(back-finish)
   const hip=[-163+4*back-9*finish,-161-12*finish+6*back,14*finish-7*back]
   const shoulder=[-129-13*back-28*finish,-239-22*finish+6*back,11*finish]
@@ -112,8 +118,9 @@ export function golfer(c,x,y,scale,e,t){
 
 export function putterHead(c,x,y,r,e,t){
   const dt=t-e.contactMs,amount=(e.stroke??6)/12
-  const back=dt<0?Math.sin(pi*clamp(t/e.contactMs)**1.7):0
-  const through=dt>0?smooth(dt/230):0
+  const top=e.contactMs*.56,down=e.contactMs-top
+  const back=dt>=0?0:t<top?smooth(t/top):Math.cos(pi*.5*(t-top)/down)
+  const through=dt<=0?0:Math.sin(pi*.5*clamp(dt/down))
   const v=y+r*1.36+(back-through)*r*(.4+1.1*amount)
   c.save();c.translate(x,v);c.rotate((through-back)*.09)
   segment(c,[-r*1.65,-r*.22],[-r*21,-r*9],Math.max(2,.12*r),Math.max(4,.18*r),shaft)

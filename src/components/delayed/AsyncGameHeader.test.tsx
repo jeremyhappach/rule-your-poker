@@ -5,6 +5,15 @@ import {AsyncGameHeader} from './AsyncGameHeader';
 import {ASYNC_GAME_BRANDING} from '@/lib/delayed/gameBranding';
 import {findGame} from '@/lib/gameCatalog';
 afterEach(cleanup);
+it('renders the Links number and play-chip stake separately from the artwork',()=>{
+  const {container,rerender}=render(<AsyncGameHeader game="hill-country" name="hill-country" ordinal={1} stake={5}/>);
+  expect(screen.getByRole('heading',{name:/P-Town Links/})).toBeTruthy();
+  expect(container.querySelector('.async-brand-logo')?.getAttribute('src')).toMatch(/hill-country-logo/);
+  expect(screen.getByText('5 chips')).toBeTruthy();
+  rerender(<AsyncGameHeader game="hill-country" name="hill-country" ordinal={2} stake={9}/>);
+  expect(screen.getByText('2.')).toBeTruthy();
+  expect(screen.getByText('9 chips')).toBeTruthy();
+});
 it('keeps a semantic title and live stake across image loading and failure',()=>{
   const {container,rerender}=render(<AsyncGameHeader game="run21" name="Run 21" ordinal={2} stake={1}/>);
   const image=container.querySelector('.async-brand-logo')!;
@@ -34,7 +43,7 @@ it('uses native Words tiles and readable fallback for a game without branding',(
   expect(container.querySelector('img')).toBeNull();
 });
 it('prepares the approved canonical branding identities including Chess',()=>{
-  expect(Object.keys(ASYNC_GAME_BRANDING)).toEqual(['357-drop','five-alive','chucky-showdown','crib-lab','backgammon','chess','ptown-words','run21','tri-towers','quintzee','boxdrop','take-two','royal-flash','mega-card-golf','trip-flip','eleven-up']);
+  expect(Object.keys(ASYNC_GAME_BRANDING)).toEqual(['hill-country','357-drop','five-alive','chucky-showdown','crib-lab','backgammon','chess','ptown-words','run21','tri-towers','quintzee','boxdrop','take-two','royal-flash','mega-card-golf','trip-flip','eleven-up']);
   for(const id of Object.keys(ASYNC_GAME_BRANDING))expect(findGame(id)?.id).toBe(id);
 });
 it('uses the canonical catalog title for a prepared future game without changing admission',()=>{

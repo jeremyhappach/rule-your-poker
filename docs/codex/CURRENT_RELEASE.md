@@ -1,3 +1,9 @@
+# P-Town Links · December 20, 2026 · phone smoke pending
+
+The existing Hill Country par 4 opens to enabled players in Arcade, Live and Async. Multiplayer remains two humans for five play chips. Kids Corner restrictions and admin-only course practice stay in place. Course package 4, hole revision 3, all 18 clubs and saved cards retain their existing rules.
+
+The [release checks](HILL_COUNTRY_PLAYTEST.md#p-town-links-player-release) cover the new player admission, sealed Async results, two complete cards per mode, final putt races, tracking views, distance summaries and the approved media. For phone smoke, try a drive from Map, a putt, a muted shot and an independent Async review after reconnect.
+
 # Async opponent results · December 20, 2026 · phone smoke pending
 
 The opponent results prompt offers OK and Skip. OK starts playback immediately.

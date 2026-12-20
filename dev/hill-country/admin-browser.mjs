@@ -5,10 +5,9 @@ import {chromium} from '@playwright/test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 
-export async function adminBrowser(play,actor){
+export async function adminBrowser(play,actor,member){
   const aliases={
-    '@/hooks/useIsAdmin':"export const useIsAdmin=()=>({isAdmin:location.search!=='?member',loading:false})",
-    '@/lib/arcade/client':"export async function arcadeRequest(body){const r=await fetch('/fixture',{method:'POST',body:JSON.stringify(body)});if(!r.ok)throw Error();return r.json()}",
+    '@/lib/arcade/client':"export async function arcadeRequest(body){const r=await fetch('/fixture'+location.search,{method:'POST',body:JSON.stringify(body)});if(!r.ok)throw Error();return r.json()}",
     '@/components/GameplaySoundButton':"export const GameplaySoundButton=()=>null"
   }
   const app=await createServer({configFile:false,appType:'custom',server:{host:'127.0.0.1',port:4206,strictPort:true},
@@ -27,11 +26,11 @@ export async function adminBrowser(play,actor){
             const {code}=await server.transformRequest('/dev/hill-country/admin-entry.jsx')
             res.setHeader('Content-Type','text/javascript');return res.end(code)
           }
-          if(req.url==='/fixture'){
+          if(req.url==='/fixture'||req.url==='/fixture?member'){
             let raw=''
             for await(const chunk of req)raw+=chunk
             try{
-              const v=await play(JSON.parse(raw),actor)
+              const v=await play(JSON.parse(raw),req.url.endsWith('?member')?member:actor)
               res.setHeader('Content-Type','application/json')
               res.end(JSON.stringify(v))
             }catch(e){console.log(e.message);res.statusCode=403;res.end()}
@@ -50,8 +49,8 @@ export async function adminBrowser(play,actor){
     page.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
     await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort())
     await page.goto('http://127.0.0.1:4206/?member',{timeout:30000})
-    await page.getByText('This game is unavailable.').waitFor()
-    assert.equal(await page.locator('#hvGame').count(),0)
+    await page.locator('.row').first().waitFor()
+    assert.equal(await page.getByRole('link',{name:'Practice'}).count(),0)
     await page.goto('http://127.0.0.1:4206/')
     await page.locator('.row').first().waitFor({timeout:3500}).catch(async e=>{
       console.log(await page.evaluate(()=>[document.body.innerText,...[...document.querySelectorAll('*')].filter(el=>el.shadowRoot).map(el=>[el.getBoundingClientRect(),el.shadowRoot.querySelector('#panel')?.textContent])]))
@@ -106,6 +105,6 @@ export async function adminBrowser(play,actor){
     await page.locator('#hvStroke').filter({hasText:'Stroke 2'}).waitFor()
     assert.equal(await page.locator('#hvMul').innerText(),lie)
     assert.deepEqual(errors,[])
-    console.log('PASS · non-admin denial, admin-only Arcade shell, 17 practice presets, course preview, portrait and landscape, touch swing, reload and saved lie')
+    console.log('PASS · public Arcade shell, private practice, 17 practice presets, course preview, portrait and landscape, touch swing, reload and saved lie')
   }finally{await browser.close();await app.close()}
 }

@@ -18,7 +18,7 @@ export function AsyncGameHeader({game,name,ordinal,stake,disclosure}:{game:strin
     <h3>{disclosure?<button type="button" className="async-completed-toggle" aria-expanded={disclosure.expanded} aria-controls={disclosure.controls} onClick={disclosure.onToggle}>
       {titleContent}{disclosure.summary}<ChevronDown aria-hidden="true" size={18}/>
     </button>:<>{ordinal!==undefined&&<span className="async-brand-ordinal">{ordinal}.</span>}{titleContent}</>}</h3>
-    {stake!==undefined&&<span className="async-brand-stake">Stake <strong>${stake}</strong></span>}
+    {stake!==undefined&&<span className="async-brand-stake">Stake <strong>{game==='hill-country'?stake+' chips':'$'+stake}</strong></span>}
   </div>;
 }
 

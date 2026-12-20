@@ -1,3 +1,4 @@
+import {LinksEntry} from '@/components/hillCountry/LinksEntry';
 import {AsyncResultLink} from '@/components/delayed/AsyncResultLink';
 import {preparedTransition} from '@/lib/delayed/preparedTransition';
 import {SEALED_POLICY,simultaneousCard,newSimultaneousCard,finalReviewAvailable,finalReviewLabel,bonusRoundAvailable} from '@/lib/delayed/sealedRounds';
@@ -69,7 +70,7 @@ export function MatchList({userId}:{userId:string}){
 }
 function MatchListContent({userId}:{userId:string}){
  const {matches,error,loaded,refresh}=useAsyncActivity()!;
- return <div className="space-y-4"><Link className="midnight-create" to="/delayed/new">New Match</Link><Tabs defaultValue="active"><TabsList className="grid grid-cols-2"><TabsTrigger value="active">Active ({matches.length})</TabsTrigger><TabsTrigger value="completed">Completed</TabsTrigger></TabsList><TabsContent value="active">
+ return <div className="space-y-4"><Link className="midnight-create" to="/delayed/new">New Match</Link><LinksEntry mode="async"/><Tabs defaultValue="active"><TabsList className="grid grid-cols-2"><TabsTrigger value="active">Active ({matches.length})</TabsTrigger><TabsTrigger value="completed">Completed</TabsTrigger></TabsList><TabsContent value="active">
   {error&&<p role="alert">{error} <button onClick={refresh}>Retry</button></p>}{!loaded&&!error&&<p role="status">Loading matches…</p>}
   {loaded&&!matches.length&&<p>No active async matches.</p>}
   <ul className="delayed-lineup">{(loaded?matches:[]).map(status=>{const {home:row,opponent,own,other,invitation,accepts,actionable}=status;return <li className="midnight-match" key={row.id} data-match-id={row.id} data-turn={actionable?'own':'opponent'} data-acceptance={invitation?(accepts?'own':'opponent'):undefined}>

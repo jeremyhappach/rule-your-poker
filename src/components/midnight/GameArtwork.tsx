@@ -2,7 +2,7 @@ import {useId} from 'react';
 import './midnight.css';
 
 // Decorative motifs only. Names, availability and game rules stay in the catalog.
-const motifs = new Set(['run21','tri-towers','quintzee','boxdrop','trip-flip','take-two','royal-flash','mega-card-golf']);
+const motifs = new Set(['hill-country','run21','tri-towers','quintzee','boxdrop','trip-flip','take-two','royal-flash','mega-card-golf']);
 const atlas:Record<string,number>={'holm-game':0,'3-5-7':1,'357-drop':1,cribbage:2,'crib-lab':2,'gin-rummy':3,canasta:4,'six-card-golf':5,horses:6,'horses-blitz':6,'ship-captain-crew':7,'ship-cap-voyage':7,yahtzee:8};
 // Trim only empty atlas margins on Multiplayer surfaces; the artwork is unchanged.
 const sceneBounds:Record<number,string>={1:'22 64 374 285',2:'20 80 385 285',3:'20 50 380 305',4:'25 50 370 320',5:'20 20 388 350',6:'35 35 335 330',7:'55 10 320 355',8:'10 112 398 155'};

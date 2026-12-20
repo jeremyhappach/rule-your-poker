@@ -1,9 +1,11 @@
 // Only a disposable, local qualification clone. The shared SQL proof also runs on hosted Postgres.
-import {readFileSync,readdirSync} from 'node:fs'
+import {installLinks} from './qualification.mjs'
+import {readFileSync} from 'node:fs'
 import {randomUUID as id} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {pathToFileURL} from 'node:url'
 import {hillMatch} from '../../server/hillCountry/matches.mjs'
+import {dist} from '../../src/lib/hillCountry/rules.mjs'
 import {hill} from '../../server/hillCountry/import.mjs'
 const {default:pg}=await import(pathToFileURL(process.env.PTOWN_LOCAL_PG))
 const name='hill_race_'+id().replaceAll('-','')
@@ -21,6 +23,54 @@ const action=(c,user,body)=>hillMatch(async(name,args)=>{
 const race=async(user,cmd)=>Promise.all([c1,c2].map(c=>action(c,user,cmd)))
 const sql=q=>db.query(q)
 const sleep=ms=>new Promise(r=>setTimeout(r,ms))
+// Four unmodified cards from the public tee. Use only projected player
+// information and submit timed shot intents through the service adapter.
+async function wholeHole(mode){
+ const run=id()
+ const play=(who,op,fields={})=>action(who===a?c1:c2,who,{op,id:run,key:id(),...fields})
+ await play(a,'create',{mode,course:hill.hash,peer:b,tee:0,pin:0})
+ await play(b,'accept')
+ let actor=a
+ for(let n=0;n<6;n++){
+  let v=await play(actor,'read')
+  if(mode==='live'&&!v.mine){actor=actor===a?b:a;v=await play(actor,'read')}
+  const seq=v.me.shots.length
+  const putt=seq===2
+  const ball=v.me.ball
+  const club=[0,3,5][seq]
+  let aim=[-1.2,-1.5][seq],powerTap=[1190,860][seq]
+  if(putt){
+   assert.equal(ball.ground,'green')
+   // The two possible fairway lies leave different lengths on the same slope.
+   const short=dist(ball.p,v.h.pin)<2
+   aim=short?-21.5:-4
+   powerTap=short?260:615
+  }
+  const attempt=(await play(actor,'begin',{seq,club,aim})).me.attempt.key
+  await sleep(putt?powerTap:1950)
+  const result=await play(actor,'finish',{attempt,powerTap,...(putt?{}:{accuracyTap:2256})})
+  const restored=await play(actor,'read')
+  assert.deepEqual(restored.me,result.me)
+  assert.equal(restored.me.done,putt)
+  if(mode==='async')assert(!restored.other&&!restored.result)
+  if(putt)actor=actor===a?b:a
+  await sleep(result.me.ready-result.now+60)
+ }
+ if(mode==='async'){
+  const opened=await play(a,'open')
+  assert.equal(opened.other.shots.length,3)
+  assert(!opened.result&&opened.other.shots.every(s=>s.score===undefined))
+  await play(a,'checkpoint',{offset:1500})
+  assert.equal((await play(a,'read')).offset,1500)
+  await play(a,'viewed')
+  assert.equal((await play(b,'read')).review,'sealed')
+ }
+ const end=await play(a,'read')
+ assert.equal(end.result.reason,'draw')
+ assert.equal(end.me.score,3)
+ assert.equal(end.other.score,3)
+ console.log(mode,'two full cards, saved lies and birdies passed')
+}
 async function paidRace(mode){
  const run=id(),cmd=(op,fields={})=>({op,id:run,key:id(),...fields})
  await action(c1,a,cmd('create',{mode,course:hill.hash,peer:b,tee:0,pin:0}))
@@ -98,15 +148,17 @@ await manager.connect()
 try{
  await manager.query('create database '+name+' template backgammon_20261219_3372')
  await Promise.all(pool.map(c=>c.connect()))
- await sql(readFileSync(process.env.HILL_LOCAL_BASELINE,'utf8'))
- const path='supabase/migrations/'
- await sql(readFileSync(path+readdirSync(path).find(f=>f.endsWith('_hill_country_multiplayer.sql')),'utf8'))
- await sql('set check_function_bodies=on')
+ await installLinks(sql)
+ await sql('begin')
+ await sql((await import('./admin-rollback.mjs')).proof)
+ await sql(readFileSync('supabase/hill-country/multiplayer-proof.sql','utf8'))
+ await sql('rollback')
+ console.log('PASS: player Arcade, nine matches, privacy and settlement')
  for(const user of [a,b,other]){
   await db.query('insert into auth.users(id) values($1)',[user])
   await db.query('update public.account_access set enabled=true,ever_enabled=true where user_id=$1',[user])
   await db.query("update public.profiles set username='Golf race '||id,is_active=true where id=$1",[user])
-  if(user!==other)await db.query("insert into public.user_roles(user_id,role) values($1,'admin')",[user])
+  if(user===other)await db.query('update public.account_access set enabled=false where user_id=$1',[user])
  }
  for(const c of pool)await c.query("select set_config('request.jwt.claim.role','service_role',false)")
  for(const c of [c1,c2])await c.query('set role service_role')
@@ -115,6 +167,7 @@ try{
   await phone({action,c1,c2,a,b,db})
  }
  for(const mode of ['live','async']){await check(mode);await paidRace(mode)}
+ if(process.env.HILL_FULL==='1')await Promise.all(['live','async'].map(wholeHole))
 }finally{
  await Promise.allSettled(pool.map(c=>c.end()))
  await manager.query('drop database if exists '+name)

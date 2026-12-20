@@ -13,7 +13,7 @@ export async function hillArcade(rpc,user,body,practiceKey){
   if(body.practice===true){
     // Recheck the live role and account on every action, including reads.
     const access=await hillArcade(rpc,user,{op:'access'})
-    requireValid(access?.enabled===true)
+    requireValid(access?.enabled===true&&access.practice===true)
     return exercise(user,body,practiceKey,Date.now())
   }
   const op=body.op

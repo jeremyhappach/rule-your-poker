@@ -23,19 +23,16 @@ function sequence(timeout){
 export const proof=`
 do $proof$
 declare
- actor uuid; other_admin uuid; member uuid:=gen_random_uuid(); run uuid;
+ actor uuid:=gen_random_uuid(); other_player uuid:=gen_random_uuid(); member uuid:=gen_random_uuid(); run uuid;
  sets jsonb:= $fixture$[${sequence(false)},${sequence(true)}]$fixture$::jsonb;
  states jsonb; initial jsonb; entry jsonb; fallback jsonb; res jsonb; revision int;
  ver text:='${hill.hash}'; finish boolean; acl text; changes bigint; expiry bigint;
  sig text:='public.arcade_hill_country(uuid,text,uuid,text,bigint,jsonb,jsonb)';
 begin
+ insert into auth.users(id) values(actor),(other_player);
+ update public.account_access set enabled=true,ever_enabled=true where user_id in (actor,other_player);
  select sum(n_tup_ins+n_tup_upd+n_tup_del) into changes from pg_stat_xact_user_tables
   where relname not in ('hill_arcade_runs','hill_arcade_scores');
- select u.user_id into strict actor from public.user_roles u join public.account_access a using(user_id)
-   where u.role='admin' and a.enabled and not exists(
-     select 1 from private.hill_arcade_runs g where g.owner_id=u.user_id and g.state->>'phase'='play') limit 1;
- select u.user_id into strict other_admin from public.user_roles u join public.account_access a using(user_id)
-   where u.role='admin' and a.enabled and u.user_id<>actor limit 1;
  foreach acl in array array['anon','authenticated','service_role'] loop
   if has_function_privilege(acl,sig,'execute')<>(acl='service_role')
     or has_table_privilege(acl,'private.hill_arcade_runs','select,insert,update,delete')
@@ -47,7 +44,9 @@ begin
  begin
   perform public.arcade_hill_country(member,'access',null,ver,null,null,null);
   raise exception 'member admitted';
- exception when raise_exception then if sqlerrm<>'golf:forbidden' then raise;end if;end;
+ exception when insufficient_privilege then null;end;
+ res:=public.arcade_hill_country(actor,'access',null,ver,null,null,null);
+ if res->>'enabled'<>'true' or res->>'practice' is distinct from 'false' then raise exception 'ordinary access';end if;
  for states in select value from jsonb_array_elements(sets) loop
   initial:=jsonb_set(states->0,'{users}',jsonb_build_array(actor));
   run:=(initial->>'id')::uuid;
@@ -55,7 +54,7 @@ begin
   res:=public.arcade_hill_country(actor,'create',run,ver,null,initial,null);
   if res->'state' is distinct from initial then raise exception 'create failed';end if;
   begin
-   perform public.arcade_hill_country(other_admin,'read',run,ver,null,null,null);
+   perform public.arcade_hill_country(other_player,'read',run,ver,null,null,null);
    raise exception 'cross-account read';
   exception when no_data_found then null;end;
   revision:=0;

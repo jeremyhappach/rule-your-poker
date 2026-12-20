@@ -1,3 +1,5 @@
+import {trackShot,shotSummary} from '../../src/components/hillCountry/tracking.mjs'
+import {scoreName,scoreClip} from '../../src/components/hillCountry/impact.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID as id} from 'node:crypto'
@@ -305,4 +307,38 @@ test('attempt accepted before cutoff gets its own finish window, no reroll',()=>
   const ball=v.cards[0].ball
   apply(v,a,command(v,'begin',{seq:1,club:4,aim:0}),8000)
   recover(v,15000);assert.equal(v.cards[0].ball,ball);assert.equal(v.cards[0].score,2)
+})
+
+test('driver stays at address then tracks in air and follows the bounce through the final lie',()=>{
+ const e=strike(h,tee,input,min)
+ const frame=t=>trackShot(e,t)
+ const launch=e.contactMs
+ assert.deepEqual(frame(launch).p,e.before.p)
+ const land=e.trace.find(q=>q[0]>launch&&q[3]===0)[0]
+ assert.equal(frame(launch+50).close,0)
+ const air=frame(launch+.75*(land-launch))
+ assert.ok(air.close>0&&air.close<1&&air.height>0)
+ assert.equal(frame(land).close,1)
+ assert.equal(frame(land).height,0)
+ assert.ok(frame(land+100).height>0)
+ assert.deepEqual(frame(e.ms).p,e.after.p)
+ assert.notDeepEqual(e.after.p,e.land)
+ assert.deepEqual(shotSummary(e,h),{travel:Math.round(dist(e.before.p,e.after.p))+' yd',remaining:Math.round(dist(h.pin,e.after.p))+' yd'})
+})
+test('settled distances use club and final surface independently and omit the cup',()=>{
+ const e={before:{p:[0,0]},after:{p:[0,3],ground:'green'},club:4}
+ const pin={pin:[0,5]}
+ assert.deepEqual(shotSummary(e,pin),{travel:'3 yd',remaining:'6.0 ft'})
+ assert.deepEqual(shotSummary({...e,club:5},pin),{travel:'9.0 ft',remaining:'6.0 ft'})
+ assert.deepEqual(shotSummary({...e,club:5,after:{p:[0,3],ground:'rough'}},pin),{travel:'9.0 ft',remaining:'2 yd'})
+ assert.equal(shotSummary({...e,holed:true,after:null},pin),null)
+})
+test('cup call follows the committed score and par, with an appropriate fanfare',()=>{
+ assert.deepEqual([1,2,3,4,5,6,7,8].map(n=>scoreName(n,4)),['Hole in one','Eagle','Birdie','Par','Bogey','Double bogey','Triple bogey','Quadruple bogey'])
+ assert.deepEqual([2,3,4,5,6,7].map(n=>scoreClip(n,4)),['birdie','birdie','par','bogey','double-bogey','double-bogey'])
+ const e={trace:[[0,0,0,0],[360,0,0,0],[760,0,1,0]],club:5,contactMs:360,holed:true}
+ assert.deepEqual(trackShot(e,360).p,[0,0])
+ assert.equal(trackShot(e,760).close,1)
+ assert.equal(trackShot(e,760).drop,0)
+ assert.equal(trackShot(e,935).drop,1)
 })

@@ -1,13 +1,18 @@
 // Disposable local qualification clone only. No contact with hosted accounts.
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {installLinks} from './qualification.mjs'
 import {pathToFileURL} from 'node:url'
 import {randomUUID as uuid,randomBytes} from 'node:crypto'
 import {hillArcade} from '../../server/hillCountry/arcade.mjs'
 import {hill} from '../../server/hillCountry/import.mjs'
 import {proof} from './admin-rollback.mjs'
 const {default:pg}=await import(pathToFileURL(process.env.PTOWN_LOCAL_PG))
-const db=new pg.Client({host:'127.0.0.1',port:15439,user:'tri_test',database:'hill_country_20261219'})
+const local={host:'127.0.0.1',port:15439,user:'tri_test'}
+const database='links_solo_'+uuid().replaceAll('-','')
+const manager=new pg.Client({...local,database:'postgres'})
+await manager.connect()
+await manager.query('create database '+database+' template backgammon_20261219_3372')
+const db=new pg.Client({...local,database})
 await db.connect()
 const sql=(text,...args)=>db.query(text,args)
 const one=async(...args)=>(await sql(...args)).rows[0]
@@ -29,10 +34,7 @@ const practiceKey=randomBytes(32)
 const play=(cmd,actor=uid)=>hillArcade(rpc,actor,cmd,practiceKey)
 try {
   await sql('begin')
-  // This older local snapshot lacks the public wrapper. Use the deployed definition.
-  if(!(await one("select to_regprocedure('public.is_admin(uuid)') f")).f)
-    await sql("create function public.is_admin(_user_id uuid) returns boolean language sql stable as $$ select public.has_role(_user_id,'admin'::public.app_role) $$")
-  await sql(readFileSync('supabase/migrations/20261219193718_hill_country_admin_arcade.sql','utf8'))
+  await installLinks(sql)
   for(const user of [uid,stranger,admin2]){
     await sql('insert into auth.users(id) values ($1)',user)
     await sql('update public.account_access set enabled=true,ever_enabled=true where user_id=$1',user)
@@ -46,7 +48,7 @@ try {
     await sql('update public.account_access set enabled=true,ever_enabled=true where user_id=$1',tester)
     await sql("insert into public.user_roles(user_id,role) values ($1,'admin')",tester)
     const {adminBrowser}=await import('./admin-browser.mjs')
-    await adminBrowser(play,tester)
+    await adminBrowser(play,tester,stranger)
   }
   for(const role of ['anon','authenticated']){
     const access=await one(`select has_function_privilege($1,'public.arcade_hill_country(uuid,text,uuid,text,bigint,jsonb,jsonb)','EXECUTE') rpc,
@@ -54,7 +56,7 @@ try {
       has_table_privilege($1,'private.hill_arcade_scores','SELECT,INSERT,UPDATE,DELETE') scores`,role)
     assert.deepEqual(access,{rpc:false,runs:false,scores:false})
   }
-  await reject(()=>play({op:'access'},stranger),/forbidden/)
+  assert.deepEqual(await play({op:'access'},stranger),{enabled:true,practice:false})
   await sql("set local role service_role")
   assert.equal((await play({op:'access'})).enabled,true)
   for(const cmd of [{op:'open'},{op:'accept'},{op:'lobby',stake:1},{op:'create',mode:'live',id:uuid(),key:uuid(),course:hill.hash}]){
@@ -64,7 +66,7 @@ try {
   const create={op:'create',id,key:uuid(),mode:'arcade',course:hill.hash,tee:0,pin:0}
   const state=await play(create)
   const practice={practice:true,op:'practice',id:uuid(),key:uuid(),spot:'10'}
-  await reject(()=>play(practice,stranger),/forbidden/)
+  await reject(()=>play(practice,stranger),/invalid_action/)
   for(const spot of ['tee','fairway','rough','sand','pitch','good','settled','flat','sloped','tiered','downhill','1','3','10','30','100','200']){
     const {card,h,me}=await play({...practice,spot})
     assert.equal(h.practice,spot)
@@ -76,7 +78,7 @@ try {
   delete pkg.hash
   pkg.id='test-golf';pkg.name='Test Golf'
   const upload={practice:true,op:'preview',id:uuid(),key:uuid(),package:pkg,tee:0,pin:0}
-  await reject(()=>play(upload,stranger),/forbidden/)
+  await reject(()=>play(upload,stranger),/invalid_action/)
   const preview=await play(upload)
   assert.equal(preview.h.course,pkg.name)
   assert.equal(preview.h.practice,'preview')
@@ -109,8 +111,11 @@ try {
   await reject(()=>play({op:'read',id},admin2),/no rows/)
   await sql('reset role')
   await sql('delete from public.user_roles where user_id=$1',uid)
-  await reject(()=>play(fetchDrill),/forbidden/)
-  await reject(()=>play({op:'read',id}),/forbidden/)
+  await reject(()=>play(fetchDrill),/invalid_action/)
+  assert.deepEqual((await play({op:'read',id})).me,state.me)
+  await sql('update public.account_access set enabled=false where user_id=$1',uid)
+  await reject(()=>play({op:'read',id}),/access_disabled/)
+  await sql('update public.account_access set enabled=true where user_id=$1',uid)
   await sql("insert into public.user_roles(user_id,role) values ($1,'admin')",uid)
   const begin={op:'begin',key:uuid(),id,club:0,aim:0,seq:0}
   const first=await play(begin)
@@ -158,4 +163,6 @@ try {
   await sql('rollback')
   assert.equal((await one("select to_regclass('private.hill_arcade_runs') t")).t,null)
   await db.end()
+  await manager.query('drop database '+database)
+  await manager.end()
 }

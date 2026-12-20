@@ -7,8 +7,8 @@ import fixture from '../../../dev/lobby-catalog/production-fixture.json';
 import evidence from '../../../dev/lobby-catalog/admission-evidence.json';
 describe('integrated catalog parity',()=>{
  it('covers exactly deployed defaults and enabled Arcade games without activating placeholders',()=>{
- expect(GAME_CATALOG.filter(g=>!['charlies-challenge','backgammon','chess','river-city-run','ship-cap-voyage','horses-blitz','357-drop','crib-lab','chucky-showdown','ptown-words','quintzee','canasta','six-card-golf','battle-31','race-poker','mega-card-golf'].includes(g.id)).map(g=>g.defaultsKey).sort()).toEqual([...fixture.defaults.map(g=>g.game_type),'five-alive'].sort());
- expect(ARCADE_GAMES.filter(g=>!['charlies-challenge','river-city-run','ship-cap-voyage','horses-blitz','357-drop','crib-lab','chucky-showdown','mega-card-golf','quintzee'].includes(g.id)).map(g=>g.id).sort()).toEqual([...new Set(fixture.arcadeRules.filter(r=>r.enabled).map(r=>r.game)),'five-alive'].sort());
+ expect(GAME_CATALOG.filter(g=>!['hill-country','charlies-challenge','backgammon','chess','river-city-run','ship-cap-voyage','horses-blitz','357-drop','crib-lab','chucky-showdown','ptown-words','quintzee','canasta','six-card-golf','battle-31','race-poker','mega-card-golf'].includes(g.id)).map(g=>g.defaultsKey).sort()).toEqual([...fixture.defaults.map(g=>g.game_type),'five-alive'].sort());
+ expect(ARCADE_GAMES.filter(g=>!['hill-country','charlies-challenge','river-city-run','ship-cap-voyage','horses-blitz','357-drop','crib-lab','chucky-showdown','mega-card-golf','quintzee'].includes(g.id)).map(g=>g.id).sort()).toEqual([...new Set(fixture.arcadeRules.filter(r=>r.enabled).map(r=>r.game)),'five-alive'].sort());
  expect(new Set(GAME_CATALOG.map(g=>g.id)).size).toBe(GAME_CATALOG.length);
  expect(findGame('holm')?.id).toBe('holm-game');expect(findGame('357')?.defaultsKey).toBe('3-5-7');expect(findGame('six-card-golf')).toMatchObject({availability:'six-card-golf',modes:['multiplayer'],players:{min:2,max:4}});expect(isDiscovered(findGame('six-card-golf')!,{})).toBe(false);
  });

@@ -1,6 +1,8 @@
 import {dist,bearing} from '../../lib/hillCountry/rules.mjs'
 
 import {contours,target} from './contours.mjs'
+import {trackShot,mix,ease} from './tracking.mjs'
+import {landscape} from './landscape.mjs'
 import {golfer,putterHead} from './swing.mjs'
 
 const tau=Math.PI*2, clamp=(v,a,b)=>Math.max(a,Math.min(v,b))
@@ -110,18 +112,23 @@ function putting(canvas,h,b,atlas){
       return [u,v]
     },
     frame(e,t){
+      const {p,close,drop}=trackShot(e,t)
+      const [u,v]=position(basis(p))
+      // Translate the green and the cup with the ball, even on a long miss.
+      const zoom=1+close*1.18
+      const px=clamp(mix(u,x,close),w*.13,w*.87)
+      const py=clamp(mix(v,H*.57,close),H*.16,H*.85)
+      c.save()
+      c.fillStyle='#738222';c.fillRect(0,0,w,H)
+      c.translate(px,py);c.scale(zoom,zoom);c.translate(-u,-v)
       reset()
       if(!e.whiff&&e.contactMs&&t<e.contactMs+390){
         c.save();c.globalAlpha=clamp((e.contactMs+390-t)/170,0,1)
         putterHead(c,x,ballY,ballR,e,t);c.restore()
       }
-      const trace=e.trace,last=trace.at(-1)
-      if(t>=last[0]&&e.holed)return
-      const i=trace.findIndex(q=>q[0]>t)
-      const p=i>0?trace[i-1]:last,q=i>0?trace[i]:last
-      const f=(t-p[0])/(q[0]-p[0]||1)
-      const [u,v]=position(basis([p[1]+(q[1]-p[1])*f,p[2]+(q[2]-p[2])*f]))
-      ball(u,v,ballR*clamp(1-(ballY-v)/reach*.58,.28,1))
+      const r=ballR*clamp(1-(ballY-v)/reach*.58,.28,1)
+      if(drop<1)ball(u,v+drop*r,r*(1-drop))
+      c.restore()
     }
   }
 }
@@ -165,6 +172,37 @@ function foreground(g,tee,x,y,s,b,w,H,animated){
   ellipse(g,515,1106,13,6,'#172127')
   ellipse(g,527,1099,6,6,'#fffceb')
   g.restore()
+}
+
+// One local patch of the actual course, aligned with the player's bearing.
+function landingPlate(h,origin,face,w,H){
+  const az=rad(face),co=Math.cos(az),si=Math.sin(az),scale=Math.min(w,H)/30
+  const plate=document.createElement('canvas')
+  plate.width=2*w;plate.height=2*H
+  const g=plate.getContext('2d')
+  g.translate(w,H)
+  g.transform(scale*co,-scale*.62*si,-scale*si,-scale*.62*co,0,0)
+  g.translate(-origin[0],-origin[1])
+  const project=([x,y])=>{
+    const a=x-origin[0],b=y-origin[1]
+    return [(a*co-b*si)*scale,-(a*si+b*co)*scale*.62]
+  }
+  landscape(g,h)
+  const [x,y]=project(h.pin)
+  return (ctx,p,u,v)=>{
+    const [dx,dy]=project(p)
+    const xShift=clamp(dx,-w*.46,w*.46),yShift=clamp(dy,-H*.36,H*.36)
+    ctx.save();ctx.translate(u-xShift,v-yShift)
+    ctx.fillStyle='#57732e';ctx.fillRect(xShift-u,yShift-v,w,H)
+    ctx.drawImage(plate,-w,-H)
+    const r=Math.max(5,scale*.12)
+    ellipse(ctx,x,y,r+1,r*.56+1,'#fff5cf')
+    ellipse(ctx,x,y,r,r*.56,'#102919')
+    path(ctx,x,y-2,x,y-4*scale,2,'#fffaed')
+    ctx.beginPath();ctx.moveTo(x,y-4*scale);ctx.lineTo(x+1.35*scale,y-3.6*scale);ctx.lineTo(x,y-3.2*scale)
+    ctx.fillStyle='#d32522';ctx.fill()
+    ctx.restore()
+  }
 }
 
 export function playerCamera(canvas,h,b,assets,animated=false){
@@ -232,6 +270,7 @@ export function playerCamera(canvas,h,b,assets,animated=false){
       turf(371,462,789,883,560);turf(317,453,844,1158,541);turf(399,544,964,1120,555)
     }
   }
+  let patch
   const face=center(h,b),pinY=Y(pin[1])
   function screen(p){
     const theta=rad(bearing(b.p,p)-face)
@@ -257,29 +296,37 @@ export function playerCamera(canvas,h,b,assets,animated=false){
     return [u,v]
   },frame(e,t){
     const dt=t-(e.contactMs??0)
-    const glide=e.whiff?0:clamp((dt-250)/Math.max(425,e.trace.at(-1)[0]-(e.contactMs??0)-150),0,1)
-    const shift=glide*glide*(3-2*glide),zoom=1+shift*.68
-    const [tx,ty]=screen(e.trace.at(-1).slice(1))
-    const cx=clamp(tx,w*.32,w*.68),cy=clamp(ty,H*.12,H*.86)
-    c.save();c.translate(cx,cy);c.scale(zoom,zoom);c.translate(-cx,-cy)
-    reset()
-    if(animated)golfer(c,x,y,size,e,t)
-    if(dt<0){ellipse(c,x,y,4.5,4.5,'#fffdf3');c.restore();return}
-    const trail=[]
-    let previous=e.trace[0],u=x,v=y,z=0
-    for(const pt of e.trace){
-      const f=Math.min(1,(t-previous[0])/(pt[0]-previous[0]||1))
-      const pos=pt.map((n,i)=>previous[i]+(n-previous[i])*f)
-      if(dist(b.p,pos.slice(1))>.001)[u,v]=screen(pos.slice(1))
-      z=Math.min(H*.23,pos[3]*H*.008)
-      trail.push([u,v-z])
-      if(pt[0]>t)break
-      previous=pt
+    const {p,height,close,drop,landing,i}=trackShot(e,t)
+    const [sx,sy]=screen(p)
+    const u=mix(sx,w*.5,close),v=mix(sy,H*.61,close)
+    const lift=Math.max(0,Math.min(v-H*.08,H*.27,height*mix(H*.008,Math.min(w,H)/30,close)))
+    // Keep one projected ball throughout the move from the tee to the landing patch.
+    const zoom=1+close*1.8
+    const near=close*(1-ease((dist(p,landing)-12)/Math.max(25,dist(b.p,landing)*.38)))
+    if(near<1){
+      c.save()
+      c.translate(u,v);c.scale(zoom,zoom);c.translate(-sx,-sy)
+      reset()
+      if(animated)golfer(c,x,y,size,e,t)
+      if(dt>0&&!e.whiff){
+        c.beginPath()
+        for(const point of e.trace.slice(0,i+1)){
+          const [a,b]=screen(point.slice(1,3))
+          c.lineTo(a,b-Math.min(b-H*.08,H*.27,point[3]*H*.008))
+        }
+        c.lineTo(sx,sy-lift/zoom)
+        c.lineWidth=1.8;c.strokeStyle='#fff6bd9c';c.stroke()
+      }
+      c.restore()
     }
-    if(e.whiff||e.holed&&t>=e.trace.at(-1)[0]){c.restore();return}
-    c.beginPath();trail.forEach(([a,b],i)=>i?c.lineTo(a,b):c.moveTo(a,b))
-    c.lineWidth=2;c.strokeStyle='#fff6bd9c';c.stroke()
-    ellipse(c,u,v,5,2.5,'#17211295')
-    ellipse(c,u,v-z,4.5,4.5,'#fff');c.lineWidth=1;c.strokeStyle='#30472d';c.stroke();c.restore()
+    if(near>0){
+      patch??=landingPlate(h,landing,face,w,H)
+      c.save();c.globalAlpha=near
+      patch(c,p,u,v);c.restore()
+    }
+    if(e.whiff||drop>=1)return
+    const r=(4.5+close*2)*(1-drop)
+    ellipse(c,u,v,r*1.05,r*.46,'#17211295')
+    ellipse(c,u,v-lift+r*drop,r,r,'#fff');c.lineWidth=1;c.strokeStyle='#30472d';c.stroke()
   }}
 }

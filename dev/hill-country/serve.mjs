@@ -87,8 +87,12 @@ async function handle(user,r){
   })
 }
 const files=new Map()
-for(const file of ['index.html','client.mjs','art.mjs','course.mjs','camera.mjs','swing.mjs','impact.mjs','landscape.mjs','contours.mjs','play.css','tee.png','wide.png','green.png']){
+for(const file of ['index.html','client.mjs','art.mjs','course.mjs','camera.mjs','swing.mjs','impact.mjs','tracking.mjs','landscape.mjs','contours.mjs','play.css','tee.png','wide.png','green.png']){
   files.set('/'+file,new URL('../../src/components/hillCountry/'+file,import.meta.url))
+}
+for(const clip of ['impact-clean','impact-duff','impact-putt','ball-in-cup','par','birdie','bogey','double-bogey']){
+  const url='/ptown-links/'+clip+(clip==='ball-in-cup'?'.wav':'.flac')
+  files.set(url,new URL('../../public'+url,import.meta.url))
 }
 files.set('/rules.mjs',new URL('../../src/lib/hillCountry/rules.mjs',import.meta.url))
 files.set('/practice-client.mjs',new URL('./practice-client.mjs',import.meta.url))
@@ -113,7 +117,7 @@ const server=createServer(async(req,res)=>{
       const file=files.get(['/','/arcade','/arcade/hill-country'].includes(url)?'/index.html':url)
       if(!file)return send({},404)
       const body=readFileSync(file)
-      res.writeHead(200,{'Content-Type':({html:'text/html; charset=utf-8',mjs:'text/javascript; charset=utf-8',css:'text/css',png:'image/png'})[file.pathname.split('.').pop()]})
+      res.writeHead(200,{'Content-Type':({html:'text/html; charset=utf-8',mjs:'text/javascript; charset=utf-8',css:'text/css',png:'image/png',wav:'audio/wav',flac:'audio/flac'})[file.pathname.split('.').pop()]})
       res.end(file===files.get('/index.html')?body.toString('utf8').replace('id="hillview"','id="preview"').replace('src="/client.mjs"','src="/preview-entry.mjs"'):body);return
     }
     check(req.method==='POST'&&req.headers.origin==='http://'+req.headers.host&&req.headers['content-type']==='application/json')

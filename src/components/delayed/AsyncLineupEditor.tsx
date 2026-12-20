@@ -1,3 +1,4 @@
+import {LinksEntry} from '@/components/hillCountry/LinksEntry';
 import {useEffect,useState} from 'react';
 import {Plus,Minus} from 'lucide-react';
 import {findGame} from '@/lib/gameCatalog';
@@ -37,7 +38,7 @@ export function AsyncLineupEditor({lineup,caps,reviews,source,realMoney,locked,c
         {rules!==undefined&&<button type="button" className="delayed-secondary" onClick={()=>onChange(lineup.map((c,j)=>j===i?{...c,config:structuredClone(rules)}:c))}>Use current rules for game {i+1}</button>}
       </div>)}
     </>:<>
-    {stage==='pick'&&<><h3>Choose game #{index<0?lineup.length+1:index+1}</h3><div className="midnight-tile-grid async-picker-grid">{caps.games.map(game=><button type="button" className="midnight-tile async-brand-surface" data-brand={game.id} data-picker-game={game.id} key={game.id} disabled={source&&!game.rules} onClick={()=>{setEditing(newEntry(game.id));setStage('configure');}}><AsyncGameTitle game={game.id} name={inviteGameName(game.id)} placement="picker"/><AsyncGameArtwork game={game.id}/></button>)}</div>{lineup.length>0&&<button type="button" onClick={()=>{setEditing(null);setStage('review');}}>Back to review</button>}</>}
+    {stage==='pick'&&<><h3>Choose game #{index<0?lineup.length+1:index+1}</h3><div className="midnight-tile-grid async-picker-grid">{caps.games.map(game=><button type="button" className="midnight-tile async-brand-surface" data-brand={game.id} data-picker-game={game.id} key={game.id} disabled={source&&!game.rules} onClick={()=>{setEditing(newEntry(game.id));setStage('configure');}}><AsyncGameTitle game={game.id} name={inviteGameName(game.id)} placement="picker"/><AsyncGameArtwork game={game.id}/></button>)}</div>{!lineup.length&&!source&&<LinksEntry mode="async"/>}{lineup.length>0&&<button type="button" onClick={()=>{setEditing(null);setStage('review');}}>Back to review</button>}</>}
     {stage==='configure'&&editing&&<>
       <button type="button" onClick={()=>setStage('pick')}>← Back to games</button>
       <h3>Configure game #{index<0?lineup.length+1:index+1}</h3>

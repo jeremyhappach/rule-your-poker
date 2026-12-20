@@ -9,10 +9,8 @@ import {loadArtwork,type Artwork,type ArcadeGame} from '@/lib/arcade/artwork';
 import {ARCADE_GAMES} from '@/lib/gameCatalog';
 import {visibleSections} from '@/lib/arcade/lobbyLayout';
 import {useArcadeLobbyLayout} from '@/hooks/useArcadeLobbyLayout';
-import {useIsAdmin} from '@/hooks/useIsAdmin';
 import '@/lib/arcade/arcade.css';
 export function ArcadeSwitchboard({userId,embedded=false}:{userId:string;embedded?:boolean}){
- const {isAdmin}=useIsAdmin(userId);
  const layout=useArcadeLobbyLayout(userId);
  const [artwork,setArtwork]=useState<Artwork[]>([]),[error,setError]=useState('');
  const generation=useRef(0);
@@ -24,7 +22,6 @@ export function ArcadeSwitchboard({userId,embedded=false}:{userId:string;embedde
  return <section className={embedded?"midnight-arcade":"arcade-page"}>{!embedded&&<><Link className="arcade-back" to="/"><ArrowLeft size={18}/>Main Lobby</Link>
   <header className="arcade-heading arcade-switchboard-heading"><Gamepad2 size={36} aria-hidden="true"/><h1>Arcade Mode</h1><div className="arcade-heading-actions"><GameplaySoundButton/><NotificationBell/></div></header>
   </>}<p className="sr-only"><Info size={22} aria-hidden="true"/><span>Click the info icon to view game rules</span></p>
-  {isAdmin && !import.meta.env.DEV && <Link className="kids-corner" to="/arcade/hill-country"><strong>Hill Country Golf</strong><span>Admin Arcade · Par 4 →</span></Link>}
   {import.meta.env.DEV && import.meta.env.VITE_HILL_COUNTRY_PLAYTEST && (
     <a className="kids-corner" href={import.meta.env.VITE_HILL_COUNTRY_PLAYTEST} referrerPolicy="no-referrer">
       <strong>Hill Country Golf</strong><span>Solo playtest · Par 4 →</span>

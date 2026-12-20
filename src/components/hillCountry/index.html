@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>P-Town Golf</title><link rel="icon" href="/tee.png"><link rel="stylesheet" href="/play.css"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>P-Town Links</title><link rel="icon" href="/tee.png"><link rel="stylesheet" href="/play.css"></head>
 <body id="hillview">
 <div class="phone" id="hvPhone">
 
  <div class="glass">
-  <div class="nav"><button type="button" class="cursor-interaction" id="hvBack" aria-label="Golf lobby">‹</button><button type="button" class="cursor-interaction" id="hvSound" aria-label="Mute impacts" hidden>
+  <div class="nav"><button type="button" class="cursor-interaction" id="hvBack" aria-label="P-Town Links lobby">‹</button><button type="button" class="cursor-interaction" id="hvSound" aria-label="Mute impacts" hidden>
    <svg viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path class="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path class="muted" d="M16 10l5 5m0-5-5 5"/></svg>
-  </button><div class="center" id="hvTitle">Hill Country</div><button type="button" class="cursor-interaction" id="hvPlan">Map</button></div>
+  </button><div class="center" id="hvTitle">P-Town Links</div><button type="button" class="cursor-interaction" id="hvPlan">Map</button></div>
   <div class="game" hidden id="hvGame" data-canonical-felt-interaction-layer>
    <div class="hdr"><span>1 · PAR 4</span><span id="hvDistance">386 YD</span><span id="hvWind">6 MPH ↗</span></div>
    <div class="scene" id="hvScene">
@@ -20,6 +20,7 @@
     <div id="hvArrows" class="arrows"><button type="button" id="hvL" class="cursor-interaction" aria-label="Aim left">‹</button><button type="button" id="hvR" class="cursor-interaction" aria-label="Aim right">›</button></div>
    </div>
    <div class="controls">
+    <div class="meter" role="img" aria-label="Swing meter with teal accuracy window"><div class="fill" id="hvFill"></div><div class="ticks"></div><div class="target" id="hvTarget"></div><i class="lock" id="hvLock" hidden></i><i class="needle" id="hvNeedle"></i></div>
     <div id="hvBag" class="bag">
      <button type="button" id="hvPrev" class="cursor-interaction" aria-label="Previous club">‹</button>
      <button type="button" class="cursor-interaction" id="hvPick" aria-expanded="false" aria-controls="hvChooser">Clubs</button>
@@ -28,8 +29,6 @@
      </select>
      <button type="button" id="hvNext" class="cursor-interaction" aria-label="Next club">›</button>
     </div>
-
-    <div class="meter" role="img" aria-label="Swing meter with teal accuracy window"><div class="fill" id="hvFill"></div><div class="ticks"></div><div class="target" id="hvTarget"></div><i class="lock" id="hvLock" hidden></i><i class="needle" id="hvNeedle"></i></div>
     <button class="cursor-interaction gold" id="hvTap" type="button">Swing</button>
    </div>
   </div>
@@ -38,7 +37,7 @@
   </div>
   <div id="hvReplay" class="replay" hidden>
    <div class="hdr"><span>HOLE 1</span><span>PAR 4</span><span>386 YD</span></div>
-    <div class="film"><canvas class="map" id="hvFilm" aria-label="Hole replay" role="img"></canvas><div id="hvDuff" role="status" hidden>DUFFED IT</div></div>
+    <div class="film"><canvas class="map" id="hvFilm" aria-label="Hole replay" role="img"></canvas><div id="hvScore" role="status" hidden></div><div id="hvDuff" role="status" hidden>DUFFED IT</div></div>
    <div class="reel-foot">
     <div class="line"><strong id="hvShot"></strong><span id="hvFilmLabel" class="label"></span></div>
     <div class="timeline"><div id="hvElapsed"></div></div>
@@ -50,6 +49,11 @@
     </div>
    </div>
   </div>
+  <button id="hvSummary" class="summary" hidden type="button" aria-live="polite">
+   <span>Shot Distance <strong id="hvTravel"></strong></span>
+   <span>Distance Remaining <strong id="hvRemaining"></strong></span>
+   <span class="dismiss">Dismiss ×</span>
+  </button>
   <section id="panel" hidden></section>
 </div><div id="notice" role="status" hidden></div></div>
 <script type="module" src="/client.mjs"></script></body></html>

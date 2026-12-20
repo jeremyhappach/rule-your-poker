@@ -22,14 +22,16 @@ end $$;
 create trigger hill_rollback before insert on public.session_player_snapshots for each row execute function pg_temp.hill_fail();
 
 create function pg_temp.hill_reader(who uuid, g uuid, child uuid, is_async boolean, extended boolean) returns void language plpgsql as $$
-declare query_i text; failed boolean; audit_ids uuid[];
+declare expect_signal boolean; query_i text; failed boolean; audit_ids uuid[];
 begin
+ select exists(select from public.hill_match_signal where user_id=who) into expect_signal;
  select array_agg(id) into audit_ids from public.insert_audit_log where record_id in (select id from public.game_results where game_id=g);
  perform set_config('request.jwt.claim.role','authenticated',true);
  perform set_config('request.jwt.claim.sub',who::text,true);
  perform set_config('request.jwt.claims',jsonb_build_object('sub',who,'role','authenticated')::text,true);
  set local role authenticated;
  if auth.uid() is distinct from who then raise exception 'Golf reader identity';end if;
+ if expect_signal and not exists(select from public.hill_match_signal where user_id=who) then raise exception 'Missing player signal';end if;
  if exists(select from public.games where id=g) or exists(select from public.players where game_id=g)
  or exists(select from public.dealer_games where session_id=g) or exists(select from public.game_results where game_id=g)
  or exists(select from public.rounds where dealer_game_id=child and game_id=g) or exists(select from public.gameplay_transfer_batches where game_id=g)
@@ -79,13 +81,29 @@ begin
   insert into auth.users(id) values(u[i]);
   update public.account_access set enabled=true,ever_enabled=true where user_id=u[i];
   update public.profiles set is_active=true,username='Hill proof '||u[i] where id=u[i];
-  if i<>3 then insert into public.user_roles(user_id,role) values(u[i],'admin');end if;
+  if i=4 then insert into public.user_roles(user_id,role) values(u[i],'admin');end if;
  end loop;
+ update public.account_access set enabled=false where user_id=u[3];
  failed:=false;
  begin perform pg_temp.hill_service(u[3],'lobby',null);
  exception when insufficient_privilege then failed:=true;end;
- perform pg_temp.hill_ok(failed,'non-admin access');
- perform pg_temp.hill_ok(jsonb_array_length(pg_temp.hill_service(u[1],'lobby',null)->'peers')>=1,'enabled admin');
+ perform pg_temp.hill_ok(failed,'disabled account');
+ perform set_config('request.jwt.claim.sub',u[4]::text,true);
+ update public.account_access set enabled=true,kid=true where user_id=u[3];
+ failed:=false;
+ begin perform pg_temp.hill_service(u[3],'lobby',null);
+ exception when insufficient_privilege then failed:=true;end;
+ perform pg_temp.hill_ok(failed,'kids account');
+ v:=pg_temp.hill_service(u[1],'lobby',null);
+ perform pg_temp.hill_ok((v->'peers') @> jsonb_build_array(jsonb_build_object('id',u[2]))
+   and not exists(select from jsonb_array_elements(v->'peers') peer where peer->>'id' in (u[1]::text,u[3]::text)),
+   'ordinary opponent only');
+ failed:=false;
+ begin perform pg_temp.hill_service(u[1],'create',gen_random_uuid(),u[3]);
+ exception when insufficient_privilege then failed:=true;end;
+ perform pg_temp.hill_ok(failed,'ineligible peer');
+ perform set_config('request.jwt.claim.sub',u[4]::text,true);
+ update public.account_access set kid=false where user_id=u[3];
  foreach mode_i in array array['live','async'] loop
   prev:=null;
   for step in 1..(case mode_i when 'async' then 5 else 4 end) loop

@@ -23,9 +23,10 @@ export async function phone({action,c1,c2,a,b,db}){
    if(path==='/')return route.fulfill({contentType:'text/html',body:src.replace('id="hillview"','id="starting"').replace('<script type="module" src="/client.mjs"></script>',`<style>body{margin:0}#hillview .phone{height:800px;--top:0px;--left:0px;--right:0px;--bottom:0px}</style>
     <script type="module">import {mountGolf} from '/src/components/hillCountry/client.mjs'
     document.body.id='hillview'
-    mountGolf(document.body,{matches:true,storage:localStorage,request:window.rpc,subscribe:f=>window.wake=f,images:{tee:'/tee.webp',green:'/green.webp',wide:'/wide.webp'}})</script>`)})
+    mountGolf(document.body,{matches:true,storage:localStorage,request:window.rpc,subscribe:f=>window.wake=f,images:{tee:'/tee.avif',green:'/green.avif',wide:'/wide.avif'}})</script>`)})
+   if(path.startsWith('/ptown-links/'))return route.fulfill({path:'public'+path})
    if(path.endsWith('.mjs')&&/^\/src\/(components|lib)\/hillCountry\/\w+\.mjs$/.test(path))return route.fulfill({path:path.slice(1),contentType:'application/javascript'})
-   if(['/tee.webp','/green.webp','/wide.webp','/play.css'].includes(path))return route.fulfill({path:folder+path.slice(1)})
+   if(['/tee.avif','/green.avif','/wide.avif','/play.css'].includes(path))return route.fulfill({path:folder+path.slice(1)})
    return route.abort()
   })
   await p.goto('http://hill.test/')
@@ -37,6 +38,7 @@ export async function phone({action,c1,c2,a,b,db}){
  try{
   const [one,two]=await Promise.all([launch(c1,a),launch(c2,b)])
   for(const mode of ['Live','Async']){
+   await one.getByLabel('Choose opponent').selectOption(b)
    await click(one,new RegExp('^'+mode+'.*Invite'))
    await wait(one,'Cancel invitation')
    await wake(two)
@@ -48,13 +50,23 @@ export async function phone({action,c1,c2,a,b,db}){
     await click(one,'Pause play');await wait(one,'Resume play');await click(one,'Resume play');await wait(one,'Map')
    }
    await capture(one,mode+'-tee')
+   await one.locator('#hvPlan').click()
+   assert.equal(await one.locator('#hvMap').getAttribute('aria-label'),'Bird’s-eye view')
+   const controls=await one.locator('.controls').evaluate(el=>[...el.children].map(c=>c.className))
+   assert.deepEqual(controls.slice(0,2),['meter','bag'])
    await one.evaluate(async()=>{
     const el=document.getElementById('hvTap'),start=performance.now()
     const until=ms=>new Promise(r=>setTimeout(r,Math.max(0,ms+start-performance.now())))
-    el.click();await until(1100);el.click();await until(2256);el.click()
+    el.click();if(document.getElementById('hvMap').getAttribute('aria-label')!=='Behind player')throw Error('camera');await until(1100);el.click();await until(2256);el.click()
    })
    await one.locator('#hvReplay:not([hidden])').waitFor()
    await wait(one,'Map')
+   const summary=one.locator('#hvSummary')
+   await summary.waitFor()
+   assert.match(await summary.innerText(),/yd/)
+   await capture(one,mode+'-rest')
+   await summary.click()
+   assert.equal(await summary.isVisible(),false)
    const m=(await db.query("select * from private.hill_matches where mode=$1 and state->>'phase'='play'",[mode.toLowerCase()])).rows[0]
    assert.equal(m.state.cards[0].shots.length,1)
    const t=Date.now()-(mode==='Async'?172805000:1000)
@@ -73,13 +85,13 @@ export async function phone({action,c1,c2,a,b,db}){
     assert.deepEqual(seen.map(x=>x.review),['sealed','viewed'])
    }else{
     await wake(one);await wait(one,'Session Ended');await capture(one,'Live-ended')
-    await two.reload();await wait(two,'Admin matches')
+    await two.reload();await wait(two,'Live & Async · P-Town Links')
     await click(one,'Run Back');await wait(one,'Cancel invitation')
-    await click(one,'Cancel invitation');await wait(one,'Admin matches')
+    await click(one,'Cancel invitation');await wait(one,'Live & Async · P-Town Links')
    }
    console.log('390x844',mode,'passed')
   }
   assert.deepEqual(errors,[])
- }catch(e){console.error(errors,await Promise.all(pages.map(p=>p.locator('body').innerText().catch(()=>''))));throw e}
+ }catch(e){console.error(errors,await Promise.all(pages.map(p=>p.locator('body').innerText().then(s=>s.slice(-450)).catch(()=>''))));throw e}
  finally{await browser.close()}
 }

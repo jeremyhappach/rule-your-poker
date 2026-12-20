@@ -1,0 +1,33 @@
+import {dist,putter} from '../../lib/hillCountry/rules.mjs'
+
+const clamp=v=>Math.min(1,Math.max(0,v))
+export const ease=v=>clamp(v)**2*(3-2*clamp(v))
+export const mix=(a,b,t)=>a+(b-a)*t
+
+// Times are the saved trace clock, including the hold at address and the
+// first ground contact. Never infer landing from the end of the roll.
+export function trackShot(e,t){
+  const trace=e.trace,contact=e.contactMs??0
+  const next=trace.findIndex(p=>p[0]>t)
+  const i=next<0?trace.length-1:Math.max(0,next-1)
+  const a=trace[i],b=trace[next]??a
+  const f=clamp((t-a[0])/(b[0]-a[0]||1))
+  const p=[mix(a[1],b[1],f),mix(a[2],b[2],f)]
+  const height=mix(a[3],b[3],f)
+  const landing=trace.find(q=>q[0]>contact&&q[3]===0)??trace.at(-1)
+  const flight=(t-contact)/Math.max(1,landing[0]-contact)
+  const close=e.whiff?0:putter(e.club)
+    ?ease((t-contact)/Math.max(1,Math.min(525,(trace.at(-1)[0]-contact)*.55)))
+    :ease((flight-.42)/.53)
+  const drop=e.holed?ease((t-trace.at(-1)[0])/175):0
+  return {p,height,close,drop,landing:landing.slice(1,3),i}
+}
+
+export function shotSummary(e,h){
+  if(e.whiff||e.holed||!e.after)return null
+  const format=(d,feet)=>feet?(3*d).toFixed(1)+' ft':Math.round(d)+' yd'
+  return {
+    travel:format(dist(e.before.p,e.after.p),putter(e.club)),
+    remaining:format(dist(e.after.p,h.pin),e.after.ground==='green')
+  }
+}

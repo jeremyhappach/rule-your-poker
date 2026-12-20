@@ -7,6 +7,14 @@ vi.mock('@/components/rules/RulesContent',()=>({RulesContent:({game}:{game:strin
 vi.mock('@/lib/arcade/artwork',()=>({downloadArtwork:()=>Promise.resolve(new Blob()),validateArtwork:vi.fn(),replaceArtwork:vi.fn()}));
 afterEach(cleanup);
 function Location(){return <output data-testid="location">{useLocation().pathname}</output>;}
+it('opens Links rules from the gold info target without starting a game',()=>{
+  render(<MemoryRouter><ArcadeTile compact game="hill-country" name="P-Town Links"/><Location/></MemoryRouter>);
+  const info=screen.getByRole('button',{name:'P-Town Links rules and info'});
+  expect(info.closest('a')).toBeNull();
+  fireEvent.click(info);
+  expect(screen.getByRole('dialog').textContent).toContain('hill-country existing rules');
+  expect(screen.getByTestId('location').textContent).toBe('/');
+});
 it('opens accessible rules without navigating, then launches through the original leaderboard link',()=>{
   render(<MemoryRouter initialEntries={['/arcade']}><ArcadeTile game="run21" name="Run21"/><Location/></MemoryRouter>);
   const info=screen.getByRole('button',{name:'Run21 rules and info'});
