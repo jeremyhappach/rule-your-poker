@@ -56,3 +56,20 @@ it('keeps the healthy outer gate at the existing two requests with no routine tr
  const fetcher=network(false);vi.stubGlobal('fetch',fetcher);const logs=vi.spyOn(console,'warn').mockImplementation(()=>{});
  const response=await middleware(new Request('https://app.test/api/delayed',{method:'POST',headers:{authorization:'Bearer jwt'},body:'{}'}));expect(response.headers.get('x-middleware-next')).toBe('1');expect(response.headers.get('x-ptown-gate-id')).toBeTruthy();expect(fetcher).toHaveBeenCalledTimes(2);expect(logs).not.toHaveBeenCalled();
 });
+it('serves the exact Links media without opening the game or other paths',async()=>{
+ const media=[
+  '/arcade/approved-v1/ptown-links-480.webp','/arcade/approved-v1/ptown-links-960.webp',
+  '/game-branding/async-v1/hill-country-logo.webp','/game-branding/async-v1/hill-country-motif.webp',
+  '/ptown-links/ball-in-cup.wav',
+  ...['impact-clean','impact-duff','impact-putt','birdie','par','bogey','double-bogey'].map(name=>'/ptown-links/'+name+'.flac')
+ ]
+ for(const path of media){
+  expect(readFileSync('public'+path).length).toBeGreaterThan(0)
+  const response=await middleware(new Request('https://app.test'+path))
+  expect(response.headers.get('x-middleware-next'),path).toBe('1')
+ }
+ for(const path of ['/arcade/hill-country','/ptown-links/private.flac','/game-branding/async-v1/private.webp']){
+  const response=await middleware(new Request('https://app.test'+path))
+  expect(response.status,path).toBe(307)
+ }
+})
