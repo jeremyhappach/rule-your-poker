@@ -6,7 +6,7 @@ import {map} from './course.mjs'
 import {target} from './contours.mjs'
 import {impactCue,preloadSounds,holeOut,scoreName} from './impact.mjs'
 import {courseGestures} from './gestures.mjs'
-import {shotSummary} from './tracking.mjs'
+import {shotSummary,sampleShotClock} from './tracking.mjs'
 
 export function mountGolf(root,host=null,sound=host?.sound){
 const $=id=>root.querySelector('#'+id), q=id=>$('hv'+id)
@@ -600,10 +600,8 @@ function animate(){
   if(!f)return
   const ts=performance.now(),previous=f.elapsed
   if(!f.paused)f.elapsed+=(ts-f.last)*f.rate
-  if(!f.review&&!f.interrupted&&!f.cup&&f.events[0]?.holed){
-    const drop=f.events[0].trace.at(-1)[0]
-    // Sample the drop even when rendering a long foreground frame.
-    if(previous<drop&&f.elapsed>drop)f.elapsed=drop
+  if(!f.review&&!f.interrupted&&!document.hidden&&!f.cup){
+    f.elapsed=sampleShotClock(f.events[0],previous,f.elapsed)
   }
   f.last=ts
   if(f.resultUntil){
@@ -629,10 +627,7 @@ function animate(){
   const contact=e.contactMs&&previous<=at&&f.elapsed>=at&&f.sounded!==i
   const audible=!f.review&&!f.interrupted&&!document.hidden&&sound
   const id=game.id+':'+f.side+':'+e.seq
-  if(contact){
-    t=e.contactMs
-    if(!f.review&&e.holed&&f.elapsed>=e.trace.at(-1)[0])f.elapsed=at
-  }
+  if(contact)t=e.contactMs
   const impact=t-(e.contactMs??0)
   f.map.frame(e,t)
   if(contact){

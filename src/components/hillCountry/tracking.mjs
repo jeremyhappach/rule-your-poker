@@ -24,6 +24,17 @@ export function trackShot(e,t){
   return {p,height,close,approach,drop,landing:landing.slice(1,3),i}
 }
 
+// A long first paint can span the complete shot. Sample each pending visual
+// edge once, in order, on a foreground shot only. Never rewind a later entry.
+export function sampleShotClock(e,previous,elapsed){
+  if(previous<e.contactMs&&elapsed>=e.contactMs)return e.contactMs
+  if(e.holed){
+    const drop=e.trace.at(-1)[0]
+    if(previous<drop&&elapsed>=drop)return drop
+  }
+  return elapsed
+}
+
 export function shotSummary(e,h){
   if(e.whiff||e.holed||!e.after)return null
   const format=(d,feet)=>feet?(3*d).toFixed(1)+' ft':Math.round(d)+' yd'

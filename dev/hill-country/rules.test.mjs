@@ -1,6 +1,6 @@
 import {pinchView} from '../../src/components/hillCountry/gestures.mjs'
 import {slopeBand} from '../../src/components/hillCountry/contours.mjs'
-import {trackShot,shotSummary} from '../../src/components/hillCountry/tracking.mjs'
+import {trackShot,shotSummary,sampleShotClock} from '../../src/components/hillCountry/tracking.mjs'
 import {scoreName,scoreClip} from '../../src/components/hillCountry/impact.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
@@ -379,4 +379,15 @@ test('the landing view is established in the air and never restarts on a bounce'
   const air=trackShot(e,land-(land-e.contactMs)*.04)
   assert(air.height>0&&air.approach===1)
  }
+})
+
+test('slow first paint samples contact before completion, with no catch-up after contact',()=>{
+ const sand={contactMs:610,ms:1526,holed:false}
+ assert.equal(sampleShotClock(sand,3,3500),610)
+ assert.equal(sampleShotClock(sand,610,625),625)
+ assert.equal(sampleShotClock(sand,640,3500),3500)
+ const cup={contactMs:360,holed:true,trace:[[1309,0,0,0]]}
+ assert.equal(sampleShotClock(cup,3,3500),360)
+ assert.equal(sampleShotClock(cup,360,3500),1309)
+ assert.equal(sampleShotClock(cup,1309,1400),1400)
 })
