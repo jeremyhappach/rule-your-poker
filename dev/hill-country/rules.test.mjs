@@ -1,3 +1,5 @@
+import {pinchView} from '../../src/components/hillCountry/gestures.mjs'
+import {slopeBand} from '../../src/components/hillCountry/contours.mjs'
 import {trackShot,shotSummary} from '../../src/components/hillCountry/tracking.mjs'
 import {scoreName,scoreClip} from '../../src/components/hillCountry/impact.mjs'
 import {test} from 'node:test'
@@ -341,4 +343,40 @@ test('cup call follows the committed score and par, with an appropriate fanfare'
  assert.equal(trackShot(e,760).close,1)
  assert.equal(trackShot(e,760).drop,0)
  assert.equal(trackShot(e,935).drop,1)
+})
+
+test('the grid distinguishes flat, gentle, moderate and steep parts of this hole',()=>{
+ const band=p=>slopeBand(Math.hypot(...grade(h,p)))
+ assert.deepEqual([[0,217],[0,396],[0,383],[0,380]].map(band),[0,1,2,3])
+ const top=elevation(h,[0,386]),bottom=elevation(h,[0,375])
+ assert(top>bottom)
+ for(const p of [[0,380],[0,385],[-5,250],[4,264]]){
+  const [x,y]=grade(h,p)
+  assert(elevation(h,[p[0]-x*.01,p[1]-y*.01])<elevation(h,p))
+ }
+})
+
+test('bounded pinch follows a moving focal point and can always return to base scale',()=>{
+ const base={scale:1,x:0,y:0},from={x:130,y:270,distance:60},to={x:143,y:259,distance:120}
+ const enlarged=pinchView(base,from,to,390,550)
+ assert.equal(enlarged.x+from.x*enlarged.scale,to.x)
+ assert.equal(enlarged.y+from.y*enlarged.scale,to.y)
+ assert.deepEqual(pinchView(enlarged,to,from,390,550),base)
+ assert.equal(pinchView(enlarged,from,{...to,distance:800},390,550).scale,4)
+})
+
+test('the landing view is established in the air and never restarts on a bounce',()=>{
+ for(const k of [0,3,4,17]){
+  const e=strike(h,tee,{...input,club:k},min)
+  const land=e.trace.find(p=>p[0]>e.contactMs&&p[3]===0)[0]
+  let previous=0
+  for(let t=e.contactMs;t<=e.ms;t+=8){
+   const {approach}=trackShot(e,t)
+   assert(approach>=previous&&approach-previous<.08)
+   if(t>=land)assert.equal(approach,1)
+   previous=approach
+  }
+  const air=trackShot(e,land-(land-e.contactMs)*.04)
+  assert(air.height>0&&air.approach===1)
+ }
 })

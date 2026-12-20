@@ -1,44 +1,66 @@
 import {putter} from '../../lib/hillCountry/rules.mjs'
 
-const names=['impact-putt','impact-clean','impact-duff','ball-in-cup','birdie','par','bogey','double-bogey']
+const names=['ball-in-cup','announcer','birdie','par','bogey','double-bogey','impact-putt','impact-clean','impact-duff']
 const clips=new Map()
 let loading
-
-// Decode only on the Links route. The platform manager owns the single live
-// playback context, user preference, visibility, interruption and deduplication.
+// Load once for the route. A failed clip can retry on the next gesture
+// without discarding other clips or holding up the playback clock.
 export function preloadSounds(){
   if(loading)return loading
+  const missing=names.filter(name=>!clips.has(name))
+  if(!missing.length)return
   loading=(async()=>{
     const Decoder=window.OfflineAudioContext??window.webkitOfflineAudioContext
     const decoder=new Decoder(1,1,44100)
-    await Promise.all(names.map(async name=>{
-      const response=await fetch('/ptown-links/'+name+(name==='ball-in-cup'?'.wav':'.flac'))
+    await Promise.allSettled(missing.map(async name=>{
+      const ext=name==='ball-in-cup'||name==='announcer'?'.wav':'.flac'
+      const response=await fetch('/ptown-links/'+name+ext)
       if(!response.ok)throw Error('Missing Links audio')
       clips.set(name,await decoder.decodeAudioData(await response.arrayBuffer()))
     }))
-  })().catch(()=>{loading=undefined})
+  })().catch(()=>{}).finally(()=>{loading=undefined})
   return loading
 }
 
-function clip(name,ended){
-  const buffer=clips.get(name)
-  if(!buffer)return
+// The voice track contains separate synthesized calls. Offsets are sample
+// boundaries at 16 kHz, independent of the playback device's sample rate.
+const calls={
+  'Hole in one':[0,12331],Eagle:[12331,7462],Birdie:[19793,7121],Par:[26914,7121],
+  Bogey:[34035,6964],'Double bogey':[40999,10720],'Triple bogey':[51719,11612],
+  'Quadruple bogey':[63331,14861],Albatross:[78192,12137]
+}
+function sequence(group,names,call){
+  const parts=[]
+  let duration=0
+  for(const name of names){
+    const buffer=clips.get(name)
+    if(!buffer)continue
+    const phrase=name==='announcer'?calls[call]:null
+    if(name==='announcer'&&!phrase)continue
+    const offset=phrase?phrase[0]/16000:0
+    const length=phrase?phrase[1]/16000:buffer.duration
+    parts.push({buffer,at:duration,offset,length})
+    duration+=length
+  }
+  if(!parts.length)return
   return {
-    durationMs:Math.ceil(buffer.duration*1000)+60,
-    policy:{group:'links-'+name,priority:42,intervalMs:0},
+    durationMs:Math.ceil(duration*1000)+60,
+    policy:{group:'links-'+group,priority:call?60:42,intervalMs:0},
     schedule(ctx,destination,track){
-      const src=track(ctx.createBufferSource())
-      src.buffer=buffer
-      if(ended)src.onended=ended
-      src.connect(destination)
-      src.start(ctx.currentTime)
+      const start=ctx.currentTime
+      for(const {buffer,at,offset,length} of parts){
+        const src=track(ctx.createBufferSource())
+        src.buffer=buffer
+        src.connect(destination)
+        src.start(start+at,offset,length)
+      }
       return true
     }
   }
 }
-
 export function impactCue(e){
-  return clip(putter(e.club)?'impact-putt':e.duff?'impact-duff':'impact-clean')
+  const name=putter(e.club)?'impact-putt':e.duff?'impact-duff':'impact-clean'
+  return sequence(name,[name])
 }
 
 export function scoreName(score,par){
@@ -51,30 +73,18 @@ export function scoreClip(score,par){
   return score<par?'birdie':score===par?'par':score===par+1?'bogey':'double-bogey'
 }
 
-// Speech is generated from this card, never from a recorded sample outcome.
-// No sound or speech callback can advance the hole or publish a result.
+// Schedule every part on one running graph and one deduplicated event.
+// Neither changing panels nor a missing browser speech callback can cut it short.
 export function holeOut(sound,id,e,par,signal){
-  const current=()=>!signal.aborted&&!document.hidden&&sound.enabled()
-  const music=()=>{
-    if(current())sound.present(id+':music',clip(scoreClip(e.score,par)))
+  const name=scoreName(e.score,par),music=scoreClip(e.score,par)
+  const parts=['ball-in-cup','announcer',music]
+  const play=()=>{
+    if(signal.aborted||document.hidden||!sound.enabled())return
+    const cue=sequence(music,parts,name)
+    if(!cue)return
+    if(sound.result)sound.result(id+':cup',cue)
+    else sound.present(id+':cup',cue)
   }
-  const speak=()=>{
-    if(!current())return
-    const voice=window.speechSynthesis
-    if(!voice||!window.SpeechSynthesisUtterance||voice.speaking)return music()
-    const line=new SpeechSynthesisUtterance(scoreName(e.score,par))
-    line.lang='en-US'
-    const cancel=()=>{
-      line.onend=line.onerror=null
-      voice.cancel()
-    }
-    const finish=()=>{
-      signal.removeEventListener('abort',cancel)
-      music()
-    }
-    line.onend=line.onerror=finish
-    signal.addEventListener('abort',cancel,{once:true})
-    try{voice.speak(line)}catch{finish()}
-  }
-  sound.present(id+':cup',clip('ball-in-cup',speak))
+  if(parts.every(p=>clips.has(p)))play()
+  else Promise.resolve(preloadSounds()).then(play)
 }

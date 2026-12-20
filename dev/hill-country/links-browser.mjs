@@ -1,64 +1,181 @@
 // Local-only touch and Web Audio checks. Use the shared server's unranked
-// practice cards. Capture voice requests without using an installed system voice.
+// practice cards with the real Web Audio graph, speaker preference and receipts.
 import {chromium} from '@playwright/test'
 import {randomUUID} from 'node:crypto'
 import {readFileSync} from 'node:fs'
-import {join} from 'node:path'
+import {build} from 'esbuild'
+import {join,resolve} from 'node:path'
 import assert from 'node:assert/strict'
 import {practice} from './practice.mjs'
 
-const browser=await chromium.launch({channel:'msedge',headless:true})
+// Bundle the production adapter and audio manager, replacing only profile I/O.
+const {outputFiles}=await build({
+ stdin:{contents:`
+   export {linksAudio} from './src/components/hillCountry/linksAudio'
+   export {platformAudio} from './src/lib/audio/platformAudio'
+ `,resolveDir:process.cwd()},
+ plugins:[{name:'local-profile',setup(b){
+   b.onResolve({filter:/integrations\/supabase\/client$/},()=>({path:'test',namespace:'local'}))
+   b.onLoad({filter:/.*/,namespace:'local'},()=>({contents:'export const supabase={from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{play_sounds:true}})})})})}'}))
+ }}],loader:{'.wav':'empty'},bundle:true,write:false,format:'esm',alias:{'@':resolve('src')}
+})
+
+const browser=await chromium.launch({channel:'msedge',headless:true,args:['--autoplay-policy=user-gesture-required']})
 try{
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
  const errors=[],player=randomUUID(),dir='src/components/hillCountry/'
  const capture=async name=>{if(process.env.HILL_CAPTURES)await page.screenshot({path:join(process.env.HILL_CAPTURES,name+'.png')})}
  let shot
  page.setDefaultTimeout(12000)
- page.on('pageerror',e=>errors.push(e.message))
+ page.on('pageerror',e=>{console.log(e.message);errors.push(e.message)})
  await page.exposeFunction('rpc',cmd=>{
    const v=practice(player,cmd)
    if(cmd.op==='finish')shot=v.me.shots.at(-1)
    return {...v,now:Date.now()}
  })
- await page.route('**/*',route=>{
+ await page.route('**/*',async route=>{
    const path=new URL(route.request().url()).pathname
+   if(path==='/audio.js')return route.fulfill({body:outputFiles[0].text,contentType:'application/javascript'})
    if(path==='/')return route.fulfill({contentType:'text/html',body:readFileSync(dir+'index.html','utf8')
     .replace('id="hillview"','id="starting"').replace('<script type="module" src="/client.mjs"></script>',`<style>body{margin:0}#hillview .phone{height:844px}</style>
     <script type="module">
     import {mountGolf} from '/src/components/hillCountry/client.mjs'
-    import {preloadSounds} from '/src/components/hillCountry/impact.mjs'
+    import {preloadSounds,holeOut} from '/src/components/hillCountry/impact.mjs'
+    import {platformAudio,linksAudio} from '/audio.js'
     document.body.id='hillview'
     window.record=[]
-    window.muted=false
-    const ctx=new AudioContext()
-    const seen=new Set()
-    window.speechSynthesis.speak=line=>{
-      record.push({name:line.text})
-      queueMicrotask(()=>line.onend?.())
-    }
-    const sound={
-      enabled:()=>!window.muted,
-      unlock:()=>ctx.resume(),
-      present(id,cue){
-        if(seen.has(id)||window.muted)return
-        seen.add(id)
-        cue.schedule(ctx,ctx.destination,node=>node)
-        const item={name:cue.policy.group}
-        record.push(item)
-        queueMicrotask(()=>item.frame=parseFloat(document.querySelector('#hvElapsed').style.width))
+    const summary=document.querySelector('#hvSummary')
+    new MutationObserver(()=>{
+      if(summary.hidden)window.shownMs=performance.now()-window.shownAt
+      else{window.shownAt=performance.now();window.shownMs=undefined}
+    }).observe(summary,{attributes:true,attributeFilter:['hidden']})
+    const uid='local-player'
+    platformAudio.install()
+    platformAudio.setUser(uid)
+    platformAudio.acquireGameplay()
+    window.mute=muted=>platformAudio.setPreference(uid,!muted)
+    const sound=linksAudio(uid,document.querySelector('#hvPhone'))
+    const start=AudioBufferSourceNode.prototype.start
+    const names=new Map()
+    const fetchAsset=window.fetch.bind(window)
+    const decode=OfflineAudioContext.prototype.decodeAudioData
+    const urls=new WeakMap()
+    window.fetch=async(...args)=>{
+      const response=await fetchAsset(...args)
+      const bytes=response.arrayBuffer.bind(response)
+      response.arrayBuffer=async()=>{
+        const data=await bytes()
+        urls.set(data,response.url.split('/').at(-1).split('.')[0])
+        return data
       }
+      return response
     }
+    OfflineAudioContext.prototype.decodeAudioData=async function(data){
+      const buffer=await decode.call(this,data)
+      names.set(buffer,urls.get(data))
+      return buffer
+    }
+    AudioBufferSourceNode.prototype.start=function(at,offset,duration){
+      start.apply(this,arguments)
+      if(!names.has(this.buffer))return
+      const sample=this.buffer.sampleRate
+      const signal=this.buffer.getChannelData(0).subarray(Math.round(sample*offset),Math.round(sample*(offset+duration)))
+      const item={name:names.get(this.buffer),at,offset,duration,state:this.context.state,signal:signal.some(x=>Math.abs(x)>.05)}
+      record.push(item)
+      this.addEventListener('ended',()=>item.ended=true)
+      queueMicrotask(()=>item.frame=parseFloat(document.querySelector('#hvElapsed').style.width))
+    }
+    window.callScore=n=>holeOut(sound,'check:'+n,{score:n},4,new AbortController().signal)
     await preloadSounds()
+    window.decoded=[...names.values()]
     mountGolf(document.body,{sound,practice:true,storage:localStorage,request:window.rpc,images:{tee:'/tee.avif',green:'/green.avif',wide:'/wide.avif'}})
     </script>`)})
-   if(path.startsWith('/ptown-links/'))return route.fulfill({path:'public'+path})
+   if(path.startsWith('/ptown-links/')){
+     if(process.env.HILL_PRODUCTION_MEDIA!=='1')return route.fulfill({path:'public'+path})
+     // Only static files leave the fixture. No live account or RPC is used.
+     const response=await fetch('https://holm357.com'+path)
+     const body=Buffer.from(await response.arrayBuffer())
+     assert(response.ok&&body.equals(readFileSync('public'+path)),path)
+     return route.fulfill({body,contentType:response.headers.get('content-type')})
+   }
    if(path.endsWith('.mjs')&&path.startsWith('/src/'))return route.fulfill({path:path.slice(1),contentType:'application/javascript'})
    if(['/tee.avif','/green.avif','/wide.avif','/play.css'].includes(path))return route.fulfill({path:dir+path.slice(1)})
    return route.abort()
  })
  await page.goto('http://links.test/')
+ await page.waitForFunction(()=>window.decoded)
+ assert.equal((await page.evaluate(()=>window.decoded)).length,9)
+ console.log('PASS nine decoded clips',process.env.HILL_PRODUCTION_MEDIA==='1'?'from production':'from disk')
  const click=name=>page.getByRole('button',{name,exact:true}).click()
  const el=name=>page.locator('#hv'+name)
+ const touches=await page.context().newCDPSession(page)
+ const touch=(type,...coords)=>touches.send('Input.dispatchTouchEvent',{
+   type,touchPoints:coords.map(([x,y],id)=>({id,x,y}))
+ })
+ const twice=async(x,y)=>{
+   await page.touchscreen.tap(x,y)
+   await page.touchscreen.tap(x,y)
+ }
+ for(const spot of ['Flat fairway','Sloped fairway','Fairway','Pitch','Tiered green','Downhill putt','10 ft']){
+   await click(spot)
+   await el('Tap').waitFor()
+   await el('R').tap()
+   const slug=spot.replace(' ','-')
+   await capture(slug)
+   if(spot==='Sloped fairway'||spot==='Tiered green'){
+     const pixels=()=>el('Map').evaluate(c=>c.toDataURL())
+     const still=await pixels()
+     await page.waitForTimeout(180)
+     assert.notEqual(still,await pixels(),'Downhill markers did not move')
+   }
+   if(['Flat fairway','Tiered green','10 ft'].includes(spot)){
+     await page.emulateMedia({reducedMotion:'reduce'})
+     await el('R').tap()
+     const pixels=()=>el('Map').evaluate(c=>c.toDataURL())
+     const initial=await pixels()
+     const box=await el('Scene').boundingBox()
+     const x=Math.round(box.x+box.width*.42),y=Math.round(box.y+box.height*.64)
+     const view=()=>el('Map').getAttribute('aria-label')
+     const original=await view(),club=await el('Club').inputValue()
+     for(let rep=0;rep<2;rep++){
+       await twice(x,y)
+       assert.equal(await view(),'Projected landing area')
+       await touch('touchStart',[x-30,y],[x+30,y])
+       for(const spread of [35,42,50,60])await touch('touchMove',[x-spread,y],[x+spread,y])
+       await touch('touchEnd')
+       const pose=()=>el('Map').evaluate(canvas=>{
+         const matrix=new DOMMatrixReadOnly(getComputedStyle(canvas).transform)
+         return [matrix.a,matrix.e,matrix.f]
+       })
+       await page.waitForFunction(()=>document.querySelector('#hvMap').style.transform.includes('scale(2)'))
+       const [scale,tx,ty]=await pose()
+       assert.equal(scale,2)
+       assert(Math.abs(tx+x-box.x)<2&&Math.abs(ty+y-box.y)<2)
+       await capture(slug+'-pinch')
+       await touch('touchStart',[x-60,y],[x+60,y])
+       await touch('touchMove',[x-38,y],[x+38,y])
+       await touch('touchEnd')
+       await page.waitForFunction(()=>new DOMMatrixReadOnly(getComputedStyle(document.querySelector('#hvMap')).transform).a<1.5)
+       assert((await pose())[0]>1)
+       await twice(x,y)
+       assert.equal(await view(),original)
+       assert.equal((await pose())[0],1)
+     }
+     await el('Plan').tap()
+     await twice(x,y)
+     await el('Zoom').tap()
+     assert.equal(await view(),'Bird’s-eye view')
+     await el('Zoom').tap()
+     await el('Plan').tap()
+     assert.equal(await view(),original)
+     assert.equal(await el('Club').inputValue(),club)
+     assert(await pixels()===initial,'Zoom changed aim')
+     await page.emulateMedia({reducedMotion:'no-preference'})
+     assert.equal(await el('Stroke').innerText(),'Stroke 1')
+     console.log('PASS',spot,'double-tap, midpoint pinch, zoom out and Player View')
+   }
+   await el('Back').tap()
+ }
  for(const [spot,power,accuracy,expected] of [
    ['Tee',1100,2256,'clean'],['Sand',840,1650,'duff'],['10 ft',180,null,'putt'],
    ['10 ft',180,null,'mute'],['10 ft',490,null,'cup']
@@ -69,7 +186,7 @@ try{
    if(expected==='clean')assert.ok((await el('Pick').boundingBox()).y<(await el('Tap').boundingBox()).y)
    if(expected==='clean')await el('Plan').click()
    await page.evaluate(async ({power,accuracy,mute})=>{
-     window.record=[];window.muted=mute
+     window.record=[];window.mute(mute)
      const btn=document.querySelector('#hvTap'),start=performance.now()
      const until=ms=>new Promise(r=>setTimeout(r,Math.max(0,start+ms-performance.now())))
      btn.click()
@@ -84,6 +201,15 @@ try{
      await page.waitForTimeout(1360);await capture('landing')
    }
    if(expected==='cup'){
+     // Force a gap across both cup entry and the old end-of-film guard.
+     await page.waitForFunction(()=>window.record.some(r=>r.name==='impact-putt'))
+     await page.evaluate(()=>{
+       const raf=window.requestAnimationFrame.bind(window)
+       window.requestAnimationFrame=callback=>{
+         window.requestAnimationFrame=raf
+         return setTimeout(()=>raf(callback),1800)
+       }
+     })
      await el('Score').waitFor()
      assert.equal(await el('Score').textContent(),'Hole in one')
      await capture('cup')
@@ -93,11 +219,26 @@ try{
      await el('Summary').waitFor()
      assert.match(await el('Travel').innerText(),accuracy?/yd/:/ft/)
      if(!accuracy)assert.match(await el('Remaining').innerText(),/ft/)
-     await el('Summary').click()
+     const center=await el('Summary').boundingBox(),game=await el('Game').boundingBox()
+     assert(Math.abs(center.x+center.width/2-game.x-game.width/2)<1)
+     assert(Math.abs(center.y+center.height/2-game.y-game.height/2)<1)
+     if(expected==='clean')await capture('shot-distances')
+     if(expected==='duff'){
+       await el('Summary').waitFor({state:'hidden'})
+       const shownMs=await page.evaluate(()=>window.shownMs)
+       console.log('Visible shot summary',Math.round(shownMs),'ms')
+       assert(Math.abs(shownMs-3000)<260)
+     }else{
+       await el('OK').tap()
+       assert.equal(await el('Summary').isVisible(),false)
+       assert(await el('Tap').isEnabled())
+     }
    }
    const audio=await page.evaluate(()=>window.record)
-   const cues=expected==='cup'?['links-impact-putt','links-ball-in-cup','Hole in one','links-birdie']:expected==='mute'?[]:['links-impact-'+expected]
+   const cues=expected==='cup'?['impact-putt','ball-in-cup','announcer','birdie']:expected==='mute'?[]:['impact-'+expected]
    assert.deepEqual(audio.map(a=>a.name),cues)
+   assert(audio.every(v=>v.signal&&v.state==='running'))
+   if(expected==='cup')assert(audio.every(v=>v.ended))
    if(audio.length)assert.ok(Math.abs(audio[0].frame*shot.ms/100-shot.contactMs)<.1)
    console.log('PASS',spot,expected,cues)
    if(expected==='cup'){
@@ -107,5 +248,24 @@ try{
      assert.deepEqual(await page.evaluate(()=>window.record),audio)
    }else await el('Back').click()
  }
+ for(const [n,phrase,music] of [[3,19793,'birdie'],[4,26914,'par'],[5,34035,'bogey'],[6,40999,'double-bogey']]){
+   await page.evaluate(n=>{window.record=[];window.callScore(n);window.callScore(n)},n)
+   await page.waitForFunction(()=>record.length>=3&&record.every(v=>v.ended))
+   const parts=await page.evaluate(()=>window.record)
+   assert.deepEqual(parts.map(v=>v.name),['ball-in-cup','announcer',music])
+   assert.equal(parts[1].offset,phrase/16000)
+   assert(parts.every(v=>v.signal&&v.state==='running'))
+   for(const i of [1,2])assert(Math.abs(parts[i].at-parts[i-1].at-parts[i-1].duration)<.0001)
+   console.log('PASS',music,'one complete audio sequence')
+ }
+ await page.evaluate(()=>{window.record=[];window.mute(true);window.callScore(2)})
+ assert.deepEqual(await page.evaluate(()=>window.record),[])
+ await page.reload()
+ await click('Tee')
+ await el('Tap').waitFor()
+ await page.evaluate(()=>window.callScore(3))
+ await page.waitForTimeout(400)
+ assert.deepEqual(await page.evaluate(()=>window.record),[])
+ console.log('PASS muted result and reload with consumed birdie receipt')
  assert.deepEqual(errors,[])
 }finally{await browser.close()}

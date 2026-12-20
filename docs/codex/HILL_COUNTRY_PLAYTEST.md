@@ -1,5 +1,13 @@
 # P-Town Links at Hill Country
 
+## Course and sound checks
+
+Run `node --test dev/hill-country/rules.test.mjs` and `node dev/hill-country/links-browser.mjs`. Set `HILL_PRODUCTION_MEDIA=1` after release to fetch and byte-check the public sound files. The touch browser runs the real Links adapter, platform manager and Web Audio sources with local profile and practice data. It checks repeated pinches, the unchanged aim after a camera round trip, moving contours, a delayed cup frame, the four score cues, mute, duplicate requests, reload, centered distances, OK and automatic dismissal.
+
+The score comes from the committed shot. The announcer WAV contains individual synthetic phrases, selected by sample offset in `impact.mjs`. The shared manager schedules the cup, phrase and cue together and keeps the receipt through reload. The approved impact, cup and music files are unchanged.
+
+On a physical iPhone, repeat in Safari and from the Home Screen. Turn sound on, inspect a tiered green, zoom out, play a downhill putt, and confirm cup, voice and music in order. Check that a reload stays silent and that mute persists. Automated tests use a touch browser on Windows.
+
 ## P-Town Links player release
 
 Use [Arcade](https://ptown-poker.vercel.app/arcade/hill-country), [Live](https://ptown-poker.vercel.app/arcade/hill-country?matches=1&mode=live) or [Async](https://ptown-poker.vercel.app/arcade/hill-country?matches=1&mode=async). These are separate invitations for a single hole. The existing five-chip stake and 48-hour simultaneous Async clock remain fixed. The opponent's score stays sealed through playback. Opening, checkpointing and skipping belong to the viewer. Course-file practice remains restricted to admins.
@@ -8,7 +16,7 @@ Use [Arcade](https://ptown-poker.vercel.app/arcade/hill-country), [Live](https:/
 
 The player migration updates admission and signal visibility. Apply it only with the matching API, which checks the separate practice permission. Check the installed authority with the same rollback suite. Use the final delivery report for deployment identity and post-install verification. No changes to saved cards or settlements are needed.
 
-For local checks use the existing clone and environment below. Set HILL_FULL=1 and HILL_PHONE=1 for dev/hill-country/races.mjs. Run node --test dev/hill-country/rules.test.mjs and node dev/hill-country/links-browser.mjs. The touch check uses the unranked server, real WAV and FLAC decoding and a captured speech request. Check actual device speech, mute and cup volume on a phone. Earlier admin-only notes below describe previous releases.
+For local checks use the existing clone and environment below. Set HILL_FULL=1 and HILL_PHONE=1 for dev/hill-country/races.mjs. Run node --test dev/hill-country/rules.test.mjs and node dev/hill-country/links-browser.mjs. The touch check uses the unranked server, real WAV and FLAC decoding and recorded source timing. Check actual device speech, mute and cup volume on a phone. Earlier admin-only notes below describe previous releases.
 
 ## December 20 admin release
 

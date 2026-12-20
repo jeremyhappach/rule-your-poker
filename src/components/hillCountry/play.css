@@ -12,9 +12,9 @@
 #hillview .nav button{color:var(--au);font-size:13px}
 #hillview #hvBack{justify-self:start;display:flex;align-items:center;justify-content:center;font-size:25px}
 #hillview .hdr{display:flex;align-items:center;justify-content:space-between;gap:4px;background:#0b2432;border-bottom:1px solid #aa894f;padding:0 4%;font:600 clamp(12px,3.6cqw,16px) Georgia,serif;letter-spacing:.02em;color:var(--iv)}
-#hillview .game{display:grid;grid-template-rows:36px minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);min-height:0}
+#hillview .game{position:relative;display:grid;grid-template-rows:36px minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);min-height:0}
 #hillview .scene{position:relative;isolation:isolate;container:course/size;overflow:hidden;touch-action:none;background:#354e28}
-#hillview .map{width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+#hillview .map{transform-origin:0 0;width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
 #hillview .scene .zoom{position:absolute;right:3%;top:calc(2.3% + 43px);border:1px solid #dcba74;border-radius:50%;color:var(--au);background:#081927ed;display:grid;place-items:center}
 #hillview #hvDuff{position:absolute;top:31%;left:50%;transform:translate(-50%,-50%) rotate(-4deg);pointer-events:none;border:2px solid #ffcd77;border-radius:13px;background:linear-gradient(165deg,#b73f22,#782019);color:#fff3cc;text-shadow:0 2px #581007;box-shadow:0 6px 24px #0a18146e;white-space:nowrap;font:900 clamp(24px,8cqw,44px)/1.1 system-ui;letter-spacing:.025em;padding:.28em .65em}
 @media (prefers-reduced-motion:no-preference){
@@ -167,9 +167,9 @@ html,body{margin:0;width:100%;height:100%;background:#050e17}
 }
 
 #hillview .summary,#hillview #hvScore{position:absolute;z-index:4;left:50%;transform:translateX(-50%);top:clamp(44px,12cqh,96px);color:#fff5cc;background:linear-gradient(150deg,#113e35f5,#051d22f5);border:1px solid #f6ce76;border-radius:15px;box-shadow:0 5px 16px #0006}
-#hillview .summary{display:grid;gap:7px;width:min(84%,280px);padding:12px 16px;text-align:left}
+#hillview .summary{top:50%;transform:translate(-50%,-50%);display:grid;gap:8px;width:min(90%,285px);padding:14px 16px 10px;text-align:left;font-size:14px}
 #hillview .summary span{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
 #hillview .summary strong{color:#ffdc81;font:700 16px Georgia,serif;white-space:nowrap}
-#hillview .summary .dismiss{justify-content:center;font-size:12px;color:#a0eed4}
+#hillview #hvOK{justify-self:center;width:48%;margin-top:2px;border-radius:12px;font-size:15px}
 #hillview #hvScore{font:bold clamp(22px,7cqw,36px) Georgia,serif;text-align:center;white-space:nowrap;padding:10px 18px}
 #hillview #panel .player-picker{display:block;margin:16px 0 6px;color:var(--au)}

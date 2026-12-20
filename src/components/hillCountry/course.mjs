@@ -15,7 +15,7 @@ export function map(canvas,h,ball,overview=false,club,focus=null) {
   const landing=club!==undefined&&!putter(club)?dist(from,project(h,ball,club,bearing(from,h.pin))):0
   const span=Math.max(green?2.6:overview?410:55,dist(from,h.pin),landing*1.05)
   const horizontal=w/H>1.25&&!green
-  const spanAtFocus=!focus?0:green?Math.max(1.6,dist(ball.p,focus)*1.35):Math.max(48,dist(ball.p,focus)*.36)
+  const spanAtFocus=!focus?0:green?Math.max(1.6,dist(ball.p,focus)*1.35):Math.max(22,dist(ball.p,focus)*.32)
   const scale=focus?Math.min(w,H)/spanAtFocus:(horizontal?w:H)*.70/span
   const lateral=overview&&!focus?Math.min(scale*1.7,(horizontal?H:w)/143):scale
   const az=bearing(from,h.pin)*Math.PI/180,co=Math.cos(az),si=Math.sin(az)
@@ -66,9 +66,9 @@ export function map(canvas,h,ball,overview=false,club,focus=null) {
       const p=target(h,ball,k,a)
       line([ball.p,p],true)
       const [u,v]=trans(p)
-      contours(c,h,ball,k,a,p,trans,{scale,pixel:d,overview:overview&&!focus})
+      const flow=contours(c,h,ball,k,a,p,trans,{scale,pixel:d,overview:overview&&!focus})
       ballAt(ball.p)
-      return [u/d,v/d]
+      return flow
     },
     frame(e,t){
       reset()

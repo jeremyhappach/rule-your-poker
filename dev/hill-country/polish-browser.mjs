@@ -5,7 +5,7 @@ import {chromium} from '@playwright/test'
 import {clubs,putter} from '../../src/lib/hillCountry/rules.mjs'
 
 const browser=await chromium.launch({channel:'msedge',headless:true})
-const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
+const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'})
 page.setDefaultTimeout(15000)
 const errors=[]
 page.on('pageerror',e=>errors.push(e.message))

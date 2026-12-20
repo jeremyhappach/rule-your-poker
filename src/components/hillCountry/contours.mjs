@@ -5,79 +5,84 @@ export function target(h,b,k,a){
   return project(h,b,k,a,Math.min(clubs[k][1],dist(b.p,h.pin)*3))
 }
 
-// A mesh in course yards, projected by the current camera. Isoheight lines
-// interpolate edge crossings, so their spacing is a function of actual grade.
+// Percent grade comes directly from the same height field used for roll.
+// Colour, line weight and the speed of downhill markers encode the same bands.
+export const slopeBand=g=>g<.35?0:g<1.6?1:g<3.2?2:3
+const tones=['#daeed8','#71fbd4','#ffda6a','#ff9165']
+const shade=['#102e2518','#0e583c30','#a363123d','#ad382451']
+
 export function contours(c,h,b,k,angle,center,screen,{pixel=1,overview=false,perspective=false,scale=1}={}){
   const putt=putter(k),length=dist(b.p,center)
-  const reach=putt?Math.max(.05,length*.64):Math.max(5,Math.min(25,length*.106))
-  const width=overview?Math.max(reach,19):reach
-  const half=overview?3:5, step=width/half
+  const reach=putt?Math.max(.08,length*.66):Math.max(6,Math.min(26,length*.12))
+  const width=overview?Math.max(reach,20):reach
+  const half=overview?3:putt?6:5,step=width/half
   const rad=angle*Math.PI/180,co=Math.cos(rad),si=Math.sin(rad)
   const origin=putt?[(center[0]+b.p[0])/2,(center[1]+b.p[1])/2]:center
   const off=(x,y)=>[origin[0]+x*co+y*si,origin[1]-x*si+y*co]
-  const z0=elevation(h,origin)
-  const point=(x,y)=>{
-    const p=off(x,y),z=elevation(h,p),[u,v]=screen(p)
-    return [u,v-(z-z0)*scale*(perspective?2.6:.7),z]
+  const base=elevation(h,origin)
+  // For putts, the projected line from the ball to the cup already includes
+  // the net rise. Show the residual relief without detaching either endpoint.
+  const start=elevation(h,b.p),end=elevation(h,center)
+  const relief=scale*(perspective?(putt?4:2.15):.95)
+  function projectPoint(p){
+    const [u,v]=screen(p)
+    const along=((p[0]-b.p[0])*si+(p[1]-b.p[1])*co)/Math.max(length,.001)
+    const reference=putt?start+(end-start)*along:base
+    return [u,v-(elevation(h,p)-reference)*relief]
   }
-  // Do not let the grid cross the camera plane on putts.
-  const row=j=>step*(j-half)
-  const data=Array.from({length:half*2+1},(_,j)=>Array.from({length:half*2+1},(_,i)=>point(step*(i-half),row(j))))
-  const segments=new Path2D(),iso=new Path2D(),arrows=new Path2D(),circles=new Path2D()
-  const interval=step*.045
+  const dot=(i,j)=>projectPoint(off(step*(i-half),step*(j-half)))
+  const count=2*half
+  const data=Array.from({length:count+1},(_,j)=>Array.from({length:count+1},(_,i)=>dot(i,j)))
+  const lines=tones.map(()=>new Path2D()),markers=[]
   c.save()
-  const line=(a,b,path)=>{path.moveTo(a[0],a[1]);path.lineTo(b[0],b[1])}
-  function contour(poly){
-    const z=poly.map(t=>t[2]),high=Math.max(...z)
-    const low=Math.min(...z)
-    if(high-low<1e-7)return
-    const increment=Math.max(interval,(high-low)/8)
-    for(let height=Math.ceil(low/increment)*increment;height<high;height+=increment){
-      let prev
-      for(let j=0;j<4;j++){
-        const p=poly[j],q=poly[(j+1)%4]
-        if((p[2]>height)===(q[2]>height))continue
-        const t=(height-p[2])/(q[2]-p[2])
-        const at=[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]
-        if(prev){line(prev,at,iso);prev=null}else prev=at
-      }
-    }
-  }
-  for(let j=0;j<2*half;j++)for(let i=0;i<2*half;i++){
+  c.lineJoin='round';c.lineCap='round'
+  function line(path,a,b){path.moveTo(...a);path.lineTo(...b)}
+  for(let j=0;j<count;j++)for(let i=0;i<count;i++){
     const quad=[data[j][i],data[j][i+1],data[j+1][i+1],data[j+1][i]]
-    line(quad[0],quad[1],segments);line(quad[0],quad[3],segments)
-    if(j===2*half-1)line(quad[3],quad[2],segments)
-    if(i===2*half-1)line(quad[1],quad[2],segments)
-    const dx=(i+.5-half)*step,dy=(row(j)+row(j+1))/2
-    const p=off(dx,dy),[gx,gy]=grade(h,p),slope=Math.hypot(gx,gy)
-    const shape=new Path2D()
-    quad.forEach(([u,v],j)=>j?shape.lineTo(u,v):shape.moveTo(u,v));shape.closePath()
-    c.fillStyle=slope>3.8?'#a9612050':slope>2?'#93802e28':'#0d4b3c2a'
-    c.fill(shape)
+    const dx=(i+.5-half)*step,dy=(j+.5-half)*step
+    const p=off(dx,dy),[gx,gy]=grade(h,p),slope=Math.hypot(gx,gy),level=slopeBand(slope)
+    const grid=lines[level]
+    line(grid,quad[0],quad[1]);line(grid,quad[0],quad[3])
+    if(j===count-1)line(grid,quad[3],quad[2])
+    if(i===count-1)line(grid,quad[1],quad[2])
+    c.beginPath()
+    quad.forEach(([u,v],j)=>j?c.lineTo(u,v):c.moveTo(u,v))
+    c.closePath();c.fillStyle=shade[level];c.fill()
     if(!putt){
       const spread=Math.max(step*.6,length*Math.sin(clubs[k][2]*Math.PI/360))
       const loss=length*(1-(b.range?.[0]??potential(b))/potential(b))
       const strength=Math.exp(-1.25*((dx/spread)**2+((dy+loss*.28)/Math.max(step,length*.026+loss*.45))**2))
-      c.fillStyle='rgba(255,215,84,'+strength*.68+')';c.fill(shape)
+      c.fillStyle='rgba(255,215,84,'+strength*.46+')';c.fill()
     }
-    contour(quad)
-    if(i%3!==1||j%3!==1||slope<.22)continue
-    const [x,y]=point(dx,dy),[u,v]=screen([p[0]-gx*step/slope,p[1]-gy*step/slope])
-    const a=Math.atan2(v-y,u-x),l=(overview?2:putt?4.5:3.4)*pixel,ax=l*Math.cos(a),ay=l*Math.sin(a)
-    const head=[x+ax,y+ay]
-    line([x-ax,y-ay],head,arrows)
-    line([x-ay*.72,y+ax*.72],head,arrows)
-    line([x+ay*.72,y-ax*.72],head,arrows)
+    if(!level||overview||i%2!==1||j%2!==1)continue
+    const at=t=>projectPoint([p[0]-gx*step*t/slope,p[1]-gy*step*t/slope])
+    const a=at(-.54),b2=at(.54)
+    const vx=b2[0]-a[0],vy=b2[1]-a[1],len=Math.hypot(vx,vy)
+    const r=Math.min((2.25+level*.55)*pixel,dist(quad[0],quad[1])*.22,len*.39)
+    if(r<pixel||len<2*pixel)continue
+    markers.push({a,vx,vy,x:r*vx/len,y:r*vy/len,level,phase:(i+j)%4*.25})
   }
-  c.lineJoin='round';c.lineCap='round'
-  function paint(path,color,width){c.strokeStyle=color;c.lineWidth=width*pixel;c.stroke(path)}
-  paint(segments,'#102c3559',1.6);paint(segments,'#ffffd094',.75)
-  paint(iso,'#69391b82',1.8);paint(iso,'#ffc16aef',1)
-  paint(arrows,'#122a2dba',2.8);paint(arrows,'#ddffef',1.3)
+  for(const [i,path] of lines.entries()){
+    c.lineWidth=(1.85+.25*i)*pixel;c.strokeStyle='#071f24b3';c.stroke(path)
+    c.lineWidth=(.66+.17*i)*pixel;c.strokeStyle=tones[i]+(i?'d9':'99');c.stroke(path)
+  }
   if(!putt){
     const [x,y]=screen(center),r=pixel*(overview?3:4.5)
-    circles.moveTo(x,y-r);circles.lineTo(x+r,y);circles.lineTo(x,y+r);circles.lineTo(x-r,y);circles.closePath()
-    c.fillStyle='#fff3a8';c.fill(circles);paint(circles,'#69440c',1)
+    c.beginPath();c.moveTo(x,y-r);c.lineTo(x+r,y);c.lineTo(x,y+r);c.lineTo(x-r,y);c.closePath()
+    c.fillStyle='#fff3a8';c.fill();c.lineWidth=pixel;c.strokeStyle='#69440c';c.stroke()
   }
   c.restore()
+  if(!markers.length)return
+  return time=>{
+    c.save();c.lineCap='round';c.lineJoin='round'
+    for(const {a,vx,vy,x,y,level,phase} of markers){
+      const f=(time*[0,.00046,.00078,.00125][level]+phase)%1
+      const u=a[0]+f*vx,v=a[1]+f*vy
+      c.globalAlpha=Math.min(1,.55+Math.min(f,1-f)*4)
+      c.beginPath();c.moveTo(u-x-y,v-y+x);c.lineTo(u+x,v+y);c.lineTo(u-x+y,v-y-x)
+      c.lineWidth=3.6*pixel;c.strokeStyle='#0a2026';c.stroke()
+      c.lineWidth=1.85*pixel;c.strokeStyle=tones[level];c.stroke()
+    }
+    c.restore()
+  }
 }

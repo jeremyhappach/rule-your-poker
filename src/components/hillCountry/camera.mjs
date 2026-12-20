@@ -104,18 +104,22 @@ function putting(canvas,h,b,atlas){
       const [u,v]=screen(p)
       c.save()
       c.beginPath();c.rect(0,sky,w,H-sky);c.clip()
-      contours(c,h,b,k,a,p,screen,{perspective:true,scale:reach/Math.max(distance,.1)})
+      const flow=contours(c,h,b,k,a,p,screen,{perspective:true,scale:reach/Math.max(distance,.1)})
       c.restore()
       ellipse(c,x,cupY,cupR,cupR*.36,'#152012')
       guide(c,x,ballY,u,v,clamp(ballR*.17,2,4))
       ball(x,ballY,ballR)
-      return [u,v]
+      return flow&&((time)=>{
+        c.save();c.beginPath();c.rect(0,sky,w,H-sky);c.clip()
+        flow(time)
+        c.restore()
+      })
     },
     frame(e,t){
       const {p,close,drop}=trackShot(e,t)
       const [u,v]=position(basis(p))
       // Translate the green and the cup with the ball, even on a long miss.
-      const zoom=1+close*1.18
+      const zoom=1+close*(.85+.58*depth)
       const px=clamp(mix(u,x,close),w*.13,w*.87)
       const py=clamp(mix(v,H*.57,close),H*.16,H*.85)
       c.save()
@@ -127,7 +131,11 @@ function putting(canvas,h,b,atlas){
         putterHead(c,x,ballY,ballR,e,t);c.restore()
       }
       const r=ballR*clamp(1-(ballY-v)/reach*.58,.28,1)
-      if(drop<1)ball(u,v+drop*r,r*(1-drop))
+      if(drop<1){
+        const radius=r*(1-drop)
+        ellipse(c,u,v+drop*r,radius+1/zoom,radius+1/zoom,'#152820')
+        ball(u,v+drop*r,radius)
+      }
       c.restore()
     }
   }
@@ -175,10 +183,13 @@ function foreground(g,tee,x,y,s,b,w,H,animated){
 }
 
 // One local patch of the actual course, aligned with the player's bearing.
-function landingPlate(h,origin,face,w,H){
-  const az=rad(face),co=Math.cos(az),si=Math.sin(az),scale=Math.min(w,H)/30
+function landingPlate(h,origin,face,w,H,carry){
+  const az=rad(face),co=Math.cos(az),si=Math.sin(az),scale=Math.min(w,H)/43
   const plate=document.createElement('canvas')
-  plate.width=2*w;plate.height=2*H
+  // Include the last airborne stretch in the same texture as the rollout.
+  // Using the flight bearing keeps the ball over the actual landing patch
+  // even when the line of play is far from the flag.
+  plate.width=2*w;plate.height=Math.ceil(2*H+carry*.46*scale*.62)
   const g=plate.getContext('2d')
   g.translate(w,H)
   g.transform(scale*co,-scale*.62*si,-scale*si,-scale*.62*co,0,0)
@@ -189,11 +200,9 @@ function landingPlate(h,origin,face,w,H){
   }
   landscape(g,h)
   const [x,y]=project(h.pin)
-  return (ctx,p,u,v)=>{
+  return (ctx,p,u,v,zoom)=>{
     const [dx,dy]=project(p)
-    const xShift=clamp(dx,-w*.46,w*.46),yShift=clamp(dy,-H*.36,H*.36)
-    ctx.save();ctx.translate(u-xShift,v-yShift)
-    ctx.fillStyle='#57732e';ctx.fillRect(xShift-u,yShift-v,w,H)
+    ctx.save();ctx.translate(u,v);ctx.scale(zoom,zoom);ctx.translate(-dx,-dy)
     ctx.drawImage(plate,-w,-H)
     const r=Math.max(5,scale*.12)
     ellipse(ctx,x,y,r+1,r*.56+1,'#fff5cf')
@@ -276,57 +285,72 @@ export function playerCamera(canvas,h,b,assets,animated=false){
     const theta=rad(bearing(b.p,p)-face)
     const ratio=dist(b.p,p)/Math.max(1,remain)
     const forward=Math.max(0,Math.cos(theta)*ratio)
-    const v=forward>1?pinY-H*.058*(1-1/forward):y-(y-pinY)*Math.pow(forward,.60)
+    const v=forward>1?pinY-H*.058*(1-1/forward):y-(y-pinY)*(Math.sqrt(forward+.04)-.2)/(Math.sqrt(1.04)-.2)
     const u=clamp(x+(X(pin[0])-x)*clamp(ratio,0,1)+Math.sin(theta)*w*1.35*clamp(ratio*4,0,1),w*.09,w*.91)
     return [u,v]
+  }
+  // The standing golfer is in front of the terrain, including moving breaks.
+  const turfMask=new Path2D()
+  turfMask.rect(0,0,w,H)
+  if(!tee){
+    const pose=new DOMMatrix().translate(x,y).scale(size).translate(-523,-1102)
+    turfMask.addPath(new Path2D(addressMask),pose)
   }
   return {aim(k,a){
     reset()
     const p=target(h,b,k,a),[u,v]=screen(p)
-    const span=Math.max(5,Math.min(25,dist(b.p,p)*.106))
-    const density=clamp(w*.185/span,1.8,14)
+    const span=Math.max(6,Math.min(26,dist(b.p,p)*.12))
+    const density=Math.min(w*.32,H*.265)/span
     const local=q=>{
       const dx=q[0]-p[0],dy=q[1]-p[1],az=rad(face)
       const up=(dx*Math.sin(az)+dy*Math.cos(az))
       const f=density/Math.max(.68,1+up*.15/span)
       return [u+(dx*Math.cos(az)-dy*Math.sin(az))*f,v-up*f*.49]
     }
-    contours(c,h,b,k,a,p,local,{perspective:true,scale:density})
+    c.save();c.clip(turfMask,'evenodd')
+    const flow=contours(c,h,b,k,a,p,local,{perspective:true,scale:density})
     guide(c,x,y-6,u,v,clamp(H/184,2,3.4))
-    return [u,v]
+    c.restore()
+    return flow&&((time)=>{
+      c.save();c.clip(turfMask,'evenodd');flow(time);c.restore()
+    })
   },frame(e,t){
     const dt=t-(e.contactMs??0)
-    const {p,height,close,drop,landing,i}=trackShot(e,t)
+    const {p,height,close,approach,drop,landing,i}=trackShot(e,t)
     const [sx,sy]=screen(p)
     const u=mix(sx,w*.5,close),v=mix(sy,H*.61,close)
-    const lift=Math.max(0,Math.min(v-H*.08,H*.27,height*mix(H*.008,Math.min(w,H)/30,close)))
+    const clearance=Math.max(1,Math.min(v-H*.09,H*.33))
+    const lift=clearance*Math.tanh(height*mix(H*.011,Math.min(w,H)/34,close)/clearance)
     // Keep one projected ball throughout the move from the tee to the landing patch.
     const zoom=1+close*1.8
-    const near=close*(1-ease((dist(p,landing)-12)/Math.max(25,dist(b.p,landing)*.38)))
-    if(near<1){
+    if(approach<1){
       c.save()
       c.translate(u,v);c.scale(zoom,zoom);c.translate(-sx,-sy)
       reset()
       if(animated)golfer(c,x,y,size,e,t)
-      if(dt>0&&!e.whiff){
-        c.beginPath()
-        for(const point of e.trace.slice(0,i+1)){
-          const [a,b]=screen(point.slice(1,3))
-          c.lineTo(a,b-Math.min(b-H*.08,H*.27,point[3]*H*.008))
-        }
-        c.lineTo(sx,sy-lift/zoom)
-        c.lineWidth=1.8;c.strokeStyle='#fff6bd9c';c.stroke()
-      }
       c.restore()
     }
-    if(near>0){
-      patch??=landingPlate(h,landing,face,w,H)
-      c.save();c.globalAlpha=near
-      patch(c,p,u,v);c.restore()
+    if(approach>0){
+      patch??=landingPlate(h,landing,bearing(b.p,landing),w,H,dist(b.p,landing))
+      c.save();c.globalAlpha=approach
+      patch(c,p,u,v,1+.58*approach);c.restore()
     }
     if(e.whiff||drop>=1)return
-    const r=(4.5+close*2)*(1-drop)
-    ellipse(c,u,v,r*1.05,r*.46,'#17211295')
-    ellipse(c,u,v-lift+r*drop,r,r,'#fff');c.lineWidth=1;c.strokeStyle='#30472d';c.stroke()
+    // Draw the marker once, above both views. The trail fades into the
+    // shadow at touchdown, leaving the bounce and roll unobstructed.
+    const r=(4.5+close*2)*(1-drop),cy=v-lift+r*drop
+    if(dt>0&&lift>1&&i>0){
+      const q=e.trace[Math.max(0,i-3)]
+      const [ax,ay]=screen(q.slice(1,3))
+      const tx=u+clamp((ax-sx)*zoom,-w*.18,w*.18)
+      const ty=cy+clamp((ay-sy)*zoom+(height-q[3])*H*.009+approach*H*.09,-H*.14,H*.16)
+      const glow=c.createLinearGradient(tx,ty,u,cy)
+      glow.addColorStop(0,'#fff9cd00');glow.addColorStop(1,'#fff9cdee')
+      c.save();c.globalAlpha=clamp(lift/12,0,1);path(c,tx,ty,u,cy,r*.82,glow);c.restore()
+    }
+    ellipse(c,u,v,r*1.22,r*.53,'#10211dcc')
+    ellipse(c,u,cy,r+1.5,r+1.5,'#122629')
+    ellipse(c,u,cy,r,r,'#fff')
+    c.lineWidth=1;c.strokeStyle='#fffadd';c.stroke()
   }}
 }

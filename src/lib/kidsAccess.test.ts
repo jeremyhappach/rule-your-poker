@@ -60,7 +60,7 @@ it('serves the exact Links media without opening the game or other paths',async(
  const media=[
   '/arcade/approved-v1/ptown-links-480.webp','/arcade/approved-v1/ptown-links-960.webp',
   '/game-branding/async-v1/hill-country-logo.webp','/game-branding/async-v1/hill-country-motif.webp',
-  '/ptown-links/ball-in-cup.wav',
+  '/ptown-links/announcer.wav','/ptown-links/ball-in-cup.wav',
   ...['impact-clean','impact-duff','impact-putt','birdie','par','bogey','double-bogey'].map(name=>'/ptown-links/'+name+'.flac')
  ]
  for(const path of media){

@@ -18,9 +18,10 @@ export function trackShot(e,t){
   const flight=(t-contact)/Math.max(1,landing[0]-contact)
   const close=e.whiff?0:putter(e.club)
     ?ease((t-contact)/Math.max(1,Math.min(525,(trace.at(-1)[0]-contact)*.55)))
-    :ease((flight-.42)/.53)
+    :ease((flight-.3)/.62)
   const drop=e.holed?ease((t-trace.at(-1)[0])/175):0
-  return {p,height,close,drop,landing:landing.slice(1,3),i}
+  const approach=e.whiff||putter(e.club)?0:ease((flight-.54)/.38)
+  return {p,height,close,approach,drop,landing:landing.slice(1,3),i}
 }
 
 export function shotSummary(e,h){

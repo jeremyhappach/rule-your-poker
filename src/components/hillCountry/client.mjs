@@ -5,6 +5,7 @@ import {map} from './course.mjs'
 
 import {target} from './contours.mjs'
 import {impactCue,preloadSounds,holeOut,scoreName} from './impact.mjs'
+import {courseGestures} from './gestures.mjs'
 import {shotSummary} from './tracking.mjs'
 
 export function mountGolf(root,host=null,sound=host?.sound){
@@ -22,13 +23,27 @@ const uuid=()=> '10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(+c^c
 const url=new URLSearchParams(location.hash.slice(1))
 const saved=host?.storage??localStorage
 let secret=saved.golfSecret,game=null,screen='',ticket=0,busy=false,animation,shot,film,clockOffset=0
-let k=0,angle=0,camera='player',beforeZoom='player',courseMap,alertTimer,drag,selected,stream,zone,lastTap
+let k=0,angle=0,camera='player',beforeZoom='player',courseMap,alertTimer,selected,stream
 if(sound)preloadSounds()
 let announcement
 const stopVoice=()=>announcement?.abort()
 const unsubscribe=sound?.subscribe?.(()=>{if(!sound.enabled())stopVoice()})
 const summary=q('Summary')
-summary.onclick=()=>show(summary,false)
+let summaryTimer,summaryFrame
+function dismiss(){
+  clearTimeout(summaryTimer);cancelAnimationFrame(summaryFrame)
+  show(summary,false)
+}
+function showDistances(result){
+  dismiss()
+  say('Travel',result.travel);say('Remaining',result.remaining)
+  summaryFrame=requestAnimationFrame(()=>{
+    if(disposed||screen!=='round'||shot||document.hidden)return
+    show(summary,true)
+    summaryTimer=setTimeout(dismiss,3000)
+  })
+}
+q('OK').onclick=dismiss
 const soundBtn=q('Sound')
 if(sound?.toggle){
   soundBtn.addEventListener('click',stopVoice,options)
@@ -80,7 +95,7 @@ async function send(cmd) {
   }
 }
 function panelView(title){
-  closeBag();show(summary,false)
+  closeBag();dismiss();resetZoom();stopFlow()
   if(host?.matches){q('Back').textContent='‹';q('Back').setAttribute('aria-label','P-Town Links lobby')}
   cancelAnimationFrame(animation);film=null
   screen='panel';show(panel,true);show(q('Game'),false);show(q('Replay'),false)
@@ -275,7 +290,7 @@ async function open(id){
   }
   render(await request({op:'read',id}))
 }
-function render(v){
+function render(v,finishedHere=false){
   if(disposed)return
   clearTimeout(attemptWake)
   if(host&&v.me?.attempt)attemptWake=setTimeout(refresh,Math.max(50,v.me.attempt.due-now()+100))
@@ -295,7 +310,8 @@ function render(v){
   }
   const e=last?(last.mine?v.me:v.other).shots[last.seq-1]:v.me.shots.at(-1)
   const at=last?.at??(v.me.ready-e?.ms)
-  if(e&&now()-at<e.ms)return playback([e],Math.max(0,now()-at),false,last&&!last.mine?'Opponent':'Your shot')
+  const freshCup=finishedHere&&e?.holed&&(!last||last.mine)
+  if(e&&(freshCup||now()-at<e.ms))return playback([e],freshCup?0:Math.max(0,now()-at),false,last&&!last.mine?'Opponent':'Your shot')
   if(v.phase==='complete'){
     if(v.review==='sealed'){
       panelView('Hole complete')
@@ -356,7 +372,7 @@ function rangeText(h,b){
   return b.ground==='green'?(yards*3).toFixed(1)+' FT':Math.round(yards)+' YD'
 }
 function round(v){
-  screen='round';show(panel,false);show(q('Replay'),false);show(q('Game'),true)
+  dismiss();resetZoom();screen='round';show(panel,false);show(q('Replay'),false);show(q('Game'),true)
   q('Back').style.visibility='visible';q('Plan').style.visibility='visible'
   const b=v.me.ball??v.other?.shots.at(-1)?.after??v.me.shots.at(-1).before
   const h=v.h,watch=v.mode==='live'&&!v.mine
@@ -376,7 +392,7 @@ function round(v){
   say('Name',lies[ball.id][0]);say('Mul',min===max?max+'%':min+'–'+max+'%')
   illustrate(q('Thumb'),ball.id,(min+max)/2)
   const preset={flat:4,sloped:4,pitch:17}
-  k=!v.me.shots.length&&Object.hasOwn(preset,h.practice)?preset[h.practice]:recommend(h,ball);angle=bearing(ball.p,h.pin);camera='player';lastTap=null;drag=null
+  k=!v.me.shots.length&&Object.hasOwn(preset,h.practice)?preset[h.practice]:recommend(h,ball);angle=bearing(ball.p,h.pin);camera='player'
   bag.replaceChildren()
   legal(ball).forEach(i=>bag.add(new Option(clubs[i][0]+' · '+clubs[i][1]+(putter(i)?' ft':' yd'),i)))
   bag.value=k;say('Pick',bag.selectedOptions[0].textContent)
@@ -419,7 +435,33 @@ function draw(){
   }else{
     courseMap=map(canvas,h,b,aerial&&!putter(k),k,landing?target(h,b,k,angle):null)
   }
-  zone=courseMap.aim(k,angle)
+  drawAim()
+}
+// Only animate the downhill markers. Reuse the full, still planning image.
+const aimBase=document.createElement('canvas')
+let flowFrame
+function stopFlow(){cancelAnimationFrame(flowFrame)}
+function drawAim(){
+  stopFlow()
+  const flow=courseMap.aim(k,angle)
+  if(!flow||shot||btn.disabled)return
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return flow(0)
+  const canvas=q('Map'),c=canvas.getContext('2d')
+  if(aimBase.width!==canvas.width||aimBase.height!==canvas.height){
+    aimBase.width=canvas.width;aimBase.height=canvas.height
+  }
+  aimBase.getContext('2d').drawImage(canvas,0,0)
+  let last=-Infinity
+  function animateFlow(time){
+    if(disposed||screen!=='round'||shot)return
+    if(time-last>=1000/30&&!document.hidden){
+      last=time
+      c.save();c.resetTransform();c.drawImage(aimBase,0,0);c.restore()
+      flow(time)
+    }
+    flowFrame=requestAnimationFrame(animateFlow)
+  }
+  animateFlow(performance.now())
 }
 function setControls(lock){
   for(const el of [bag,q('Pick'),q('Prev'),q('Next'),q('Plan'),q('L'),q('R'),q('Zoom')])el.disabled=lock
@@ -430,40 +472,26 @@ function aim(a){
   const center=bearing(game.display.p,game.h.pin)
   angle=Math.max(center-90,Math.min(center+90,a))
   if(camera==='landing')draw()
-  else zone=courseMap.aim(k,angle)
+  else drawAim()
 }
 q('L').onclick=()=>aim(angle-.5);q('R').onclick=()=>aim(angle+.5)
 const scene=q('Scene')
 function setCamera(next){
   if(shot||btn.disabled||screen!=='round')return
   if(next==='landing')beforeZoom=camera
-  camera=next;lastTap=null;drag=null;draw()
+  resetZoom();camera=next;draw()
 }
-scene.onpointerdown=e=>{
-  if(!e.isPrimary||shot||btn.disabled||e.target.closest('button'))return
-  drag={x:e.clientX,y:e.clientY,a:angle,id:e.pointerId,moved:false};scene.setPointerCapture(e.pointerId)
-}
-scene.onpointermove=e=>{
-  if(drag?.id!==e.pointerId)return
-  if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>5)drag.moved=true
-  if(drag.moved)aim(drag.a+42*(e.clientX-drag.x)/scene.clientWidth)
-}
-scene.onpointerup=e=>{
-  const touch=drag
-  if(touch?.id!==e.pointerId)return
-  drag=null
-  if(touch.moved||!zone){lastTap=null;return}
-  const box=scene.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top
-  if(camera!=='landing'&&(Math.abs(x-zone[0])>Math.max(45,box.width*.21)||Math.abs(y-zone[1])>Math.max(48,box.height*.14))){lastTap=null;return}
-  if(lastTap&&e.timeStamp-lastTap.at<360&&Math.hypot(x-lastTap.x,y-lastTap.y)<34)setCamera(camera==='landing'?beforeZoom:'landing')
-  else lastTap={x,y,at:e.timeStamp}
-}
-scene.onlostpointercapture=()=>drag=null
+const toggleZoom=()=>setCamera(camera==='landing'?beforeZoom:'landing')
+const resetZoom=courseGestures(scene,q('Map'),{
+  enabled:()=>screen==='round'&&!btn.disabled&&!shot&&!busy,
+  zoomed:()=>camera==='landing',toggle:toggleZoom,angle:()=>angle,aim,signal:lifecycle.signal
+})
 function closeBag(){
   show(q('Chooser'),false);q('Pick').setAttribute('aria-expanded','false')
   q('Game').inert=false
 }
 function chooseClub(){
+  dismiss()
   const list=q('Choices')
   list.replaceChildren()
   const allowed=legal(game.display)
@@ -489,13 +517,13 @@ q('Pick').onclick=chooseClub
 q('Close').onclick=closeBag
 q('Chooser').onclick=e=>{if(e.target===q('Chooser'))closeBag()}
 q('Chooser').onkeydown=e=>{if(e.key==='Escape'){closeBag();q('Pick').focus()}}
-bag.onchange=()=>{k=Number(bag.value);say('Pick',bag.selectedOptions[0].textContent);lastTap=null;draw()}
+bag.onchange=()=>{k=Number(bag.value);say('Pick',bag.selectedOptions[0].textContent);resetZoom();draw()}
 for(const [name,step] of [['Next',1],['Prev',-1]])q(name).onclick=()=>{
   bag.selectedIndex=(bag.selectedIndex+step+bag.length)%bag.length;bag.onchange()
 }
-q('Zoom').onclick=()=>setCamera(camera==='landing'?beforeZoom:'landing')
+q('Zoom').onclick=toggleZoom
 q('Plan').onclick=()=>setCamera(camera==='player'?'map':'player')
-const resize=new ResizeObserver(()=>{if(screen==='round')draw();if(film)film.index=-1})
+const resize=new ResizeObserver(()=>{if(screen==='round'){resetZoom();draw()}if(film)film.index=-1})
 resize.observe(q('Phone'))
 function move(x,w){
   q('Needle').style.left=x*100+'%';q('Fill').style.width=w*100+'%'
@@ -516,8 +544,9 @@ function tap(e){
   const T=game.h.meterMs
   if(!shot){
     if(sound)preloadSounds()
-    show(summary,false)
+    dismiss()
     if(camera!=='player')setCamera('player')
+    stopFlow();resetZoom()
     const key=uuid()
     scene.classList.add('swinging')
     sound?.unlock?.()
@@ -539,7 +568,7 @@ function tap(e){
   say('Tap',putter(k)?'Putt':'Swing')
   current.begin.then(async receipt=>{
     if(!receipt||current!==shot)return
-    try{render(await send({op:'finish',attempt:current.key,powerTap:current.powerTap,...(single?{}:{accuracyTap:t})}))}catch(e){fail(e)}
+    try{render(await send({op:'finish',attempt:current.key,powerTap:current.powerTap,...(single?{}:{accuracyTap:t})}),true)}catch(e){fail(e)}
   })
 }
 btn.onpointerdown=e=>{if(e.isPrimary&&e.button===0){e.preventDefault();tap(e)}}
@@ -567,11 +596,17 @@ function animate(){
   if(!f)return
   const ts=performance.now(),previous=f.elapsed
   if(!f.paused)f.elapsed+=(ts-f.last)*f.rate
+  if(!f.review&&!f.interrupted&&!f.cup&&f.events[0]?.holed){
+    const drop=f.events[0].trace.at(-1)[0]
+    // Sample the drop even when rendering a long foreground frame.
+    if(previous<drop&&f.elapsed>drop)f.elapsed=drop
+  }
   f.last=ts
   if(f.resultUntil){
     if(ts>=f.resultUntil)return endMovie()
     animation=requestAnimationFrame(animate);return
   }
+  if(f.scoreEnd)f.elapsed=Math.min(f.elapsed,f.total-1)
   if(f.elapsed>=f.total)return endMovie()
   let i=0,t=f.elapsed
   while(t>=f.events[i].ms)t-=f.events[i++].ms
@@ -590,7 +625,10 @@ function animate(){
   const contact=e.contactMs&&previous<=at&&f.elapsed>=at&&f.sounded!==i
   const audible=!f.review&&!f.interrupted&&!document.hidden&&sound
   const id=game.id+':'+f.side+':'+e.seq
-  if(contact)t=e.contactMs
+  if(contact){
+    t=e.contactMs
+    if(!f.review&&e.holed&&f.elapsed>=e.trace.at(-1)[0])f.elapsed=at
+  }
   const impact=t-(e.contactMs??0)
   f.map.frame(e,t)
   if(contact){
@@ -602,7 +640,7 @@ function animate(){
     if(!f.cup){
       f.cup=true
       say('Score',scoreName(e.score,game.h.par));show(q('Score'),true)
-      if(audible&&previous<=cup){
+      if(audible&&previous<=cup&&sound.enabled()){
         stopVoice()
         announcement=new AbortController()
         try{holeOut(sound,id,e,game.h.par,announcement.signal)}catch{/* Muted or unavailable. */}
@@ -636,9 +674,8 @@ function endMovie(){
       const result=side==='self'&&shotSummary(e,game.h)
       const id=game.id
       await open(id)
-      if(result&&game?.id===id&&game.me?.shots.length===e.seq&&!film){
-        say('Travel',result.travel);say('Remaining',result.remaining)
-        show(summary,true)
+      if(result&&game?.id===id&&game.me?.shots.length===e.seq&&!film&&screen==='round'){
+        showDistances(result)
       }
       return
     }
@@ -703,7 +740,7 @@ async function connect(){
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){
-    stopVoice()
+    dismiss();resetZoom();stopVoice()
     if(film&&!film.review)film.interrupted=true
     if(film?.review&&!film.paused)q('Pause').click()
   }else{connect();refresh()}
@@ -756,7 +793,7 @@ async function boot(){
 }
 act(boot)
 return ()=>{
-  stopVoice();unsubscribe?.()
+  dismiss();stopFlow();stopVoice();unsubscribe?.()
   disposed=true;ticket++;film=null;shot=null;stream?.abort();stream=null
   resize.disconnect();lifecycle.abort();cancelAnimationFrame(animation)
   clearInterval(clockTimer);clearTimeout(attemptWake);clearTimeout(alertTimer)

@@ -65,7 +65,7 @@ export async function phone({action,c1,c2,a,b,db}){
    await summary.waitFor()
    assert.match(await summary.innerText(),/yd/)
    await capture(one,mode+'-rest')
-   await summary.click()
+   await one.locator('#hvOK').click()
    assert.equal(await summary.isVisible(),false)
    const m=(await db.query("select * from private.hill_matches where mode=$1 and state->>'phase'='play'",[mode.toLowerCase()])).rows[0]
    assert.equal(m.state.cards[0].shots.length,1)

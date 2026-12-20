@@ -4,9 +4,7 @@ import {FullscreenGameShell} from '@/lib/canonicalShell/FullscreenGameShell';
 import {arcadeRequest} from '@/lib/arcade/client';
 import {GameplaySoundButton} from '@/components/GameplaySoundButton';
 import {supabase} from '@/integrations/supabase/client';
-import {platformAudio} from '@/lib/audio/platformAudio';
-import type {AudioCue} from '@/lib/audio/audioManager';
-import {isSoundSurfaceVisible} from '@/lib/audio/presentationSound';
+import {linksAudio} from './linksAudio';
 import {mountGolf} from './client.mjs';
 import layout from './index.html?raw';
 import css from './play.css?inline';
@@ -44,14 +42,7 @@ function Board({userId,practice,matches,mode,canPractice}:{userId:string;practic
         .on('postgres_changes',{event:'*',schema:'public',table:'hill_match_signal',filter:'user_id=eq.'+userId},wake)
         .subscribe(status=>{if(status==='SUBSCRIBED')wake();});
     };
-    const sound={
-      enabled:()=>platformAudio.getSnapshot().userId===userId&&platformAudio.getSnapshot().enabled===true&&isSoundSurfaceVisible(target.current),
-      subscribe:platformAudio.subscribe,
-      present(id:string,cue?:AudioCue){
-        if(platformAudio.getSnapshot().userId===userId)
-          platformAudio.present({userId,id:'hill:'+id,cue:isSoundSurfaceVisible(target.current)?cue:undefined});
-      }
-    };
+    const sound=linksAudio(userId,target.current);
     const stop=mountGolf(root,{sound,request:practice?drill:matches?multiplayer:request,
       matches,mode,subscribe:matches?subscribe:undefined,practice,storage,images:{tee,green,wide}});
     return ()=>{stop();if(channel)void supabase.removeChannel(channel);root.replaceChildren();};

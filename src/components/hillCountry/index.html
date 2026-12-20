@@ -31,6 +31,11 @@
     </div>
     <button class="cursor-interaction gold" id="hvTap" type="button">Swing</button>
    </div>
+   <div id="hvSummary" class="summary" hidden role="status">
+    <span>Shot Distance <strong id="hvTravel"></strong></span>
+    <span>Distance Remaining <strong id="hvRemaining"></strong></span>
+    <button id="hvOK" class="cursor-interaction gold" type="button">OK</button>
+   </div>
   </div>
   <div id="hvChooser" hidden role="dialog" aria-label="Club bag">
    <div class="bag-sheet"><div class="bag-top"><strong>Club bag</strong><button type="button" class="cursor-interaction" id="hvClose">Done</button></div><div id="hvChoices"></div></div>
@@ -49,11 +54,6 @@
     </div>
    </div>
   </div>
-  <button id="hvSummary" class="summary" hidden type="button" aria-live="polite">
-   <span>Shot Distance <strong id="hvTravel"></strong></span>
-   <span>Distance Remaining <strong id="hvRemaining"></strong></span>
-   <span class="dismiss">Dismiss ×</span>
-  </button>
   <section id="panel" hidden></section>
 </div><div id="notice" role="status" hidden></div></div>
 <script type="module" src="/client.mjs"></script></body></html>

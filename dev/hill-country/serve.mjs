@@ -87,11 +87,11 @@ async function handle(user,r){
   })
 }
 const files=new Map()
-for(const file of ['index.html','client.mjs','art.mjs','course.mjs','camera.mjs','swing.mjs','impact.mjs','tracking.mjs','landscape.mjs','contours.mjs','play.css','tee.png','wide.png','green.png']){
+for(const file of ['index.html','client.mjs','art.mjs','course.mjs','camera.mjs','swing.mjs','impact.mjs','tracking.mjs','gestures.mjs','landscape.mjs','contours.mjs','play.css','tee.png','wide.png','green.png']){
   files.set('/'+file,new URL('../../src/components/hillCountry/'+file,import.meta.url))
 }
-for(const clip of ['impact-clean','impact-duff','impact-putt','ball-in-cup','par','birdie','bogey','double-bogey']){
-  const url='/ptown-links/'+clip+(clip==='ball-in-cup'?'.wav':'.flac')
+for(const clip of ['impact-clean','impact-duff','impact-putt','announcer','ball-in-cup','par','birdie','bogey','double-bogey']){
+  const url='/ptown-links/'+clip+(clip==='ball-in-cup'||clip==='announcer'?'.wav':'.flac')
   files.set(url,new URL('../../public'+url,import.meta.url))
 }
 files.set('/rules.mjs',new URL('../../src/lib/hillCountry/rules.mjs',import.meta.url))

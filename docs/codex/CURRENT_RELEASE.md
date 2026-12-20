@@ -1,3 +1,9 @@
+# P-Town Links course and sound · December 20, 2026 · phone smoke pending
+
+Double-tap anywhere on the course to enter or leave the landing view. Pinch in that view to inspect the break. The planning grid samples the saved hole's elevation and grade. Faster downhill markers indicate a steeper slope. The shot summary closes on OK or after three seconds.
+
+The cup, spoken score and music share one playback event on the platform audio graph. The one-hole rules, artwork, eight approved clips, saved shots and settlement are unchanged. [Release checks and device smoke](HILL_COUNTRY_PLAYTEST.md#course-and-sound-checks).
+
 # Arcade lobby banners · December 20, 2026 · phone smoke pending
 
 Both Arcade entry points use the same artwork selection. All 16 approved
