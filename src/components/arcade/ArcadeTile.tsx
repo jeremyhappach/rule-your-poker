@@ -1,34 +1,55 @@
-import {GameArtwork} from '@/components/midnight/GameArtwork';
-import type {CSSProperties, ComponentProps} from 'react';
+import {useEffect, useState, type ComponentProps} from 'react';
 import {Link} from 'react-router-dom';
-import {ArcadeArtwork, ArcadeInfo} from './ArcadeInfo';
-import {APPROVED_TILE_ARTWORK, hasNewerTileArtwork} from '@/lib/arcade/tileArtwork';
-import type {Artwork} from '@/lib/arcade/artwork';
+import {FiveAliveLogo} from '@/components/fiveAlive/FiveAliveLogo';
+import {APPROVED_TILE_ARTWORK, bannerImage, hasNewerTileArtwork} from '@/lib/arcade/tileArtwork';
+import {downloadArtwork, type ArcadeGame, type Artwork} from '@/lib/arcade/artwork';
+import {ArcadeInfo} from './ArcadeInfo';
+import '@/components/midnight/midnight.css';
 
-export function ArcadeTile({original=false,compact=false,artwork,...props}: ComponentProps<typeof ArcadeInfo>&{original?:boolean;compact?:boolean;artwork?:Artwork}) {
+// Keep the shipped artwork and its matching rules target until a replacement is available.
+function useArtworkOverride(artwork?:Artwork) {
+  const path = hasNewerTileArtwork(artwork) ? artwork?.object_path : null;
+  const [image, setImage] = useState<{path:string; url:string} | null>(null);
+  useEffect(() => {
+    setImage(null);
+    if (!path) return;
+    let alive = true, url:string | undefined;
+    void downloadArtwork(path).then(blob => {
+      if (!alive) return;
+      url = URL.createObjectURL(blob);
+      setImage({path, url});
+    }).catch(() => {});
+    return () => {
+      alive = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [path]);
+  return path && image?.path === path ? image.url : null;
+}
+
+// These releases have game artwork but no approved wide banner yet.
+function GameMark({game, name}:{game:ArcadeGame; name:string}) {
+  return <div className="arcade-game-mark">
+    {game === 'five-alive' ? <FiveAliveLogo/> : <>
+      <span>{name}</span>
+      {game === 'charlies-challenge' && <img alt="" src="/charlies-challenge/Turtle_Hero_Lineup.jpg"/>}
+    </>}
+  </div>;
+}
+
+export function ArcadeTile({original=false, compact=false, artwork, ...props}: ComponentProps<typeof ArcadeInfo> & {original?:boolean; compact?:boolean; artwork?:Artwork}) {
   const {game, name} = props;
-  const approved = APPROVED_TILE_ARTWORK[game];
-  const useApproved = !!approved && !hasNewerTileArtwork(artwork);
-  const source = approved ? '/arcade/approved-v1/' + approved.slug : '';
-  if(compact&&useApproved&&approved.embeddedInfo)return <article className="midnight-tile midnight-arcade-tile arcade-tile--embedded-info">
-    <Link to={'/arcade/'+game} aria-label={name+' leaderboard'}>
-      <img alt={name} src={source+'-480.webp'} srcSet={source+'-480.webp 480w, '+source+'-960.webp 960w'}
-        sizes="(min-width: 832px) 387px, 48vw" width="960" height="369"/>
+  const override = useArtworkOverride(artwork);
+  const banner = override ? undefined : APPROVED_TILE_ARTWORK[game];
+  const image = override ? {src:override} : banner && bannerImage(banner);
+  const frame = compact ? 'midnight-tile midnight-arcade-tile' : 'arcade-tile arcade-banner-tile';
+
+  return <article data-original={original || undefined} className={frame + (banner?.embeddedInfo ? ' arcade-tile--embedded-info' : '')}>
+    <Link className="arcade-banner-link" to={'/arcade/' + game} aria-label={name + ' leaderboard'}>
+      {!compact && <h2 className="sr-only">{name}</h2>}
+      {image ? <img className="arcade-banner-art" alt="" decoding="async" {...image}/>
+        : <GameMark game={game} name={name}/>}
     </Link>
     <div className="arcade-card-target"><ArcadeInfo {...props} banner/></div>
-  </article>;
-  if(compact)return <article className="midnight-tile midnight-arcade-tile"><Link to={'/arcade/'+game} aria-label={name+' leaderboard'}><h2>{name}</h2></Link>{hasNewerTileArtwork(artwork)?<ArcadeArtwork path={artwork?.object_path??null}/>:<GameArtwork game={game}/>}<ArcadeInfo {...props}/></article>;
-  return <article data-original={original||undefined} className={"arcade-tile arcade-banner-tile"+(useApproved&&approved.embeddedInfo?' arcade-tile--embedded-info':'')}
-    style={{'--embedded-info-right':approved?.embeddedInfo?.right,'--embedded-info-bottom':approved?.embeddedInfo?.bottom,'--embedded-info-width':approved?.embeddedInfo?.width,'--embedded-info-height':approved?.embeddedInfo?.height,'--arcade-info-bottom':useApproved ? approved.infoBottom : undefined} as CSSProperties}>
-    <div className="arcade-banner-frame" style={{width:useApproved&&approved.width&&approved.height?`${Math.min(1,approved.width/approved.height/(1466/564))*100}%`:undefined}}>
-    <Link className="arcade-banner-link" to={'/arcade/'+game} aria-label={name+' leaderboard'}>
-      <h2 className={useApproved ? 'sr-only' : 'arcade-banner-title'}>{name}</h2>
-      {useApproved ? <img className="arcade-banner-art" alt="" width={approved.width??1466} height={approved.height??564}
-        src={approved.source??source+'-480.webp'} srcSet={approved.source?undefined:`${source}-480.webp 480w, ${source}-960.webp 960w`}
-        sizes="(min-width: 832px) 387px, calc((100vw - 36px) / 2)" decoding="async"/>
-        : <ArcadeArtwork path={artwork?.object_path??null}/>}
-    </Link>
-    <ArcadeInfo {...props} banner/>
-    </div>
   </article>;
 }

@@ -2,13 +2,44 @@
 import {afterEach,it,expect,vi} from 'vitest';
 import {cleanup,render,screen,within} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
+import {statSync} from 'node:fs';
+import {publicAssets} from '../../../server/publicAssets';
 import {ArcadeSwitchboard} from './ArcadeSwitchboard';
-import {findGame} from '@/lib/gameCatalog';
+import {ARCADE_GAMES,findGame} from '@/lib/gameCatalog';
+import {APPROVED_TILE_ARTWORK} from '@/lib/arcade/tileArtwork';
+import type {ArcadeGame} from '@/lib/arcade/artwork';
 vi.mock('@/lib/arcade/artwork',()=>({loadArtwork:async()=>[]}));
 vi.mock('@/lib/arcade/lobbyLayoutClient',()=>({loadLobbyLayout:async()=>({revision:0,layout:{originals:['horses-blitz','357-drop','crib-lab','chucky-showdown'],other:['run21','tri-towers','eleven-up','boxdrop','trip-flip','take-two','royal-flash','mega-card-golf','quintzee']}})}));
-vi.mock('./ArcadeInfo',()=>({ArcadeArtwork:()=>null,ArcadeInfo:()=>null}));
+vi.mock('./ArcadeInfo',()=>({ArcadeInfo:()=>null}));
 afterEach(cleanup);
-it('places P-Town Links in the normal grid with one interactive info target',async()=>{
+it('shows every approved banner in the compact grid and accounts for every game without one',async()=>{
+  const {container}=render(<MemoryRouter><ArcadeSwitchboard userId="test" embedded/></MemoryRouter>);
+  const links=await screen.findAllByRole('link',{name:/ leaderboard$/});
+  expect(links).toHaveLength(ARCADE_GAMES.length);
+  const missing:string[]=[];
+  for(const {id,name} of ARCADE_GAMES){
+    const link=links.find(item=>item.getAttribute('href')==='/arcade/'+id)!;
+    expect(link.getAttribute('aria-label')).toBe(name+' leaderboard');
+    expect(link.closest('.midnight-arcade-tile')).toBeTruthy();
+    expect(link.querySelector('h2,.midnight-art,.arcade-banner-title')).toBeNull();
+    const banner=APPROVED_TILE_ARTWORK[id as ArcadeGame];
+    if(!banner){missing.push(id);continue;}
+    const image=link.querySelector<HTMLImageElement>('img.arcade-banner-art')!;
+    const paths='source' in banner ? [banner.source] :
+      [480,960].map(width=>'/arcade/approved-v1/'+banner.slug+'-'+width+'.webp');
+    expect(image.getAttribute('src'),id).toBe(paths[0]);
+    expect(image.srcset).toBe(paths.length===1?'':paths[0]+' 480w, '+paths[1]+' 960w');
+    expect(link.closest('article')?.classList.contains('arcade-tile--embedded-info')).toBe(!!banner.embeddedInfo);
+    for(const path of paths){
+      expect(publicAssets.has(path),path).toBe(true);
+      expect(statSync('public'+path).size,path).toBeGreaterThan(0);
+    }
+  }
+  expect(missing.sort()).toEqual(['charlies-challenge','five-alive']);
+  expect(container.querySelector('[href="/arcade/five-alive"] .five-alive-logo')).toBeTruthy();
+  expect(container.querySelector('[href="/arcade/charlies-challenge"] img')?.getAttribute('src')).toBe('/charlies-challenge/Turtle_Hero_Lineup.jpg');
+});
+it('places P-Town Links in the normal grid with its embedded info icon',async()=>{
   render(<MemoryRouter><ArcadeSwitchboard userId="test" embedded/></MemoryRouter>);
   const link=await screen.findByRole('link',{name:'P-Town Links leaderboard'});
   expect(link.getAttribute('href')).toBe('/arcade/hill-country');

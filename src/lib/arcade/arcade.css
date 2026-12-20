@@ -35,30 +35,20 @@ body:has(.arcade-page),body:has(.arcade-run){background:#0c171e}
 .arcade-banner-tile{container-type:inline-size;display:block;aspect-ratio:1466/564;min-height:0;padding:0;border:0;border-radius:.75rem;background:#0a1b20;box-shadow:0 .2rem .5rem #0005}
 .arcade-banner-link{display:block;position:absolute;inset:0;border-radius:inherit;overflow:hidden}
 .arcade-banner-art{display:block;width:100%;height:100%;object-fit:contain}
-.arcade-banner-title{position:absolute;inset:auto 2.75rem .4rem .5rem;z-index:1;text-shadow:0 1px 3px #000}
-.arcade-banner-tile .arcade-artwork{width:100%;height:100%;object-fit:cover;border-radius:inherit}
-/* The transparent target is consistently anchored and at least 44px. The opaque
-   face tracks the supplied illustration, including Run21's higher source icon. */
-.arcade-banner-tile .arcade-info-button--banner{position:absolute;right:0;bottom:0;width:max(44px,15cqi);height:max(44px,25cqi);min-width:44px;min-height:44px;border-radius:.5rem;background:transparent}
-.arcade-info-face{position:absolute;right:.2cqi;bottom:var(--arcade-info-bottom,4.3cqi);display:grid;place-items:center;width:14.2cqi;height:14.2cqi;border:1cqi solid #ffcc56;border-radius:50%;background:radial-gradient(circle at 45% 30%,#29251c,#080f13 75%);box-shadow:inset 0 0 0 .3cqi #fff0a0,0 0 1cqi #f99d20;color:#ffd15e;font:800 10.5cqi/1 Arial,sans-serif;text-shadow:0 0 .8cqi #d58720}
+/* Match the contained banner even when the grid cell is wider. Only the rules
+   button intercepts taps, so the full tile remains a leaderboard link. */
+.arcade-card-target,.arcade-game-mark{position:absolute;inset:0;margin:auto;height:100%;max-width:100%;aspect-ratio:1466/564;container-type:inline-size}
+.arcade-card-target{pointer-events:none}
+.arcade-card-target .arcade-info-button--banner{position:absolute;right:0;bottom:0;width:max(44px,15cqi);height:max(44px,25cqi);padding:0;border:0;border-radius:.5rem;background:transparent;pointer-events:auto}
+.arcade-info-face{position:absolute;right:2cqi;bottom:2cqi;display:grid;place-items:center;width:11cqi;height:11cqi;border:1cqi solid #ffcc56;border-radius:50%;background:radial-gradient(circle at 45% 30%,#29251c,#080f13 75%);box-shadow:inset 0 0 0 .3cqi #fff0a0,0 0 1cqi #f99d20;color:#ffd15e;font:800 8cqi/1 Arial,sans-serif;text-shadow:0 0 .8cqi #d58720}
+.arcade-tile--embedded-info .arcade-info-face{visibility:hidden}
+.arcade-game-mark{display:flex;align-items:center;justify-content:center}
+.arcade-game-mark .five-alive-logo{width:78%}
+.arcade-game-mark span{flex:1;text-align:center;font-size:8cqi;font-weight:800;line-height:1.15}
+.arcade-game-mark img{width:51%;height:100%;object-fit:contain}
 .arcade-info-button--banner:hover .arcade-info-face{border-color:#fff0a0;color:#fff0a0}
 .arcade-banner-link:focus-visible{outline:3px solid #ffe294;outline-offset:3px}
 .arcade-info-button--banner:focus-visible{outline:3px solid #ffe294;outline-offset:2px}
 @media (forced-colors:active){.arcade-info-face{border-color:ButtonText;background:ButtonFace;color:ButtonText}.arcade-banner-link:focus-visible,.arcade-info-button--banner:focus-visible{outline-color:Highlight}}
 
-/* Supplied 16:9 tile has one baked-in gold Rules symbol. */
-.arcade-tile--embedded-info .arcade-info-face{visibility:hidden}.arcade-tile--embedded-info .arcade-info-button--banner{right:var(--embedded-info-right);bottom:var(--embedded-info-bottom);width:max(44px,var(--embedded-info-width));height:max(44px,var(--embedded-info-height))}
-
-.arcade-banner-frame{position:absolute;inset:0;margin:auto;height:100%;border-radius:inherit;container-type:inline-size}
-
 .arcade-banner-tile[data-original=true]{outline:2px solid #f5cd65;outline-offset:-2px}.arcade-banner-tile[data-original=true]::after{content:'';position:absolute;inset:0;border:2px solid #f5cd65;border-radius:inherit;pointer-events:none;z-index:2}
-
-/* Fit the approved card inside the normal responsive cell. Keep the live hit
-   area over the single gold icon even when a wide grid adds side margins. */
-.midnight-arcade-tile.arcade-tile--embedded-info{min-height:4.625rem;background:radial-gradient(ellipse,#255736,#04191b)}
-.midnight-arcade-tile.arcade-tile--embedded-info>a{position:absolute;inset:0;padding:0;min-height:0}
-.midnight-arcade-tile.arcade-tile--embedded-info img{width:100%;height:100%;object-fit:contain}
-.arcade-card-target{position:absolute;inset:0;margin:auto;height:100%;width:auto;max-width:100%;aspect-ratio:960/369;pointer-events:none}
-.midnight-arcade-tile.arcade-tile--embedded-info .arcade-info-button--banner{
-  background:transparent;right:0;bottom:0;width:max(44px,13%);height:max(44px,42%);pointer-events:auto
-}

@@ -1,3 +1,21 @@
+# Arcade lobby banners · December 20, 2026 · phone smoke pending
+
+Both Arcade entry points use the same artwork selection. All 16 approved
+banners render at full color, including six standalone PNGs. Ten banners
+contain their own info symbol. Each tile has one independent Rules button.
+Newer admin uploads take precedence once available. Production had no active
+uploads at the time of the audit.
+
+Charlie’s Challenge and Five Alive lack approved wide banners. The grid uses
+the existing hero lineup beside Charlie’s title and the shared Five Alive
+logo. The catalog test flags any further gaps.
+
+Touch-browser checks used the published order at 320, 375, 390, 430 and 844
+CSS pixels wide. All 18 tiles retained their positions, dimensions and borders.
+Rules and leaderboard taps passed for every game with local responses. On an
+iPhone, open Arcade and tap Run21’s raised info icon, close Rules, then tap
+the banner to confirm the leaderboard opens.
+
 # P-Town Links · December 20, 2026 · phone smoke pending
 
 The existing Hill Country par 4 opens to enabled players in Arcade, Live and Async. Multiplayer remains two humans for five play chips. Kids Corner restrictions and admin-only course practice stay in place. Course package 4, hole revision 3, all 18 clubs and saved cards retain their existing rules.
