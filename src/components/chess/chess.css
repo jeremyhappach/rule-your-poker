@@ -61,6 +61,4 @@
 
 .chess-board-camera{position:absolute;inset:0;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);transform-origin:0 0;transition:transform 900ms ease-in-out}
 @media(prefers-reduced-motion:reduce){.chess-board-camera{transition:none}}
-.chess-history-move{display:flex;align-items:center;justify-content:space-between;gap:.25rem;flex-wrap:wrap}
-.chess-restore{font-size:.75rem;font-weight:500;line-height:1.3;color:inherit;text-decoration:underline;text-underline-offset:.18rem;padding:.5rem .2rem;min-height:2.25rem;text-align:left}
-.chess-restore:focus-visible{outline:2px solid #f1b14a;outline-offset:1px}
+.chess-replay-controls .chess-revert{flex-basis:100%;max-width:36rem}

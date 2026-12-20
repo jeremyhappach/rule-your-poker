@@ -19,11 +19,13 @@ mid-count, and prompt Skip. Check the score, outcome and net after reloading.
 
 # Chess History restore · December 20, 2026 · phone smoke pending
 
-Admins can restore an earlier position or the start from **History → Moves** in Live and Async Chess. Restoring reopens eligible finished games and removes the discarded moves from the board, History and PGN. Private receipts, audit records and financial reversals remain immutable. A later Live game, a missing participant or unverifiable history blocks a restore. The player's three-second Undo and Words Admin Undo are unchanged.
+In Live and Async Chess, admins use **Previous** and **Next** in **History** to display the desired board, including the starting position, then tap **Revert to this state**. Moves is read-only. A change to the game while the dialog is open blocks confirmation. Restoring reopens eligible finished games and removes the discarded moves from the board, History and PGN. Private receipts, audit records and financial reversals remain immutable. A later Live game, a missing participant or unverifiable history blocks a restore. The player's three-second Undo and Words Admin Undo are unchanged.
 
 The candidate and installed rollback suites passed in both money modes, including settlement reversal, a forced rollback, repeat and late requests, resettlement and all three bot levels. Two local PostgreSQL connections exercised both orders of a move racing a restore in each mode. Six rule fixtures passed the installed rollback check. No saved game was changed during qualification.
 
-For phone smoke, use a disposable play-chip game with two devices. Cancel once, then restore several moves back. Check the turn, both histories and PGN after reconnect. Play a different move, finish, reopen and finish again. Confirm the other account has no restore control. Check Live and Async separately.
+Two local browser sessions exercised both modes against a disposable PostgreSQL database. After three taps on Previous, all 64 squares matched on both boards after reverting. The player to move could play a different move. Reverting to the starting position also survived reload.
+
+For phone smoke, use a disposable play-chip game with two devices. Tap Previous three times, cancel once, then confirm Revert Game. Compare both boards to the position you chose. Check the turn, both histories and PGN after reconnect. Play a different move, finish, reopen and finish again. Confirm the other account has no revert control. Check Live and Async separately.
 
 # Hill Country Golf · December 20, 2026 · admins only
 
