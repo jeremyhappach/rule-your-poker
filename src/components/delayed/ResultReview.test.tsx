@@ -34,21 +34,17 @@ afterEach(()=>{if(mock.home.policyVersion!=='delayed/sealed/1'){expect(platformA
 const flush=async()=>act(async()=>{await Promise.resolve();await Promise.resolve();});
 const advance=async(ms:number)=>act(async()=>{await vi.advanceTimersByTimeAsync(ms);});
 const gate=()=> <ReviewGate home={mock.home} childId='child' matchId='match' userId='me'>{(_reviews,confirmed)=> <h1 data-confirmed={confirmed}>Gameplay owner</h1>}</ReviewGate>;
-it('OK skips only the opponent announcement; Your Turn then requires its own OK after the score and ACK',async()=>{
+it('immediate OK interrupts the intro, acknowledges once and enters the requested turn',async()=>{
  mount(gate());await flush();expect(screen.getByText("Showing Other's results")).toBeTruthy();
- fireEvent.click(screen.getByRole('button',{name:'OK'}));expect(screen.queryByText("Showing Other's results")).toBeNull();
- expect(mock.rpc.mock.calls.some(([name])=>name==='delayed_review_ack')).toBe(false);
- await advance(5900);expect(mock.rpc.mock.calls.some(([name])=>name==='delayed_review_ack')).toBe(false);
- await advance(200);expect(screen.getByText('Your turn!')).toBeTruthy();
- await advance(60000);expect(screen.queryByText('Gameplay owner')).toBeNull();
- fireEvent.click(screen.getByRole('button',{name:'OK'}));await flush();expect(screen.getByText('Gameplay owner')).toBeTruthy();
- expect(mock.rpc.mock.calls.filter(([name])=>name==='delayed_review_ack')).toHaveLength(1);
+ const ok=screen.getByRole('button',{name:'OK'});act(()=>{ok.click();ok.click();});
+ await flush();expect(screen.getByText('Gameplay owner')).toBeTruthy();
+ await advance(60000);expect(mock.rpc.mock.calls.filter(([name])=>name==='delayed_review_ack')).toHaveLength(1);
 });
 it('reduced-motion post-score OK uses the visible result and respects offline playback',async()=>{
  window.matchMedia=vi.fn().mockReturnValue({matches:true});
  mount(gate());
  await flush();
- fireEvent.click(screen.getByRole('button',{name:'OK'}));
+ await advance(3000);
  expect(screen.getByText('100 points')).toBeTruthy();
  const ok=screen.getByRole<HTMLButtonElement>('button',{name:'OK'});
  Object.defineProperty(navigator,'onLine',{configurable:true,value:false});
@@ -62,8 +58,7 @@ it('reduced-motion post-score OK uses the visible result and respects offline pl
  expect(ok.disabled).toBe(false);
  fireEvent.click(ok);
  await flush();
- expect(screen.getByText('Your turn!')).toBeTruthy();
- expect(screen.queryByText('Gameplay owner')).toBeNull();
+ expect(screen.getByText('Gameplay owner')).toBeTruthy();
  expect(mock.rpc.mock.calls.filter(([name])=>name==='delayed_review_ack').map(([,args])=>args.p_event)).toEqual(['event']);
 });
 it('optional stake OK takes the same acknowledgment path immediately and cannot duplicate it',async()=>{

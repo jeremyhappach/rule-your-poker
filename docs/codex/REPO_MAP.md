@@ -1,3 +1,7 @@
+## Mega Card Golf fast play and Async results
+
+`server/megaCardGolf/fast.ts` seals the active hole and verifies ordered moves. `src/lib/megaCardGolf/fast.ts` and `src/components/megaCardGolf/useMegaFast.ts` handle local projection and pending moves. `src/components/delayed/ResultReview.tsx` handles shared review interruption. `src/pages/Delayed.tsx` uses `delayed_skip_final` from `supabase/migrations/20261220164126_mega_fast_async_skip.sql`. The rollback proof lives in `supabase/mega-card-golf/fast-skip-proof.sql`.
+
 ## Hill Country Golf
 
 `src/components/hillCountry/camera.mjs` renders the player and putting views. `course.mjs` owns planning and landing zoom. `server/hillCountry/practice.mjs` supplies both sets of practice positions and the signed admin exercise. Hosted UI and isolation tests live in `dev/hill-country/admin-browser.mjs` and `admin-proof.mjs`. The private LAN selector and its verification live in `dev/hill-country/practice*.mjs` and `camera-browser.mjs`.

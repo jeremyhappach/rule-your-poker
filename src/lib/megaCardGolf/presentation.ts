@@ -20,6 +20,18 @@ type Scoring={kind:'scoring';key:string;start:number;end:number;view:MegaView;re
 export type PresentationEvent=Replacement|Scoring|Draw|Opening|Interlude;
 export interface MegaPresentation {latest:MegaView|null;events:PresentationEvent[]}
 export const emptyPresentation=():MegaPresentation=>({latest:null,events:[]});
+// Only an already admitted server snapshot can supersede a local prediction.
+// A timeout can have fewer moves than the pending queue. Start its animation
+// at the last verified board without relaxing normal snapshot admission.
+export function reconcilePrediction(state:MegaPresentation,confirmed:MegaView|null,next:MegaView){
+ const shown=state.latest;
+ if(confirmed&&shown&&shown.id===confirmed.id&&confirmed.id===next.id&&
+    shown.revision>confirmed.revision&&next.revision<=shown.revision&&
+    (next.phase==='scoring'||next.status!=='active'||next.hole!==confirmed.hole)){
+  return {latest:confirmed,events:[]};
+ }
+ return state;
+}
 export function receivePresentation(state:MegaPresentation,next:MegaView,at:number,silent=false,intent?:Intent,announceStart=false):MegaPresentation{
  const previous=state.latest,accepted=acceptView(previous,next);
  if(accepted!==next)return state;

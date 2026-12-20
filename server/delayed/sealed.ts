@@ -39,7 +39,7 @@ async function sealedOperationCore(rpc:Rpc,userId:string,body:Record<string,any>
   if(bonus&&(row.state?.optionalBonus?.actor!==userId||row.state.optionalBonus.choice!=='pending'))throw Error('delayed:bonus_unavailable');
   const next=bonus?{state:{...row.state!,optionalBonus:{actor:userId,choice:intent.type==='bonus_play'?'play':'skip'}},at:Number(row.server_at),advanced:false}:await transition(row,intent,rpc);
   const result=await rpc('delayed_sealed_commit',{p_child:row.id,p_actor:userId,p_revision:row.revision,p_state:next.state,p_event:'action',p_at:next.at,p_advanced:next.advanced,p_request:body.requestId,p_fingerprint:fingerprint});
-  if(result.outcome==='committed'||result.outcome==='duplicate')return project(result.record,userId,rpc);
+  if(result.outcome==='committed'||result.outcome==='duplicate')return project(result.record,userId,rpc,undefined,intent.type==='mega_steps'?intent.hole:undefined);
   row=await synchronizeSealed(rpc,result.record,userId);
  }
  throw Error('delayed:stale_action');

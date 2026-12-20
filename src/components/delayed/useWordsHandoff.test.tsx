@@ -46,3 +46,14 @@ it('accepts the same in-flight ACK when the viewer leaves and returns to the boa
  await act(async()=>release({}));await advance(0);expect(ui.result.current.ready).toBe(true);
  expect(rpc.mock.calls.filter(([name])=>name==='delayed_review_ack')).toHaveLength(1);
 });
+
+it('skips a pass with no count-up immediately and admits the turn only after ACK',async()=>{
+ const {entry,event}=fixture();const pass={...event,receipt:{...event.receipt,move:{action:'pass'}}};
+ let release!:()=>void;
+ rpc.mockImplementation(async name=>name==='delayed_reviews'?{events:[pass],turnReviewId:event.id}:name==='delayed_review_ack'?new Promise<void>(r=>release=r):{});
+ const {result}=renderHook(()=>useWordsHandoff(entry,true));await advance(0);
+ act(()=>{result.current.skip!();result.current.skip!();});
+ expect(result.current.ready).toBe(false);expect(result.current.board.movePresentation).toBeUndefined();
+ await act(async()=>release());expect(result.current.ready).toBe(true);
+ await advance(12000);expect(rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack')).toHaveLength(1);
+});

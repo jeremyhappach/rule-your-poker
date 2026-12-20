@@ -24,8 +24,8 @@ it.each(['stalemate'] as const)('keeps manual final-board continuation for %s',r
  vi.useFakeTimers();const next=vi.fn();render(<ChessFinalReview view={{...ended('a'),reason}} matchId="m" onContinue={next}/>);
  expect(screen.getByRole('img',{name:'Saved final Chess board'})).toBeTruthy();expect(document.querySelectorAll('[data-history-square]')).toHaveLength(64);
  expect(document.querySelector('[data-read-only="true"]')).toBeTruthy();
- act(()=>vi.advanceTimersByTime(10000));expect(next).not.toHaveBeenCalled();expect(screen.getByText('Continue')).toBeTruthy();
- fireEvent.click(screen.getByText('Continue'));expect(next).toHaveBeenCalledTimes(1);
+ act(()=>vi.advanceTimersByTime(10000));expect(next).not.toHaveBeenCalled();expect(screen.getByText('OK')).toBeTruthy();
+ fireEvent.click(screen.getByText('OK'));expect(next).toHaveBeenCalledTimes(1);
 });
 it('does not advance a backgrounded review',()=>{
  vi.useFakeTimers();const next=vi.fn();render(<ChessFinalReview view={ended('a')} matchId="m" onContinue={next}/>);
@@ -41,4 +41,10 @@ it('automatically completes a visible timeout once without an extra Continue',()
  expect(screen.getByText(/Alice timed out/)).toBeTruthy();expect(screen.queryByText('Continue')).toBeNull();
  act(()=>vi.advanceTimersByTime(5200));expect(next).toHaveBeenCalledTimes(1);
  act(()=>vi.advanceTimersByTime(10000));expect(next).toHaveBeenCalledTimes(1);
+});
+
+it('interrupts the forfeit announcement immediately and cannot double-continue',()=>{
+ vi.useFakeTimers();const next=vi.fn();render(<ChessFinalReview view={ended('b')} matchId="m" onContinue={next}/>);
+ const ok=screen.getByText('OK');act(()=>{ok.click();ok.click();});expect(next).toHaveBeenCalledTimes(1);
+ act(()=>vi.advanceTimersByTime(9000));expect(next).toHaveBeenCalledTimes(1);
 });
