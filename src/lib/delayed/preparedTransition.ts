@@ -56,7 +56,7 @@ export async function prepareAsyncTransition(path:string,userId:string):Promise<
   if(game==='ptown-words'&&!r.finalBoard)data.reviews.finalBoard=await wordsRpc<WordsSnapshot>('delayed_words_inspect',{p_child:childId});
   if(game==='chess'&&!url.searchParams.has('chess-reviewed')){
    const saved=await delayedRpc<{state:ChessSnapshot}[]>('chess_history',{p_mode:'async',p_match:matchId,p_id:childId});
-   if(saved[0]?.state.phase==='complete')data.chessFinal={...saved[0].state,id:childId,revision:0,serverAt:home.serverAt,canAct:false,paused:false,pausedAt:null,finished:true,settled:true,settlement:null,financial:{balances:{},resultId:null,batch:null}};
+   if(saved[0]?.state.phase==='complete')data.chessFinal={...saved[0].state,id:childId,serverAt:home.serverAt,canAct:false,paused:false,pausedAt:null,finished:true,settled:true,settlement:null,financial:{balances:{},resultId:null,batch:null}};
   }
  }
  if(url.searchParams.has('finale')){await prepareFinaleArt(home);data.artReady=true;}

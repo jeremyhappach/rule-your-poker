@@ -29,7 +29,7 @@ export function ChessBoard({view:v,now=v.serverAt,pending,onIntent,players,onMov
  const underCheck=!readOnly&&presented&&visible&&displayFen===v.fen&&v.canAct&&v.opened&&!v.paused&&v.phase==='playing'&&status.check&&status.color===viewer&&!motion&&!turnMessage&&!cue;
  useEffect(()=>{if(!underCheck||audio.enabled!==true)return;return chessHeartbeat(v.identity.dealerGameId+':'+v.viewerId+':'+v.turn+':'+(++heartEpoch.current),ref.current);},[underCheck,audio.enabled,v.identity.dealerGameId,v.viewerId,v.turn]);
  const available=!readOnly&&!cue&&v.canAct&&v.opened&&!v.paused&&!v.finished&&!pending&&!motion&&!returningToLobby&&!turnMessage&&v.phase==='playing';
- const scope=[v.identity.sessionId,v.identity.dealerGameId,v.identity.roundId,v.viewerId,v.turn,v.fen].join(':');
+ const scope=[v.adminUndoId,v.identity.sessionId,v.identity.dealerGameId,v.identity.roundId,v.viewerId,v.turn,v.fen].join(':');
  const submit=async(intent:ChessMoveIntent,revision:number)=>{try{const ok=await onIntent(intent,revision);if(!ok&&ref.current)rejectMove(intent.to);return ok;}catch{if(ref.current)rejectMove(intent.to);return false;}};
  const draft=useChessMoveDraft(scope,v.revision,available,submit),active=available&&!draft.draft&&!draft.submitting;
  const undoAvailable=!!draft.draft;
@@ -50,11 +50,11 @@ export function ChessBoard({view:v,now=v.serverAt,pending,onIntent,players,onMov
   // Inspection does not consume or replay move presentation.
   if(readOnly){setMotion(null);setDisplayFen(v.fen);setPresented(true);return;}
   if(continuousHandoff&&(!presentationActive||!visible))return;
-  const move=v.moves.at(-1),key=`ptown:chess:seen:${v.viewerId}:${v.identity.dealerGameId}`;
+  const move=v.moves.at(-1),key=`ptown:chess:seen:${v.viewerId}:${v.identity.dealerGameId}`+(v.adminUndoId?':'+v.adminUndoId:'');
   let seen=previous.current.key===key?previous.current.ply:-1;try{seen=Math.max(seen,Number(localStorage.getItem(key)??-1));}catch{/* Memory fallback. */}
   const remember=()=>{previous.current={key,ply:v.moves.length};try{localStorage.setItem(key,String(v.moves.length));}catch{/* Storage may be unavailable. */}};
   if(!continuousHandoff)remember();
-  if(!move||move.ply<=seen||document.hidden){
+  if(!move||move.ply===v.restorePly||move.ply<=seen||document.hidden){
    setMotion(null);setDisplayFen(v.fen);setPresented(true);
    if(continuousHandoff&&!v.opened){setTurnMessage('your-turn');const timer=setTimeout(()=>{remember();setTurnMessage(null);onMovePresentationComplete?.();},BOARD_TURN_NOTICE_MS);return()=>clearTimeout(timer);}
    onMovePresentationComplete?.();return;
@@ -70,7 +70,7 @@ export function ChessBoard({view:v,now=v.serverAt,pending,onIntent,players,onMov
     if(announce&&v.phase==='playing'){const yourTurn=()=>{setTurnMessage('your-turn');later(complete,continuousHandoff?BOARD_TURN_NOTICE_MS:CHESS_YOUR_TURN_HOLD_MS);};if(continuousHandoff){setFocused(false);later(yourTurn,media.matches?0:BOARD_ZOOM_MS);}else yourTurn();}else complete();};
    if(status.check&&(v.phase==='playing'||status.checkmate)){
     const duration=status.checkmate?(v.mode==='live'&&v.terminal?Math.max(0,Math.min(CHESS_CHECKMATE_HOLD_MS,v.terminal.startedAt-nowRef.current)):CHESS_CHECKMATE_HOLD_MS):CHESS_CHECK_HOLD_MS;
-    if(duration>0){const positive=status.color!==viewer;setCue({mate:status.checkmate,positive});soundStops.current.push(chessStatusSound(v.viewerId+':'+v.identity.dealerGameId+':'+move.ply,status.checkmate?positive?'win':'loss':'check',ref.current));later(done,duration);}else done();
+    if(duration>0){const positive=status.color!==viewer;setCue({mate:status.checkmate,positive});soundStops.current.push(chessStatusSound(key+':'+move.ply,status.checkmate?positive?'win':'loss':'check',ref.current));later(done,duration);}else done();
    }else done();
   };
   finishPresentation.current=finish;
@@ -101,7 +101,7 @@ export function ChessBoard({view:v,now=v.serverAt,pending,onIntent,players,onMov
  const moveStyle=(m:ChessMove,from=m.from,to=m.to)=>({...position(from),'--dx':(index(to)%8-index(from)%8)*100+'%','--dy':(Math.floor(index(to)/8)-Math.floor(index(from)/8))*100+'%','--delay':'0ms','--move-duration':`${chessMotion[m.piece==='n'?'hop':'slide']}ms`} as CSSProperties);
  const soundStart=(e:React.AnimationEvent,type:ChessSound)=>{
   if(e.target!==e.currentTarget||!motion)return;
-  soundStops.current.push(chessSound(`${v.viewerId}:${v.identity.dealerGameId}:${motion.ply}`,type,ref.current));
+  soundStops.current.push(chessSound(`${v.viewerId}:${v.identity.dealerGameId}:${v.adminUndoId??''}:${motion.ply}`,type,ref.current));
  };
  const last=v.moves.at(-1),focusSquares=last?[last.from,last.to]:[],cx=focusSquares.length?focusSquares.reduce((n,s)=>n+(index(s)%8+.5)*12.5,0)/2:50,cy=focusSquares.length?focusSquares.reduce((n,s)=>n+(Math.floor(index(s)/8)+.5)*12.5,0)/2:50;
  const scale=focused?1.65:1,tx=focused?Math.max(-65,Math.min(0,50-cx*scale)):0,ty=focused?Math.max(-65,Math.min(0,50-cy*scale)):0;

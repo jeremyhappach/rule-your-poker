@@ -1,3 +1,7 @@
+## 2026-12-20 · Chess restore points
+
+Address a position by mode, dealer game or Async child UUID, expected revision and number of half-moves retained. Zero selects the starting position. Accept no client board. Use only the current move prefix, matching saved inventories or verified action receipts, and the game's existing timing policy. Advance the revision even when move count decreases. Keep discarded moves out of all playable and replayable views. Preserve private audit and settlement evidence so reopening and resettling cannot double-post.
+
 ## 2026-12-20 · Mega Card Golf and Async result acknowledgement
 
 Jeremy approved local play for new real-money Async games as well as Arcade and play-chip multiplayer. Freeze this choice on admission. AES-GCM limits delivery to one active hole in the authenticated player's response. A player controlling that device can read the current deck. Use the shared reducer on the client for display and on the server for verification. Keep future holes private and trust only committed results.

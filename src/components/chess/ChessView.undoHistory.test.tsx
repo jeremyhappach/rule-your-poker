@@ -8,7 +8,7 @@ import {newChess,playChess,type ChessIntent} from '@/lib/chess/rules';
 import type {ShellTabId} from '@/lib/canonicalShell/ShellTabBar';
 import {ChessView} from './ChessView';
 
-vi.mock('@/components/admin/AdminBoardUndo',()=>({AdminBoardUndo:()=>null}));
+vi.mock('@/hooks/useIsAdmin',()=>({useIsAdmin:()=>({isAdmin:false,loading:false})}));
 vi.mock('@/lib/chess/statusSound',()=>({
  preloadChessStatusSound:vi.fn(),chessStatusSound:vi.fn(()=>vi.fn()),chessHeartbeat:vi.fn(()=>vi.fn()),
 }));

@@ -4,7 +4,7 @@ import {supabase} from '@/integrations/supabase/client';
 import {Dialog,DialogContent,DialogDescription,DialogTitle} from '@/components/ui/dialog';
 
 type Mode='live'|'async';
-type Game='chess'|'ptown-words';
+type Game='ptown-words';
 type Info={available:boolean;reason:string|null;revision:number;kind:'move'|'timeout';sessionId:string};
 async function rpc<T>(name:string,args:Record<string,unknown>):Promise<T>{
  const {data,error}=await (supabase.rpc as any)(name,args);if(error)throw Error(error.message);return data;
@@ -43,5 +43,5 @@ export function AdminSessionBoardUndo({sessionId,userId}:{sessionId:string;userI
   return()=>{alive=false;};
  },[isAdmin,sessionId]);
  if(loading||!isAdmin)return null;
- return <div>{error&&<p role="alert">{error}</p>}{rows.map(r=><div key={r.id}><span>{r.game==='chess'?'Chess':'Words'} · </span><AdminBoardUndo userId={userId} mode="live" game={r.game} id={r.id}/></div>)}</div>;
+ return <div>{error&&<p role="alert">{error}</p>}{rows.filter(r=>r.game==='ptown-words').map(r=><div key={r.id}><span>Words · </span><AdminBoardUndo userId={userId} mode="live" game={r.game} id={r.id}/></div>)}</div>;
 }

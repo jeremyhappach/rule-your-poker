@@ -3,6 +3,7 @@ import {project,type Position} from '@/components/backgammon/projection';
 import {paint} from '@/components/backgammon/paint';
 import {AdminBoardUndo} from '@/components/admin/AdminBoardUndo';
 import {useEffect,useState} from 'react';
+import {useReopenedChess} from '@/hooks/useReopenedChess';
 import {Link} from 'react-router-dom';
 import {ChessFinalPosition,type ChessSavedPosition} from '@/components/chess/ChessHistory';
 import {AsyncGameHeader} from './AsyncGameHeader';
@@ -44,6 +45,8 @@ export function CompletedMatchRecord({matchId,userId,childId}:{matchId:string;us
   return()=>{alive=false;};
  },[matchId,userId,childId,retry]);
  const home=record?.home,child=home?.lineup.find(c=>c.id===childId);
+ const reopened=useReopenedChess(matchId,child?.game==='chess'?child.id:undefined,child?.revision);
+ if(reopened)return <main className="delayed-page"><p>This game was restored.</p><Link to={'/delayed/'+matchId+'/play/'+childId}>View chess board</Link></main>;
  return <main className="delayed-page delayed-match-page async-match-record">
   <header><Link to={childId?matchRecordPath(matchId):'/delayed'}>{childId?'← Match record':'← Async lobby'}</Link><h1>{childId?'Completed game':'Completed match'}</h1></header>
   {error?<div role="alert"><p>{error}</p><button onClick={()=>setRetry(n=>n+1)}>Retry</button></div>:!home?<p role="status">Loading completed record…</p>:<>
@@ -52,13 +55,13 @@ export function CompletedMatchRecord({matchId,userId,childId}:{matchId:string;us
    {child&&record.detail?<section aria-label={gameName(child.game)+' completed record'}>
     <AsyncGameHeader game={child.game} name={gameName(child.game)} stake={child.stake}/>
     <Scores home={home} child={child}/><p><Outcome home={home} child={child}/></p>
-    {(child.game==='chess'||child.game==='ptown-words')&&<AdminBoardUndo userId={userId} mode="async" game={child.game} id={child.id}/>}
+    {child.game==='ptown-words'&&<AdminBoardUndo userId={userId} mode="async" game={child.game} id={child.id}/>}
     <GameDetails record={record.detail} home={home} userId={userId}/>
    </section>:<ul className="delayed-lineup" aria-label="Completed match games">
     {[...home.lineup].sort((a,b)=>a.ordinal-b.ordinal).map(c=><li key={c.id} className="delayed-game-card" data-completed>
      <AsyncGameHeader game={c.game} name={gameName(c.game)} stake={c.stake}/>
      <Scores home={home} child={c}/><p><Outcome home={home} child={c}/></p>
-     {(c.game==='chess'||c.game==='ptown-words')&&<AdminBoardUndo userId={userId} mode="async" game={c.game} id={c.id}/>}
+     {c.game==='ptown-words'&&<AdminBoardUndo userId={userId} mode="async" game={c.game} id={c.id}/>}
      <Link className="delayed-secondary" to={matchRecordPath(matchId,c.id)}>View completed {gameName(c.game)}</Link>
     </li>)}
    </ul>}
@@ -139,7 +142,7 @@ function NumberCards({cards,label}:{cards:unknown[];label:string}){
 }
 export function GameDetails({record,home,userId}:{record:GameRecord;home:Home;userId:string}){
  if(record.game==='backgammon')return record.board?<SavedBackgammon view={record.board as Position} userId={userId}/>:<p>Saved final board unavailable.</p>;
- if(record.game==='chess')return record.board?<ChessFinalPosition view={record.board as ChessSavedPosition}/>:<p>Saved final board unavailable.</p>;
+ if(record.game==='chess')return record.board?<ChessFinalPosition view={{...record.board as ChessSavedPosition,mode:'async',revision:home.lineup.find(c=>c.id===record.id)?.revision}}/>:<p>Saved final board unavailable.</p>;
  if(record.game==='five-alive')return <WordResults record={record} home={home} userId={userId}/>;
  if(record.game==='ptown-words')return record.board?<SavedWords board={record.board as WordsSnapshot} home={home}/>:<p>Saved final board unavailable.</p>;
  const rounds=[...new Set(record.attempts.map(a=>a.round))].sort((a,b)=>a-b),unit=record.game==='mega-card-golf'?'Hole':'Round';

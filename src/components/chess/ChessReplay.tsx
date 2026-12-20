@@ -1,12 +1,12 @@
 import {memo,useMemo,useState} from 'react';
 import {Chess,type Square} from 'chess.js';
-import {chessReplayPgn,type ChessReplayRecord} from '@/lib/chess/replay';
+import {chessReplayPgn} from '@/lib/chess/replay';
 import {chessResultText} from '@/lib/chess/result';
-import type {ChessMove,ChessState} from '@/lib/chess/rules';
+import type {ChessMove} from '@/lib/chess/rules';
 import {ChessPiece,pieceNames} from './ChessPiece';
 import './chess.css';
 
-type ReplayView=ChessReplayRecord&Pick<ChessState,'identity'>&{viewerId:string;adminUndoId?:string};
+import {ChessHistoryMoves,type ReplayView} from './ChessHistoryMoves';
 type Cursor='start'|'latest'|Pick<ChessMove,'ply'|'at'|'fen'>;
 
 function replaySquares(white:boolean) {
@@ -63,8 +63,7 @@ function ReplayPosition({view}:{view:ReplayView}) {
    <button type="button" aria-expanded={showPgn} onClick={()=>setShowPgn(!showPgn)}>Export PGN</button>
   </div>
   {showPgn&&<ChessPgnExport view={view}/>}
-  {last>0&&<details><summary>Moves</summary><ol>{view.moves.map(move=>
-   <li key={move.ply}>{move.from} → {move.to}{move.promotion?` = ${pieceNames[move.promotion]}`:''}{move.rook?' · castling':''}{move.capture?' · capture':''}</li>)}</ol></details>}
+  <ChessHistoryMoves view={view}/>
  </section>;
 }
 

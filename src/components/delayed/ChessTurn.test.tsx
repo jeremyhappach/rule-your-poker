@@ -36,3 +36,24 @@ it('does not forfeit automatically if the game changed after confirmation',async
  render(app());await screen.findByText('View Only');fireEvent.click(screen.getByText('Confirmed forfeit'));
  await waitFor(()=>expect(mock.game).toHaveBeenCalled());expect(mock.command).not.toHaveBeenCalled();
 });
+it('readmits the restored side on the same visit without treating a rewind as a submitted move',async()=>{
+ initial.turn=5;initial.revision=8;
+ const ui=render(app());await screen.findByText('Board');
+ current={...current,snapshot:{...initial,adminUndoId:'restore',restorePly:0,turn:1,revision:9}};
+ ui.rerender(app());
+ await waitFor(()=>expect(mock.paint.mock.calls.at(-1)?.[0]?.adminUndoId).toBe('restore'));
+ expect(screen.queryByText('Match lobby')).toBeNull();
+ expect(mock.command).not.toHaveBeenCalled();
+});
+it('refreshes a passive viewer whose turn was restored without sending a stale command',async()=>{
+ const passive={...initial,turnIndex:1,canAct:false,turn:4,revision:5};
+ mock.load.mockResolvedValueOnce(passive);
+ const renderAt=(revision:number)=><MemoryRouter><ChessTurn matchId="m" childId="c" userId="me" childRevision={revision}/></MemoryRouter>;
+ const ui=render(renderAt(5));await screen.findByText('View Only');
+ const restored={...initial,revision:6,adminUndoId:'restore',restorePly:0};
+ current={...current,snapshot:restored};mock.load.mockResolvedValue(restored);
+ ui.rerender(renderAt(6));
+ await waitFor(()=>expect(screen.queryByText('View Only')).toBeNull());
+ expect(mock.paint.mock.calls.at(-1)?.[0]?.adminUndoId).toBe('restore');
+ expect(mock.command).not.toHaveBeenCalled();
+});

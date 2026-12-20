@@ -2,7 +2,7 @@ import {boundedAttempt,UncertainConnection} from '@/lib/connectivity/attempt';
 import {connectivityCaptureActive,connectivityMark} from '@/lib/connectivity/diagnostics';
 import {supabase} from '@/integrations/supabase/client';
 import type {ChessIntent,ChessState} from './rules';
-export type ChessSnapshot=ChessState&{adminUndoId?:string;hostUserId?:string;pauseVersion?:number;id:string;revision:number;serverAt:number;viewerId:string;canAct:boolean;paused:boolean;pausedAt:number|null;finished:boolean;settled:boolean;settlement:Record<string,number>|null;financial:any};
+export type ChessSnapshot=ChessState&{adminUndoId?:string;restorePly?:number;hostUserId?:string;pauseVersion?:number;id:string;revision:number;serverAt:number;viewerId:string;canAct:boolean;paused:boolean;pausedAt:number|null;finished:boolean;settled:boolean;settlement:Record<string,number>|null;financial:any};
 export interface Command {requestId:string;revision:number;intent:ChessIntent}
 export interface ChessTransport {load:()=>Promise<ChessSnapshot>;send:(c:Command,signal?:AbortSignal)=>Promise<ChessSnapshot>;subscribe:(refresh:()=>void,status:(connected:boolean)=>void)=>()=>void}
 export async function inspectAsyncChess(childId:string):Promise<ChessSnapshot>{
@@ -13,7 +13,7 @@ export async function inspectAsyncChess(childId:string):Promise<ChessSnapshot>{
 export function acceptChessSnapshot(old:ChessSnapshot|null,next:ChessSnapshot,id:string){
  if(next.identity.dealerGameId!==id||!Number.isSafeInteger(next.revision)||next.players.length!==2)throw Error('chess:identity');
  if(old&&next.revision<old.revision)return old;
- if(old&&next.revision===old.revision){const stable=(v:ChessSnapshot)=>JSON.stringify([v.identity,v.rules,v.players,v.backgroundId,v.fen,v.moves,v.captured,v.banks,v.phase,v.deadline,v.clockDuration,v.timingPolicy,v.turnStartedAt,v.opened,v.paused,v.finished,v.settlement,v.hostUserId,v.pauseVersion,v.pauseRequest]);if(stable(old)!==stable(next))throw Error('chess:conflicting_snapshot');}
+ if(old&&next.revision===old.revision){const stable=(v:ChessSnapshot)=>JSON.stringify([v.identity,v.rules,v.players,v.backgroundId,v.fen,v.moves,v.positions,v.turn,v.turnIndex,v.adminUndoId,v.restorePly,v.captured,v.banks,v.phase,v.deadline,v.clockDuration,v.timingPolicy,v.turnStartedAt,v.opened,v.paused,v.finished,v.settlement,v.hostUserId,v.pauseVersion,v.pauseRequest]);if(stable(old)!==stable(next))throw Error('chess:conflicting_snapshot');}
  return next;
 }
 export function chessTransport(id:string,userId:string,mode:'live'|'async'):ChessTransport{

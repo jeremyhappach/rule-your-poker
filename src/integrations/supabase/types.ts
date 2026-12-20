@@ -3371,6 +3371,10 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_restore_chess: {
+        Args: { p_request: string; p_mode: string; p_id: string; p_revision: number; p_ply: number }
+        Returns: Json
+      }
       admin_account_balances: { Args: never; Returns: Json }
       admin_blast_fake_money_game: {
         Args: { p_game_id: string }

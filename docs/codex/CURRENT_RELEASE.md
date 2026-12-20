@@ -1,3 +1,11 @@
+# Chess History restore · December 20, 2026 · phone smoke pending
+
+Admins can restore an earlier position or the start from **History → Moves** in Live and Async Chess. Restoring reopens eligible finished games and removes the discarded moves from the board, History and PGN. Private receipts, audit records and financial reversals remain immutable. A later Live game, a missing participant or unverifiable history blocks a restore. The player's three-second Undo and Words Admin Undo are unchanged.
+
+The candidate and installed rollback suites passed in both money modes, including settlement reversal, a forced rollback, repeat and late requests, resettlement and all three bot levels. Two local PostgreSQL connections exercised both orders of a move racing a restore in each mode. Six rule fixtures passed the installed rollback check. No saved game was changed during qualification.
+
+For phone smoke, use a disposable play-chip game with two devices. Cancel once, then restore several moves back. Check the turn, both histories and PGN after reconnect. Play a different move, finish, reopen and finish again. Confirm the other account has no restore control. Check Live and Async separately.
+
 # Hill Country Golf · December 20, 2026 · admins only
 
 **Financial and privacy gates PASS for five play chips only.** [Release proof and iPhone checks](HILL_COUNTRY_PLAYTEST.md#december-20-admin-release). Course version 4, hole revision 3 adds accuracy-based lie ranges, all 18 clubs, terrain contours, camera return controls and synchronized swings. Existing rounds retain their frozen rules. Public admission and real money stay disabled. No schema changes.

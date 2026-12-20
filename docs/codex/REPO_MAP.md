@@ -1,3 +1,7 @@
+## Chess History restore
+
+`src/components/chess/ChessHistoryMoves.tsx` owns the admin control in `ChessReplay`. The History, final review and Async inspection paths refresh on authoritative changes. `supabase/migrations/20261220180916_chess_history_restore.sql` defines `admin_restore_chess`, position reconstruction and the shared financial correction. Run `supabase/admin-board-undo/proof.sql` inside a rollback transaction. `bun dev/chess/restore-rules-proof.ts` generates a separate rollback script for legacy positions.
+
 ## Mega Card Golf fast play and Async results
 
 `server/megaCardGolf/fast.ts` seals the active hole and verifies ordered moves. `src/lib/megaCardGolf/fast.ts` and `src/components/megaCardGolf/useMegaFast.ts` handle local projection and pending moves. `src/components/delayed/ResultReview.tsx` handles shared review interruption. `src/pages/Delayed.tsx` uses `delayed_skip_final` from `supabase/migrations/20261220164126_mega_fast_async_skip.sql`. The rollback proof lives in `supabase/mega-card-golf/fast-skip-proof.sql`.
