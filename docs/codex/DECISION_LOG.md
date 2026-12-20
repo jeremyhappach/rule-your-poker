@@ -1,3 +1,9 @@
+## 2026-12-20 · Mega Card Golf and Async result acknowledgement
+
+Jeremy approved local play for new real-money Async games as well as Arcade and play-chip multiplayer. Freeze this choice on admission. AES-GCM limits delivery to one active hole in the authenticated player's response. A player controlling that device can read the current deck. Use the shared reducer on the client for display and on the server for verification. Keep future holes private and trust only committed results.
+
+Explicit Skip acknowledges the current game's eligible opponent events and final event together under the match lock. Use existing viewer receipts, score disclosure and settlement. The match finale remains independent.
+
 ## 2026-12-19 · Hill Country Golf
 
 Admin practice is an unranked, disposable exercise. The server checks current role and account status each time, applies the shared simulator and signs the resulting exercise for the same user and card. Only the active page holds it. Reopening Practice resets the selection. The scored Arcade service has no operation that accepts these exercises. A private course preview never registers a published course.

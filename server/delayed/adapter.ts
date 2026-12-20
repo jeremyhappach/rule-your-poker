@@ -1,3 +1,4 @@
+import {sealHole,replaySteps} from '../megaCardGolf/fast.js';
 import {emptyBoard,startBoardClock,presentBoardCard,boardActionError,moveBoardCard,type BoardAction} from '../../src/lib/run21/board.js';
 import {scoreBoard} from '../../src/lib/run21/rules.js';
 import {assertSharedRules} from '../../src/lib/run21/rulesets.js';
@@ -21,6 +22,7 @@ export interface State {
  completed:boolean; winner:string|null; segmentStartedAt:number|null;
 }
 export interface Child {
+ mega_fast?:boolean;
  run21_mode?:import('../../src/lib/run21/fastPlay.js').PlayMode;
  tri_mode?:import('../../src/lib/triTowers/fastMode.js').TriMode;
  sealed?:boolean;partRevision?:number;bonusAvailable?:boolean;
@@ -31,7 +33,7 @@ export interface Child {
  reviewed?:string[];
  outcome?:{winner:string|null;reason:string;organizer_delta:number;opponent_delta:number}|null;
 }
-export type Intent={type:'start'|'tick'|'collect'|'pass'|'draw'|'take_score'|'bonus_play'|'bonus_skip'}|
+export type Intent=import('../../src/lib/megaCardGolf/fast.js').MegaSteps|{type:'start'|'tick'|'collect'|'pass'|'draw'|'take_score'|'bonus_play'|'bonus_skip'}|
  {type:'select'|'lock'|'replace'|'swap'|'stand';items:number[]}|{type:'fold'|'stay'|'press';level?:number}|
  {type:'discard'|'stand-pat'}|{type:'replace';index:number}|{type:'open';indices:number[]}|
  {type:'place';column:number}|{type:'remove';index:number}|{type:'carry'|'place'|'recycle'|'roll'|'score'|'score_zero'|'pair';items:number[]};
@@ -136,8 +138,8 @@ export async function transition(row:Child,intent:Intent,rpc:Rpc):Promise<Transi
   b.revision++;
   if(reason){b.result=scoreBoard(b,config,reason,now);await complete(s,row,now,rpc);advanced=true;}
  }else if(s.game==='mega-card-golf'){
-  if(!['open','draw','replace','discard','stand-pat'].includes(intent.type))throw Error('delayed:invalid_action');
-  s.board=playPlayerHole(s.board as MegaRun,intent as import('../../src/lib/megaCardGolf/engine.js').Intent,now);
+  if(!['open','draw','replace','discard','stand-pat','mega_steps'].includes(intent.type))throw Error('delayed:invalid_action');
+  s.board=intent.type==='mega_steps'?replaySteps(s.board as MegaRun,intent,now,row.sealed&&row.mega_fast):playPlayerHole(s.board as MegaRun,intent as import('../../src/lib/megaCardGolf/engine.js').Intent,now);
   if(completedHole(s.board as MegaRun)){await complete(s,row,now,rpc);advanced=true;}
  }else{
   const allowed=s.game==='357-drop'?['place','pass','carry']:s.game==='crib-lab'?['select','lock','pass','replace','swap','stand']:s.game==='chucky-showdown'?['fold','stay','press']:s.game==='take-two'?['pair','draw','take_score']:s.game==='tri-towers'?['remove','draw','take_score']:s.game==='boxdrop'?['place','recycle','take_score']:['roll','score','score_zero'];
@@ -150,7 +152,7 @@ export async function transition(row:Child,intent:Intent,rpc:Rpc):Promise<Transi
 
 /** Own attempts and acknowledged opponent contributions are public. No future deck, salt,
  * opponent board or unpaired opponent score crosses this boundary. */
-export async function project(row:Child,viewer:string,rpc:Rpc,prepared?:{visible:unknown;ownBoards:unknown[]}){
+export async function project(row:Child,viewer:string,rpc:Rpc,prepared?:{visible:unknown;ownBoards:unknown[]},cachedHole?:number){
  const s=row.state??initial(row),paired=Math.min(...s.players.map(p=>s.attempts.filter(a=>a.actor===p).length));
  const shared=s.game==='take-two'||s.game==='crib-lab'&&!!(row.config as Record<string,unknown>).sharedDeck;
  const disclosed=(p:string,a:Attempt)=>p===viewer||(row.sealed?!(a as Attempt&{nonCompetitive?:boolean}).nonCompetitive&&a.round<s.round&&!!row.reviewed?.includes(p+':'+a.round):((!shared||row.terminal||s.attempts.some(own=>own.actor===viewer&&own.round===a.round))&&(row.reviewed?row.reviewed.includes(p+':'+a.round):row.terminal||a.round<=paired)));
@@ -160,6 +162,8 @@ export async function project(row:Child,viewer:string,rpc:Rpc,prepared?:{visible
  if(viewer===row.actor&&s.board)board=prepared?prepared.visible:s.game==='mega-card-golf'?projectPlayerHole(s.board as MegaRun,Number(row.server_at)):s.game==='run21'?structuredClone(s.board):await sqlBoard(s,'visible',row.config,row.server_at,rpc);
  return {id:row.id,matchId:row.match_id,game:row.game_type,config:row.config,revision:row.revision,segment:row.segment,...(row.sealed?{flowVersion:'delayed/sealed/1'}:{}),
   run21Mode:row.game_type==='run21'?row.run21_mode??'server_enforced':undefined,requestId:undefined as string|undefined,acceptedRequestIds:undefined as string[]|undefined,batchError:undefined as string|undefined,
+  megaFast:row.game_type==='mega-card-golf'&&row.mega_fast&&row.sealed&&!row.held&&!row.terminal&&viewer===row.actor&&(s.board as MegaRun|null)?.owner===viewer&&Number(row.server_at)<Date.parse(row.expires_at)
+   ?await sealHole(s.board as MegaRun,viewer,Number(row.server_at),cachedHole):undefined,
   fastDeck:row.game_type==='run21'&&row.run21_mode==='friendly_fast'&&viewer===row.actor&&s.board&&!s.board.result&&!row.held?structuredClone(s.deck?.cards):undefined,
   ...(row.game_type==='tri-towers'?{triMode:row.tri_mode??'server_enforced' as const}:{}),fast:undefined as import('../../src/lib/triTowers/fastCrypto.js').FastEnvelope|undefined,
   actor:row.actor,round:s.round,board,totals,pendingResults,reviewRevision:row.reviewed?.length??0,terminal:row.terminal,...(row.sealed?{bonusAvailable:row.bonusAvailable===true}:{}),held:!!row.held,expiresAt:row.expires_at,serverAt:Number(row.server_at),

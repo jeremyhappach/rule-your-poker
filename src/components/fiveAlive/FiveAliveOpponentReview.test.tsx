@@ -44,3 +44,12 @@ it('does not acknowledge interruption and skips an already seen receipt',async()
  rpc.mockResolvedValue({seen:false});const ui=mount();await act(async()=>{});ui.unmount();expect(rpc.mock.calls.some(c=>c[0]==='delayed_review_ack')).toBe(false);
  rpc.mockResolvedValue({seen:true});const done=vi.fn(async()=>{});render(<FiveAliveOpponentReview {...props} onDone={done}/>);await act(async()=>{});expect(done).toHaveBeenCalledTimes(1);expect(audio).not.toHaveBeenCalled();
 });
+
+it('interrupts the first frame for zero points without waiting five seconds',async()=>{
+ vi.useFakeTimers();rpc.mockResolvedValue({seen:false});
+ mount({...props.opponent,solved:false,score:0,guesses:[]});await act(async()=>{});
+ const ok=screen.getByRole('button',{name:'OK'});await act(async()=>{ok.click();ok.click();});
+ await act(async()=>vi.advanceTimersByTime(12000));
+ expect(rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack')).toHaveLength(1);
+ expect(screen.queryByLabelText('Guess board')).toBeNull();
+});

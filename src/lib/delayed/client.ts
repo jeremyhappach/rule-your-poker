@@ -14,7 +14,7 @@ export interface Home {attention?:MatchAttention;correction?:AsyncCorrection;id:
  runbackEligible?:boolean;opponentEligible?:boolean;policyVersion?:string;removedAt?:string|null;lineup:ChildSummary[];net:number;completed:number;exposure:number;unsettled?:number;finaleViewed?:boolean;reviewsComplete?:boolean;receipt:any;serverAt:number}
 export async function delayedRpc<T>(name:string,args:Record<string,unknown>={}):Promise<T>{
  const {data,error}=await (supabase.rpc as any)(name,args);if(error)throw Error(error.message);
- if(['delayed_review_ack','delayed_finale_ack','delayed_respond','delayed_create','delayed_remove'].includes(name))invalidateAsyncActivity();
+ if(['delayed_review_ack','delayed_skip_final','delayed_finale_ack','delayed_respond','delayed_create','delayed_remove'].includes(name))invalidateAsyncActivity();
  return data;
 }
 // delayed_capabilities exposes the base Chess rules. Real-money admission

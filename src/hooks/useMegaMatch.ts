@@ -10,7 +10,7 @@ export function useMegaMatch(id:string,userId:string){
  const accept=useCallback((v:MegaLiveView)=>{
   if(v.id!==id)throw Error('mega:identity');const old=latest.current;
   if(old&&v.revision<old.revision)return;
-  if(old&&v.revision===old.revision){const semantic=(s:MegaLiveView)=>JSON.stringify({...s,serverAt:0,financial:undefined,players:s.players.map(({chips,...p})=>p),board:s.board?{...s.board,serverAt:0}:null});if(semantic(old)!==semantic(v))throw Error('mega:conflicting_snapshot');}
+  if(old&&v.revision===old.revision){const semantic=(s:MegaLiveView)=>JSON.stringify({...s,megaFast:undefined,serverAt:0,financial:undefined,players:s.players.map(({chips,...p})=>p),board:s.board?{...s.board,serverAt:0}:null});if(semantic(old)!==semantic(v))throw Error('mega:conflicting_snapshot');}
   latest.current=v;setSnapshot(v);clock.current={server:v.serverAt,local:performance.now()};setNow(v.serverAt);setError('');
  },[id]);
  const resolve=useCallback(async()=>{
@@ -29,7 +29,7 @@ export function useMegaMatch(id:string,userId:string){
  },[id,key,accept,resolve]);
  const deadline=snapshot?.settled?snapshot.terminal?.deadline:snapshot?.deadline;
  useEffect(()=>{if(deadline==null||snapshot?.paused||snapshot?.finished)return;return scheduleAuthoritativeBoundary(deadline-clock.current.server,()=>recovery.current?.refresh());},[deadline,snapshot?.revision,snapshot?.paused,snapshot?.finished]);
- const act=async(intent:Intent)=>{const v=latest.current;if(!v?.canAct||!connected||!recovery.current?.isReady()||flight.current||sessionStorage.getItem(key)||document.hidden||!navigator.onLine)return;
+ const act=async(intent:Intent|import('@/lib/megaCardGolf/fast').MegaSteps)=>{const v=latest.current;if(!v?.canAct||!connected||!recovery.current?.isReady()||flight.current||sessionStorage.getItem(key)||document.hidden||!navigator.onLine)return;
   sessionStorage.setItem(key,JSON.stringify({op:'action',matchId:id,revision:v.revision,scope:v.scope,requestId:crypto.randomUUID(),intent}));await resolve();};
  return {snapshot:snapshot?.id===id?snapshot:null,pending,error,connected,now,act,reconnect:()=>recovery.current?.recover()};
 }

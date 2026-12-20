@@ -1,3 +1,17 @@
+# Hill Country Golf · December 20, 2026 · admins only
+
+**Financial and privacy gates PASS for five play chips only.** [Release proof and iPhone checks](HILL_COUNTRY_PLAYTEST.md#december-20-admin-release). Course version 4, hole revision 3 adds accuracy-based lie ranges, all 18 clubs, terrain contours, camera return controls and synchronized swings. Existing rounds retain their frozen rules. Public admission and real money stay disabled. No schema changes.
+
+[Practice](https://ptown-poker.vercel.app/arcade/hill-country?practice=1) has 17 starting positions. Settled sand uses 60–80%. The range stays hidden through a swing and a mid-swing reload. Compare with [solo Arcade](https://ptown-poker.vercel.app/arcade/hill-country) and [Live and Async](https://ptown-poker.vercel.app/arcade/hill-country?matches=1). Jeremy’s phone smoke is pending.
+
+# Mega Card Golf and Async results · December 20, 2026
+
+New Mega Arcade games, play-chip Live games and both play-chip and real-money Async games have local play from one encrypted hole at a time. Existing games and real-money Live keep their prior transport. The device can inspect the current deal. The server checks every action and owns scoring, expiry and settlement.
+
+Async OK interrupts opponent playback from entry, including static results. Skip beside View Final Results acknowledges only that viewer's game, reveals its score and updates the match total. The match finale and bonus decisions stay separate.
+
+Hosted rollback checks passed before and after installing `20261220164126_mega_fast_async_skip.sql` (hosted version `20261220170214`). Phone acceptance remains pending. Check rapid taps, the next turn, a final Skip and a fresh login on a second device.
+
 # Hill Country Golf · December 19, 2026 · admin play chips only
 
 **Live and Async financial and privacy gates PASS for five play chips only.** [Qualification and phone smoke](HILL_COUNTRY_PLAYTEST.md#admin-matches). Migration `20261219215350_hill_country_multiplayer.sql` passed the same rollback checks before and after installation. Two enabled admins can use [Golf matches](https://ptown-poker.vercel.app/arcade/hill-country?matches=1). Public play and real money remain disabled. Two-account production iPhone smoke is pending.

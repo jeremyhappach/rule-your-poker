@@ -49,7 +49,7 @@ it.each([1,2,3].flatMap(round=>[false,true].map(bonus=>({round,bonus}))))('357 r
  expect(score(ui.container,true)).toBe(f.before.toLocaleString());expect(score(ui.container,false)).toBe(f.own.toLocaleString());
  expect(ui.container.querySelectorAll('[data-revealed=true]')).toHaveLength(1);expect(ui.container.textContent).not.toContain('999,999');
  await tick(1000);expect(Number(score(ui.container,true)?.replace(/,/g,''))).toBeGreaterThan(f.before);expect(score(ui.container,false)).toBe(f.own.toLocaleString());
- await tick(f.duration-1050);expect(screen.queryByRole('button',{name:'OK'})).toBeNull();
+ await tick(f.duration-1050);expect(screen.getByRole('button',{name:'OK'})).toBeTruthy();
  await tick(50);expect(score(ui.container,true)).toBe(f.after.toLocaleString());expect(screen.getByRole('button',{name:'OK'})).toBeTruthy();expect(screen.queryByText('Game Complete')).toBeNull();
  await tick(2950);expect(score(ui.container,true)).toBe(f.after.toLocaleString());expect(mock.rpc.mock.calls.some(c=>c[0]==='delayed_review_ack')).toBe(false);
  await tick(100);await flush();expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack').map(c=>c[1].p_event)).toEqual(['current']);
@@ -73,27 +73,23 @@ it.each(['357-drop','chucky-showdown'])('%s post-score OK and the timeout share 
  });
  const ui=mount('/review?postRound=2');
  await flush();
- fireEvent.click(screen.getByRole('button',{name:'OK'}));
- await tick(f.duration-50);
- expect(screen.queryByRole('button',{name:'OK'})).toBeNull();
- await tick(50);
- expect(score(ui.container,true)).toBe(f.after.toLocaleString());
- expect(score(ui.container,false)).toBe(f.own.toLocaleString());
+ expect(screen.getByRole('button',{name:'OK'})).toBeTruthy();
+ await tick(3500);
  const ok=screen.getByRole<HTMLButtonElement>('button',{name:'OK'});
  expect(ok.parentElement).toBe(ui.container.querySelector('.async-result-review'));
  expect(ok.classList.contains('async-post-score-ok')).toBe(true);
  act(()=>{ok.click();ok.click();});
- expect(ok.disabled).toBe(true);
+ expect(screen.queryByRole('button',{name:'OK'})).toBeNull();
  await tick(3100);
  expect(mock.rpc.mock.calls.filter(([name])=>name==='delayed_review_ack').map(([,args])=>args.p_event)).toEqual(['current']);
- expect(score(ui.container,true)).toBe(f.after.toLocaleString());
+ expect(score(ui.container,true)).toBeUndefined();
  expect(screen.queryByRole('link',{name:'Play Round 3'})).toBeNull();
  releaseAck();
  await flush();
  expect(screen.getByRole('link',{name:'Play Round 3'})).toBeTruthy();
  expect(mock.rpc.mock.calls.filter(([name])=>name==='delayed_reviews')).toHaveLength(2);
 });
-it.each(['ack','continuation'])('post-score OK retries a failed %s with the same result still visible',async failure=>{
+it.each(['ack','continuation'])('interrupted replay retries a failed %s without restarting playback',async failure=>{
  const f=fixture('chucky-showdown',1);
  const rpc=mock.rpc.getMockImplementation()!;
  let failed=false;
@@ -115,7 +111,7 @@ it.each(['ack','continuation'])('post-score OK retries a failed %s with the same
  fireEvent.click(screen.getByRole('button',{name:'OK'}));
  await flush();
  expect(screen.getByRole('alert').textContent).toContain(failure==='ack'?'Unable to confirm viewing':'Unable to load the next screen');
- expect(score(ui.container,true)).toBe(f.after.toLocaleString());
+ expect(score(ui.container,true)).toBeUndefined();
  await tick(3100);
  expect(mock.rpc.mock.calls.filter(([name])=>name==='delayed_review_ack')).toHaveLength(1);
  fireEvent.click(screen.getByRole('button',{name:'Retry'}));

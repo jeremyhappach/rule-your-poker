@@ -1,3 +1,5 @@
+import {sealHole,replaySteps} from './fast.js';
+import type {MegaSteps} from '../../src/lib/megaCardGolf/fast.js';
 import {isUuid} from '../../src/lib/run21/model.js';
 import {startPlayerHole,playPlayerHole,completedHole,projectPlayerHole,type MegaCompetitionConfig} from '../../src/lib/megaCardGolf/competition.js';
 import {megaDecks} from '../../src/lib/megaCardGolf/shuffle.server.js';
@@ -14,11 +16,11 @@ export interface MegaLiveState {
  presentation?:{startedAt:number;endsAt:number};
  terminal?:{resultId:string;winnerIds:string[];score:number;startedAt:number;deadline:number};
 }
-export interface MegaLiveRow {dealer_game_id:string;game_id:string;round_id:string;state:MegaLiveState;revision:number;server_at:number;paused_at:number|null;settlement:Record<string,number>|null;finished:boolean;viewer:string|null;financial:any;receipt?:{actor:string;fingerprint:string}|null}
+export interface MegaLiveRow {mega_fast?:boolean;dealer_game_id:string;game_id:string;round_id:string;state:MegaLiveState;revision:number;server_at:number;paused_at:number|null;settlement:Record<string,number>|null;finished:boolean;viewer:string|null;financial:any;receipt?:{actor:string;fingerprint:string}|null}
 type Rpc=(name:string,args:Record<string,unknown>)=>Promise<any>;
 
 /** Participant sequencing only. Every card action and score uses Arcade's engine. */
-export function liveTransition(row:MegaLiveRow,intent:Intent|{type:'tick'}):MegaLiveState {
+export function liveTransition(row:MegaLiveRow,intent:Intent|MegaSteps|{type:'tick'}):MegaLiveState {
  const s=structuredClone(row.state),now=Number(row.server_at);
  if(row.paused_at!==null||row.settlement||row.finished)return s;
  if(s.phase==='complete')return s;
@@ -34,7 +36,7 @@ export function liveTransition(row:MegaLiveRow,intent:Intent|{type:'tick'}):Mega
  }
  if(!s.board)throw Error('mega:missing_board');
  if(intent.type!=='tick'&&due)throw Error('mega:deadline');
- s.board=playPlayerHole(s.board,intent,now);s.deadline=s.board.deadline;
+ s.board=intent.type==='mega_steps'?replaySteps(s.board,intent,now,row.mega_fast):playPlayerHole(s.board,intent,now);s.deadline=s.board.deadline;
  const result=completedHole(s.board);
  if(result){
   const actor=s.players[s.turnIndex].id;s.runs[actor]=structuredClone(s.board);s.scores[actor]=s.board.score;
@@ -71,14 +73,19 @@ export async function synchronizeMegaMatch(rpc:Rpc,input:MegaLiveRow,actor:strin
  }
  return row;
 }
+async function liveProjection(row:MegaLiveRow,actor:string,cachedHole?:number){
+ const value=projectLive(row);
+ return {...value,megaFast:row.mega_fast&&value.canAct&&row.state.players[row.state.turnIndex]?.userId===actor
+  ?await sealHole(row.state.board,actor,Number(row.server_at),cachedHole):undefined};
+}
 export async function megaLiveOperation(rpc:Rpc,actor:string,body:Record<string,any>){
  if(!['state','action'].includes(body.op)||!isUuid(body.matchId))throw Error('mega:invalid_request');
  if(body.op==='action'&&(!isUuid(body.requestId)||!Number.isSafeInteger(body.revision)||typeof body.scope!=='string'))throw Error('mega:invalid_request');
  let row:MegaLiveRow=await rpc('mega_live_load',{p_match:body.matchId,p_actor:actor,p_request:body.op==='action'?body.requestId:null});
- const intent=body.intent as Intent;
- if(body.op==='action'&&(!intent||!['open','draw','replace','discard','stand-pat'].includes(intent.type)))throw Error('mega:invalid_action');
+ const intent=body.intent as Intent|MegaSteps;
+ if(body.op==='action'&&(!intent||!['open','draw','replace','discard','stand-pat','mega_steps'].includes(intent.type)))throw Error('mega:invalid_action');
  const fingerprint=JSON.stringify({matchId:body.matchId,revision:body.revision,scope:body.scope,intent});
- if(row.receipt){if(row.receipt.actor!==actor||row.receipt.fingerprint!==fingerprint)throw Error('mega:request_conflict');return projectLive(row);}
+ if(row.receipt){if(row.receipt.actor!==actor||row.receipt.fingerprint!==fingerprint)throw Error('mega:request_conflict');return liveProjection(row,actor);}
  row=await synchronizeMegaMatch(rpc,row,actor);
  if(body.op==='action'){
   if(!projectLive(row).canAct||Number(row.revision)!==body.revision||projectLive(row).scope!==body.scope)throw Error('mega:stale_action');
@@ -86,5 +93,5 @@ export async function megaLiveOperation(rpc:Rpc,actor:string,body:Record<string,
   const result=await rpc('mega_live_commit',{p_match:row.dealer_game_id,p_actor:actor,p_revision:row.revision,p_state:next,p_request:body.requestId,p_fingerprint:fingerprint});
   if(!['committed','duplicate'].includes(result.outcome))throw Error('mega:stale_action');row=result.record;
  }
- return projectLive(row);
+ return liveProjection(row,actor,intent?.type==='mega_steps'?intent.hole:undefined);
 }

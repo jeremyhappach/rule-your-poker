@@ -5,13 +5,14 @@ const browser=await chromium.launch({channel:'chrome',headless:true}),errors=[],
 page.on('pageerror',e=>errors.push(e.message));
 await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
 try{
- await page.goto(base+'?gate&holes=3');await page.getByRole('button',{name:'Skip Animation'}).waitFor();
+ await page.goto(base+'?gate&holes=3');await page.getByRole('button',{name:'OK',exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>sessionStorage.getItem('mega-proof-seen')),null);
  assert.equal(await page.getByText('Your playable hole is ready',{exact:true}).count(),0);
- await page.reload();await page.getByRole('button',{name:'Skip Animation'}).waitFor();
+ await page.reload();await page.getByRole('button',{name:'OK',exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>sessionStorage.getItem('mega-proof-seen')),null);
+ await page.locator('.mega-tableau .mega-card[disabled]').first().waitFor();
  assert.equal(await page.locator('.mega-tableau .mega-card[disabled]').count(),6);
- await page.getByRole('button',{name:'Skip Animation'}).click();await page.getByText('Your playable hole is ready',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'OK',exact:true}).click();await page.getByText('Your playable hole is ready',{exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>window.megaCompetition.actions.filter(a=>a.name==='delayed_review_ack').length),1);
  await page.reload();await page.getByText('Your playable hole is ready',{exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>window.megaCompetition.actions.filter(a=>a.name==='delayed_review_ack').length),0);

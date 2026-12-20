@@ -116,7 +116,7 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
  },[matchId,childId,userId,navigate]);
  const accept=useCallback((value:Snapshot,command?:Record<string,unknown>|null,diagnosticRequestId?:string)=>{
   // Ciphertext/nonce vary across deliveries; they are transport, not canonical progress.
-  const envelope=value.fast;value={...value,fast:undefined,requestId:undefined,acceptedRequestIds:undefined,batchError:undefined};
+  const envelope=value.fast,mega=value.megaFast;value={...value,megaFast:undefined,fast:undefined,requestId:undefined,acceptedRequestIds:undefined,batchError:undefined};
   const triRequestId=value.game==='tri-towers'?command?.requestId??diagnosticRequestId:undefined;
   if(triRequestId)triCaptureMark(triRequestId,'admissionStart');
   if(value.game==='run21')run21CaptureMark(command?.requestId,'admissionStart');
@@ -161,7 +161,7 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
   // A duplicate/recovery response cannot rewind an already-running result window.
   const at=old?Math.max(value.serverAt,clock.current.at+performance.now()-clock.current.received):value.serverAt;
   clock.current={at,received:performance.now()};setNow(at);
-  setSnapshot(old=>old&&old.revision>value.revision?old:value);
+  setSnapshot(old=>old&&old.revision>value.revision?old:mega?{...value,megaFast:mega}:value);
   if(typeof triRequestId==='string'){
    triCaptureMark(triRequestId,'accepted');captureConfirmation.current={requestId:triRequestId,revision:value.revision};
   }
@@ -410,7 +410,7 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
  }
  if(snapshot.game==='mega-card-golf')return <div className="arcade-run async-turn" data-shell-presentation-mode="fullscreen"><div className="delayed-turn-nav">{home}<span>{realMoney?'Real money':'Play money'} · Hole {displayRound}</span></div>
   {error&&<p role="alert">{error}<button onClick={()=>void refresh()}>Reconnect</button></p>}
-  <MegaCompetitionBoard view={board} userId={userId} now={now} pending={pending} canAct={canAct} onIntent={i=>act(i)} activeTab={tab} setActiveTab={setTab} navigation={<nav>{home}<button onClick={()=>setTab('lobby')}>Rules</button></nav>}
+  <MegaCompetitionBoard envelope={ended?undefined:snapshot.megaFast} view={board} userId={userId} now={now} pending={pending} canAct={canAct} fastEnabled={turnAvailable} onIntent={i=>act(i)} activeTab={tab} setActiveTab={setTab} navigation={<nav>{home}<button onClick={()=>setTab('lobby')}>Rules</button></nav>}
    onPresentationDone={()=>{if(ended)finish(snapshot);}}
    scorecard={frame=><MegaCompetitionScorecard course={board.config.name} holes={board.config.holes} hole={displayRound!} players={participants} results={(snapshot.holeResults??[]).filter(r=>r.actor!==userId||r.hole<frame.view.hole||frame.scoring?.finished)} write={frame.scoring?.finished?{actor:userId,hole:frame.view.hole}:undefined}/>}/></div>;
  if(snapshot.game==='357-drop')return <Drop357TurnBoard id={childId} revision={snapshot.revision} board={board} userId={userId} now={now} pending={pending} error={error} epoch={audio.epoch} liveEntry={audio.liveEntry} canAct={canAct} cue={dropCue} onIntent={act} reconnect={()=>void refresh()} controls={headerHome} ownName={ownName} opponent={header.opponent}/>;
