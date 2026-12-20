@@ -2,6 +2,8 @@
 import {act,cleanup,fireEvent,render,screen,within} from '@testing-library/react';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import {MemoryRouter,Routes,Route} from 'react-router-dom';
+import {TooltipProvider} from '@/components/ui/tooltip';
+import {ResponsiveGeometryProvider} from '@/lib/canonicalShell/ResponsiveGeometryProvider';
 import type {Home,ChildSummary} from '@/lib/delayed/client';
 import {orderedLobbyGames,isReviewedGame} from '@/lib/delayed/lobbyPresentation';
 const mock=vi.hoisted(()=>({rpc:vi.fn(),user:'me',home:null as any}));
@@ -179,24 +181,27 @@ it('waits for the loaded lineup before showing deadline order, and keeps that or
  }finally{vi.useRealTimers();}
 });
 
-it('skips the exact unviewed final once, exposes verified scores, net and outcome without entering review',async()=>{
+it('opens the prompt from the match, then skips the exact final once and reveals the score, net and outcome',async()=>{
  const c=mock.home.lineup[2];Object.assign(c,{reviewId:'event',reviewCount:2,flowVersion:'delayed/sealed/1',scores:{me:50,other:0},pendingResults:{other:1}});
  const fresh=structuredClone(mock.home);fresh.revision++;
  Object.assign(fresh.lineup[2],{viewed:true,reviewCount:0,pendingResults:{},scores:{me:50,other:712},result:{delta:-11,winner:'other'}});
  let release!:(v:Home)=>void;
- mock.rpc.mockImplementation(async name=>name==='delayed_home'?mock.home:name==='delayed_skip_final'?new Promise(r=>release=r):{});
- mount();await flush();
- expect(screen.queryByText('712')).toBeNull();
- expect(screen.getByRole('link',{name:'View Final Results'})).toBeTruthy();
+ const events=[{id:'r1',kind:'attempt',round:1,actor:'other',actorName:'mcru81',score:712,receipt:{game:'tri-towers'},seen:false},{id:'event',kind:'child',receipt:{winner:'other'},seen:false}];
+ mock.rpc.mockImplementation(async name=>name==='delayed_home'?mock.home:name==='delayed_reviews'?{orderedReviews:true,terminal:true,events}:name==='delayed_review_begin'?{elapsed:0}:name==='delayed_skip_final'?new Promise(r=>release=r):{});
+ render(<TooltipProvider><ResponsiveGeometryProvider><MemoryRouter initialEntries={['/delayed/match']}><Routes><Route path='/delayed/:matchId' element={<Delayed/>}/></Routes></MemoryRouter></ResponsiveGeometryProvider></TooltipProvider>);await flush();
+ expect(screen.queryByText('712')).toBeNull();expect(screen.queryByRole('button',{name:'Skip'})).toBeNull();
+ fireEvent.click(screen.getByRole('link',{name:'View Final Results'}));await flush();
+ expect(screen.getByText("Showing mcru81's Round 1 results")).toBeTruthy();
+ expect(screen.getByRole('button',{name:'OK'})).toBeTruthy();
  const skip=screen.getByRole('button',{name:'Skip'});act(()=>{skip.click();skip.click();});
  expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_skip_final')).toEqual([['delayed_skip_final',{p_match:'match',p_child:'unreviewed',p_event:'event'}]]);
- await act(async()=>release(fresh));await flush();
+ mock.home=fresh;await act(async()=>release(fresh));await flush();
  expect(screen.getByText('712')).toBeTruthy();
  const card=document.querySelector('[data-child-id="unreviewed"]')!;
  expect(card.getAttribute('data-reviewable')).toBeNull();expect(card.getAttribute('data-completed')).toBe('true');
  expect(card.textContent).toContain('L $11');expect(document.querySelector('.async-current-net-player')?.textContent).toBe('Hap−$8');
  expect(screen.queryByRole('button',{name:'Skip'})).toBeNull();
- expect(mock.rpc.mock.calls.some(c=>['delayed_review_begin','delayed_reviews','delayed_finale_ack'].includes(c[0]))).toBe(false);
+ expect(mock.rpc.mock.calls.some(c=>['delayed_review_ack','delayed_finale_ack'].includes(c[0]))).toBe(false);
 });
 it('never offers final skip in place of a bonus or unfinished round',async()=>{
  Object.assign(mock.home.lineup[2],{reviewId:'event',bonusAvailable:true,playable:true,flowVersion:'delayed/sealed/1',reviewCount:1});

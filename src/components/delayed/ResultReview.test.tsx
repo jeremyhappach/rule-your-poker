@@ -34,19 +34,32 @@ afterEach(()=>{if(mock.home.policyVersion!=='delayed/sealed/1'){expect(platformA
 const flush=async()=>act(async()=>{await Promise.resolve();await Promise.resolve();});
 const advance=async(ms:number)=>act(async()=>{await vi.advanceTimersByTimeAsync(ms);});
 const gate=()=> <ReviewGate home={mock.home} childId='child' matchId='match' userId='me'>{(_reviews,confirmed)=> <h1 data-confirmed={confirmed}>Gameplay owner</h1>}</ReviewGate>;
-it('immediate OK interrupts the intro, acknowledges once and enters the requested turn',async()=>{
+it.each([0,2999])('OK starts the full replay at %i ms without acknowledging or skipping frames',async delay=>{
  mount(gate());await flush();expect(screen.getByText("Showing Other's results")).toBeTruthy();
+ expect(screen.getByRole('button',{name:'Skip'})).toBeTruthy();await advance(delay);
  const ok=screen.getByRole('button',{name:'OK'});act(()=>{ok.click();ok.click();});
- await flush();expect(screen.getByText('Gameplay owner')).toBeTruthy();
- await advance(60000);expect(mock.rpc.mock.calls.filter(([name])=>name==='delayed_review_ack')).toHaveLength(1);
+ expect(screen.getByText('Historic board replay is unavailable.')).toBeTruthy();
+ expect(screen.queryByRole('button',{name:'OK'})).toBeNull();expect(screen.getByRole('button',{name:'Skip'})).toBeTruthy();
+ await advance(5950);expect(mock.rpc.mock.calls.some(c=>c[0]==='delayed_review_ack')).toBe(false);
+ await advance(100);await flush();expect(screen.getByText('Your turn!')).toBeTruthy();
+ expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack')).toHaveLength(1);
 });
-it('reduced-motion post-score OK uses the visible result and respects offline playback',async()=>{
+it('prompt Skip returns an unfinished match to its own lobby despite a realtime echo, without starting gameplay',async()=>{
+ mock.home.lineup[0].terminal=false;mock.home.status='active';
+ const original=mock.rpc.getMockImplementation()!;
+ mock.rpc.mockImplementation(async(name,args)=>{const result=await original(name,args);if(name==='delayed_review_ack')mock.change();return result;});
+ mount(gate());await flush();
+ const skip=screen.getByRole('button',{name:'Skip'});act(()=>{skip.click();skip.click();});await flush();
+ expect(screen.getByText('Match home destination')).toBeTruthy();expect(screen.queryByText('Gameplay owner')).toBeNull();
+ await advance(60000);expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack')).toHaveLength(1);
+});
+it('reduced-motion replay Skip uses the visible result and respects offline playback',async()=>{
  window.matchMedia=vi.fn().mockReturnValue({matches:true});
  mount(gate());
  await flush();
  await advance(3000);
  expect(screen.getByText('100 points')).toBeTruthy();
- const ok=screen.getByRole<HTMLButtonElement>('button',{name:'OK'});
+ const ok=screen.getByRole<HTMLButtonElement>('button',{name:'Skip'});
  Object.defineProperty(navigator,'onLine',{configurable:true,value:false});
  await act(async()=>window.dispatchEvent(new Event('offline')));
  expect(ok.disabled).toBe(true);
@@ -111,6 +124,19 @@ it.each(['seen','unseen','stale','started'])('lobby bonus entry honors exact ide
  if(mode==='unseen'){await advance(15000);await flush();}
  expect(!!screen.queryByText('Bonus gameplay owner')).toBe(mode==='seen'||mode==='started');
  if(mode!=='unseen')expect(mock.rpc.mock.calls.some(c=>c[0]==='delayed_review_begin'||c[0]==='delayed_review_ack')).toBe(false);
+});
+it.each(['prompt','replay'])('%s Skip consumes only the eligible rounds in order, leaving the next action intact',async stage=>{
+ postRoundFixture();
+ mock.state.events=[3,2,1].map(round=>({...mock.state.events[0],id:'r'+round,round}));
+ mount(<ChildResults childId="child" matchId="match" userId="me"/>,'/review?postRound=2');await flush();
+ if(stage==='replay'){fireEvent.click(screen.getByRole('button',{name:'OK'}));await advance(450);}
+ fireEvent.click(screen.getByRole('button',{name:'Skip'}));await flush();
+ if(stage==='prompt')expect(screen.getByText('Match home destination')).toBeTruthy();
+ else expect(screen.getByRole('link',{name:'Play Round 3'})).toBeTruthy();
+ await advance(60000);
+ expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack').map(c=>c[1].p_event)).toEqual(['r1','r2']);
+ expect(mock.state.events[0].seen).toBe(false);
+ expect(mock.rpc.mock.calls.some(c=>c[0]==='delayed_skip_final')).toBe(false);
 });
 it.each([1,2])('automatically reviews eligible rounds, then waits for Play or Return to Lobby (%s games)',async count=>{
  postRoundFixture();if(count===2)mock.home.lineup.push({...mock.home.lineup[0],id:'sibling'});
@@ -276,6 +302,30 @@ it('sealed terminal result preserves every round before automatic ending, includ
  expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack').map(c=>c[1].p_event)).toEqual(['event']);
  expect(screen.getByText('Game Complete')).toBeTruthy();expect(screen.queryByRole('button',{name:'OK'})).toBeTruthy();await advance(6000);
  expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack').map(c=>c[1].p_event)).toEqual(['event','final']);
+});
+it.each([true,false])('replay Skip reaches game over and acknowledges once with a final review ID (%s)',async atomic=>{
+ postRoundFixture();
+ Object.assign(mock.home.lineup[0],{terminal:true,regularComplete:true,playable:false});
+ if(atomic)mock.home.lineup[0].reviewId='final';
+ const original=mock.rpc.getMockImplementation()!;
+ mock.rpc.mockImplementation(async(name,args)=>{
+  if(name!=='delayed_skip_final')return original(name,args);
+  expect(args).toEqual({p_match:'match',p_child:'child',p_event:'final'});
+  mock.state.events.forEach((e:any)=>{e.seen=true;});
+  mock.home.lineup[0].viewed=true;return mock.home;
+ });
+ mock.state.terminal=true;
+ mock.state.events=[1,2].map(round=>({...mock.state.events[0],round,id:'r'+round}));
+ mock.state.events.push({id:'final',kind:'child',receipt:{winner:'other'},seen:false});
+ mount(<ChildResults childId="child" matchId="match" userId="me"/>);await flush();
+ fireEvent.click(screen.getByRole('button',{name:'OK'}));
+ const skip=screen.getByRole('button',{name:'Skip'});act(()=>{skip.click();skip.click();});await flush();
+ expect(screen.getByText('Game Complete')).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'OK'}));await flush();await advance(60000);
+ expect(screen.getByText('Match home destination')).toBeTruthy();
+ expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack').map(c=>c[1].p_event)).toEqual(atomic?[]:['r1','r2','final']);
+ expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_skip_final')).toHaveLength(atomic?1:0);
+ expect(mock.rpc.mock.calls.some(c=>c[0]==='delayed_finale_ack')).toBe(false);
 });
 it('explicit round-two replay preserves existing acknowledgements and plays the final sequence',async()=>{
  savedChucky();mock.home.policyVersion='delayed/sealed/1';mock.home.lineup[0].flowVersion='delayed/sealed/1';mock.state.orderedReviews=true;mock.state.terminal=true;

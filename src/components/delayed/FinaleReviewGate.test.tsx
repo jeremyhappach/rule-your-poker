@@ -95,7 +95,7 @@ it('archive See Results opens a passive record without acknowledging pending liv
 });
 it('finished entry does not turn historical attempts into obligations',async()=>{
  mock.finaleSeen=true;mock.events.run[1].seen=true;mount('/delayed/match?review=run&finished=1');await flush();
- expect(screen.getByText('Game Complete')).toBeTruthy();await advance(6100);expect(acks()).toEqual(['run-child']);expect(mock.events.run[0].seen).toBe(false);
+ expect(screen.getByText('Game Complete')).toBeTruthy();await advance(6100);expect(acks()).toEqual([]);expect(mock.events.run[0].seen).toBe(false);
 });
 it('an unread historical attempt does not restore a completed outcome obligation',async()=>{
  mock.events.run[1].seen=true;mount();await flush();expect(screen.getAllByRole('link',{name:'View Game Results'})).toHaveLength(1);

@@ -4,7 +4,12 @@
 
 ## Mega Card Golf fast play and Async results
 
-`server/megaCardGolf/fast.ts` seals the active hole and verifies ordered moves. `src/lib/megaCardGolf/fast.ts` and `src/components/megaCardGolf/useMegaFast.ts` handle local projection and pending moves. `src/components/delayed/ResultReview.tsx` handles shared review interruption. `src/pages/Delayed.tsx` uses `delayed_skip_final` from `supabase/migrations/20261220164126_mega_fast_async_skip.sql`. The rollback proof lives in `supabase/mega-card-golf/fast-skip-proof.sql`.
+`server/megaCardGolf/fast.ts` seals the active hole and verifies ordered moves. `src/lib/megaCardGolf/fast.ts` and `src/components/megaCardGolf/useMegaFast.ts` handle local projection and pending moves.
+
+`src/components/delayed/ResultReview.tsx` owns the replay timeline and continuation.
+`src/components/delayed/ReviewActions.tsx` shares the prompt and per-viewer acknowledgements with Five Alive.
+It returns prompt skips to Match Home and uses `delayed_skip_final` for eligible finished games.
+See `supabase/migrations/20261220164126_mega_fast_async_skip.sql` and `supabase/mega-card-golf/fast-skip-proof.sql`.
 
 ## Hill Country Golf
 

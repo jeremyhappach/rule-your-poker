@@ -11,7 +11,7 @@ afterEach(()=>{cleanup();vi.useRealTimers();vi.restoreAllMocks();rpc.mockReset()
 const wrong={word:'STARE',feedback:['absent','present','absent','absent','correct'] as any};
 const right={word:'APPLE',feedback:Array(5).fill('correct')};
 const result={answer:'APPLE',difficulty:1,solved:true,score:800,guesses:[right]};
-const props={event:{id:'review',round:2,seen:false},own:result,opponent:{...result,score:392,guesses:[wrong,wrong,right]},prior:[1600,490] as [number,number],userId:'me',opponentName:'Hap',onDone:vi.fn(async()=>{}),onBack:vi.fn(),onRules:vi.fn()};
+const props={childId:'child',matchId:'match',remaining:['review'],event:{id:'review',round:2,seen:false},own:result,opponent:{...result,score:392,guesses:[wrong,wrong,right]},prior:[1600,490] as [number,number],userId:'me',opponentName:'Hap',onDone:vi.fn(async()=>{}),onBack:vi.fn(),onRules:vi.fn()};
 function mount(opponent=props.opponent){return render(<MemoryRouter><FiveAliveOpponentReview {...props} opponent={opponent}/></MemoryRouter>);}
 function row(container:HTMLElement){for(let column=0;column<5;column++){const tile=container.querySelector('[data-reveal="close"]')!;expect(tile).toBeTruthy();endAnimation(tile,'five-alive-flip-close');endAnimation(tile,'five-alive-flip-open');}}
 it('introduces the exact word, reveals each row, holds calculations, counts only the opponent then ACKs once',async()=>{
@@ -42,13 +42,15 @@ it.each([true,false])('distinguishes sixth-guess solve=%s and retains zero on a 
 });
 it('does not acknowledge interruption and skips an already seen receipt',async()=>{
  rpc.mockResolvedValue({seen:false});const ui=mount();await act(async()=>{});ui.unmount();expect(rpc.mock.calls.some(c=>c[0]==='delayed_review_ack')).toBe(false);
- rpc.mockResolvedValue({seen:true});const done=vi.fn(async()=>{});render(<FiveAliveOpponentReview {...props} onDone={done}/>);await act(async()=>{});expect(done).toHaveBeenCalledTimes(1);expect(audio).not.toHaveBeenCalled();
+ rpc.mockResolvedValue({seen:true});const done=vi.fn(async()=>{});render(<MemoryRouter><FiveAliveOpponentReview {...props} onDone={done}/></MemoryRouter>);await act(async()=>{});expect(done).toHaveBeenCalledTimes(1);expect(audio).not.toHaveBeenCalled();
 });
 
 it('interrupts the first frame for zero points without waiting five seconds',async()=>{
  vi.useFakeTimers();rpc.mockResolvedValue({seen:false});
  mount({...props.opponent,solved:false,score:0,guesses:[]});await act(async()=>{});
- const ok=screen.getByRole('button',{name:'OK'});await act(async()=>{ok.click();ok.click();});
+ await act(async()=>screen.getByRole('button',{name:'OK'}).click());
+ expect(rpc.mock.calls.some(c=>c[0]==='delayed_review_ack')).toBe(false);
+ const skip=screen.getByRole('button',{name:'Skip'});await act(async()=>{skip.click();skip.click();});
  await act(async()=>vi.advanceTimersByTime(12000));
  expect(rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack')).toHaveLength(1);
  expect(screen.queryByLabelText('Guess board')).toBeNull();

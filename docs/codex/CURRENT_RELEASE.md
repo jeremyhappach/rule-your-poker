@@ -1,3 +1,22 @@
+# Async opponent results · December 20, 2026 · phone smoke pending
+
+The opponent results prompt offers OK and Skip. OK starts playback immediately.
+The existing timer still starts it if the player waits. Prompt Skip returns
+directly to this match and opens the completed game’s scores. During playback,
+the translucent Skip stops the remaining reveals and counts, then continues
+to the next turn, bonus choice, lobby or game result.
+
+Both paths use the existing viewer receipts. The deployed rollback check
+covered wins and ties in both money modes, including repeat acknowledgements,
+unchanged settlement and the other viewer’s independent pending results.
+No migration. The full build passed. A touch browser exercised all four paths
+with isolated three-hole responses from the rollback fixture and replay boards
+from the shared engine. Each path showed 51 and 117, a $3 win, +$3 net and
+zero pending game reviews after refresh.
+
+On a phone, try waiting, OK through completion, OK then Skip
+mid-count, and prompt Skip. Check the score, outcome and net after reloading.
+
 # Chess History restore · December 20, 2026 · phone smoke pending
 
 Admins can restore an earlier position or the start from **History → Moves** in Live and Async Chess. Restoring reopens eligible finished games and removes the discarded moves from the board, History and PGN. Private receipts, audit records and financial reversals remain immutable. A later Live game, a missing participant or unverifiable history blocks a restore. The player's three-second Undo and Words Admin Undo are unchanged.

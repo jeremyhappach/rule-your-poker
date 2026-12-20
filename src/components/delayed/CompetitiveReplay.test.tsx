@@ -49,8 +49,8 @@ it.each([1,2,3].flatMap(round=>[false,true].map(bonus=>({round,bonus}))))('357 r
  expect(score(ui.container,true)).toBe(f.before.toLocaleString());expect(score(ui.container,false)).toBe(f.own.toLocaleString());
  expect(ui.container.querySelectorAll('[data-revealed=true]')).toHaveLength(1);expect(ui.container.textContent).not.toContain('999,999');
  await tick(1000);expect(Number(score(ui.container,true)?.replace(/,/g,''))).toBeGreaterThan(f.before);expect(score(ui.container,false)).toBe(f.own.toLocaleString());
- await tick(f.duration-1050);expect(screen.getByRole('button',{name:'OK'})).toBeTruthy();
- await tick(50);expect(score(ui.container,true)).toBe(f.after.toLocaleString());expect(screen.getByRole('button',{name:'OK'})).toBeTruthy();expect(screen.queryByText('Game Complete')).toBeNull();
+ await tick(f.duration-1050);expect(screen.getByRole('button',{name:'Skip'})).toBeTruthy();
+ await tick(50);expect(score(ui.container,true)).toBe(f.after.toLocaleString());expect(screen.getByRole('button',{name:'Skip'})).toBeTruthy();expect(screen.queryByText('Game Complete')).toBeNull();
  await tick(2950);expect(score(ui.container,true)).toBe(f.after.toLocaleString());expect(mock.rpc.mock.calls.some(c=>c[0]==='delayed_review_ack')).toBe(false);
  await tick(100);await flush();expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack').map(c=>c[1].p_event)).toEqual(['current']);
  expect(f.e.board).toEqual(original);expect(platformAudio.follow).toHaveBeenCalled();
@@ -62,7 +62,7 @@ it.each([1,2,3])('Chucky round %s shows two cumulative pills and holds both befo
  await tick(f.duration-500+2950);expect(score(ui.container,true)).toBe(f.after.toLocaleString());expect(score(ui.container,false)).toBe(f.own.toLocaleString());expect(screen.queryByText('Game Complete')).toBeNull();
  await tick(100);await flush();expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack')).toHaveLength(1);
 });
-it.each(['357-drop','chucky-showdown'])('%s post-score OK and the timeout share one acknowledgment and continuation',async game=>{
+it.each(['357-drop','chucky-showdown'])('%s replay Skip and the timeout share one acknowledgment and continuation',async game=>{
  const f=fixture(game,2,true);
  const rpc=mock.rpc.getMockImplementation()!;
  let releaseAck!:()=>void;
@@ -73,12 +73,13 @@ it.each(['357-drop','chucky-showdown'])('%s post-score OK and the timeout share 
  });
  const ui=mount('/review?postRound=2');
  await flush();
- expect(screen.getByRole('button',{name:'OK'})).toBeTruthy();
- await tick(3500);
- const ok=screen.getByRole<HTMLButtonElement>('button',{name:'OK'});
- expect(ok.parentElement).toBe(ui.container.querySelector('.async-result-review'));
- expect(ok.classList.contains('async-post-score-ok')).toBe(true);
- act(()=>{ok.click();ok.click();});
+ fireEvent.click(screen.getByRole('button',{name:'OK'}));
+ expect(screen.getByRole('button',{name:'Skip'})).toBeTruthy();
+ await tick(500);
+ const skip=screen.getByRole<HTMLButtonElement>('button',{name:'Skip'});
+ expect(skip.parentElement).toBe(ui.container.querySelector('.async-result-review'));
+ expect(skip.classList.contains('async-review-skip')).toBe(true);
+ act(()=>{skip.click();skip.click();});
  expect(screen.queryByRole('button',{name:'OK'})).toBeNull();
  await tick(3100);
  expect(mock.rpc.mock.calls.filter(([name])=>name==='delayed_review_ack').map(([,args])=>args.p_event)).toEqual(['current']);
@@ -108,7 +109,7 @@ it.each(['ack','continuation'])('interrupted replay retries a failed %s without 
  const ui=mount();
  await flush();
  await tick(3000+f.duration);
- fireEvent.click(screen.getByRole('button',{name:'OK'}));
+ fireEvent.click(screen.getByRole('button',{name:'Skip'}));
  await flush();
  expect(screen.getByRole('alert').textContent).toContain(failure==='ack'?'Unable to confirm viewing':'Unable to load the next screen');
  expect(score(ui.container,true)).toBeUndefined();
@@ -131,7 +132,7 @@ it('ignores a late post-score acknowledgment after the review unmounts',async()=
  const ui=mount();
  await flush();
  await tick(3000+f.duration);
- fireEvent.click(screen.getByRole('button',{name:'OK'}));
+ fireEvent.click(screen.getByRole('button',{name:'Skip'}));
  ui.unmount();
  releaseAck();
  await flush();

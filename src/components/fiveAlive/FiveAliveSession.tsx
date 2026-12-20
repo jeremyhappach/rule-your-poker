@@ -22,7 +22,7 @@ type Reveal=FiveAliveWordResult;
 type RevealedWord=FiveAliveRevealedWord;
 interface Snapshot {id:string;revision:number;orderedReviews?:boolean;reviewRevision?:number;wordReviews?:FiveAliveWordReview[];segment?:number;status:string;terminal?:boolean;held?:boolean;score?:number;outcome?:{reason?:string;winner?:string|null}|null;
  view:{round:number;roundId?:string;score?:number;ownScore?:number;opponentScore?:number;ownFinished?:number;opponentFinished?:number;completed:boolean;current:FiveAliveRoundView|null;ownResult?:Reveal;revealed:RevealedWord[]}}
-interface Props {mode:'arcade'|'async';id:string;userId:string;matchId?:string;opponentName?:string;reviewOnly?:boolean;onReviewsComplete?:()=>Promise<unknown>;expectedRound?:number}
+interface Props {mode:'arcade'|'async';id:string;userId:string;matchId?:string;opponentName?:string;reviewOnly?:boolean;skipFinalId?:string;onReviewsComplete?:()=>Promise<unknown>;expectedRound?:number}
 interface Presentation {id:string;snapshot:Snapshot;row:number;phase:'reveal'|'award'|'failure';award:FiveAliveAwardEvent|null;failure?:string;helper?:{base:number;nextBase?:number}}
 const ownTotal=(value:Snapshot)=>(value.view.ownScore??value.view.score??value.score??0)+(value.view.ownResult?.score??0);
 function fiveAliveHeaderOpponent(value:Snapshot,name:string){
@@ -31,7 +31,7 @@ function fiveAliveHeaderOpponent(value:Snapshot,name:string){
 }
 
 /** Adapter to the existing Arcade / Async API, revision and realtime owners. */
-export function FiveAliveSession({mode,id,userId,matchId,opponentName='Opponent',reviewOnly,onReviewsComplete,expectedRound}:Props){
+export function FiveAliveSession({mode,id,userId,matchId,opponentName='Opponent',reviewOnly,skipFinalId,onReviewsComplete,expectedRound}:Props){
  const navigate=useNavigate(),location=useLocation();
  const carried=location.state?.fiveAliveResult as {userId:string;childId:string;snapshot:Snapshot}|undefined;
  const entrySnapshot=useRef(mode==='async'&&reviewOnly&&carried?.userId===userId&&carried.childId===id&&carried.snapshot?.id===id?carried.snapshot:null);
@@ -171,7 +171,10 @@ export function FiveAliveSession({mode,id,userId,matchId,opponentName='Opponent'
  },[mode,id,userId,reviewOnly,request,accept,refresh,connectionBlocked,showPresentation]);
  const back=()=>navigate(mode==='arcade'?'/arcade/five-alive'+(snapshot?.status==='completed'?'?result='+id:''):'/delayed/'+matchId);
  const lastPresented=useRef<typeof snapshot>(null);if(presentation)lastPresented.current=presentation.snapshot;
- const pendingReview=mode==='async'?(snapshot?.orderedReviews?snapshot.wordReviews?.find(r=>!r.seen&&(reviewOnly||r.round<(entryRound.current??snapshot.view.round))):reviewOnly&&snapshot?.wordReviews?.at(-1)?.seen===false?snapshot.wordReviews.at(-1):undefined):undefined;
+ const pendingWords=mode!=='async'?[]:snapshot?.orderedReviews
+  ?snapshot.wordReviews?.filter(r=>!r.seen&&(reviewOnly||r.round<(entryRound.current??snapshot.view.round)))??[]
+  :reviewOnly&&snapshot?.wordReviews?.at(-1)?.seen===false?[snapshot.wordReviews.at(-1)!]:[];
+ const pendingReview=pendingWords[0];
  if(pendingReview&&snapshot?.id===id)retainedReview.current={snapshot,event:pendingReview,userId};
  // Keep the acknowledged board mounted while its destination reads complete.
  const retained=retainedReview.current;
@@ -206,7 +209,8 @@ export function FiveAliveSession({mode,id,userId,matchId,opponentName='Opponent'
  const needsIntro=mode==='async'&&reviewedDuringVisit.current&&!reviewOnly&&!leavingAfterRound&&!review&&!presentation&&!submission&&!history&&!rules&&snapshot?.view.current&&!snapshot.view.current.completed&&snapshot.view.round>introduced;
  if(needsIntro)return <FiveAliveIntro identity={id+':word:'+snapshot.view.round} title={asyncRoundTitle(snapshot.view.round)} matchId={matchId} userId={userId} bell required onDone={finishIntro}/>;
  return <div className="arcade-run" data-shell-presentation-mode="fullscreen">
-  {!leavingAfterRound&&review&&reviewWord&&'own'in reviewWord&&!presentation&&!submission&&!history&&!rules?<FiveAliveOpponentReview key={review.id} event={review} own={reviewWord.own} opponent={reviewWord.opponent} prior={prior} scoreAfter={scoreAfter} userId={userId} matchId={matchId} opponentName={opponentName} onDone={reviewDone} onBack={back} onRules={()=>setRules(true)}/>:display?<><FiveAliveBoard key={`${mode}:${id}:${userId}:${display.view.round}`} mode={mode} round={display.view.round} opponentName={opponentName} score={leavingAfterRound&&snapshot?ownTotal(snapshot):animatedScore??ownTotal(display)}
+  {!leavingAfterRound&&review&&reviewWord&&'own'in reviewWord&&!presentation&&!submission&&!history&&!rules?<FiveAliveOpponentReview key={review.id} childId={id} skipFinalId={skipFinalId}
+   remaining={pendingWords.map(r=>r.id)} event={review} own={reviewWord.own} opponent={reviewWord.opponent} prior={prior} scoreAfter={scoreAfter} userId={userId} matchId={matchId} opponentName={opponentName} onDone={reviewDone} onBack={back} onRules={()=>setRules(true)}/>:display?<><FiveAliveBoard key={`${mode}:${id}:${userId}:${display.view.round}`} mode={mode} round={display.view.round} opponentName={opponentName} score={leavingAfterRound&&snapshot?ownTotal(snapshot):animatedScore??ownTotal(display)}
    compactHeader={!reviewOnly} headerOpponent={mode==='async'?fiveAliveHeaderOpponent(display,opponentName):undefined}
    scoreRef={scoreRef} opponentScore={display.view.opponentScore} current={current??null} pending={leavingAfterRound||pending||connectionBlocked||!!display.held||!!presentation||!!award||!!review||reviewOnly||rules||history||abandon} error={error}
    reveal={presentation?.phase==='reveal'?{id:presentation.id,row:presentation.row,helper:presentation.helper}:undefined} onRevealComplete={finishReveal} invalidAttempt={invalidAttempt} onHelperDrop={helperDrop}
