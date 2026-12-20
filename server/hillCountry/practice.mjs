@@ -5,7 +5,8 @@ import {apply,create,recover,uid,view} from './game.mjs'
 import {hill,validate} from './import.mjs'
 import {check,rest} from '../../src/lib/hillCountry/rules.mjs'
 
-const lies={fairway:[0,244],rough:[24,247],sand:[22,366],pitch:[0,347]}
+const lies={fairway:[0,244],rough:[24,247],sand:[22,366],pitch:[0,316],
+  flat:[0,104],sloped:[0,135],tiered:[0,375],downhill:[0,385],good:[22,366],settled:[22,366]}
 export function practiceCard(id,user,spot,now){
   check(typeof spot==='string')
   const s=create(id,user,'arcade',hill,0,0,now)
@@ -20,7 +21,11 @@ export function practiceCard(id,user,spot,now){
     p=[h.pin[0],h.pin[1]-Number(spot)/3]
   }else if(Object.hasOwn(lies,spot))p=lies[spot]
   else check(spot==='tee')
-  if(p)s.cards[0].ball=rest(h,p,n=>n-1)
+  if(spot==='downhill')h.pin=[0,374]
+  if(p){
+    const quality={fairway:0,flat:0,sloped:0,pitch:0,good:0,settled:1}
+    s.cards[0].ball=rest(h,p,n=>quality[spot]??n-1)
+  }
   return s
 }
 

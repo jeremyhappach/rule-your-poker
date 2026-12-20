@@ -1,9 +1,10 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID as id} from 'node:crypto'
-import {legal,lies,dist,contact,project,strike,rest,band,surface} from '../../src/lib/hillCountry/rules.mjs'
+import {clubs,grade,elevation,putter,legal,lies,dist,contact,project,strike,rest,band,surface} from '../../src/lib/hillCountry/rules.mjs'
 import {apply,create,view,summary,due,recover} from '../../server/hillCountry/game.mjs'
 import {hill,freeze,validate} from '../../server/hillCountry/import.mjs'
+import {swingPose} from '../../src/components/hillCountry/swing.mjs'
 import {greenLens} from '../../src/components/hillCountry/camera.mjs'
 import {practice} from './practice.mjs'
 import {importCourse} from '../../server/hillCountry/admin.mjs'
@@ -65,21 +66,70 @@ test('contact uses one outward and one return pass with signed edges',()=>{
   assert.equal(band(tee,4),10)
   assert.equal(band(tee,0),9)
 })
-test('55% example, wind, elevation, fairway and independent two-step draws',()=>{
-  const x=contact({...tee,mul:55},0,1200,1152,2256)
-  assert.equal(x.power,.528);assert.ok(Math.abs(x.length-137.28)<1e-6)
-  assert.ok(Math.abs(dist(project(h,tee,0,0),project({...h,wind:[0,0]},tee,0,0))-7.8)<.001)
-  for(const [p,ids] of [[[0,150],['fairway']],[[45,54],['light','medium','heavy']],[[30,280],['good','settled','buried']]]){
-    for(const [j,name] of ids.entries())for(const r of [min,max]){
-      const ball=rest(h,p,n=>n===3?j:r(n))
-      assert.equal(ball.id,name);assert.equal(ball.mul,lies[name][r===min?1:2])
+test('one draw per rest, symmetric contact power, duff outside and green and tee fixed',()=>{
+  for(const [p,ids] of [[[0,150],['fairway','tight']],[[45,54],['light','medium','heavy']],[[30,280],['good','settled','buried']]]){
+    for(const [j,name] of ids.entries()){
+      let draws=0
+      const ball=rest(h,p,n=>{draws++;assert.equal(n,ids.length);return j})
+      assert.equal(draws,1);assert.equal(ball.id,name);assert.equal(ball.mul,undefined)
+      for(const k of legal(ball))for(const sign of [-1,1])for(const offset of [0,.5,1]){
+        const [lo,hi]=ball.range
+        const x=contact(ball,k,1200,1200,2256+sign*12*band(ball,k)*offset,h)
+        assert.ok(Math.abs(x.power-(hi-(hi-lo)*offset)/100)<1e-10)
+        assert.equal(x.duff,false)
+        if(offset)assert.equal(Math.sign(x.bend),-sign)
+      }
     }
   }
+  const ball=rest(h,[30,280],()=>1)
+  assert.deepEqual(ball.range,[60,80])
+  const edge=band(ball,0)*12
+  for(const [power,f,length] of [[1200,0,208],[1200,.5,182],[1200,1,156],[600,0,104]]){
+    assert.ok(Math.abs(contact(ball,0,1200,power,2256+edge*f,h).length-length)<1e-9)
+  }
+  assert.equal(contact(ball,0,1200,1200,2256+edge+.01,h).duff,true)
+  assert.deepEqual(tee.range,[100,100])
+  assert.equal(contact(rest(h,[0,382],min),5,1200,600,undefined,h).power,.5)
 })
-test('correct club restrictions, water relief, OB stroke and distance and bunker',()=>{
-  assert.deepEqual(legal(rest(h,[30,280],max)),[4])
-  assert.throws(()=>strike(h,rest(h,[30,280],max),input,min))
-  assert.deepEqual(legal(rest(h,[42,60],max)),[2,3,4])
+test('older saved rests keep rolled multipliers, bag and putting contract',()=>{
+  const legacy={...h};delete legacy.shotModel
+  assert.equal(contact(rest(legacy,[30,280],n=>n===3?2:15),4,1200,1152,2256,legacy).power,.528)
+  assert.deepEqual(legal(rest(legacy,[30,280],max)),[4])
+  assert.deepEqual(legal(rest(legacy,[42,60],max)),[2,3,4])
+  assert.throws(()=>strike(legacy,rest(legacy,[30,280],max),input,min))
+})
+test('all 18 clubs, shot paths stay at address until impact, wind and terrain physics',()=>{
+  const green=rest(h,[0,382],min)
+  const bag=[...legal(tee),...legal(green)]
+  assert.equal(new Set(bag).size,18)
+  assert.equal(clubs.length,18)
+  for(const k of bag){
+    const ball=putter(k)?green:tee
+    const shot=strike(h,ball,{club:k,aim:0,powerTap:850,...(putter(k)?{}:{accuracyTap:2256})},min)
+    assert.ok(shot.contactMs>0);assert.equal(shot.trace[1][0],shot.contactMs)
+    assert.deepEqual(shot.trace[0].slice(1),shot.trace[1].slice(1))
+    assert.ok(shot.trace[2][0]>shot.contactMs)
+    assert.notDeepEqual(shot.trace[2].slice(1),shot.trace[1].slice(1))
+  }
+  assert.ok(Math.abs(dist(project(h,tee,0,0),project({...h,wind:[0,0]},tee,0,0))-7.8)<.001)
+  assert.ok(Math.hypot(...grade(h,[0,214]))<.001)
+  assert.ok(Math.hypot(...grade(h,[0,246]))>2)
+  assert.ok(elevation(h,[0,386])-elevation(h,[0,374])>.22)
+  const uphill=strike(h,rest(h,[0,375],min),{aim:0,club:6,powerTap:300},min)
+  const downhill=strike(h,rest(h,[0,385],min),{aim:180,club:6,powerTap:300},min)
+  assert.ok(dist(uphill.before.p,uphill.after.p)<dist(downhill.before.p,downhill.after.p))
+})
+test('club head passes through the ball at contact for clean and poor strikes',()=>{
+  for(const accuracyTap of [2256,2210,2302,1780]){
+    const shot=strike(h,tee,{...input,accuracyTap},max)
+    const {contactMs}=shot
+    assert.ok(Math.hypot(...swingPose(shot,contactMs).head)<1e-8)
+    assert.ok(Math.hypot(...swingPose(shot,contactMs-65).head)>10)
+    assert.ok(Math.hypot(...swingPose(shot,contactMs+65).head)>10)
+    assert.equal(swingPose(shot,contactMs+440).finish,shot.duff?.26:1)
+  }
+})
+test('water relief and OB stroke and distance',()=>{
   const water=strike(h,tee,{...input,aim:9,powerTap:850},min)
   assert.equal(water.hazard,'water');assert.equal(water.penalty,1)
   assert.ok(dist(water.after.p,h.pin)>=dist(water.land,h.pin))
@@ -91,7 +141,8 @@ test('putt capture, overshoot and slope, immutable path',()=>{
   const ball=rest(h,[0,382],min)
   const putt={aim:0,club:5,powerTap:520}
   assert.deepEqual(legal(ball),[5,6,7])
-  assert.equal(strike(h,ball,putt,min).holed,true)
+  assert.equal(strike(h,ball,putt,min).holed,false)
+  assert.equal(strike(h,ball,{...putt,aim:2,powerTap:620},min).holed,true)
   const long={aim:0,club:6,powerTap:1152}
   const fast=strike(h,ball,long,max)
   assert.equal(fast.holed,false)
@@ -120,7 +171,7 @@ test('all putters finish on the outward power tap and retry without adding strok
 })
 test('old frozen putts, new putt timeout, and genuine duffs have distinct outcomes',()=>{
   const old=setup('arcade')
-  delete old.h.putting
+  delete old.h.putting;delete old.h.shotModel
   old.cards[0].ball=rest(old.h,[0,382],min)
   const putt=command(old,'begin',{club:5,aim:0,seq:0})
   apply(old,a,putt,0)
@@ -217,7 +268,8 @@ test('live turn order, idle recovery and no premature action',()=>{
   hit(s,a,100,0)
   assert.equal(view(s,a).mine,false)
   assert.throws(()=>hit(s,b,2500,0))
-  hit(s,b,6000,0,0,850)
+  assert.throws(()=>hit(s,b,s.notBefore-1,0))
+  hit(s,b,s.notBefore,0,0,850)
   assert.equal(s.turn,1)
   recover(s,500000)
   assert.equal(s.phase,'complete');assert.equal(due(s),null)

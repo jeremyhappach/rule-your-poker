@@ -132,8 +132,8 @@ function recoverClose(s) {
 }
 const duration=c=>c.shots.reduce((sum,e)=>sum+e.ms,1)
 function playback(c){
-  return c.shots.map(({before,after,club,whiff,duff,penalty,hazard,trace,ms,holed,seq,score,pickup,hitTree})=>
-    ({before,after,club,whiff,duff,penalty,hazard,trace,ms,holed,seq,score,pickup,hitTree}))
+  return c.shots.map(({before,after,club,whiff,duff,penalty,hazard,trace,ms,holed,seq,score,pickup,hitTree,contactMs,stroke})=>
+    ({before,after,club,whiff,duff,penalty,hazard,trace,ms,holed,seq,score,pickup,hitTree,contactMs,stroke}))
 }
 // All client responses are constructed here. Never serialize an entire match or an opponent's pending inputs.
 export function view(s,user){

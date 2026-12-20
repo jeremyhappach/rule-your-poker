@@ -1,14 +1,26 @@
 // Distances and positions are local yards, time is milliseconds, grade is percent.
 export const version = 'ptown-golf/1'
+// IDs 0–7 are embedded in existing cards and replays. Bag order is separate.
+// Name, nominal distance, max bend, rollout, loft, timing allowance, family.
 export const clubs = [
-  ['Driver',260,9,10],['3 wood',225,8,8],['5 iron',185,7,6],['7 iron',150,6,4],['Wedge',110,5,2],
-  ['Putter',30,3,7],['Putter',100,3,5],['Putter',200,3,3.5]
+  ['Driver',260,9,10,10,0,'Wood'],['3 Wood',225,8,8,15,.15,'Wood'],
+  ['5 Iron',185,7,6,26,.5,'Iron'],['7 Iron',150,6,4,34,.85,'Iron'],
+  ['Pitching Wedge',110,5,2,46,2,'Wedge'],
+  ['Putter',30,3,7,3,0,'Putter'],['Putter',100,3,5,3,0,'Putter'],['Putter',200,3,3.5,3,0,'Putter'],
+  ['5 Wood',210,7.8,7.4,18,.25,'Wood'],['7 Wood',200,7.4,6.8,21,.4,'Wood'],
+  ['2 Iron',215,8.6,9,17,-.8,'Iron'],['3 Iron',205,8.1,8,20,-.4,'Iron'],
+  ['4 Iron',195,7.5,7,23,.1,'Iron'],['6 Iron',168,6.5,5,30,.65,'Iron'],
+  ['8 Iron',137,5.7,3.5,38,1.15,'Iron'],['9 Iron',124,5.4,3,42,1.5,'Iron'],
+  ['Sand Wedge',90,4.6,1.5,54,1.85,'Wedge'],['Lob Wedge',70,4.1,.9,60,1.6,'Wedge']
 ]
+const longBag=[0,1,8,9,10,11,12,2,13,3,14,15,4,16,17]
+export const putter=k=>k>=5&&k<=7
+export const graduated=h=>h?.shotModel==='contact/1'
 export const lies = {
   tee:['Tee',100,100,9], fairway:['Fairway',95,100,8],
   light:['Light rough',86,94,7], medium:['Medium rough',76,85,5], heavy:['Heavy rough',60,75,3.5],
   good:['Good sand',80,90,5], settled:['Settled sand',61,79,4], buried:['Buried sand',40,60,2.5],
-  green:['Green',100,100,7]
+  tight:['Tight fairway',95,98,7], green:['Green',100,100,7]
 }
 export function check(v, reason='Invalid request') { if(!v) throw Error(reason) }
 export const dist = ([x,y],[a,b]) => Math.hypot(x-a,y-b)
@@ -34,61 +46,109 @@ export function surface(h,p) {
 }
 export function rest(h,p,random,tee=false) {
   const ground=tee?'tee':surface(h,p)
+  if(graduated(h)){
+    const options={rough:['light','medium','heavy'],sand:['good','settled','buried'],fairway:['fairway','tight']}[ground]
+    const id=options?options[random(options.length)]:ground
+    const range=id==='settled'?[60,80]:lies[id].slice(1,3)
+    return {p:round(p),ground,id,range}
+  }
   const choices={rough:['light','medium','heavy'],sand:['good','settled','buried']}[ground]
   const id=choices?choices[random(choices.length)]:ground
   const [,min,max]=lies[id]
   return {p:round(p),ground,id,mul:min===max?min:min+random(max-min+1)}
 }
-export const legal = b => ({tee:[0,1,2,3,4],fairway:[1,2,3,4],rough:[2,3,4],sand:[4],green:[5,6,7]})[b.ground]
-export const band = (b,k) => k>=5?clubs[k][3]:k===4&&['tee','fairway'].includes(b.ground)?10:lies[b.id][3]
+export const legal = b => b.range&&b.ground!=='green'?longBag:({tee:[0,1,2,3,4],fairway:[1,2,3,4],rough:[2,3,4],sand:[4],green:[5,6,7]})[b.ground]
+export function band(b,k) {
+  if(!b.range)return putter(k)?clubs[k][3]:k===4&&['tee','fairway'].includes(b.ground)?10:lies[b.id][3]
+  if(putter(k))return 0
+  const base=lies[b.id][3],bonus=clubs[k][5]
+  if(b.ground==='sand'||b.ground==='rough')return Math.max(1.5,base+(bonus-1)*.6)
+  return Math.min(10,base+bonus)
+}
+export const potential=b=>b.range?.[1]??b.mul
 export function recommend(h,b) {
   const bag=legal(b), d=dist(b.p,h.pin)
   if(b.ground==='tee')return 0
   if(b.ground==='green')return bag.find(k=>clubs[k][1]+.001>=d*(powerOnly(h,k)?3:3.1))??7
-  return [...bag].reverse().find(k=>clubs[k][1]*b.mul/100>=d*.99)??bag[0]
+  const suitable=b.range?bag.filter(i=>b.ground==='sand'?clubs[i][6]==='Wedge':b.ground!=='rough'||clubs[i][6]!=='Wood')
+    .sort((i,j)=>clubs[j][1]-clubs[i][1]):bag
+  return [...suitable].reverse().find(k=>clubs[k][1]*potential(b)/100>=d*.99)??suitable[0]
 }
-function elevation(h,p) {
+function profile(h,p) {
   const rows=h.elevation
   const i=rows.findIndex(([y])=>y>p[1])
   if(i<=0)return rows[i<0?rows.length-1:0][1]
   const [y,z]=rows[i-1], [end,top]=rows[i]
   return z+(top-z)*(p[1]-y)/(end-y)
 }
+// Heights and coordinates are yards. A smooth apron blends the green shelf into the fairway.
+export function elevation(h,p){
+  let z=profile(h,p)
+  if(!graduated(h))return z
+  const [x,y]=p,land=h.terrain
+  for(const [u,v,rx,ry,height] of land.mounds){
+    const q=1-((x-u)/rx)**2-((y-v)/ry)**2
+    if(q>0)z+=height*q*q*q
+  }
+  const [u,v,step,rise,radius]=land.green
+  const apron=Math.min(1,Math.max(0,(radius+6-Math.hypot(x-u,y-v))/6))
+  if(apron){
+    const tilt=((x-u)*h.slope[0]+(y-v)*h.slope[1])*.01
+    const shelf=rise*(.5+.5*Math.tanh((y-step+.14*(x-u))/3.8))
+    z+=apron*apron*(3-2*apron)*(tilt+shelf)
+  }
+  return z
+}
+export function grade(h,[x,y]){
+  if(!graduated(h))return inside(h.green,[x,y])?h.slope:[0,0]
+  return [(elevation(h,[x+.1,y])-elevation(h,[x-.1,y]))*500,
+    (elevation(h,[x,y+.1])-elevation(h,[x,y-.1]))*500]
+}
 // Pre-revision-2 rests have no putting setting. They retain their original return pass.
-export const powerOnly=(h,k)=>k>=5&&h.putting==='power'
+export const powerOnly=(h,k)=>putter(k)&&h.putting==='power'
 export const swingDuration=(h,k)=>h.meterMs*(powerOnly(h,k)?1:2)
 export function contact(b,k,T,powerTap,accuracyTap,h) {
   check(Number.isFinite(powerTap)&&powerTap>0&&powerTap<=T)
-  const power=powerTap/T*b.mul/100
+  const selected=powerTap/T
   if(h&&powerOnly(h,k)){
     check(accuracyTap===undefined,'Putt already ends at power')
-    return {bend:0,power,length:clubs[k][1]*power,duff:false}
+    return {bend:0,power:selected,length:clubs[k][1]*selected,duff:false,multiplier:100}
   }
   check(Number.isFinite(accuracyTap)&&accuracyTap>=T&&accuracyTap<=2*T&&accuracyTap>powerTap)
   const error=(1.88*T-accuracyTap)*100/T, width=band(b,k)
   const duff=Math.abs(error)>width+1e-8
   const bend=duff||Math.abs(error)<1e-8?0:clubs[k][2]*error/width
-  return {error,bend,power,length:clubs[k][1]*power*(duff?.15:1),duff}
+  const [min,max]=b.range??[b.mul,b.mul]
+  if(duff){
+    const power=selected*min/100
+    return {error,bend:0,power,length:clubs[k][1]*power*.15,duff:true}
+  }
+  const accuracyDistance=Math.min(1,Math.abs(error)/width)
+  const multiplier=max-accuracyDistance*(max-min)
+  const power=selected*multiplier/100
+  return {error,bend,power,length:clubs[k][1]*power,duff:false,multiplier}
 }
-export function project(h,b,k,angle,length=clubs[k][1]*b.mul/100) {
-  if(k>=5)return move(b.p,angle,length/3)
+export function project(h,b,k,angle,length=clubs[k][1]*potential(b)/100) {
+  if(putter(k))return move(b.p,angle,length/3)
   const rise=elevation(h,move(b.p,angle,length))-elevation(h,b.p)
   return move(b.p,angle,Math.max(length*.7,length-rise)).map((v,i)=>v+h.wind[i]*length*.005)
 }
 export function strike(h,b,{club:k,aim,powerTap,accuracyTap},random) {
   check(legal(b).includes(k)&&Number.isFinite(aim)&&Math.abs(aim)<=360)
   const {bend,length,duff}=contact(b,k,h.meterMs,powerTap,accuracyTap,h)
-  const dir=aim+bend, putt=k>=5, trace=[], start=b.p
-  let p=start,land=start,holed=false,hitTree=false,t=0,ground=b.ground
+  const dir=aim+bend, putt=putter(k), trace=[], start=b.p
+  const modern=graduated(h),contactMs=modern?(putt?360:duff?610:675):0
+  let p=start,land=start,holed=false,hitTree=false,t=contactMs,ground=b.ground
   const mark=(z=0)=>trace.push([t,...round(p),Math.round(z*100)/100])
+  if(contactMs)trace.push([0,...start,0])
   mark()
   if(!putt) {
     const end=project(h,b,k,dir,length)
-    const high=length*[.115,.14,.19,.22,.29][k], flight=Math.round(550+length*5.5)
+    const high=length*(modern?(duff?.055:.074+clubs[k][4]*.00435):[.115,.14,.19,.22,.29][k]), flight=Math.round(550+length*5.5)
     for(let i=1;i<=48;i++){
       const f=i/48,z=4*high*f*(1-f)
       p=point(start,end,f)
-      t=Math.round(f*flight)
+      t=contactMs+Math.round(f*flight)
       if(h.trees.some(tree=>dist(tree,p)<tree[2]&&z<tree[3])){
         hitTree=true; mark(z);t+=250;mark();break
       }
@@ -103,7 +163,7 @@ export function strike(h,b,{club:k,aim,powerTap,accuracyTap},random) {
   for(let i=1;i<=n&&ground!=='water'&&ground!=='out'&&ground!=='sand';i++) {
     const f=i/n,green=ground==='green',scale=ground==='rough'?.25:1
     const step=roll*(2-2*f+1/n)*scale/n
-    const slope=green?h.slope:[0,0]
+    const slope=modern?grade(h,p).map(g=>Math.max(-6,Math.min(6,g))*(green?1:.36)):green?h.slope:[0,0]
     const q=p.map((a,j)=>a+step*(unit[j]-slope[j]*.10*f*3))
     const z=putt||f>.35?0:Math.sin(f/.35*Math.PI)*Math.min(1.2,roll*.12)
     const segment=dist(p,q)
@@ -124,6 +184,6 @@ export function strike(h,b,{club:k,aim,powerTap,accuracyTap},random) {
   if(ground==='out')end=start
   if(penalty){t+=400;mark();t+=400;p=end;mark()}
   const after=holed?null:dist(start,end)<.001?b:rest(h,round(end),random)
-  return {before:b,after,club:k,aim,powerTap,...(accuracyTap===undefined?{}:{accuracyTap}),duff,hitTree,holed,penalty,
+  return {before:b,after,club:k,aim,powerTap,...(modern?{contactMs,stroke:Math.round(powerTap/h.meterMs*12)}:{}),...(accuracyTap===undefined?{}:{accuracyTap}),duff,hitTree,holed,penalty,
     hazard:penalty?ground:null,land:round(land),trace,ms:t+350}
 }

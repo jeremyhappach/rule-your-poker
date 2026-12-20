@@ -78,7 +78,7 @@ export async function adminBrowser(play,actor){
     await page.getByRole('link',{name:'Practice',exact:true}).tap()
     await page.getByText('Choose a shot').waitFor()
     const presets=page.locator('.practice-options button')
-    assert.equal(await presets.count(),11)
+    assert.equal(await presets.count(),17)
     await page.getByText('Try a course file').tap()
     const input=page.getByLabel('Golf course package')
     const pkg=JSON.parse(readFileSync('src/lib/hillCountry/hill-country.json','utf8'))
@@ -88,10 +88,10 @@ export async function adminBrowser(play,actor){
     await tap.waitFor()
     assert.equal(await page.locator('#hvTitle').textContent(),pkg.name)
     await page.locator('#hvBack').tap()
-    for(const spot of ['Tee','Fairway','Rough','Sand','Pitch','1 ft','3 ft','10 ft','30 ft','100 ft','200 ft']){
+    for(const spot of ['Tee','Fairway','Rough','Sand','Pitch','Good sand','Settled sand','Flat fairway','Sloped fairway','Tiered green','Downhill putt','1 ft','3 ft','10 ft','30 ft','100 ft','200 ft']){
       await page.getByRole('button',{name:spot,exact:true}).tap()
       await tap.waitFor()
-      assert.equal(await page.locator('#hvTarget').isVisible(),!spot.endsWith(' ft'))
+      assert.equal(await page.locator('#hvTarget').isVisible(),!spot.endsWith(' ft')&&!['Tiered green','Downhill putt'].includes(spot))
       if(spot==='10 ft'){
         await tap.tap()
         await page.waitForTimeout(375)
@@ -106,6 +106,6 @@ export async function adminBrowser(play,actor){
     await page.locator('#hvStroke').filter({hasText:'Stroke 2'}).waitFor()
     assert.equal(await page.locator('#hvMul').innerText(),lie)
     assert.deepEqual(errors,[])
-    console.log('PASS · non-admin denial, admin-only Arcade shell, 11 practice presets, course preview, portrait and landscape, touch swing, reload and saved lie')
+    console.log('PASS · non-admin denial, admin-only Arcade shell, 17 practice presets, course preview, portrait and landscape, touch swing, reload and saved lie')
   }finally{await browser.close();await app.close()}
 }

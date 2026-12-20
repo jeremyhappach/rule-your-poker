@@ -29,6 +29,13 @@ export function validate(c) {
   check(Array.isArray(c.holes)&&count(c.holes.length,18),'Holes')
   for(const [i,h] of c.holes.entries()){
     check(h.putting===undefined||h.putting==='power','Unknown putting configuration')
+    check(h.shotModel===undefined||h.shotModel==='contact/1','Unknown shot model')
+    if(h.shotModel){
+      const {mounds,green}=h.terrain??{}
+      check(h.putting==='power'&&h.revision>=3&&Array.isArray(mounds)&&mounds.length<=32&&
+        mounds.every(m=>Array.isArray(m)&&m.length===5&&m.every(Number.isFinite)&&m[2]>=1&&m[3]>=1&&Math.abs(m[4])<=30)&&
+        Array.isArray(green)&&green.length===5&&green.every(Number.isFinite)&&Math.abs(green[3])<=1&&green[4]>=1,'Bad terrain')
+    }
     check(h.number===i+1&&count(h.revision)&&[3,4,5].includes(h.par)&&count(h.handicap,18),'Hole identity')
     for(const a of [h.bounds,h.green,h.fairway,...h.rough,...h.sand,...h.water])polygon(a)
     check([h.green,h.fairway,...h.rough,...h.sand,...h.water].every(a=>a.every(p=>inside(h.bounds,p))),'Surface outside course')

@@ -4,14 +4,16 @@
 <div class="phone" id="hvPhone">
 
  <div class="glass">
-  <div class="nav"><button type="button" class="cursor-interaction" id="hvBack" aria-label="Golf lobby">‹</button><div class="center" id="hvTitle">Hill Country</div><button type="button" class="cursor-interaction" id="hvPlan">Map</button></div>
+  <div class="nav"><button type="button" class="cursor-interaction" id="hvBack" aria-label="Golf lobby">‹</button><button type="button" class="cursor-interaction" id="hvSound" aria-label="Mute impacts" hidden>
+   <svg viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path class="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path class="muted" d="M16 10l5 5m0-5-5 5"/></svg>
+  </button><div class="center" id="hvTitle">Hill Country</div><button type="button" class="cursor-interaction" id="hvPlan">Map</button></div>
   <div class="game" hidden id="hvGame" data-canonical-felt-interaction-layer>
    <div class="hdr"><span>1 · PAR 4</span><span id="hvDistance">386 YD</span><span id="hvWind">6 MPH ↗</span></div>
    <div class="scene" id="hvScene">
     <div hidden><img id="hvTall" alt=""><img id="hvWide" alt=""><img id="hvGreen" alt=""></div>
     <canvas id="hvMap" class="map" aria-label="Hole 1 with the projected landing area"></canvas>
     <button type="button" class="cursor-interaction zoom" id="hvZoom" aria-label="Zoom to landing area" hidden>
-     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L21 21 M7 10h6 M10 7v6"/></svg>
+     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L21 21 M7 10h6"/><path class="plus" d="M10 7v6"/></svg><span>Zoom out</span>
     </button>
     <div id="hvLie" class="lie"><canvas id="hvThumb" aria-hidden="true" width="300" height="240"></canvas><span><span id="hvName">Tee</span><b id="hvMul">100%</b></span></div>
     <div id="hvStroke" class="stroke">Stroke 1</div>
@@ -20,7 +22,8 @@
    <div class="controls">
     <div id="hvBag" class="bag">
      <button type="button" id="hvPrev" class="cursor-interaction" aria-label="Previous club">‹</button>
-     <select class="cursor-interaction" id="hvClub" aria-label="Select a club">
+     <button type="button" class="cursor-interaction" id="hvPick" aria-expanded="false" aria-controls="hvChooser">Clubs</button>
+     <select id="hvClub" hidden aria-hidden="true" tabindex="-1">
 
      </select>
      <button type="button" id="hvNext" class="cursor-interaction" aria-label="Next club">›</button>
@@ -29,6 +32,9 @@
     <div class="meter" role="img" aria-label="Swing meter with teal accuracy window"><div class="fill" id="hvFill"></div><div class="ticks"></div><div class="target" id="hvTarget"></div><i class="lock" id="hvLock" hidden></i><i class="needle" id="hvNeedle"></i></div>
     <button class="cursor-interaction gold" id="hvTap" type="button">Swing</button>
    </div>
+  </div>
+  <div id="hvChooser" hidden role="dialog" aria-label="Club bag">
+   <div class="bag-sheet"><div class="bag-top"><strong>Club bag</strong><button type="button" class="cursor-interaction" id="hvClose">Done</button></div><div id="hvChoices"></div></div>
   </div>
   <div id="hvReplay" class="replay" hidden>
    <div class="hdr"><span>HOLE 1</span><span>PAR 4</span><span>386 YD</span></div>

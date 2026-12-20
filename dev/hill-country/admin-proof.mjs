@@ -65,7 +65,7 @@ try {
   const state=await play(create)
   const practice={practice:true,op:'practice',id:uuid(),key:uuid(),spot:'10'}
   await reject(()=>play(practice,stranger),/forbidden/)
-  for(const spot of ['tee','fairway','rough','sand','pitch','1','3','10','30','100','200']){
+  for(const spot of ['tee','fairway','rough','sand','pitch','good','settled','flat','sloped','tiered','downhill','1','3','10','30','100','200']){
     const {card,h,me}=await play({...practice,spot})
     assert.equal(h.practice,spot)
     assert.equal(me.score,0)
@@ -93,10 +93,10 @@ try {
   await assert.rejects(()=>play({...practice,spot:'unlisted'}))
   await assert.rejects(()=>play({...fetchDrill,practice:false}))
   await reject(()=>play({op:'read',id:practice.id}),/no rows/)
-  const swing={...fetchDrill,op:'begin',key:uuid(),aim:0,club:5,seq:0}
+  const swing={...fetchDrill,op:'begin',key:uuid(),aim:2,club:5,seq:0}
   const attempt=await play(swing)
-  // Leave a little extra power for the uphill break at ten feet.
-  const practiceResult=await play({...fetchDrill,card:attempt.card,op:'finish',key:uuid(),attempt:swing.key,powerTap:460})
+  // Allow for the tier's left break and uphill roll over ten feet.
+  const practiceResult=await play({...fetchDrill,card:attempt.card,op:'finish',key:uuid(),attempt:swing.key,powerTap:490})
   assert.equal(practiceResult.me.done,true)
   assert.equal(practiceResult.me.score,1)
   assert.equal(practiceResult.board,undefined)

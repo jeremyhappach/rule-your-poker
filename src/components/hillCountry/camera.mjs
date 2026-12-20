@@ -1,4 +1,7 @@
-import {dist,bearing,project} from '../../lib/hillCountry/rules.mjs'
+import {dist,bearing} from '../../lib/hillCountry/rules.mjs'
+
+import {contours,target} from './contours.mjs'
+import {golfer,putterHead} from './swing.mjs'
 
 const tau=Math.PI*2, clamp=(v,a,b)=>Math.max(a,Math.min(v,b))
 const rad=a=>a*Math.PI/180
@@ -53,17 +56,33 @@ function putting(canvas,h,b,atlas){
   const skyTop=clamp(514-sky*sx/w,158,239)
   g.drawImage(atlas,468-sx/2,skyTop,sx,514-skyTop,0,0,w,sky+1)
   const ground=H-sky
-  g.drawImage(atlas,0,514,941,693,0,sky,w,ground)
-  // Tile clean side turf under the dynamic ball and target. The source plate
-  // has a baked guide in the centre, which must never remain when aim changes.
-  const patch=(x1,x2,y1,y2,source)=>g.drawImage(atlas,source,y1,x2-x1,y2-y1,x1*w/941,sky+(y1-514)*ground/693,(x2-x1)*w/941,(y2-y1)*ground/693)
-  patch(395,468,514,613,321)
-  patch(468,540,514,613,541)
-  patch(453,487,610,1022,425)
-  patch(264,546,1014,1135,548)
+  // The old artwork includes arrows pointing uphill on some breaks. Draw a
+  // clean putting surface below the skyline so only real slope cues remain.
   const fade=g.createLinearGradient(0,sky,0,H)
-  fade.addColorStop(0,'#597c1c25');fade.addColorStop(.45,'#73831911');fade.addColorStop(1,'#23320946')
+  fade.addColorStop(0,'#b1a235');fade.addColorStop(.34,'#899527')
+  fade.addColorStop(.72,'#77851a');fade.addColorStop(1,'#465913')
   g.fillStyle=fade;g.fillRect(0,sky,w,ground)
+  const light=g.createRadialGradient(w*.66,sky+ground*.47,0,w*.56,sky+ground*.46,Math.max(w,ground)*.69)
+  light.addColorStop(0,'#ffe87746');light.addColorStop(.55,'#a8a31e13');light.addColorStop(1,'#182a0d80')
+  g.fillStyle=light;g.fillRect(0,sky,w,ground)
+  g.save();g.beginPath();g.rect(0,sky,w,ground);g.clip()
+  for(let i=0;i<9;i++){
+    const a=i/9,y=sky+ground*a*a,s=ground*((a+.055)**2-a*a)
+    g.beginPath();g.moveTo(0,y+s)
+    g.bezierCurveTo(w*.34,y+2*s,w*.68,y,w,y+s)
+    g.lineTo(w,y);g.bezierCurveTo(w*.68,y-s,w*.34,y+s,0,y);g.closePath()
+    g.fillStyle='#fff78c18';g.fill()
+  }
+  let seed=1318
+  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
+  for(const color of ['#fff3b22f','#2739043a','#bfb32a50']){
+    g.fillStyle=color
+    for(let i=0;i<16000;i++){
+      const d=rand(),s=.33+rand()*(.42+d)
+      g.fillRect(w*rand(),sky+d*ground,s,s*.63)
+    }
+  }
+  g.restore()
   const stem=clamp(cupR*.105,1.6,5)
   ellipse(g,x,cupY,cupR*1.28,cupR*.51,'#ffe07b5c')
   ellipse(g,x,cupY,cupR*1.05,cupR*.42,'#fff4b0')
@@ -79,14 +98,23 @@ function putting(canvas,h,b,atlas){
   return {
     aim(k,a){
       reset()
-      const theta=rad(a-center(h,b))
-      const [u,v]=position([distance*Math.sin(theta),distance*Math.cos(theta)])
+      const p=target(h,b,k,a),screen=q=>position(basis(q))
+      const [u,v]=screen(p)
+      c.save()
+      c.beginPath();c.rect(0,sky,w,H-sky);c.clip()
+      contours(c,h,b,k,a,p,screen,{perspective:true,scale:reach/Math.max(distance,.1)})
+      c.restore()
+      ellipse(c,x,cupY,cupR,cupR*.36,'#152012')
       guide(c,x,ballY,u,v,clamp(ballR*.17,2,4))
       ball(x,ballY,ballR)
       return [u,v]
     },
     frame(e,t){
       reset()
+      if(!e.whiff&&e.contactMs&&t<e.contactMs+390){
+        c.save();c.globalAlpha=clamp((e.contactMs+390-t)/170,0,1)
+        putterHead(c,x,ballY,ballR,e,t);c.restore()
+      }
       const trace=e.trace,last=trace.at(-1)
       if(t>=last[0]&&e.holed)return
       const i=trace.findIndex(q=>q[0]>t)
@@ -99,8 +127,8 @@ function putting(canvas,h,b,atlas){
 }
 
 // Sprite coordinates in the approved 941 × 1672 portrait painting.
-const golfer='M408 816Q419 787 446 807L448 822Q459 831 443 832L427 853L434 874L423 907L423 965L429 980L425 990L405 980L391 947L385 954L397 1011L402 1038L381 1096L402 1104L402 1113L379 1116L411 1132L411 1142L347 1145L350 1115L335 1111L344 1030L326 950L334 920L362 863L378 841L402 833Z'
-function foreground(g,tee,x,y,s,b,w,H){
+const addressMask='M408 816Q419 787 446 807L448 822Q459 831 443 832L427 853L434 874L423 907L423 965L429 980L425 990L405 980L391 947L385 954L397 1011L402 1038L381 1096L402 1104L402 1113L379 1116L411 1132L411 1142L347 1145L350 1115L335 1111L344 1030L326 950L334 920L362 863L378 841L402 833Z'
+function foreground(g,tee,x,y,s,b,w,H,animated){
   let seed=77
   const rnd=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296)
   const sand=b.ground==='sand',rough=b.ground==='rough'
@@ -130,15 +158,16 @@ function foreground(g,tee,x,y,s,b,w,H){
   g.save();g.translate(x,y);g.scale(s,s);g.translate(-523,-1102)
   ellipse(g,278,1129,141,9,'#15200680')
   if(sand)ellipse(g,520,1105,35,8,'#86552471')
+  if(animated){g.restore();return}
   path(g,421,982,510,1105,4,'#142124')
   path(g,428,990,506,1099,1.6,'#e6dabc')
-  g.save();g.clip(new Path2D(golfer));g.drawImage(tee,0,0);g.restore()
+  g.save();g.clip(new Path2D(addressMask));g.drawImage(tee,0,0);g.restore()
   ellipse(g,515,1106,13,6,'#172127')
   ellipse(g,527,1099,6,6,'#fffceb')
   g.restore()
 }
 
-export function playerCamera(canvas,h,b,assets){
+export function playerCamera(canvas,h,b,assets,animated=false){
   if(b.ground==='green')return putting(canvas,h,b,assets.green)
   const {g,c,w,H,reset}=layer(canvas)
   const wide=w/H>1.12,tee=b.ground==='tee',src=wide?assets.wide:assets.tee
@@ -176,7 +205,33 @@ export function playerCamera(canvas,h,b,assets){
     }
   }
   const x=tee?X(start[0]):w*.56,y=tee?Y(start[1]):H*.892
-  if(!tee)foreground(g,assets.tee,x,y,Math.min(H/1020,w/790),b,w,H)
+  const size=tee?H/height*(wide?.71:1):Math.min(H/1020,w/790)
+  if(!tee)foreground(g,assets.tee,x,y,size,b,w,H,animated)
+  if(tee&&animated){
+    // Clear the painted address pose and static ball only in the motion plate.
+    // Reuse adjacent turf at the same depth so the tee horizon stays fixed.
+    const turf=(a,b,t,bottom,source)=>{
+      // Feather the edges in source space to avoid visible rectangular seams.
+      const sw=b-a,sh=bottom-t,pad=14
+      const tile=document.createElement('canvas')
+      tile.width=sw+2*pad;tile.height=sh+2*pad
+      const paint=tile.getContext('2d')
+      paint.drawImage(src,source,t-pad,sw+2*pad,sh+2*pad,0,0,tile.width,tile.height)
+      paint.globalCompositeOperation='destination-in'
+      for(const [dx,dy] of [[tile.width,0],[0,tile.height]]){
+        const v=paint.createLinearGradient(0,0,dx,dy),edge=pad/(dx+dy)
+        v.addColorStop(0,'transparent');v.addColorStop(edge,'black')
+        v.addColorStop(1-edge,'black');v.addColorStop(1,'transparent')
+        paint.fillStyle=v;paint.fillRect(0,0,tile.width,tile.height)
+      }
+      g.drawImage(tile,X(a-pad),Y(t-pad),X(b+pad)-X(a-pad),Y(bottom+pad)-Y(t-pad))
+    }
+    if(wide){
+      turf(680,798,486,753,935);turf(744,862,612,733,961)
+    }else{
+      turf(371,462,789,883,560);turf(317,453,844,1158,541);turf(399,544,964,1120,555)
+    }
+  }
   const face=center(h,b),pinY=Y(pin[1])
   function screen(p){
     const theta=rad(bearing(b.p,p)-face)
@@ -188,14 +243,28 @@ export function playerCamera(canvas,h,b,assets){
   }
   return {aim(k,a){
     reset()
-    const [u,v]=screen(project(h,b,k,a))
-    const rx=clamp((y-v)*.21,w*.055,w*.155),ry=Math.max(5,rx*.21)
+    const p=target(h,b,k,a),[u,v]=screen(p)
+    const span=Math.max(5,Math.min(25,dist(b.p,p)*.106))
+    const density=clamp(w*.185/span,1.8,14)
+    const local=q=>{
+      const dx=q[0]-p[0],dy=q[1]-p[1],az=rad(face)
+      const up=(dx*Math.sin(az)+dy*Math.cos(az))
+      const f=density/Math.max(.68,1+up*.15/span)
+      return [u+(dx*Math.cos(az)-dy*Math.sin(az))*f,v-up*f*.49]
+    }
+    contours(c,h,b,k,a,p,local,{perspective:true,scale:density})
     guide(c,x,y-6,u,v,clamp(H/184,2,3.4))
-    c.save();c.shadowColor='#ffb129';c.shadowBlur=7
-    ellipse(c,u,v,rx,ry,'#ffdf654a');c.lineWidth=1.7;c.strokeStyle='#fff0ae';c.stroke();c.restore()
     return [u,v]
   },frame(e,t){
+    const dt=t-(e.contactMs??0)
+    const glide=e.whiff?0:clamp((dt-250)/Math.max(425,e.trace.at(-1)[0]-(e.contactMs??0)-150),0,1)
+    const shift=glide*glide*(3-2*glide),zoom=1+shift*.68
+    const [tx,ty]=screen(e.trace.at(-1).slice(1))
+    const cx=clamp(tx,w*.32,w*.68),cy=clamp(ty,H*.12,H*.86)
+    c.save();c.translate(cx,cy);c.scale(zoom,zoom);c.translate(-cx,-cy)
     reset()
+    if(animated)golfer(c,x,y,size,e,t)
+    if(dt<0){ellipse(c,x,y,4.5,4.5,'#fffdf3');c.restore();return}
     const trail=[]
     let previous=e.trace[0],u=x,v=y,z=0
     for(const pt of e.trace){
@@ -207,10 +276,10 @@ export function playerCamera(canvas,h,b,assets){
       if(pt[0]>t)break
       previous=pt
     }
-    if(e.whiff||e.holed&&t>=e.trace.at(-1)[0])return
+    if(e.whiff||e.holed&&t>=e.trace.at(-1)[0]){c.restore();return}
     c.beginPath();trail.forEach(([a,b],i)=>i?c.lineTo(a,b):c.moveTo(a,b))
     c.lineWidth=2;c.strokeStyle='#fff6bd9c';c.stroke()
     ellipse(c,u,v,5,2.5,'#17211295')
-    ellipse(c,u,v-z,4.5,4.5,'#fff');c.lineWidth=1;c.strokeStyle='#30472d';c.stroke()
+    ellipse(c,u,v-z,4.5,4.5,'#fff');c.lineWidth=1;c.strokeStyle='#30472d';c.stroke();c.restore()
   }}
 }

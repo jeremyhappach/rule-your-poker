@@ -87,12 +87,13 @@ async function handle(user,r){
   })
 }
 const files=new Map()
-for(const file of ['index.html','client.mjs','art.mjs','course.mjs','camera.mjs','play.css','tee.png','wide.png','green.png']){
+for(const file of ['index.html','client.mjs','art.mjs','course.mjs','camera.mjs','swing.mjs','impact.mjs','landscape.mjs','contours.mjs','play.css','tee.png','wide.png','green.png']){
   files.set('/'+file,new URL('../../src/components/hillCountry/'+file,import.meta.url))
 }
 files.set('/rules.mjs',new URL('../../src/lib/hillCountry/rules.mjs',import.meta.url))
 files.set('/practice-client.mjs',new URL('./practice-client.mjs',import.meta.url))
 files.set('/lib/hillCountry/rules.mjs',files.get('/rules.mjs'))
+for(const f of ['preview-entry.mjs','preview-audio.mjs'])files.set('/'+f,new URL('./'+f,import.meta.url))
 const hosts=['localhost','127.0.0.1',...Object.values(networkInterfaces()).flat().filter(v=>v.family==='IPv4').map(v=>v.address)]
 const server=createServer(async(req,res)=>{
   res.setHeader('Cache-Control','private,no-store')
@@ -113,7 +114,7 @@ const server=createServer(async(req,res)=>{
       if(!file)return send({},404)
       const body=readFileSync(file)
       res.writeHead(200,{'Content-Type':({html:'text/html; charset=utf-8',mjs:'text/javascript; charset=utf-8',css:'text/css',png:'image/png'})[file.pathname.split('.').pop()]})
-      res.end(body);return
+      res.end(file===files.get('/index.html')?body.toString('utf8').replace('id="hillview"','id="preview"').replace('src="/client.mjs"','src="/preview-entry.mjs"'):body);return
     }
     check(req.method==='POST'&&req.headers.origin==='http://'+req.headers.host&&req.headers['content-type']==='application/json')
     let str=''

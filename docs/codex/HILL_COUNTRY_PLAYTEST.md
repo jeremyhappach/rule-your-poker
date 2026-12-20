@@ -10,7 +10,17 @@ The hosted migration is `20261219193718_hill_country_admin_arcade.sql`. Do not r
 
 For rollback, remove the hosted entry and API dispatch together, then revoke service execution of the new RPC if needed. Preserve existing records and recovery. The hosted UI uses WebP exports at the same dimensions as the approved source PNGs. Development links, multiplayer, uploads and financial settlement are excluded from production Golf.
 
-## Phone smoke · revision 2
+## Private phone smoke · revision 3
+
+Revision 3 freezes `shotModel` as `contact/1`. Existing cards without that field use their saved multiplier, bag, putting contract and timing. New cards save the lie quality and its range at rest. A valid return tap gives the upper end at center and the lower end at either edge, interpolated equally on both sides. A miss outside teal is a duff. The tee and putting green stay at 100%. Only the range appears before the swing. The original club IDs are stable. All 15 long clubs and wedges are available off the green, with three putters on the green.
+
+The map uses the course surface polygons. The elevation profile, local mounds and tilted green shelf drive both contours and roll. Square cells highlight dispersion, amber lines connect equal heights, and arrows point downhill. The saved trace holds at the ball through impact. At contact the player samples the club head, starts the trace and presents one sound per game, side and shot. Muting or opening a replay after contact suppresses sound.
+
+1. Open the club name to pick directly. Compare the flat and sloped fairway presets with the pitching wedge. Compare Two-tier green and Downhill putt. Try Pitch and zoom to see the pin and break together.
+2. Try Settled sand with its 60–80% range. Switch clubs and compare the lie before swinging. During timing, verify the multiplier disappears. Compare the good and buried sand illustrations and listen for the different contact sounds from driver, wedge, bunker, rough and putter. Mute and repeat.
+3. Run `node dev/hill-country/polish-browser.mjs` with the same preview environment as the camera test below. It checks direct club selection, camera state, moving grids, the contact frame even after a dropped frame, muted playback, lie ranges and putt inputs.
+
+## Camera and putt checks
 
 From admin Arcade, open Hill Country Golf and tap [Practice](https://ptown-poker.vercel.app/arcade/hill-country?practice=1). Choose any of the eleven starting positions. The 100 ft and 200 ft exercises use an extended green. Tap ‹ to change shots or Play hole to resume the scored round. Try a course file validates a JSON package and plays its first hole from the first tee to the first pin. Check the authored geometry with Map. The player art represents Hill Country. There is no publication or leaderboard write from this screen.
 
@@ -18,7 +28,7 @@ Practice uses the existing admin-only access check for every shot, including rea
 
 On the private LAN server, open `/smoke#gate=<guest-key>` to choose Tee, Fairway, Rough, Sand, Pitch or a putt. Use ‹ to change shots. These are disposable server-owned practice cards, separate from the course, saved rounds and rankings. The 100 ft and 200 ft presets extend the practice green. For automation, set `GOLF_PREVIEW` to that private URL and optionally `GOLF_CAPTURES` to a screenshot directory, then run `node dev/hill-country/camera-browser.mjs`.
 
-1. Double-tap the projected oval or use the magnifier. Adjust aim and verify the projected landing area stays centered. Player restores the previous aim and club. Map switches to an overhead view on every lie.
+1. Double-tap the projected grid or use the magnifier. Adjust aim and verify the landing area stays centered. Double-tap again or tap Zoom out to return to the previous camera. Player View returns directly from either overhead view. Check the selected club and aim after returning.
 2. Hit outside the teal band and confirm DUFFED IT appears during that shot and clears automatically. Let a swing time out to check that a missed input is distinct.
 3. Check 1, 3, 10, 30, 100 and 200 ft. Compare the cup size and gap, change between the 30, 100 and 200 ft putters, and adjust aim. Tap Putt, then Stop to lock power. No accuracy window or return pass should appear.
 

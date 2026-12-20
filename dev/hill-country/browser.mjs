@@ -5,6 +5,7 @@ import {spawn} from 'node:child_process'
 import {once} from 'node:events'
 import assert from 'node:assert/strict'
 import {database} from './database.mjs'
+import {clubs,putter} from '../../src/lib/hillCountry/rules.mjs'
 import {hill} from '../../server/hillCountry/import.mjs'
 const gate=randomBytes(24).toString('hex'),base='http://127.0.0.1:4199'
 const testDB='ptown-hill-country-proof'
@@ -27,16 +28,16 @@ async function enter(p,path='/'){
   await p.waitForSelector(path==='/'?'.row':'#hvTap')
 }
 async function swing(p){
-  await p.evaluate(async()=>{
+  const k=Number(await p.locator('#hvClub').inputValue())
+  await p.evaluate(async({length,isPutt})=>{
     const el=s=>document.getElementById('hv'+s),k=+el('Club').value
-    const distance=parseFloat(el('Distance').textContent),mul=parseInt(el('Mul').textContent)/100
-    const length=[260,225,185,150,110,30,100,200][k]
-    const frac=k===0?.94:k>=5?Math.min(.975,(distance+1.3)/length):Math.min(.97,distance*.956/length/mul)
+    const distance=parseFloat(el('Distance').textContent),mul=parseInt(el('Mul').textContent.split('–').at(-1))/100
+    const frac=k===0?.94:isPutt?Math.min(.975,(distance+1.3)/length):Math.min(.97,distance*.956/length/mul)
     const btn=el('Tap'),start=performance.now()
     const wait=ms=>new Promise(resolve=>setTimeout(resolve,Math.max(0,ms+start-performance.now())))
     btn.click();await wait(1200*frac);btn.click()
-    if(k<5){await wait(2256);btn.click()}
-  })
+    if(!isPutt){await wait(2256);btn.click()}
+  },{length:clubs[k][1],isPutt:putter(k)})
 }
 async function finish(p){
   for(let count=0;count<=8;count++){
@@ -90,7 +91,9 @@ async function verifyAPI(){
   const [a,b,outsider]=await Promise.all([user(),user(),user()])
   const id=randomUUID()
   const invitation=await rpc(a,{op:'create',id,mode:'async',course:hill.hash,tee:0})
+  assert.ok(invitation.invite,'Expected the current frozen course package')
   const ready=await rpc(b,{op:'accept',key:randomUUID(),id,join:invitation.invite})
+  assert.equal(ready.h?.hash,hill.hash)
   const read=(u)=>rpc(u,{op:'read',id})
   const owner=await read(a)
   assert.deepEqual(owner.h,ready.h)

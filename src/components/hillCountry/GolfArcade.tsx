@@ -4,6 +4,9 @@ import {FullscreenGameShell} from '@/lib/canonicalShell/FullscreenGameShell';
 import {arcadeRequest} from '@/lib/arcade/client';
 import {useIsAdmin} from '@/hooks/useIsAdmin';
 import {supabase} from '@/integrations/supabase/client';
+import {platformAudio} from '@/lib/audio/platformAudio';
+import type {AudioCue} from '@/lib/audio/audioManager';
+import {isSoundSurfaceVisible} from '@/lib/audio/presentationSound';
 import {mountGolf} from './client.mjs';
 import layout from './index.html?raw';
 import css from './play.css?inline';
@@ -41,7 +44,11 @@ function Board({userId,practice,matches}:{userId:string;practice:boolean;matches
         .on('postgres_changes',{event:'*',schema:'public',table:'hill_match_signal',filter:'user_id=eq.'+userId},wake)
         .subscribe(status=>{if(status==='SUBSCRIBED')wake();});
     };
-    const stop=mountGolf(root,{request:practice?drill:matches?multiplayer:request,
+    const sound={present(id:string,cue:AudioCue){
+      if(platformAudio.getSnapshot().userId===userId)
+        platformAudio.present({userId,id:'hill:'+id,cue:isSoundSurfaceVisible(target.current)?cue:undefined});
+    }};
+    const stop=mountGolf(root,{sound,request:practice?drill:matches?multiplayer:request,
       matches,subscribe:matches?subscribe:undefined,practice,storage,images:{tee,green,wide}});
     return ()=>{stop();if(channel)void supabase.removeChannel(channel);root.replaceChildren();};
   },[userId,practice,matches]);
