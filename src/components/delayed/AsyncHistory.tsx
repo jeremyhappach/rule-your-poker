@@ -12,7 +12,7 @@ import {useAsyncActivity} from './AsyncActivity';
 import {MatchActionSummary} from './MatchActionSummary';
 import '@/lib/delayed/delayed.css';
 
-type Entry={id:string;opponent:string;startedAt:string;completedAt:string;count:number;net:number;realMoney:boolean};
+type Entry={id:string;opponent:string;startedAt:string;completedAt:string;count:number;net:number|null;realMoney:boolean};
 type ArchiveRow=Omit<Entry,'net'|'startedAt'>&{viewer:string;net:number|null;lineup:Pick<ChildSummary,'ordinal'|'game'>[]};
 type Page={rows:ArchiveRow[];more:boolean};
 
@@ -77,8 +77,8 @@ function History({profileId,balance,viewerName}:{profileId?:string;balance:boole
   <div className="async-history-heading"><strong><AsyncSessionName realMoney={r.realMoney}>{name} vs {r.opponent}</AsyncSessionName></strong><span className="async-badge">Async</span></div>
   <span>{new Date(r.completedAt).toLocaleString()} · {r.count} games</span>
   {!balance&&<small>Started {new Date(r.startedAt).toLocaleString()}</small>}
-  <b>{r.net>0?'W':r.net<0?'L':'Draw'} {money(r.net)}</b>{r.realMoney&&<small>Balances have been settled</small>}
-  <Link className="async-see-results" to={matchRecordPath(r.id)}>See Results</Link>
+  {r.net===null?<b>Result sealed</b>:<b>{r.net>0?'W':r.net<0?'L':'Draw'} {money(r.net)}</b>}{r.realMoney&&<small>Balances have been settled</small>}
+  <Link className="async-see-results" to={r.net===null?'/delayed/'+r.id:matchRecordPath(r.id)}>See Results</Link>
   <ChessHistoryButton mode="async" matchId={r.id} label="Chess boards"/>
   {!balance&&<RunbackLink matchId={r.id} returnTo={location.pathname+location.search} label={'Run It Back against '+r.opponent+' · '+new Date(r.completedAt).toLocaleString()}/>}
  </article>)}{pending&&<p role="status">Loading async history…</p>}{more&&<button disabled={pending} onClick={()=>void load(true)}>Load older async matches</button>}</section>;

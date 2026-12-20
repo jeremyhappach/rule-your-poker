@@ -1,3 +1,9 @@
+# P-Town Links in Async · December 20, 2026 · phone smoke pending
+
+Choose P-Town Links under **Async → + New Match**. The normal invitation and match tabs handle a five-play-chip hole, including mixed lineups. Arcade keeps its solo tile. Existing Links invitations, cards and replay progress carry over with their original identities.
+
+Two-device smoke should check the invitation and turn badges, the sealed wait after one submission, replay pause and reconnect, independent results and Completed history. Confirm the Arcade tile still starts solo play.
+
 # P-Town Links course and sound · December 20, 2026 · phone smoke pending
 
 Double-tap anywhere on the course to enter or leave the landing view. Pinch in that view to inspect the break. The planning grid samples the saved hole's elevation and grade. Faster downhill markers indicate a steeper slope. The shot summary closes on OK or after three seconds.

@@ -1,0 +1,31 @@
+import {apply,card,recover} from './game.mjs'
+import {freeze,hill} from './import.mjs'
+
+// Only one player's board enters the shared shot engine. Pairing, submission,
+// opponent visibility and money remain with the sealed-round coordinator.
+function snapshot(h,c,expires) {
+  return {h,card:c,score:c.score,expires,phase:c.done?'stage_complete':'play',deadline:c.attempt?.due??null}
+}
+export function linksStep(board,config,id,user,intent,now,expiry) {
+  if(intent.type==='start'){
+    if(board||config.course!==hill.hash||config.version!==hill.rules)throw Error('delayed:invalid_course')
+    const h=freeze(hill,config.tee,config.pin)
+    return snapshot(h,card(h),expiry)
+  }
+  if(!board||!['begin','finish'].includes(intent.type))throw Error('delayed:invalid_action')
+  const {h,card:c,expires}=board
+  const state={id,h,mode:'async',users:[user],cards:[c],phase:'play',expires,receipts:{}}
+  const {type,...args}=intent
+  // Never let client input select a different reducer operation or child.
+  try{apply(state,user,{...args,id,op:type},now)}
+  catch{throw Error('delayed:invalid_shot')}
+  const next=snapshot(h,c,expires)
+  if(c.attempt){
+    // The shared worker can apply the precomputed no-input transition even
+    // if both devices disconnect while the meter is moving.
+    const missed=structuredClone(state)
+    recover(missed,c.attempt.due)
+    next.timeout=snapshot(h,missed.cards[0],expires)
+  }
+  return next
+}

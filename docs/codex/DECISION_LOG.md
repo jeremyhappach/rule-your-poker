@@ -1,3 +1,7 @@
+## 2026-12-20 · Links uses simultaneous Async play
+
+The Async match and child own admission, notifications, deadlines, review and settlement. Links supplies one frozen hole, the shared shot engine and the opponent replay. Preserve existing session and dealer IDs on import. Keep submitted cards sealed per viewer and leave earlier settlements intact.
+
 ## 2026-12-20 · Chess restore points
 
 Address a position by mode, dealer game or Async child UUID, expected revision and number of half-moves retained. Zero selects the starting position. Accept no client board. Use only the current move prefix, matching saved inventories or verified action receipts, and the game's existing timing policy. Advance the revision even when move count decreases. Keep discarded moves out of all playable and replayable views. Preserve private audit and settlement evidence so reopening and resettling cannot double-post.

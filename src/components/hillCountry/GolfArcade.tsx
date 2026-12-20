@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {Link,useSearchParams} from 'react-router-dom';
+import {Link,Navigate,useSearchParams} from 'react-router-dom';
 import {FullscreenGameShell} from '@/lib/canonicalShell/FullscreenGameShell';
 import {arcadeRequest} from '@/lib/arcade/client';
 import {GameplaySoundButton} from '@/components/GameplaySoundButton';
@@ -15,7 +15,14 @@ import green from './green.avif';
 const request=<T,>(body:Record<string,unknown>)=>arcadeRequest<T>({...body,game:'hill-country'});
 const markup=layout.slice(layout.indexOf('<div class="phone"'),layout.indexOf('<script'))
   .replace(' data-canonical-felt-interaction-layer','');
-function Board({userId,practice,matches,mode,canPractice}:{userId:string;practice:boolean;matches:boolean;mode:string;canPractice:boolean}){
+export interface AsyncBoard {
+  childId:string;
+  matchId:string;
+  request:(input:Record<string,unknown>)=>Promise<unknown>;
+  stamp:()=>{revision:number;segment:number}|undefined;
+  exit:()=>void;
+}
+export function Board({userId,practice,matches,mode,canPractice,asyncBoard}:{asyncBoard?:AsyncBoard;userId:string;practice:boolean;matches:boolean;mode:string;canPractice:boolean}){
   const target=useRef<HTMLDivElement>(null);
   useEffect(()=>{
     const root=target.current.shadowRoot??target.current.attachShadow({mode:'open'});
@@ -43,16 +50,17 @@ function Board({userId,practice,matches,mode,canPractice}:{userId:string;practic
         .subscribe(status=>{if(status==='SUBSCRIBED')wake();});
     };
     const sound=linksAudio(userId,target.current);
-    const stop=mountGolf(root,{sound,request:practice?drill:matches?multiplayer:request,
-      matches,mode,subscribe:matches?subscribe:undefined,practice,storage,images:{tee,green,wide}});
+    const stop=mountGolf(root,{sound,request:asyncBoard?.request??(practice?drill:matches?multiplayer:request),asyncBoard,
+      matches,mode,subscribe:matches&&!asyncBoard?subscribe:undefined,practice,storage,images:{tee,green,wide}});
     return ()=>{stop();if(channel)void supabase.removeChannel(channel);root.replaceChildren();};
-  },[userId,practice,matches,mode]);
+  },[userId,practice,matches,mode,asyncBoard]);
   return <main className="arcade-run links-shell" data-shell-presentation-mode="fullscreen">
     <style>{'.links-shell .fullscreen-game-actions{display:none}.links-shell .fullscreen-game{padding:0;gap:0}.links-shell .fullscreen-game-toolbar{padding:4px 12px;min-height:44px}.links-shell .fullscreen-game-toolbar a{color:#ffdb8e;display:flex;align-items:center;min-height:44px;padding:0 6px;font-size:14px}'}</style>
     <FullscreenGameShell title="P-Town Links" description={practice?'Practice':matches?mode==='async'?'Async':mode==='live'?'Live':'Matches':'Arcade'} gameplay={false} activeTab="cards"
       setActiveTab={()=>{}} navigation={<nav aria-label="P-Town Links">
         <GameplaySoundButton/>
-        <Link to={matches?'/arcade/hill-country':'/arcade/hill-country?matches=1'}>{matches?'Solo':'Live / Async'}</Link>
+        {asyncBoard?<Link to={'/delayed/'+asyncBoard.matchId}>Match home</Link>:
+          <Link to={matches?'/arcade/hill-country':'/arcade/hill-country?matches=1&mode=live'}>{matches?'Solo':'Live'}</Link>}
         {!matches&&canPractice&&<Link to={practice?'/arcade/hill-country':'/arcade/hill-country?practice=1'}>{practice?'Play hole':'Practice'}</Link>}
         <Link to={mode==='async'?'/delayed':mode==='live'?'/':'/arcade'}>{mode?'Lobby':'Arcade'}</Link>
       </nav>} panel={null} announcement={<></>}>
@@ -69,10 +77,11 @@ export default function GolfArcade({userId}:{userId:string}){
       ()=>{if(active)setAccess({enabled:false});});
     return ()=>{active=false;};
   },[userId]);
+  if(params.get('matches')==='1'&&params.get('mode')==='async')return <Navigate to="/delayed" replace/>;
   if(!access)return <main className="arcade-page">Connecting…</main>;
   if(!access.enabled)return <main className="arcade-page"><p>This game is unavailable.</p><Link to="/arcade">Back to Arcade</Link></main>;
   const matches=params.get('matches')==='1';
-  const mode=matches?params.get('mode'):null;
-  return <Board userId={userId} matches={matches} mode={mode==='live'||mode==='async'?mode:''}
+  const mode=matches?'live':'';
+  return <Board userId={userId} matches={matches} mode={mode}
     canPractice={!!access.practice} practice={!!access.practice&&!matches&&params.get('practice')==='1'}/>;
 }

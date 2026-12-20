@@ -1,6 +1,6 @@
 import type {GameDescriptor} from '../types';
 
-// Matches have their own invitation route. They never enter dealer setup or a mixed lineup.
+// Live uses the shot-by-shot table. Async is admitted by delayed_capabilities.
 export default {
   id:'hill-country',defaultsKey:'hill-country',name:'P-Town Links',category:'other',order:29,
   family:'megatouch',modes:['multiplayer','arcade'],arcadeSection:'originals',

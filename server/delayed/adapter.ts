@@ -8,7 +8,7 @@ import {startPlayerHole,playPlayerHole,completedHole,competitionWinner,projectPl
 import {megaDecks} from '../../src/lib/megaCardGolf/shuffle.server.js';
 import type {MegaRun} from '../../src/lib/megaCardGolf/engine.js';
 
-export type Game='357-drop'|'run21'|'tri-towers'|'quintzee'|'boxdrop'|'mega-card-golf'|'take-two'|'crib-lab'|'chucky-showdown';
+export type Game='hill-country'|'357-drop'|'run21'|'tri-towers'|'quintzee'|'boxdrop'|'mega-card-golf'|'take-two'|'crib-lab'|'chucky-showdown';
 export type Rpc=(name:string,args:Record<string,unknown>)=>Promise<any>;
 export interface Attempt {
  actor:string; round:number; score:number; at:number;
@@ -33,7 +33,7 @@ export interface Child {
  reviewed?:string[];
  outcome?:{winner:string|null;reason:string;organizer_delta:number;opponent_delta:number}|null;
 }
-export type Intent=import('../../src/lib/megaCardGolf/fast.js').MegaSteps|{type:'start'|'tick'|'collect'|'pass'|'draw'|'take_score'|'bonus_play'|'bonus_skip'}|
+export type Intent={type:'begin'|'finish';key:string}|import('../../src/lib/megaCardGolf/fast.js').MegaSteps|{type:'start'|'tick'|'collect'|'pass'|'draw'|'take_score'|'bonus_play'|'bonus_skip'}|
  {type:'select'|'lock'|'replace'|'swap'|'stand';items:number[]}|{type:'fold'|'stay'|'press';level?:number}|
  {type:'discard'|'stand-pat'}|{type:'replace';index:number}|{type:'open';indices:number[]}|
  {type:'place';column:number}|{type:'remove';index:number}|{type:'carry'|'place'|'recycle'|'roll'|'score'|'score_zero'|'pair';items:number[]};
@@ -114,6 +114,14 @@ export async function transition(row:Child,intent:Intent,rpc:Rpc):Promise<Transi
   return {state:s,advanced,at,forfeit:false};
  }
  if(intent.type==='tick')return {state:s,advanced:false,at,forfeit:false};
+ if(s.game==='hill-country'){
+  if(!row.sealed)throw Error('delayed:wrong_flow');
+  const {linksStep}=await import('../hillCountry/async.mjs');
+  if(!s.board)s.segmentStartedAt=now;
+  s.board=linksStep(s.board,row.config,row.id,row.actor,intent,now,expiry);
+  if((s.board as Record<string,unknown>).phase==='stage_complete'){await complete(s,row,now,rpc);advanced=true;}
+  return {state:s,advanced,at,forfeit:false};
+ }
  if(intent.type==='start'){
   if(s.board)throw Error('delayed:already_started');
   s.segmentStartedAt=now;
@@ -170,8 +178,8 @@ export async function project(row:Child,viewer:string,rpc:Rpc,prepared?:{visible
   holeResults:s.game==='mega-card-golf'?s.attempts.filter(a=>disclosed(a.actor,a)).map(a=>({actor:a.actor,hole:a.round,score:a.score,at:a.at})):[],
   ownResults:await Promise.all(s.attempts.filter(a=>a.actor===viewer).map(async (a,index)=>({round:a.round,score:a.score,at:a.at,result:s.game==='mega-card-golf'?completedHole(a.board as MegaRun):a.board.result,
    board:prepared?prepared.ownBoards[index]:s.game==='mega-card-golf'?projectPlayerHole(a.board as MegaRun,Number(row.server_at)):s.game==='run21'?a.board:await sqlBoard({...s,board:a.board},'visible',row.config,row.server_at,rpc)}))),
-  winner:row.terminal?row.outcome?.winner??null:null,
-  result:row.terminal&&row.outcome?{reason:row.outcome.reason,winner:row.outcome.winner,
+  winner:row.terminal&&s.game!=='hill-country'?row.outcome?.winner??null:null,
+  result:row.terminal&&s.game!=='hill-country'&&row.outcome?{reason:row.outcome.reason,winner:row.outcome.winner,
    delta:viewer===row.organizer?row.outcome.organizer_delta:row.outcome.opponent_delta}:null,
   ...(s.optionalBonus&&(s.optionalBonus.actor===viewer||row.terminal)?{optionalBonus:s.optionalBonus}:{})};
 }

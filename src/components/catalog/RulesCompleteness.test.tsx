@@ -38,7 +38,7 @@ it('covers the audited registry and current solo additions exactly',()=>{
 it('covers every Async adapter and every explicit Arcade service dispatch',()=>{
  const adapter=readFileSync('server/delayed/adapter.ts','utf8');
  const asyncIds=[...adapter.match(/export type Game=([^;]+)/)![1].matchAll(/'([^']+)'/g)].map(m=>m[1]);
- expect(Object.keys(ASYNC_RULES_GAMES).sort()).toEqual([...asyncIds,'ptown-words','backgammon','chess','five-alive','hill-country'].sort());
+ expect(Object.keys(ASYNC_RULES_GAMES).sort()).toEqual([...asyncIds,'ptown-words','backgammon','chess','five-alive'].sort());
  const arcade=readFileSync('server/arcade/service.ts','utf8');
  const dispatched=[...arcade.matchAll(/(?:body|row|input)\.game\s*===\s*'([^']+)'/g)].map(m=>m[1]);
  for(const id of [...asyncIds,...dispatched,'run21','hill-country'])expect(GAME_CATALOG.find(g=>g.id===id)?.rules.load,id).toBeTypeOf('function');

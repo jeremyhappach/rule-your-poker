@@ -26,6 +26,26 @@ it('starts games first, defaults to real money and sends the exact ordered five-
  fireEvent.click(screen.getByRole('button',{name:'Send Invite'}));await waitFor(()=>expect(sends()).toHaveLength(1));
  expect(sends()[0][1].p_real_money).toBe(true);expect(sends()[0][1].p_lineup).toEqual(games.map(game=>({game,stake:5})));
 });
+it('adds Links through the shared picker and sends one mixed play-chip invitation',async()=>{
+ const prior=mock.rpc.getMockImplementation()!;
+ const rules={version:'ptown-golf/1',tee:0,pin:0,rounds:1,course:'frozen'};
+ mock.rpc.mockImplementation(async(name:string,args:any)=>name==='delayed_capabilities'?
+  {enabled:true,fake_money_only:false,max_children:32,games:[{id:'run21',stake:5},
+   {id:'hill-country',stake:5,fixedStake:true,realQualified:false,rules}]}:prior(name,args));
+ await mount();
+ expect(document.querySelector('a[href*="hill-country"]')).toBeNull();
+ pick('hill-country');
+ expect((screen.getByRole('button',{name:'OK'}) as HTMLButtonElement).disabled).toBe(true);
+ fireEvent.click(screen.getByRole('button',{name:'Switch match to Fake Money'}));
+ expect(screen.queryByLabelText('Stake 1')).toBeNull();
+ fireEvent.change(screen.getByLabelText('Pin'),{target:{value:'1'}});
+ ok();fireEvent.click(screen.getByRole('button',{name:'Add Game'}));pick('run21');ok();opponent();
+ fireEvent.click(screen.getByRole('button',{name:'Send Invite'}));
+ fireEvent.click(screen.getByRole('button',{name:'Send Fake Money Invitation'}));
+ await waitFor(()=>expect(sends()).toHaveLength(1));
+ expect(sends()[0][1]).toMatchObject({p_real_money:false,p_opponent:'b',
+  p_lineup:[{game:'hill-country',stake:5,config:{...rules,pin:1}},{game:'run21',stake:5}]});
+});
 it('uses the Five Alive default and sends the edited ante unchanged',async()=>{
  const original=mock.rpc.getMockImplementation()!;
  mock.rpc.mockImplementation(async(name:string,args:any)=>name==='delayed_capabilities'

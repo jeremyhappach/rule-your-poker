@@ -145,13 +145,13 @@ export function GameDetails({record,home,userId}:{record:GameRecord;home:Home;us
  if(record.game==='chess')return record.board?<ChessFinalPosition view={{...record.board as ChessSavedPosition,mode:'async',revision:home.lineup.find(c=>c.id===record.id)?.revision}}/>:<p>Saved final board unavailable.</p>;
  if(record.game==='five-alive')return <WordResults record={record} home={home} userId={userId}/>;
  if(record.game==='ptown-words')return record.board?<SavedWords board={record.board as WordsSnapshot} home={home}/>:<p>Saved final board unavailable.</p>;
- const rounds=[...new Set(record.attempts.map(a=>a.round))].sort((a,b)=>a-b),unit=record.game==='mega-card-golf'?'Hole':'Round';
+ const rounds=[...new Set(record.attempts.map(a=>a.round))].sort((a,b)=>a-b),unit=record.game==='mega-card-golf'||record.game==='hill-country'?'Hole':'Round';
  return <><h3>{unit}-by-{unit.toLowerCase()} results</h3>
   {rounds.length?<div className="record-table-wrap"><table><caption>{gameName(record.game)} scores by {unit.toLowerCase()}</caption><thead><tr><th>{unit}</th>{home.players.map(p=><th key={p.id}>{p.name}</th>)}</tr></thead><tbody>
    {rounds.map(round=><tr key={round}><th scope="row">{round}</th>{home.players.map(p=><td key={p.id}>{number(record.attempts.find(a=>a.round===round&&a.actor===p.id)?.score)}</td>)}</tr>)}
   </tbody></table></div>:<p>No completed {unit.toLowerCase()} scores were recorded.</p>}
-  {record.attempts.map(a=><details key={a.actor+':'+a.round} className="record-attempt"><summary>{home.players.find(p=>p.id===a.actor)?.name??'Player'} · {unit} {a.round} · {number(a.score)} points</summary>
-   <AttemptBoard game={record.game} board={a.board}/>
+  {record.attempts.map(a=><details key={a.actor+':'+a.round} className="record-attempt"><summary>{home.players.find(p=>p.id===a.actor)?.name??'Player'} · {unit} {a.round} · {number(a.score)} {record.game==='hill-country'?'strokes':'points'}</summary>
+   {record.game==='hill-country'?a.actor!==userId?<Link to={'/delayed/'+home.id+'?review='+record.id+'&replay='+a.round}>Replay opponent’s hole</Link>:<p>Your saved hole · {a.score} strokes</p>:<AttemptBoard game={record.game} board={a.board}/>}
   </details>)}
   {record.board&&<details><summary>State when the game ended · unfinished round</summary><AttemptBoard game={record.game} board={record.board}/></details>}
  </>;

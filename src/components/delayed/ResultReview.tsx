@@ -1,3 +1,4 @@
+import {lazy,Suspense} from 'react';
 import {prepareReview,prepareFinaleArt,prepareAsyncTransition,prepareLobbyReturn,preparedTransition,type PreparedReviews} from '@/lib/delayed/preparedTransition';
 import {usePresentedScoreAudio} from '@/hooks/usePresentedScoreAudio';
 import {SEALED_POLICY,finalReviewAvailable,bonusRoundAvailable,postRoundPath,returnToLobbyPath} from '@/lib/delayed/sealedRounds';
@@ -89,6 +90,7 @@ export function ReviewGate({childId,matchId,userId,home,children,expectedRound}:
 }
 
 type Completion='watched'|'skip'|'lobby';
+const LinksReplay=lazy(()=>import('@/components/hillCountry/AsyncLinks'));
 function AttemptReview({initialPrior,event,events,home,onDone,childId,matchId,userId,acknowledgeEvents,remaining,skipFinalId,onInterrupt,restart=false,activeTurn=false}:Identity&{
  initialPrior?:number;event:ReviewEvent;events:ReviewEvent[];home:Home;onDone:(skipped:boolean)=>void|Promise<void>;
  acknowledgeEvents?:string[];remaining?:string[];skipFinalId?:string;onInterrupt?:()=>void;restart?:boolean;activeTurn?:boolean;
@@ -100,9 +102,10 @@ function AttemptReview({initialPrior,event,events,home,onDone,childId,matchId,us
  const [playNow,setPlayNow]=useState(false),[interrupted,setInterrupted]=useState<Completion|null>(null);
  const [prior,setPrior]=useState<number|null>(initialPrior??null),activeView=useVisible(),busy=useRef(false),[error,setError]=useState(''),[beginRetry,setBeginRetry]=useState(0);
  const {acknowledge,skipToMatch}=useReviewReceipts(userId,matchId,childId);
- const schedule=reviewSchedule(event,true),reduced=useReduced(),intro=event.receipt.game==='ptown-words'||playNow?0:3000;
+ const shotReplay=event.receipt.game==='hill-country';
+ const schedule=reviewSchedule(event,true),reduced=useReduced(),intro=event.receipt.game==='ptown-words'||playNow||shotReplay&&prior>0?0:3000;
  // OK starts at the first frame even when the introduction was almost over.
- const offset=playNow?0:prior??0,total=intro+(reduced?0:schedule.presentationEnd)+ASYNC_SCORE_HOLD_MS;
+ const offset=playNow||shotReplay?0:prior??0,total=shotReplay?intro:intro+(reduced?0:schedule.presentationEnd)+ASYNC_SCORE_HOLD_MS;
  const {elapsed,done,active}=usePlayback(Math.max(ASYNC_SCORE_HOLD_MS,total-offset),event.id+':'+prior+':'+playNow,presentationActive&&!interrupted&&prior!==null,true);
  useEffect(()=>{if(!activeView||initialPrior!==undefined||interrupted)return;let alive=true;void delayedRpc<{elapsed:number;seen:boolean}>('delayed_review_begin',{p_event:event.id}).then(v=>{if(alive){setError('');setPrior(restart||event.seen||event.receipt.game==='mega-card-golf'?0:v.elapsed);}}).catch(()=>{if(alive)setError('Unable to begin saved-result review.');});return()=>{alive=false;};},[event.id,event.seen,activeView,beginRetry,restart,initialPrior,interrupted]);
  const [completing,setCompleting]=useState(false),acknowledged=useRef(false),generation=useRef(0);
@@ -133,7 +136,7 @@ function AttemptReview({initialPrior,event,events,home,onDone,childId,matchId,us
    setError(acknowledged.current?'Unable to load the next screen.':'Result saved. Unable to confirm viewing; retry safely.');
   }
  },[event.id,event.board,event.seen,restart,boardFailed,active,acknowledgeEvents,remaining,skipFinalId,onInterrupt,onDone,prior,activeView,acknowledge,skipToMatch]);
- useEffect(()=>{if(prior!==null&&done&&!error)void finish('watched');},[prior,done,error,finish]);
+ useEffect(()=>{if(!shotReplay&&prior!==null&&done&&!error)void finish('watched');},[shotReplay,prior,done,error,finish]);
  if(interrupted)return <AsyncTurnStage matchId={matchId} title={error?undefined:'Continuing…'}>
   {error&&<p role="alert">{error} <button disabled={!activeView||completing} onClick={()=>void finish(interrupted)}>Retry</button></p>}
  </AsyncTurnStage>;
@@ -141,6 +144,10 @@ function AttemptReview({initialPrior,event,events,home,onDone,childId,matchId,us
   <ReviewActions disabled={!activeView||completing} onPlay={()=>setPlayNow(true)} onSkip={()=>void finish('lobby')}/>
   {error&&<p role="alert">{error} <button onClick={()=>{setError('');setBeginRetry(n=>n+1);}}>Retry</button></p>}
  </AsyncTurnStage>;
+ if(shotReplay)return error?<AsyncTurnStage matchId={matchId} title={error}><button onClick={()=>void finish('watched')}>Retry</button></AsyncTurnStage>:
+  <Suspense fallback={<AsyncTurnStage matchId={matchId}/>}>
+   <LinksReplay {...{childId,matchId,userId,event}} offset={prior} onDone={skipped=>finish(skipped?'skip':'watched')}/>
+  </Suspense>;
  const skip=<button type="button" className="async-result-ok async-review-skip" disabled={!activeView||completing} onClick={()=>void finish('skip')}>Skip</button>;
  const shown=Math.max(0,elapsed+offset-intro);
  const modal=event.receipt.game==='ptown-words'&&event.receipt.move&&nonWordTurn(event.receipt.move);
@@ -196,7 +203,7 @@ export function ChildResults({childId,matchId,userId}:Identity){
  const [bonusEntry]=useState(()=>location.state?.asyncBonusEntry as {childId:string;round:number;segment:number}|undefined);
  const [admittedBonus,setAdmittedBonus]=useState<string|null>(null);
  const [query]=useSearchParams();
- const initialReviews=prepared?.reviews,initialChild=prepared?.home.lineup.find(c=>c.id===childId),initialEvent=initialReviews&&latestTurnReview(initialReviews,initialReviews.orderedReviews?initialChild?.completedRounds?.[userId]??Infinity:Infinity);
+ const initialReviews=prepared?.reviews,initialChild=prepared?.home.lineup.find(c=>c.id===childId),initialEvent=initialReviews&&latestTurnReview(initialReviews,initialReviews.orderedReviews?initialChild?.game==='hill-country'&&initialChild.terminal?Infinity:initialChild?.completedRounds?.[userId]??Infinity:Infinity);
  const initialOverlay=!!initialReviews&&!query.has('replay')&&!prepared?.chessFinal&&(initialReviews.orderedReviews?!initialEvent&&!!initialChild?.terminal&&!initialChild.bonusAvailable:query.has('finished')||!initialReviews.events.some(e=>e.kind==='attempt'));
  const [home,setHome]=useState<Home|null>(prepared?.home??null),[state,setState]=useState<PreparedReviews|null>(prepared?.reviews??null),[error,setError]=useState(''),[overlay,setOverlay]=useState(initialOverlay),navigate=useNavigate();
  const requestedRound=Number(query.get('postRound')),postRound=Number.isInteger(requestedRound)&&requestedRound>0?requestedRound:null;
@@ -209,7 +216,8 @@ export function ChildResults({childId,matchId,userId}:Identity){
  const played=useRef(false),[playId]=useState(()=>crypto.randomUUID());
  const replayed=useRef(new Set<string>()),replayFrom=query.has('replay')?Math.max(1,Number(query.get('replay'))||1):null;
  const reviewQueue=useCallback((r:Reviews,h:Home)=>{
-  const through=h.lineup.find(c=>c.id===childId)?.completedRounds?.[userId]??postRound??Infinity;
+  const reviewChild=h.lineup.find(c=>c.id===childId);
+  const through=reviewChild?.game==='hill-country'&&reviewChild.terminal?Infinity:reviewChild?.completedRounds?.[userId]??postRound??Infinity;
   return r.orderedReviews&&replayFrom!==null?r.events.filter(e=>e.kind==='attempt'&&e.round>=replayFrom&&e.round<=through&&!replayed.current.has(e.id)).sort((a,b)=>a.round-b.round):pendingTurnReviews(r,r.orderedReviews?through:Infinity);
  },[replayFrom,childId,userId,postRound]);
  const load=useCallback(async(requireSuccess=false)=>{const ticket=++generation.current;try{const [h,r]=await Promise.all([delayedRpc<Home>('delayed_home',{p_match:matchId}),delayedRpc<Reviews>('delayed_reviews',{p_child:childId})]);if(ticket!==generation.current)return;
@@ -292,7 +300,8 @@ export function ChildResults({childId,matchId,userId}:Identity){
  if(wordsFinal&&!wordsAdjusted)return <div className="async-words-turn"><button type="button" className="async-result-ok async-review-skip" onClick={()=>setWordsAdjusted(true)}>Skip</button><PtownWordsView gameplay={false} view={wordsFinal} displayScores={Object.keys(wordsScores).length?wordsScores:wordsFinal.preAdjustmentScores??wordsFinal.scores} terminalContent={<WordsEndSequence view={wordsFinal} mode="async" active={wordsTab==='cards'} onScores={setWordsScores} onComplete={()=>setWordsAdjusted(true)}/>} now={wordsFinal.serverAt} pending={false} connected error="" activeTab={wordsTab} setActiveTab={setWordsTab} panel={<p>Remaining tiles and final score adjustments</p>} navigation={<Link to={'/delayed/'+matchId}>Match home</Link>} sessionEnded={false} onIntent={async()=>false} onReconnect={noop}/></div>;
  return <div className="arcade-run" data-shell-presentation-mode="fullscreen"><FullscreenGameShell gameplay={false} title="Game result" description="" activeTab="cards" setActiveTab={noop} navigation={<>{child.game==='chess'&&<ChessHistoryButton mode="async" matchId={matchId} onOpenChange={setHistoryOpen}/>}<Link aria-label="Match home" to={'/delayed/'+matchId}><AsyncSessionName realMoney={home.realMoney}>{home.players.map(p=>p.name).join(' vs. ')}</AsyncSessionName></Link></>} panel={<p>Saved game result</p>} announcement={false}><div className="async-winner-overlay" data-winner={won||undefined}>
   {!confirmed&&won&&!reduced&&play.elapsed<3000&&<Confetti identity={'child:'+childId+(final?.seen?':replay:'+playId:'')} userId={userId} winner={winner!}/>}<strong>Game Complete</strong>{child.game==='chess'&&(final?.receipt.reason??child.result?.reason)==='timeout_forfeit'&&<p>{home.players.find(p=>p.id!==winner)?.name??'Player'} timed out</p>}
-  <strong>{child.game==='backgammon'&&winner?
+  {child.game==='hill-country'&&<p>{home.players.map(p=>p.name+' '+(child.scores?.[p.id]||'—')).join(' · ')}{final?.receipt.reason==='timeout_forfeit'?' · Forfeit':''}</p>}
+  <strong>{child.game==='hill-country'?(winner?(home.players.find(p=>p.id===winner)?.name??'Winner')+' won '+child.stake+' play chips':'Tie · No chips moved'):child.game==='backgammon'&&winner?
     (home.players.find(p=>p.id===winner)?.name??'Winner')+' won · '+backgammonOutcome(child.stake,
       final?.receipt.organizerDelta??child.result?.delta,final?.receipt.reason??child.result?.reason):
     winner?(home.players.find(p=>p.id===winner)?.name??'Winner')+(child.game==='five-alive'?' won the $':' banked the $')+child.stake+' stake':'Tie · $0'}</strong>
@@ -324,7 +333,7 @@ export function MatchFinale({matchId,userId}:{matchId:string;userId:string}){
   </figure><strong>{winner?home.players.find(p=>p.id===winner)?.name+' wins '+money(Math.abs(home.net)):'Draw · $0'}</strong>
   {home.realMoney&&home.receipt&&<p>Balances have been settled</p>}
   {!showBreakdown&&<button className="async-result-ok" onClick={()=>setConfirmed(true)}>OK</button>}
-  <ol className="async-finale-breakdown">{home.lineup.map(c=><li key={c.id}>{c.ordinal}. {c.game}{c.game==='chess'&&c.result?.reason==='timeout_forfeit'?' · '+(home.players.find(p=>p.id!==c.result?.winner)?.name??'Player')+' timed out':''} · {c.result?.delta?c.result.delta>0?'W':'L':'T'} {money(c.result?.delta??0)}</li>)}</ol>
+  <ol className="async-finale-breakdown">{home.lineup.map(c=><li key={c.id}>{c.ordinal}. {c.game==='hill-country'?'P-Town Links':c.game}{c.game==='chess'&&c.result?.reason==='timeout_forfeit'?' · '+(home.players.find(p=>p.id!==c.result?.winner)?.name??'Player')+' timed out':''} · {c.result?.delta?c.result.delta>0?'W':'L':'T'} {money(c.result?.delta??0)}</li>)}</ol>
   {showBreakdown&&<div className="async-finale-exit">{ackError&&<p role="alert">{ackError} <button onClick={acknowledgeFinale}>Retry acknowledgement</button></p>}<div className="delayed-actions">{runbackEligible&&<RunbackLink matchId={matchId} returnTo={'/delayed/'+matchId+'?finale=1'} primary/>}<Link className={runbackEligible?'delayed-secondary':'delayed-primary'} to={returnToLobbyPath(home)}>Return to Lobby</Link></div></div>}
  </div></FullscreenGameShell></div>;
 }

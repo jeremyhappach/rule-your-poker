@@ -42,7 +42,7 @@ export async function hillMatch(rpc,user,body){
   }
   requireValid(uid(id)&&(op==='read'||uid(key)))
   if(op==='create'){
-    requireValid(body.course===hill.hash&&['live','async'].includes(body.mode)&&uid(body.peer)&&body.peer!==user)
+    requireValid(body.course===hill.hash&&body.mode==='live'&&uid(body.peer)&&body.peer!==user)
     requireValid(body.previous===undefined||uid(body.previous))
     const {now}=await call('clock')
     const state=create(id,user,body.mode,hill,body.tee,body.pin,now)

@@ -24,8 +24,8 @@ export async function prepareLobbyReturn(home:Home,userId:string){
 export async function prepareReview(reviews:Reviews,through=Infinity):Promise<PreparedReviews>{
  const event=latestTurnReview(reviews,through);
  if(!event)return reviews;
- const begun=await delayedRpc<{elapsed:number}>('delayed_review_begin',{p_event:event.id});
- return {...reviews,playbackStart:{id:event.id,elapsed:begun.elapsed}};
+ const begun=await delayedRpc<{elapsed:number;board?:unknown}>('delayed_review_begin',{p_event:event.id});
+ return {...reviews,events:begun.board?reviews.events.map(item=>item.id===event.id?{...item,board:begun.board}:item):reviews.events,playbackStart:{id:event.id,elapsed:begun.elapsed}};
 }
 const images=new Map<string,Promise<void>>();
 export function prepareFinaleArt(home:Home){
@@ -46,8 +46,9 @@ export async function prepareAsyncTransition(path:string,userId:string):Promise<
   if(data.entry.identity.sessionId!==matchId||data.entry.identity.dealerGameId!==childId||data.entry.viewerId!==userId)throw Error('Match identity mismatch.');
  }else if(childId&&(!playChild||game!=='five-alive'&&game!=='backgammon')){
   const r=await delayedRpc<Reviews>('delayed_reviews',{p_child:childId});
-  const through=r.orderedReviews?playChild?(Number(url.searchParams.get('round'))||home.lineup.find(c=>c.id===childId)?.round||1)-1:home.lineup.find(c=>c.id===childId)?.completedRounds?.[userId]??(Number(url.searchParams.get('postRound'))||Infinity):Infinity;
   const child=home.lineup.find(c=>c.id===childId);
+  const through=!r.orderedReviews?Infinity:playChild?(Number(url.searchParams.get('round'))||child?.round||1)-1:
+   child?.game==='hill-country'&&child.terminal?Infinity:child?.completedRounds?.[userId]??(Number(url.searchParams.get('postRound'))||Infinity);
   // A submitted round can have no eligible opponent result. Resolve the same
   // lobby destination here, while the outgoing round is still mounted.
   if(url.searchParams.has('postRound')&&r.orderedReviews&&child&&!child.terminal&&!child.playable&&!child.bonusAvailable&&!r.bonusAvailable&&!latestTurnReview(r,through))

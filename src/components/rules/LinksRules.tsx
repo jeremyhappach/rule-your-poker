@@ -10,7 +10,7 @@ export default function LinksRules(){
     <p>Par is four strokes. Three is a birdie, two an eagle and five a bogey.</p>
     <p>Water and out of bounds add a penalty stroke. A missed swing counts as a stroke. Resume a saved round to continue from the last lie.</p>
     <h3>Ways to play</h3>
-    <p>Arcade is solo. Your best scores are grouped by course version, tee and pin. Live and Async are separate two-player invitations for five play chips. A tie moves no chips. Each rematch needs fresh acceptance.</p>
+    <p>Arcade is solo. Your best scores are grouped by course version, tee and pin. Live and Async are two-player games for five play chips. In Async, choose P-Town Links under + New Match. A tie moves no chips. Each rematch needs fresh acceptance.</p>
     <p>In Live, the inviter tees off first. After both drives the farther ball plays next. You have 35 seconds per turn. Two consecutive misses end your card.</p>
     <p>In Async, both players have 48 hours from acceptance. Play independently. After the hole closes, open your sealed result and watch or skip the opponent replay. If only one player finishes, that player wins. If neither finishes, it’s a draw.</p>
   </>;

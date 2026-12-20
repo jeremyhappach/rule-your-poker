@@ -16,6 +16,9 @@
   "ignoreCommand": "node scripts/deployment/ignore-build.mjs",
   "buildCommand": "npm run build",
   "functions": {
+    "api/delayed.ts": {
+      "includeFiles": "src/lib/hillCountry/hill-country.json"
+    },
     "api/arcade.ts": {
       "includeFiles": "src/lib/hillCountry/hill-country.json"
     },

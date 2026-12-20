@@ -5,7 +5,7 @@ import {MEGA_RULESET,MEGA_SEQUENTIAL_RULESET,MEGA_STAND_PAT_RULESET,type CourseC
 
 export type InvitePerson={id:string;name:string;isHuman:boolean};
 export type InviteEntry={key:string;game:string;stake:string;config?:unknown;triMode?:import('@/lib/triTowers/fastMode').TriMode};
-export type Capabilities={enabled:boolean;fake_money_only:boolean;max_children:number;games:{id:string;stake?:number;realQualified?:boolean;rules?:unknown;courses?:CourseConfig[]}[]};
+export type Capabilities={enabled:boolean;fake_money_only:boolean;max_children:number;games:{id:string;stake?:number;fixedStake?:boolean;realQualified?:boolean;rules?:unknown;courses?:CourseConfig[]}[]};
 export type RunbackDraft={source:string;lineup:InviteEntry[];opponent:InvitePerson;realMoney:boolean;policyVersion:string;submission?:Record<string,unknown>;sent?:boolean};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -81,12 +81,16 @@ export function reviewConfiguration(entry:InviteEntry,caps:Capabilities,realMone
  const supported=caps.games.find(g=>g.id===entry.game);
  if(!supported)return {issue:'This game is no longer available. Choose another game or remove it.'};
  if(realMoney&&entry.game==='backgammon'&&supported.realQualified===false)return {issue:'Backgammon is currently play money only.'};
+ if(supported.fixedStake&&entry.stake!==String(supported.stake))return {issue:'This game requires '+supported.stake+' play chips.'};
  if(entry.config===undefined)return {issue:null}; // Ordinary new invitations use server defaults.
  if(realMoney&&supported.realQualified===false)return {issue:'This game is unavailable for real money. Change money mode or remove it.'};
  const saved=entry.config;
  if(!record(supported.rules))return {issue:'Current rules are unavailable. Try again or remove this game.'};
  let rules:Rules=supported.rules;
  if(entry.game==='crib-lab'&&record(saved)&&typeof saved.sharedDeck==='boolean')rules={...rules,sharedDeck:saved.sharedDeck};
+ if(entry.game==='hill-country'&&record(saved)&&[0,1].includes(Number(saved.tee))&&[0,1].includes(Number(saved.pin))){
+  rules={...rules,tee:saved.tee,pin:saved.pin};
+ }
  if(entry.game==='mega-card-golf'){
   const course=(saved as MegaCompetitionConfig|null)?.course;
   const available=supported.courses?.find(c=>c.enabled&&c.id===course?.id);

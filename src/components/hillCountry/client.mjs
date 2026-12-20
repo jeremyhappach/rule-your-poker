@@ -81,7 +81,7 @@ async function request(data,path='/rpc'){
   return j
 }
 async function send(cmd) {
-  const body={id:game?.id,key:uuid(),...cmd}
+  const body={id:game?.id,key:uuid(),...host?.asyncBoard?.stamp(),...cmd}
   const name='stroke:'+body.id
   const retry=!host?.practice&&['begin','finish','viewed'].includes(body.op)
   if(retry)saved.setItem(name,JSON.stringify(body))
@@ -185,10 +185,11 @@ function practiceMenu(){
   details.append(preview)
 }
 async function lobby(loaded){
+  if(host?.asyncBoard)return host.asyncBoard.exit()
   if(host?.practice)return practiceMenu()
   const data=loaded??await request({op:'lobby'})
   game=null;delete saved.golfCurrent
-  panelView(host?.matches?(modes[host.mode]??'Live & Async')+' · P-Town Links':'P-Town Links');screen='lobby';q('Back').style.visibility='hidden'
+  panelView(host?.matches?modes[host.mode]+' · P-Town Links':'P-Town Links');screen='lobby';q('Back').style.visibility='hidden'
   peers=data.peers??[]
   selected=data.courses.find(c=>c.hash===selected?.hash)??data.courses.find(c=>c.id==='hill-country')
   hero(selected.name,'P-TOWN LINKS   /   HOLE 1   ·   '+selected.tees[0].yards+' YD')
@@ -226,9 +227,9 @@ async function lobby(loaded){
       const invites=add('div','')
       const choose=()=>{
         invites.replaceChildren()
-        for(const mode of host.mode?[host.mode]:['live','async']){
+        for(const mode of ['live']){
           if(data.games.some(g=>g.peer===picker.value&&g.mode===mode&&g.phase!=='complete'))continue
-          invites.append(row(modes[mode],mode==='live'?'Shot by shot · 35s per turn':'Sealed cards · 48 hours','Invite ›',()=>newGame(mode,picker.value)))
+          invites.append(row(modes[mode],'Shot by shot · 35s per turn','Invite ›',()=>newGame(mode,picker.value)))
         }
         if(!invites.children.length)add('p','See your round below.','sub',invites)
       }
@@ -297,6 +298,7 @@ function render(v,finishedHere=false){
   closeBag();q('Scene').classList.toggle('swinging',!!v.me?.attempt)
   ticket++;game=v;saved.golfCurrent=v.id
   cancelAnimationFrame(animation);shot=null;film=null
+  if(host?.asyncBoard&&v.phase==='closed')return host.asyncBoard.exit()
   if(v.phase==='invitation')return invite(v)
   if(v.phase==='expired'){
     delete saved.golfCurrent;panelView('Invitation closed');button('Back to Links',lobby);return
@@ -312,6 +314,7 @@ function render(v,finishedHere=false){
   const at=last?.at??(v.me.ready-e?.ms)
   const freshCup=finishedHere&&e?.holed&&(!last||last.mine)
   if(e&&(freshCup||now()-at<e.ms))return playback([e],freshCup?0:Math.max(0,now()-at),false,last&&!last.mine?'Opponent':'Your shot')
+  if(host?.asyncBoard&&v.phase==='play'&&v.me.done)return host.asyncBoard.exit()
   if(v.phase==='complete'){
     if(v.review==='sealed'){
       panelView('Hole complete')
@@ -581,6 +584,7 @@ function playback(events,offset,review,label){
   fields[0].textContent='HOLE '+h.number;fields[1].textContent='PAR '+h.par;fields[2].textContent=h.tee.yards+' YD'
   for(const el of root.querySelectorAll('.bar,.timeline'))show(el,review)
   const total=events.reduce((sum,e)=>sum+e.ms,0)
+  if(host?.asyncBoard&&review)offset=Math.min(offset,Math.max(0,total-1))
   const side=events===game.other?.shots||label==='Opponent'?'peer':'self'
   film={side,events,elapsed:offset,index:-1,last:performance.now(),rate:1,total,review,paused:false,checkpoint:offset}
   say('Pause','Pause');rates()
@@ -663,7 +667,7 @@ function checkpoint(){
     send({op:'checkpoint',offset:film.elapsed}).catch(()=>{})
   }
 }
-function endMovie(){
+function endMovie(skipped=false){
   if(!film)return
   cancelAnimationFrame(animation)
   const {review,events,side}=film
@@ -679,8 +683,8 @@ function endMovie(){
       }
       return
     }
-    if(game.review==='opened')game=await send({op:'viewed'})
-    scorecard()
+    if(game.review==='opened')game=await send({op:'viewed',...(host?.asyncBoard?{skipped}:{})})
+    if(!host?.asyncBoard)scorecard()
   }
   if(busy)queueMicrotask(()=>act(finish))
   else act(finish)
@@ -691,7 +695,7 @@ function rates(){
     el.onclick=()=>{if(film){film.rate=+el.dataset.rate;rates()}}
   })
 }
-q('Skip').onclick=endMovie
+q('Skip').onclick=()=>endMovie(true)
 q('Pause').onclick=()=>{
   if(!film)return
   film.paused=!film.paused;say('Pause',film.paused?'Play':'Pause');checkpoint()
@@ -748,6 +752,7 @@ document.addEventListener('visibilitychange',()=>{
 window.addEventListener('online',()=>{connect();refresh()},options)
 window.addEventListener('pagehide',checkpoint,options)
 async function boot(){
+  if(host?.asyncBoard)return open(host.asyncBoard.childId)
   if(host?.practice){
     q('Back').setAttribute('aria-label','Choose another shot')
     return practiceMenu()
@@ -793,6 +798,7 @@ async function boot(){
 }
 act(boot)
 return ()=>{
+  if(host?.asyncBoard)checkpoint()
   dismiss();stopFlow();stopVoice();unsubscribe?.()
   disposed=true;ticket++;film=null;shot=null;stream?.abort();stream=null
   resize.disconnect();lifecycle.abort();cancelAnimationFrame(animation)
