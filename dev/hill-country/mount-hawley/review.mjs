@@ -1,4 +1,4 @@
-import {surveyScene} from './scene.mjs'
+import {aerialPixel,surveyScene,teeBearing} from './scene.mjs'
 import {playerCamera} from '/src/components/hillCountry/camera.mjs'
 import {bearing,dist,elevation,recommend,strike} from '/src/lib/hillCountry/rules.mjs'
 
@@ -7,19 +7,48 @@ const scene=await surveyScene()
 const tees=get('tees')
 let current,serial=0
 get('toggle').onchange=e=>get('overlay').style.display=e.target.checked?'':'none'
+get('trace').onchange=e=>get('traces').style.display=e.target.checked?'':'none'
+
+function aerial(h){
+  const {routePixels,compass,crowns,road,paths}=h.scene
+  const pixel=p=>aerialPixel(h,p)
+  const points=path=>path.map(pixel).join(' ')
+  const theta=teeBearing(h)*Math.PI/180
+  const [x,y]=h.tee.at
+  const a=pixel([x,y]),b=pixel([x+92*Math.sin(theta),y+92*Math.cos(theta)])
+  const turn=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI
+  get('direction').textContent='Camera · '+compass.toFixed(1)+'°'
+  get('start').setAttribute('transform','translate('+a+')')
+  get('sight').setAttribute('d','M'+a+'L'+b)
+  get('tip').setAttribute('transform','translate('+b+') rotate('+turn+')')
+  get('line').setAttribute('points',[b,...routePixels.slice(1)].join(' '))
+  get('end').setAttribute('transform','translate('+routePixels.at(-1)+')')
+  get('road').setAttribute('points',points(road))
+  function svg(name,attrs){
+    const el=document.createElementNS('http://www.w3.org/2000/svg',name)
+    for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v)
+    return el
+  }
+  get('paths').replaceChildren(...paths.map(p=>svg('polyline',{points:points(p)})))
+  const scale=dist(pixel([0,0]),pixel([1,0]))
+  get('canopies').replaceChildren(...crowns.map(([u,v,r])=>{
+    const [cx,cy]=pixel([u,v])
+    return svg('circle',{cx,cy,r:r*scale})
+  }))
+}
 
 function plan(h){
   const map=get('map'),d=Math.min(2,devicePixelRatio)
   const w=map.width=Math.round(map.clientWidth*d),H=map.height=Math.round(map.clientHeight*d)
   const g=map.getContext('2d')
   // Rotate the yard frame for comparison. Positive player-right is up.
-  const scale=w/387
-  g.setTransform(0,-scale,-scale,0,w*.914,H*.54)
+  const scale=w/407
+  g.setTransform(0,-scale,-scale,0,w*.901,H*.43)
   scene.map(g,h)
   g.resetTransform()
   const marker=([x,y],color)=>{
     g.beginPath()
-    g.arc(w*.914-y*scale,H*.54-x*scale,4.3*d,0,Math.PI*2)
+    g.arc(w*.901-y*scale,H*.43-x*scale,4.3*d,0,Math.PI*2)
     g.fillStyle=color;g.fill()
     g.strokeStyle='#15381e';g.lineWidth=d*1.5;g.stroke()
   }
@@ -38,10 +67,9 @@ function draw(){
     view.aim(recommend(h,ball),bearing(ball.p,h.pin))
   }
   plan(h)
-  const {routePixels:route}=h.scene
-  get('line').setAttribute('points',route.join(' '))
-  get('start').setAttribute('transform','translate('+route[0]+')')
-  get('end').setAttribute('transform','translate('+route.at(-1)+')')
+  aerial(h)
+  const drop=3*(elevation(h,h.tee.at)-elevation(h,h.scene.route[1]))
+  get('drop').textContent=drop.toFixed(1)+' ft down to the bend'
   get('heading').textContent=h.tee.name+' · '+h.tee.yards+' yd'
   get('distance').textContent=Math.round(dist(example.p,h.pin))+' yd to pin'
   const feet=3*(elevation(h,h.pin)-elevation(h,example.p))

@@ -26,13 +26,14 @@ figcaption{font:normal 21px Georgia,serif;margin-bottom:10px;gap:6px}
 figcaption span,figcaption label{font:600 12px system-ui;color:#55645c;display:flex;align-items:center;gap:5px}
 label{cursor:pointer;min-height:24px}input{accent-color:#0a4337;width:16px;height:16px;margin:0}
 .survey{display:grid;gap:15px;min-width:0}
+.layers{display:flex;flex-wrap:wrap;gap:4px 16px}
 .aerial{position:relative;overflow:hidden;border-radius:10px;background:#688050}
 img,canvas{display:block;width:100%}
 .aerial svg{position:absolute;inset:0;width:100%;height:100%}
 canvas{background:#719337;border-radius:10px;min-width:0}
 .portrait{position:relative;flex:1;min-height:300px}
 .portrait canvas{position:absolute;inset:0;height:100%}
-#map{aspect-ratio:3.84/1}
+#map{aspect-ratio:3.16/1}
 .facts{align-items:baseline;margin-top:22px;padding:17px 0;border-top:1px solid #c5ccbe;border-bottom:1px solid #c5ccbe;font-size:14px;gap:10px}
 .facts strong{font:normal 21px Georgia,serif}
 footer{color:#58675d;font-size:12px;padding:18px 0 25px}
@@ -74,12 +75,25 @@ footer span{display:flex;flex-wrap:wrap;gap:9px}
 <figure><figcaption>Tee view <span id="heading"></span></figcaption>
 <div class="portrait"><canvas id="tee" aria-label="Player looking west-northwest from the tee"></canvas></div></figure>
 <div class="survey">
-<figure><figcaption>2019 aerial <label><input id="toggle" type="checkbox" checked>Hole route</label></figcaption>
+<figure><figcaption>2019 aerial <span class="layers">
+<label><input id="toggle" type="checkbox" checked><span id="direction">Tee camera</span></label>
+<label><input id="trace" type="checkbox">Trees &amp; pavement</label>
+</span></figcaption>
 <div class="aerial"><img src="/NAIP-2019.png" width="1400" style="aspect-ratio:1400/925" alt="North-up 2019 aerial, tee on the right, green on the left">
-<svg viewBox="0 0 1400 925" id="overlay" aria-hidden="true">
-<polyline id="line" fill="none" stroke="#ffdf69" stroke-width="6" stroke-linecap="round" stroke-dasharray="13 15" style="filter:drop-shadow(0px 1px 3px #152309)"/>
-<g id="start"><circle r="12" fill="#fff" stroke="#163523" stroke-width="5"/><rect x="-53" y="-75" width="106" height="49" rx="7" fill="#12392b"/><text y="-40" fill="white" font-size="32" font-weight="600" text-anchor="middle">Tee</text></g>
+<svg viewBox="0 0 1400 925" aria-hidden="true">
+<g id="traces" style="display:none;filter:drop-shadow(0 1px 3px #10281f)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<g id="canopies" stroke="#d9fda1" stroke-width="3" fill="#bef85729"></g>
+<polyline id="road" stroke="#fff8d9" stroke-width="8"/>
+<g id="paths" stroke="#56fbe4" stroke-width="7"></g>
+</g>
+<g id="overlay">
+<polyline id="line" fill="none" stroke="#ffdf69" stroke-width="5" stroke-linecap="round" stroke-dasharray="13 15" style="filter:drop-shadow(0px 1px 3px #152309)"/>
+<g id="arrow" stroke="#152e23" stroke-linejoin="round" style="filter:drop-shadow(0px 2px 4px #152309)">
+<path id="sight" stroke="#ffda60" stroke-width="10"/>
+<path id="tip" d="M0 0L-51 -21L-40 0L-51 21Z" fill="#ffda60" stroke-width="3"/></g>
+<g id="start"><circle r="14" fill="#fff" stroke="#163523" stroke-width="5"/><rect x="18" y="-77" width="96" height="49" rx="7" fill="#12392b"/><text x="66" y="-42" fill="white" font-size="32" font-weight="600" text-anchor="middle">Tee</text></g>
 <g id="end"><circle r="12" fill="#ffda68" stroke="#163523" stroke-width="5"/><rect x="-67" y="-75" width="134" height="49" rx="7" fill="#12392b"/><text y="-40" fill="white" font-size="32" font-weight="600" text-anchor="middle">Green</text></g>
+</g>
 </svg></div></figure>
 <figure><figcaption>Bird’s-eye view <span>Green to the left · Tee to the right</span></figcaption>
 <canvas id="map" aria-label="Hole 1 from above, oriented toward the green on the left"></canvas></figure>
@@ -87,7 +101,7 @@ footer span{display:flex;flex-wrap:wrap;gap:9px}
 <figure><figcaption>Approach <span id="distance"></span></figcaption>
 <div class="portrait"><canvas id="approach" aria-label="Fairway approach to the elevated green and short-right bunker"></canvas></div></figure>
 </div>
-<div class="facts"><strong>One greenside bunker</strong><span>Estimated tees, cup and breaks · Trees are scenery only</span>
+<div class="facts"><strong id="drop">From tee to valley</strong><span>Estimated tees, cup and breaks · Trees and pavement are scenery only</span>
 <span id="rise"></span></div>
 <footer><span><a href="https://www.fisheries.noaa.gov/inport/item/79888">USGS 2022 terrain</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a></span>
 <span>USGS / USDA NAIP · The National Map &nbsp; <a href="/NAIP-2019.png">Full aerial ↗</a></span></footer>

@@ -17,6 +17,7 @@ try{
   const touch=(type,...points)=>touches.send('Input.dispatchTouchEvent',{
     type,touchPoints:points.map(([x,y],id)=>({x,y,id}))
   })
+  const cameraStarts={}
   for(const [width,height,tee,yards] of [[844,390,'Red',300],[375,667,'Gold',312],[667,375,'Black',326],[390,844,'White',312]]){
     await page.setViewportSize({width,height})
     await page.goto(base)
@@ -24,8 +25,21 @@ try{
     await page.locator('#tees').selectOption(String(['Black','White','Gold','Red'].indexOf(tee)))
     await page.waitForSelector('body[data-rendered="'+tee+'"]')
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    assert.equal(await page.locator('#direction').innerText(),'Camera · 278.4°')
+    cameraStarts[tee]=await page.locator('#sight').evaluate(el=>{
+      const a=el.getPointAtLength(0),b=el.getPointAtLength(el.getTotalLength())
+      if(b.x>=a.x||b.y>=a.y)throw Error('Tee camera does not look west-northwest')
+      return a.x
+    })
+    await page.locator('#trace').check()
+    assert.equal(await page.locator('#paths polyline').count(),2)
+    assert(await page.locator('#road').isVisible())
+    assert(await page.locator('#canopies circle').count()>0)
     await page.locator('#toggle').uncheck()
     assert(!await page.locator('#overlay').isVisible())
+    assert(await page.locator('#road').isVisible())
+    await page.locator('#trace').uncheck()
+    assert(!await page.locator('#road').isVisible())
     await page.locator('#play').click()
     await q('Tap').waitFor()
     assert.equal(await q('Distance').innerText(),yards+' YD')
@@ -52,6 +66,8 @@ try{
     assert.equal(await view(),'Behind player')
     console.log('PASS',tee,yards,width,height,'review, map, landing, pinch, return')
   }
+  assert(cameraStarts.Black>cameraStarts.White&&cameraStarts.White>cameraStarts.Red)
+  assert.equal(cameraStarts.White,cameraStarts.Gold)
   assert(!assets.some(url=>url.endsWith('.avif')||url.endsWith('/tee.png')))
   const area=await q('Tap').boundingBox()
   const hit=()=>page.touchscreen.tap(area.x+area.width/2,area.y+area.height/2)

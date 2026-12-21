@@ -4,8 +4,8 @@ import {readFileSync} from 'node:fs'
 import {randomBytes,randomUUID as id} from 'node:crypto'
 import {validate,freeze,hill} from '../../server/hillCountry/import.mjs'
 import {exercise} from '../../server/hillCountry/practice.mjs'
-import {bearing,dist,elevation,grade,inside,strike,surface} from '../../src/lib/hillCountry/rules.mjs'
-import {lens} from './mount-hawley/scene.mjs'
+import {bearing,dist,elevation,grade,inside,rest,strike,surface} from '../../src/lib/hillCountry/rules.mjs'
+import {aerialPixel,ground,lens} from './mount-hawley/scene.mjs'
 
 const input=JSON.parse(readFileSync(new URL('./mount-hawley/hole-1.json',import.meta.url)))
 const course=validate(input)
@@ -13,7 +13,7 @@ const preview=tee=>({...freeze(course,tee),practice:'preview'})
 
 test('survey renderer follows the route, omits the pond and neighboring sand, and keeps all markers inside the deck',()=>{
   for(const [idx,yards] of [326,312,312,300].entries()){
-    const h=preview(idx),{route,deck,crowns}=h.scene
+    const h=preview(idx),{route,deck,crowns,paths,road}=h.scene
     assert(inside(deck,h.tee.at))
     assert.equal(h.tee.yards,yards)
     assert(Math.abs(dist(h.tee.at,h.pin)-yards)<.001)
@@ -28,8 +28,51 @@ test('survey renderer follows the route, omits the pond and neighboring sand, an
       const camera=lens(h,{p:h.tee.at,ground:'tee'},w,H)
       assert.deepEqual(camera.screen(h.tee.at),[camera.x,camera.y])
       assert(Math.abs(camera.relative(route[0])[0]-camera.relative(route[1])[0])<.0001)
-      for(const [x,y,r] of crowns)assert(camera.relative([x,y])[0]>r)
+      const shortLeft=crowns.filter(([x,y])=>x<0&&y>50&&y<110)
+      assert(shortLeft.length>=4)
+      assert(shortLeft.some(p=>camera.screen(p)[0]>0&&camera.screen(p)[0]<w*.32))
+      const [u,v]=camera.screen(paths[0].at(-1))
+      assert(u>camera.x&&u<w&&v<camera.y)
+      const [s,t]=camera.screen(road[13])
+      assert(s>0&&s<camera.x&&t<v)
     }
+  }
+})
+
+test('camera and scenery register to the north-up NAIP and stay fixed as the camera advances',()=>{
+  const h=preview(1)
+  const {route,routePixels,paths,road,crowns,compass}=h.scene
+  const pixel=p=>aerialPixel(h,p).map(Math.round)
+  assert.equal(compass,278.42)
+  route.forEach((p,i)=>assert(dist(aerialPixel(h,p),routePixels[i])<.05))
+  assert.deepEqual(pixel(paths[0].at(-1)),[952,502])
+  assert.deepEqual(pixel(paths[1][0]),[356,464])
+  assert.deepEqual(pixel(road[10]),[403,554])
+  assert.deepEqual(pixel(crowns[2]),[913,556])
+  assert(!crowns.some(([x,y])=>x>0&&x<20&&y>310&&y<350))
+  const original=structuredClone(h.scene)
+  const tee=rest(h,h.tee.at,()=>0,true)
+  const lie=strike(h,tee,{aim:-2.55,club:0,powerTap:1020,accuracyTap:2256},()=>0).after
+  const first=lens(h,tee,390,582),second=lens(h,lie,390,582)
+  assert(first.relative(paths[0].at(-1))[1]>0)
+  assert(second.relative(paths[0].at(-1))[1]<0)
+  for(const p of [paths[1][0],road[13]]){
+    const [x,y]=second.screen(p)
+    assert(x>0&&x<second.x&&y<second.y)
+    assert.notDeepEqual(first.screen(p),[x,y])
+  }
+  assert.deepEqual(h.scene,original)
+})
+
+test('context elevations extend beyond the hole without changing playable slopes or lies',()=>{
+  const h=preview(1)
+  for(let x=-55;x<=55;x+=5)for(let y=-19;y<=355;y+=2){
+    const p=[x,y]
+    assert.equal(ground(h,p),elevation(h,p))
+  }
+  assert(Math.abs(ground(h,[-60.818,243.135])*3+780-777)<.7)
+  for(const p of [h.scene.paths[0].at(-1),h.scene.paths[1][0],h.scene.road[13],h.scene.crowns[2]]){
+    assert.equal(surface(h,p),'rough')
   }
 })
 

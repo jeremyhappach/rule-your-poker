@@ -1,6 +1,6 @@
 // Original, data-driven artwork for unranked surveyed holes. All geometry is in
 // the card's yard frame. The aerial is never sampled as a gameplay texture.
-import {bearing,dist,elevation,grade} from '../../../src/lib/hillCountry/rules.mjs'
+import {bearing,dist,elevation} from '../../../src/lib/hillCountry/rules.mjs'
 
 const tau=2*Math.PI
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
@@ -40,18 +40,50 @@ function fade(g,x,y,r,color){
   return a
 }
 
+// Never substitute the context grid for an in-bounds game elevation. Blend
+// across the outer survey margin and continue onto the same DEM beyond it.
+const contexts=new WeakMap()
+export function ground(h,[x,y]){
+  const grid=h.terrain.survey
+  const edge=Math.min(x-grid.x,y-grid.y,grid.x+grid.width-1-x,grid.y+grid.height-1-y)
+  if(edge>=3)return elevation(h,[x,y])
+  const context=h.scene.surroundings
+  let samples=contexts.get(context)
+  if(!samples){
+    samples=new DataView(Uint8Array.from(atob(context.yards256),c=>c.charCodeAt(0)).buffer)
+    contexts.set(context,samples)
+  }
+  const {width,height,step}=context
+  const a=clamp((x-context.x)/step,0,width-1),b=clamp((y-context.y)/step,0,height-1)
+  const i=Math.min(width-2,Math.floor(a)),j=Math.min(height-2,Math.floor(b))
+  const sample=(u,v)=>samples.getInt16((u+v*width)*2,true)/256
+  const row=v=>sample(i,v)*(1-a+i)+sample(i+1,v)*(a-i)
+  const z=row(j)*(1-b+j)+row(j+1)*(b-j)
+  if(edge<=1)return z
+  return z+(elevation(h,[x,y])-z)*(edge-1)/2
+}
+
+// The direction is shared by the actual camera and its aerial annotation.
+export function teeBearing(h){
+  return bearing(h.scene.route[0],h.scene.route[1])
+}
+export function aerialPixel(h,[x,y]){
+  const [right,forward,origin]=h.scene.toPixel
+  return origin.map((v,i)=>v+x*right[i]+y*forward[i])
+}
+
 // A single world-space painting for overhead, landing, and player perspectives.
 function turf(h){
-  const {x:left,y:bottom,width,height}=h.terrain.survey
-  const density=7
+  const {x:left,y:bottom,width:cols,height:rows,step}=h.scene.surroundings
+  const width=(cols-1)*step,height=(rows-1)*step,density=5
   const surface=canvas(width*density,height*density)
   const g=surface.getContext('2d',{willReadFrequently:true})
   g.setTransform(density,0,0,density,-left*density,-bottom*density)
-  const rand=random(471),top=bottom+height,right=left+width
+  const rand=random(471)
   g.lineJoin='round'
-  g.fillStyle='#73913d'
+  g.fillStyle='#668b3f'
   g.fillRect(left,bottom,width,height)
-  for(let j=0;j<620;j++){
+  for(let j=0;j<2020;j++){
     const x=left+width*rand(),y=bottom+height*rand(),r=3+rand()*23
     ellipse(g,x,y,r,r,fade(g,x,y,r,j%3?'#1f542451':'#fbd55466'))
   }
@@ -78,9 +110,28 @@ function turf(h){
     }
     g.restore()
   }
-  mow(h.fairway,'#85ae47','#598033',8,.36)
-  mow(h.scene.deck,'#97b957','#517539',3,.13)
-  mow(h.green,'#b3cc5d','#729841',3.5,-.42)
+  function pavement(points,width,border,body,rim){
+    const p=new Path2D()
+    p.moveTo(...points[0])
+    // Keep the traced centers fixed. Smooth only the joins of the pavement.
+    for(let i=1;i<points.length;i++){
+      const a=points[Math.max(0,i-2)],b=points[i-1],c=points[i],d=points[Math.min(points.length-1,i+1)]
+      p.bezierCurveTo(b[0]+(c[0]-a[0])/6,b[1]+(c[1]-a[1])/6,
+        c[0]-(d[0]-b[0])/6,c[1]-(d[1]-b[1])/6,...c)
+    }
+    g.lineCap='round'
+    for(const [w,color] of [[width+1.1,'#27361d45'],[width+.5,border],[width,rim],[width-.4,body]]){
+      g.strokeStyle=color
+      g.lineWidth=w
+      g.stroke(p)
+    }
+  }
+  pavement(h.scene.road,7.1,'#73785f','#aeafa1','#c7c8ae')
+  for(const path of h.scene.paths)pavement(path,2.45,'#6b6949','#bcad94','#e8d6b5')
+
+  mow(h.fairway,'#89b64f','#5c8a38',8,.36)
+  mow(h.scene.deck,'#9ec35e','#577e3c',3,.13)
+  mow(h.green,'#b4d367','#759946',3.5,-.42)
   for(const a of h.sand){
     const p=polygon(a)
     g.lineWidth=1.38
@@ -100,14 +151,26 @@ function turf(h){
     g.restore()
   }
   for(const [x,y,r] of h.scene.crowns){
-    ellipse(g,x+r*.48,y+r*.54,r*1.2,r*.82,'#17342158',.7)
-    ellipse(g,x+r*.21,y+r*.14,r*.92,r*.86,'#162b2154')
+    // Shadow direction follows the supplied photograph.
+    ellipse(g,x+r*.84,y-r*.92,r*1.6,r*.83,fade(g,x+r*.84,y-r*.92,1.8*r,'#142f2380'),-.77)
+    for(let j=0;j<18;j++){
+      const u=x+r*(.15+rand()*1.65),v=y-(u-x)+r*(rand()-.5)*1.18
+      ellipse(g,u,v,r*(.32+rand()*.47),r*.41,'#112d222b',-.77)
+    }
+    ellipse(g,x,y,r*.42,r*.23,'#122c1b77',-.7)
   }
   // Shade the survey in its own coordinate system, including the cross-slope.
   const light=new Float32Array(width*height)
+  const elevations=new Float32Array(width*height)
   for(let j=0;j<height;j++)for(let i=0;i<width;i++){
-    const [sx,sy]=grade(h,[left+i,bottom+j])
-    light[j*width+i]=clamp(sx*2.5+sy*1.35,-30,29)
+    elevations[j*width+i]=ground(h,[left+i,bottom+j])
+  }
+  for(let j=0;j<height;j++)for(let i=0;i<width;i++){
+    const t=j*width+i
+    const sx=elevations[t+(i<width-1?1:0)]-elevations[t-(i>0?1:0)]
+    const sy=elevations[t+(j<height-1?width:0)]-elevations[t-(j>0?width:0)]
+    // A low light across the slope makes the right bank and valley readable.
+    light[t]=clamp(sx*159-sy*84,-34,32)
   }
   const img=g.getImageData(0,0,surface.width,surface.height),px=img.data
   for(let j=0;j<surface.height;j++){
@@ -116,16 +179,16 @@ function turf(h){
       const x=i/density,u=Math.min(width-2,Math.floor(x)),a=Math.min(1,x-u)
       const t=v*width+u,o=(j*surface.width+i)*4
       const shade=(1-b)*((1-a)*light[t]+a*light[t+1])+b*((1-a)*light[t+width]+a*light[t+width+1])
-      const s=shade+13*(rand()+rand()-1)+3*Math.sin(x*2.7+y*.6)+2*Math.sin(x*.5-y*.9)
+      const s=shade+13*(rand()+rand()-1)+2*Math.sin(x*2.7+y*.6)+2*Math.sin(x*.5-y*.9)
       px[o]+=s
       px[o+1]+=s*.88
-      px[o+2]+=s*.36
+      px[o+2]+=s*.31
     }
   }
   g.putImageData(img,0,0)
   // Feather the terrain survey into unmarked grass outside the playing area.
   const grass=canvas(600,600),brush=grass.getContext('2d')
-  brush.fillStyle='#738e36'
+  brush.fillStyle='#65883d'
   brush.fillRect(0,0,600,600)
   for(let i=0;i<170;i++){
     const x=rand()*600,y=rand()*600,r=8+rand()*110
@@ -189,25 +252,34 @@ function ball(g,x,y,r){
 // projection is used for each ground sample, the flag, aim and saved trace.
 export function lens(h,b,w,H){
   const tee=b.ground==='tee'
-  const face=tee?bearing(h.scene.route[0],h.scene.route[1]):bearing(b.p,h.pin)
+  const face=tee?teeBearing(h):bearing(b.p,h.pin)
   const az=face*Math.PI/180,co=Math.cos(az),si=Math.sin(az)
   const remain=Math.max(6,dist(b.p,h.pin)),z0=elevation(h,b.p)
-  const near=clamp(remain*.14,5,10),sweep=remain*.41+6
-  const widthFactor=Math.min(1.12,Math.max(.64,w/H))
-  const aperture=widthFactor*(.48+16/(remain+16))
+  const near=clamp(remain*.16,5,10),sweep=remain*.57+6
+  const widthFactor=clamp(w/H/.68,.97,1.55)
+  const approach=clamp((210-remain)/140,0,1)
   const x=w*.55,y=H*.865
-  const groundScale=H*.55*(remain+sweep)/remain
-  const heightScale=H*1.6/(remain+45)
-  const span=d=>Math.max(near*.6,near+aperture*d)
-  const ordinate=d=>d>remain?H*(.315-.105*(d-remain)/(d-remain+remain*.54)):
+  const groundScale=H*.515*(remain+sweep)/remain
+  const heightScale=H*(4.6-1.34*approach)/(remain+128)
+  const span=d=>widthFactor*Math.max(near*.6,near+d*(.36+(.21+.71*approach)/(1+Math.max(0,d)/100)))
+  const far=remain+205
+  // Preserve the playable foreground scale. Beyond the cup, perspective from
+  // an elevated chase camera lets the green obscure the road on its far side.
+  // Both height and baseline use the same ratio, including for tree roots.
+  const horizon=.336-.062*approach
+  const eye=6.4-2.8*approach
+  const beyond=d=>clamp((d-remain-118)/(far-remain-118),0,1)**2
+  const ordinate=d=>d>remain?
+    (H*.35-heightScale*eye*(d-remain)/d)*(1-beyond(d))+H*horizon*beyond(d):
     y-groundScale*d/Math.max(sweep*.61,sweep+d)
-  const middle=d=>x-w*.05*clamp(d/remain,0,1)
+  const lift=d=>heightScale*Math.min(1,remain/Math.max(1,d))*(1-beyond(d))
+  const middle=d=>x-w*(.05-.06*approach)*clamp(d/remain,0,1)
   const relative=([u,v])=>[(u-b.p[0])*co-(v-b.p[1])*si,(u-b.p[0])*si+(v-b.p[1])*co]
   const screen=p=>{
     const [across,d]=relative(p)
-    return [middle(d)+w*across/span(d),ordinate(d)-(elevation(h,p)-z0)*heightScale]
+    return [middle(d)+w*across/span(d),ordinate(d)-(ground(h,p)-z0)*lift(d)]
   }
-  return {x,y,relative,screen,ordinate,span,middle,co,si,z0,heightScale,remain,sweep}
+  return {x,y,relative,screen,ordinate,span,middle,co,si,z0,lift,remain,sweep,far,horizon}
 }
 
 export async function surveyScene(){
@@ -218,6 +290,7 @@ export async function surveyScene(){
   let hash,paint
   const crowns=new Map()
   const leaves=i=>{
+    i=i%9
     if(!crowns.has(i))crowns.set(i,crown(i))
     return crowns.get(i)
   }
@@ -246,19 +319,19 @@ export async function surveyScene(){
   }
   function view(g,w,H,h,b){
     const camera=lens(h,b,w,H)
-    const {x,y,relative,screen,ordinate,span,middle,co,si,z0,heightScale,remain,sweep}=camera
+    const {x,y,relative,screen,ordinate,span,middle,co,si,z0,lift,remain,sweep,far,horizon}=camera
     const size=Math.min(H/1040,w/785)
     const rand=random(1031)
     const {surface,left,bottom,width,height,px,density,ambient}=texture(h)
-    const W=g.canvas.width,V=g.canvas.height
-    sky(g,w,H*.25)
+    // Sample narrow pavement across at least two scanlines per CSS pixel.
+    const W=g.canvas.width,V=Math.max(g.canvas.height,2*H)
+    sky(g,w,H*(horizon+.018))
     // Render back to front, projecting a strip of the surveyed terrain at
     // each depth. The far fade is open grass, with no invented skyline.
     const raster=g.createImageData(W,V),out=raster.data
-    const last=Int32Array.from({length:W},(_,i)=>Math.round(V*(.225+.004*Math.sin(i/W*9)+.0015*Math.sin(i/W*27))))
-    const far=remain*2.4+40
-    const steps=Math.ceil(V*.96)
-    const cols=Math.max(24,Math.ceil(w/5))
+    const last=new Int32Array(W).fill(Math.round(V*horizon))
+    const steps=Math.ceil(V*1.36)
+    const cols=Math.max(36,Math.ceil(w/4))
     const heights=new Float32Array(cols+1)
     for(let row=0;row<=steps;row++){
       const t=row/steps
@@ -268,12 +341,13 @@ export async function surveyScene(){
       const originY=b.p[1]+d*co+center*widthAt*si
       const u=widthAt*co,v=-widthAt*si
       const fade=clamp((d-remain)/(far-remain),0,1)
+      const liftAt=lift(d)
       for(let i=0;i<=cols;i++){
         const p=[originX+u*i/cols,originY+v*i/cols]
-        const dy=(elevation(h,p)-z0)*heightScale
-        heights[i]=(base-(1-fade)*dy)*V/H
+        const dy=(ground(h,p)-z0)*liftAt
+        heights[i]=(base-dy)*V/H
       }
-      const mist=fade*.53+clamp(d/1400,0,.16)
+      const mist=fade**1.45*.69+clamp(d/1800,0,.17)
       for(let j=0;j<W;j++){
         const f=j/W,k=f*cols,a=k|0
         const end=clamp(Math.round(heights[a]+(k-a)*(heights[a+1]-heights[a])),0,V)
@@ -288,36 +362,28 @@ export async function surveyScene(){
         const column=(Math.floor(tx*4)%600+600)%600
         const rowIndex=(Math.floor(ty*4)%600+600)%600
         const ambientIndex=4*(column+600*rowIndex)
-        const grain=(rand()-.5)*10
-        const light=1-.44*(f-.46)**2-.19*Math.max(0,1-d/12)
+        const grain=(rand()-.5)*10*(1-mist)
+        const light=1-.48*(f-.46)**2-.19*Math.max(0,1-d/12)
         const tone=((1-mist)*light)
-        const r=(px[src]*mix+ambient[ambientIndex]*(1-mix))*tone+mist*230+grain
-        const green=(px[src+1]*mix+ambient[ambientIndex+1]*(1-mix))*tone+mist*216+grain
-        const blue=(px[src+2]*mix+ambient[ambientIndex+2]*(1-mix))*tone+mist*165+grain*.53
+        const r=(px[src]*mix+ambient[ambientIndex]*(1-mix))*tone+mist*211+grain
+        const green=(px[src+1]*mix+ambient[ambientIndex+1]*(1-mix))*tone+mist*210+grain
+        const blue=(px[src+2]*mix+ambient[ambientIndex+2]*(1-mix))*tone+mist*179+grain*.53
         for(let l=start;l<end;l++){
           const n=(l*W+j)*4
-          const noise=(rand()-.5)*(12+24*Math.max(0,l/V-.56))
+          const noise=(rand()-.5)*(12+24*Math.max(0,l/V-.56))*(1-mist)
           out[n]=r+noise;out[n+1]=green+noise;out[n+2]=blue+noise*.4;out[n+3]=255
         }
       }
     }
-    const ground=canvas(W,V)
-    ground.getContext('2d').putImageData(raster,0,0)
-    g.drawImage(ground,0,0,w,H)
-    // Warm, low strips of distant open turf in the atmospheric haze.
-    for(let layer=0;layer<3;layer++){
-      const baseline=H*(.217+layer*.009)
-      const wash=g.createLinearGradient(0,baseline-H*.006,0,baseline+H*.027)
-      wash.addColorStop(0,['#69796386','#768348ad','#7d8c47bd'][layer])
-      wash.addColorStop(1,'#e4d99e00')
-      g.fillStyle=wash
-      g.beginPath()
-      for(let i=0;i<=w;i++){
-        const u=i/w
-        g.lineTo(i,baseline+H*(.006*Math.sin(6*u+layer*2)+.002*Math.cos(21*u+layer))+.6*rand())
-      }
-      g.lineTo(w,baseline+H*.03);g.lineTo(0,baseline+H*.03);g.fill()
-    }
+    const plate=canvas(W,V)
+    plate.getContext('2d').putImageData(raster,0,0)
+    g.drawImage(plate,0,0,w,H)
+    const haze=g.createLinearGradient(0,H*(horizon-.014),0,H*(horizon+.02))
+    haze.addColorStop(0,'#ffe6ae00')
+    haze.addColorStop(.36,'#ffe2aba8')
+    haze.addColorStop(1,'#f1e3c100')
+    g.fillStyle=haze
+    g.fillRect(0,H*(horizon-.014),w,H*.034)
     // Painted grass tufts near the camera break up the survey grid.
     for(let j=0;j<23000;j++){
       const f=rand(),u=rand()*w,v=H*(1-f*.55),s=(.35+rand())*(1-.75*f)
@@ -327,13 +393,18 @@ export async function surveyScene(){
     const sorted=h.scene.crowns.map(([u,v,r],i)=>({p:[u,v],r,i,d:relative([u,v])[1]})).sort((a,b)=>b.d-a.d)
     for(const {p,r,i,d} of sorted){
       const [u,v]=screen(p),s=w*r/span(d)
-      if(d<=0||u+s<0||u-s>w)continue
-      const treeH=Math.min(s*2.1,H*.28)
+      if(d<=0||d>=far||u+s<0||u-s>w)continue
+      const treeH=Math.min(s*(2.04+((i*11)%7)*.14),H*.35)
       g.save()
-      g.globalAlpha=clamp(1-d/750,.62,1)
+      g.globalAlpha=clamp(1-d/2100-clamp((d-remain)/205,0,1)*.29,.55,1)
       g.translate(u,v)
+      ellipse(g,0,0,s*.29,s*.038,'#25331f7d')
+      ellipse(g,s*.12,0,s*.58,s*.065,'#28381e27')
       if(i%3===0)g.scale(-1,1)
-      g.drawImage(tree,-s*.94,-treeH*.97,s*2,treeH)
+      g.rotate((i%5-2)*.033)
+      g.filter=['brightness(.86) saturate(1.1)','hue-rotate(8deg)','none',
+        'brightness(.81) hue-rotate(12deg)','brightness(1.08)'][i%5]
+      g.drawImage(tree,-s*.98,-treeH*.985,s*2,treeH)
       g.restore()
     }
     const [fx,fy]=screen(h.pin)
