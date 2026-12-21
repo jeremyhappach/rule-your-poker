@@ -1,3 +1,16 @@
+# P-Town Links swing touches · December 20, 2026 · phone smoke pending
+
+Two consecutive Arcade swings expired without a finish. In local portrait
+tests a second finger on the gold button and a tap on the meter both missed
+the old handler. Start on the button or meter. During the swing, the full
+controls area accepts power and accuracy, including the disabled club row.
+Each contact counts once. The timing rules, scoring and shot physics are unchanged.
+
+On iPhone Safari and the installed app, try keeping one finger down and
+locking power with another, then tap teal. After a miss, the club bag and
+final scorecard can show Last swing · Tap details through December 27 Central.
+The report stays in memory for one swing and clears on exit.
+
 # P-Town Links power tap · December 20, 2026 · phone smoke pending
 
 The second tap now locks the displayed strength on the early return through

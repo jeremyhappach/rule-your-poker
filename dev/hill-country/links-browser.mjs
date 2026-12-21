@@ -28,9 +28,11 @@ try{
  const errors=[],player=randomUUID(),dir='src/components/hillCountry/'
  const capture=async name=>{if(process.env.HILL_CAPTURES)await page.screenshot({path:join(process.env.HILL_CAPTURES,name+'.png'),scale:'css'})}
  let shot,finish,hole,delay=0
+ const actions=[]
  page.setDefaultTimeout(12000)
  page.on('pageerror',e=>{console.log(e.message);errors.push(e.message)})
  await page.exposeFunction('rpc',async cmd=>{
+   if(cmd.op==='begin'||cmd.op==='finish')actions.push(cmd.op)
    const v=practice(player,cmd)
    hole=v.h
    shot=v.me.shots.at(-1)
@@ -192,6 +194,79 @@ try{
      console.log('PASS',spot,'double-tap, midpoint pinch, zoom out and Player View')
    }
    await el('Back').tap()
+ }
+ // Use native contacts so the browser generates non-primary pointer events,
+ // hit testing on meter children, and any follow-up compatibility clicks.
+ for(const kind of ['overlap','meter','club row','missed power']){
+   await click('Tee')
+   await el('Tap').waitFor()
+   actions.length=0
+   const center=async locator=>{
+     const {x,y,width,height}=await locator.boundingBox()
+     return [x+width/2,y+height/2]
+   }
+   const [x,y]=await center(el('Tap')),club=await center(el('Pick'))
+   const meter=await center(page.locator('.meter'))
+   await page.touchscreen.tap(...club)
+   await el('Chooser').waitFor()
+   await el('Close').tap()
+   assert.deepEqual(actions,[])
+   if(kind==='missed power'){
+     // Exercise both sides of the temporary diagnostics cutoff on any test date.
+     await page.evaluate(()=>{
+       window.realNow=Date.now
+       const offset=Date.UTC(2026,11,21)-Date.now()
+       Date.now=()=>window.realNow()+offset
+     })
+   }
+   const start=Date.now()
+   const until=ms=>new Promise(r=>setTimeout(r,Math.max(0,start+ms-Date.now())))
+   if(kind==='overlap')await touch('touchStart',[x-30,y])
+   else await page.touchscreen.tap(x,y)
+   await until(1100)
+   assert.equal(await el('Lock').isVisible(),false)
+   if(kind==='overlap'){
+     await touch('touchStart',[x-30,y],[x+30,y])
+     await touch('touchEnd')
+   }else if(kind==='missed power'){
+     await page.touchscreen.tap(...await center(el('Scene')))
+   }else await page.touchscreen.tap(...(kind==='meter'?meter:club))
+   await until(1450)
+   const missed=kind==='missed power'
+   assert.equal(await el('Lock').isVisible(),!missed)
+   assert.equal(await el('Tap').innerText(),missed?'POWER':'ACCURACY')
+   assert.deepEqual(actions,['begin'])
+   await until(2256)
+   await page.touchscreen.tap(...(kind==='club row'?meter:[x,y]))
+   await el('Replay').waitFor()
+   if(missed){
+     assert.equal(shot.whiff,true)
+     assert.deepEqual(actions,['begin'])
+     await el('Tap').waitFor()
+     await el('Pick').tap()
+     const report=page.locator('.tap-report')
+     await report.locator('summary').tap()
+     const lines=await report.innerText()
+     assert.match(lines,/Outside controls · Ignored/)
+     assert.match(lines,/Button · Power window closed/)
+     assert.match(lines,/No power lock/)
+     assert.doesNotMatch(lines,/Power locked at/)
+     await capture('missed-power-report')
+     await el('Close').tap()
+     await page.evaluate(()=>{Date.now=()=>Date.UTC(2026,11,29)})
+     await el('Pick').tap()
+     assert.equal(await report.count(),0)
+     await el('Close').tap()
+     await page.evaluate(()=>{Date.now=window.realNow})
+   }else{
+     assert.deepEqual(actions,['begin','finish'])
+     assert.equal(shot.duff,false)
+     assert.ok(finish.powerTap>950&&finish.powerTap<=1200)
+     await el('Summary').waitFor()
+     await el('OK').tap()
+   }
+   await el('Back').tap()
+   console.log('PASS native touch',kind)
  }
  for(const [spot,power,accuracy,expected] of [
    ['Tee',1100,2256,'clean'],['Tee',1020,2328,'hook'],['Fairway',880,2184,'slice'],

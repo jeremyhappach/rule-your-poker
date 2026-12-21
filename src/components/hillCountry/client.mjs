@@ -148,6 +148,7 @@ function rankings(container,board,tee,pin){
   }
 }
 function practiceMenu(){
+  tapReport=null
   clearTimeout(attemptWake)
   game=null;delete saved.golfCurrent
   panelView('Links practice');screen='practice'
@@ -186,6 +187,7 @@ function practiceMenu(){
   details.append(preview)
 }
 async function lobby(loaded){
+  tapReport=null
   if(host?.asyncBoard)return host.asyncBoard.exit()
   if(host?.practice)return practiceMenu()
   const data=loaded??await request({op:'lobby'})
@@ -356,6 +358,7 @@ function scorecard(){
   const label=v.mode==='arcade'?delta===0?'Par':(delta>0?'+':'')+delta+' to par':r.reason==='draw'?'Draw':r.won?'You won the hole':'Opponent won'
   hero(label,v.h.course+' · Hole 1 · Par '+v.h.par)
   scoreRows(v,true)
+  showTapReport(panel)
   if(r.expired)add('p',r.reason==='draw'?'Neither player finished before the deadline.':'Hole decided by forfeit at the deadline.')
   if(host?.practice)add('p','Practice complete')
   else if(host?.matches)add('p',r.reason==='draw'?'No play chips moved.':r.won?'+5 play chips':'−5 play chips')
@@ -522,6 +525,7 @@ function chooseClub(){
       item.onclick=()=>{closeBag();bag.value=i;bag.onchange();q('Pick').focus({preventScroll:true})}
     }
   }
+  showTapReport(list)
   q('Pick').setAttribute('aria-expanded','true')
   show(q('Chooser'),true);q('Game').inert=true
   list.querySelector('[aria-pressed=true]')?.focus({preventScroll:true})
@@ -541,6 +545,23 @@ resize.observe(q('Phone'))
 function move(x,w){
   q('Needle').style.left=x*100+'%';q('Fill').style.width=w*100+'%'
 }
+// Temporary phone diagnostics. Only the latest local swing, in memory, with
+// relative times and control names. Never put input history on the game card.
+const reportUntil=Date.UTC(2026,11,28,6)
+let tapReport
+function noteTap(t,where,result){
+  if(!tapReport||tapReport.lines.length>=10)return
+  tapReport.lines.push(Math.round(t)+' ms · '+where+' · '+result)
+}
+function showTapReport(parent){
+  if(!tapReport||Date.now()>=reportUntil||tapReport.id!==game.id||tapReport.seq!==game.me.shots.length)return
+  const last=game.me.shots.at(-1)
+  if(!last?.whiff&&!last?.duff)return
+  const report=add('details','','tap-report',parent)
+  add('summary','Last swing · Tap details','',report)
+  for(const line of tapReport.lines)add('div',line,'',report)
+  add('div',last.whiff?'Timed out':'Strike outside teal','',report)
+}
 function tick(){
   if(!shot||shot.done)return
   const t=performance.now()-shot.at,T=game.h.meterMs,single=powerOnly(game.h,k)
@@ -553,6 +574,7 @@ function tick(){
   // Paint the endpoint before retiring the button. A queued pointer-down
   // can still select the in-range frame it saw.
   if(shot.atEnd){
+    noteTap(t,'End',shot.powerTap?'No accuracy lock':'No power lock')
     shot.done=true;btn.disabled=true;say('Tap','Waiting')
     const current=shot
     current.begin.then(receipt=>{if(receipt&&current===shot){shot=null;act(()=>open(game.id))}})
@@ -561,8 +583,8 @@ function tick(){
   shot.atEnd=t>=swingDuration(game.h,k)
   animation=requestAnimationFrame(tick)
 }
-function tap(e){
-  if(screen!=='round'||busy||btn.disabled)return
+function tap(e,where='Button'){
+  if(screen!=='round'||busy||btn.disabled||!q('Chooser').hidden)return
   const at=e.timeStamp>0&&Math.abs(e.timeStamp-performance.now())<60000?e.timeStamp:performance.now()
   const T=game.h.meterMs
   if(!shot){
@@ -576,20 +598,23 @@ function tap(e){
     setControls(true);btn.disabled=false
     shot={at,key,frames:[]}
     localSwing={id:game.id,seq:game.me.shots.length+1}
+    tapReport=Date.now()<reportUntil?{...localSwing,lines:[]}:null
+    noteTap(0,where,'Started')
     ticket++
     shot.begin=send({op:'begin',key,club:k,aim:angle,seq:game.me.shots.length}).catch(e=>{fail(e);return null})
     tick();return
   }
   const t=at-shot.at
-  if(t<=0)return
+  if(t<=0)return noteTap(t,where,'Same or earlier timestamp')
   const current=shot
   const single=powerOnly(game.h,k)
   const stop=single?t:meterFrame(current.frames,t)
   if(!current.powerTap){
     const power=powerOffset(game.h,k,t<=T||single?t:stop)
-    if(power===undefined)return
+    if(power===undefined)return noteTap(t,where,stop===undefined?'No frame yet':'Power window closed')
     current.powerTap=power
     current.lockedAt=t
+    noteTap(t,where,'Power locked at '+Math.round(100*power/T)+'%')
     show(q('Lock'),true);q('Lock').style.left=100*power/T+'%'
     q('Fill').style.width=100*power/T+'%'
     if(!single){
@@ -597,7 +622,12 @@ function tap(e){
       return
     }
   }
-  if(!single&&(stop===undefined||stop<T||stop<=current.lockedAt||stop>swingDuration(game.h,k)))return
+  if(!single){
+    if(stop===undefined||stop<T)return noteTap(t,where,'Before accuracy pass')
+    if(stop<=current.lockedAt)return noteTap(t,where,'Still on power frame')
+    if(stop>swingDuration(game.h,k))return noteTap(t,where,'Accuracy window closed')
+    noteTap(t,where,'Accuracy frame '+Math.round(stop)+' ms')
+  }
   current.done=true;btn.disabled=true;cancelAnimationFrame(animation)
   move(meterPercent(game.h,k,T,stop)/100,current.powerTap/T)
   say('Tap',putter(k)?'Putt':'Swing')
@@ -606,8 +636,22 @@ function tap(e){
     try{render(await send({op:'finish',attempt:current.key,powerTap:current.powerTap,...(single?{}:{accuracyTap:stop})}))}catch(e){fail(e)}
   })
 }
-btn.onpointerdown=e=>{if(e.isPrimary&&e.button===0){e.preventDefault();tap(e)}}
-btn.onclick=e=>{if(e.detail===0)tap(e)}
+// One pointerdown per contact, including a new finger while the previous
+// one is still down. A compatibility click must never advance a second step.
+const controls=btn.closest('.controls'),meter=controls.querySelector('.meter')
+q('Game').addEventListener('pointerdown',e=>{
+  const where=btn.contains(e.target)?'Button':meter.contains(e.target)?'Meter':controls.contains(e.target)?'Controls':null
+  if(!where){
+    if(shot&&!shot.done)noteTap(e.timeStamp-shot.at,'Outside controls','Ignored')
+    return
+  }
+  // Keep club selection and the gaps around it safe before the first tap.
+  if(!shot&&where==='Controls')return
+  if(e.button!==0||(!e.isPrimary&&e.pointerType!=='touch'))return
+  e.preventDefault()
+  tap(e,where)
+},{...options,capture:true})
+btn.onclick=e=>{if(e.detail===0&&!e.pointerType)tap(e)}
 btn.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)tap(e)}}
 function playback(events,offset,review,label){
   panelView(label);show(panel,false);show(q('Replay'),true);screen='film'
