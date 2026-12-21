@@ -1,10 +1,14 @@
-# P-Town Links at the Live table · December 21, 2026 · phone smoke pending
+# P-Town Links · Mount Hawley · December 21, 2026 · production smoke pending
+
+[Play-chip and Arcade qualification](LINKS_MOUNT_HAWLEY_RELEASE.md) **PASS**. New rounds use Mount Hawley v5, with 3, 6, 9 or 18 holes from either side. Saved Hill Country and v4 rounds retain their original rules. Check a short Back round in Arcade, Live and Async, including off-green putting, two-way pinch, audio, a reconnect, the scorecard and final play-chip settlement.
+
+# P-Town Links at the Live table · December 21, 2026
 
 The dealer chooses Other → P-Town Links, sets the play-chip stake, tee and pin and taps Tee Off. A second human accepts through the regular ante flow. Both keep their table balances. The winner receives the stake once for the hole. A tie leaves both balances unchanged. Earlier invitations remain accessible under Saved Live. Async keeps its existing terms.
 
 Check the same hole on two phones, including a turn change, the wind arrow while aiming, the slope read, settlement and the next dealer. Check Tee Off in Async, Practice and solo Arcade. [Qualification](HILL_COUNTRY_PLAYTEST.md).
 
-Local review branch · [Mount Hawley v5](../../dev/hill-country/mount-hawley/COMPLETE.md) includes 18 holes, a shared course picker and 3, 6, 9 or 18 holes from either side. Local rollback checks covered all eight selections in Live, Async and Arcade. Hosted migrations, production activation and iPhone acceptance remain pending.
+[Course notes and comparison views](../../dev/hill-country/mount-hawley/COMPLETE.md) cover all 18 holes, source data and remaining approximations.
 
 # P-Town Links swing touches · December 20, 2026 · phone smoke pending
 

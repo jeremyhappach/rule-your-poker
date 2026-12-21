@@ -11,6 +11,24 @@ import {MOUNT,configuration,order,totals} from '../../src/lib/hillCountry/rounds
 import {legal,puttResistance,powerOnly,rest,dist,project,strike} from '../../src/lib/hillCountry/rules.mjs'
 import {pinchView} from '../../src/components/hillCountry/gestures.mjs'
 
+test('the downloadable geometry matches the active survey without bundling artwork or terrain',()=>{
+ const file=JSON.parse(readFileSync(new URL('../../public/ptown-links/mount-hawley-geometry.json',import.meta.url),'utf8'))
+ assert.equal(file.courseHash,MOUNT)
+ assert.equal(file.holes.length,18)
+ // JSON represents a signed zero coordinate as 0.
+ const holes=JSON.parse(JSON.stringify(mount.holes))
+ for(const [i,h] of holes.entries()){
+   const row=file.holes[i]
+   for(const key of ['number','bounds','fairway','green','sand','rough','water','relief','pins'])assert.deepEqual(row[key],h[key])
+   assert.deepEqual(row.fairwayIslands,h.fairwayIslands??[])
+   assert.deepEqual(row.route,h.scene.route)
+   assert.deepEqual(row.paths,h.scene.paths)
+   assert.deepEqual(row.decks,h.scene.decks??[h.scene.deck])
+   assert.deepEqual(row.tees,h.tees.map(t=>t.at))
+   assert(!row.scene&&!row.terrain)
+ }
+})
+
 test('all 72 openings resolve to the exact registered card and wind',()=>{
  const sql=readFileSync(new URL('../../supabase/migrations/20261221223645_links_mount_hawley_rounds.sql',import.meta.url),'utf8')
  const templates=JSON.parse(sql.split('$data$')[1])

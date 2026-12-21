@@ -55,7 +55,7 @@ These are short visual references for the selector. Six courses are disabled. No
 
 ## Local verification
 
-The v5 identity is `02072c3e6f8bdd66a1167808f1b10976631b01ef8b8389291164adf601858361`, computed over the canonical serialized object before adding a hash. The SQL opening block contains the output of `opening(tee,0,mount,holeIndex)` in hole and tee order. The tests compare every template against the shared engine. Keep both review migrations in order. Neither was applied to a hosted environment.
+The v5 identity is `02072c3e6f8bdd66a1167808f1b10976631b01ef8b8389291164adf601858361`, computed over the canonical serialized object before adding a hash. The SQL opening block contains the output of `opening(tee,0,mount,holeIndex)` in hole and tee order. The tests compare every template against the shared engine. Keep both review migrations in order. See the [release check](../../../docs/codex/LINKS_MOUNT_HAWLEY_RELEASE.md) for production qualification.
 
 ```sh
 node --test --test-reporter=spec dev/hill-country/*.test.mjs
@@ -68,4 +68,4 @@ node dev/hill-country/mount-hawley/round-proof.mjs
 
 The mobile script uses installed Edge with touch emulation and the running loopback review. It exercises the picker, putter controls, pinch reversal, double tap, portrait, landscape and a real tee putt. The scorecard test accelerates the clock on a synthetic practice round. The rollback proof needs the isolated test database and driver settings described in [the front-nine notes](FRONT_NINE.md). It simulates elapsed time, plays the eight selections in all three modes, checks settlement, draws, recovery, duplicate receipts, replay checkpoints, sealed disclosure and both older Live versions. The Async adapter tests drive individual meter actions. No live accounts or hosted migration were used.
 
-Before any release, test the installed iPhone PWA, concurrent play and reconnection across two authenticated devices. Complete the platform financial and release qualification separately. This review leaves production unchanged.
+Production smoke should include the installed iPhone PWA, concurrent play and reconnection across two authenticated devices. The loopback review remains separate.

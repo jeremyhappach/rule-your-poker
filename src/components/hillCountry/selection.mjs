@@ -52,6 +52,8 @@ const css=`
 .links-courses .links-options{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
 .links-courses .links-options button{display:block;width:100%;border-radius:7px;background:#163844;color:#f5f2df;border:1px solid #446268;padding:0;min-height:42px;font:600 14px system-ui;box-shadow:none;cursor:pointer}
 .links-courses .links-options button[aria-pressed=true]{background:#f5d084;color:#142d32;border-color:#ffe6a7}
+.links-courses .links-credit{font:500 11px/1.55 system-ui;color:#c4d5ce;text-align:center;padding-block:5px}
+.links-courses .links-credit a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .links-courses .links-summary{font-size:13px;line-height:1.4;text-align:center}
 `
 export function coursePicker(container,initial,onChange){
@@ -77,7 +79,20 @@ export function coursePicker(container,initial,onChange){
    btn.disabled=i!==0
    btn.onclick=()=>{config=config?null:configuration();paint();onChange(config)}
   }
-  if(!config)return
+  if(!config){
+   const credit=make('small','links-credit','')
+   const link=(title,url)=>{
+    const a=make('a','',title,credit)
+    a.href=url;a.target='_blank';a.rel='noopener noreferrer'
+    return a
+   }
+   link('© OpenStreetMap contributors','https://www.openstreetmap.org/copyright')
+   credit.append(' · ')
+   link('ODbL 1.0','https://opendatacommons.org/licenses/odbl/1-0/')
+   credit.append(' · ')
+   link('Map data','/ptown-links/mount-hawley-geometry.json').download='mount-hawley-geometry.json'
+   return
+  }
   const options=(label,field,values,labels=values)=>{
    make('div','links-heading',label)
    const group=make('div','links-options','')

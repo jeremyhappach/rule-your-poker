@@ -34,6 +34,7 @@ for(const audio of ['announcer.wav','ball-in-cup.wav','duff.wav','birdie.flac','
   'impact-clean.flac','impact-duff.flac','impact-putt.flac','par.flac']){
   files.set('/ptown-links/'+audio,here('../../../public/ptown-links/'+audio))
 }
+files.set('/ptown-links/mount-hawley-geometry.json',here('../../../public/ptown-links/mount-hawley-geometry.json'))
 const mime={mjs:'text/javascript',json:'application/json',png:'image/png',html:'text/html; charset=utf-8',
   css:'text/css',wav:'audio/wav',flac:'audio/flac'}
 const port=Number(process.env.HAWLEY_PORT??4177)

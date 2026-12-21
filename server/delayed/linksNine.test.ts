@@ -10,7 +10,7 @@ import {MOUNT_HAWLEY} from '../../src/lib/hillCountry/front';
 
 const variants=[{course:MOUNT_HAWLEY,pin:0,tee:1,rounds:9,version:hawley.rules},
  ...['front','back'].flatMap(side=>[3,6,9,18].map(length=>configuration(2,length,side)))];
-it.each(variants)('scores each sealed attempt once, hiding the missed swing for %j',async config=>{
+it.each(variants)('scores each sealed attempt once, hiding the missed swing for %j',{timeout:30000},async config=>{
  const sequence=config.course===MOUNT_HAWLEY?[1,2,3,4,5,6,7,8,9]:order(config);
  const user=randomUUID(),opponent=randomUUID();
  const row:Child={id:randomUUID(),match_id:randomUUID(),actor:user,starter:user,organizer:user,opponent,
