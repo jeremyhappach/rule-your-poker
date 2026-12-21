@@ -86,7 +86,7 @@ function profile(h,p) {
   const [y,z]=rows[i-1], [end,top]=rows[i]
   return z+(top-z)*(p[1]-y)/(end-y)
 }
-// Survey samples are frozen on unranked preview cards. Cache only the decoded
+// Survey samples are frozen on versioned cards. Cache only the decoded
 // bytes, keyed by the immutable grid rather than by course name or hole number.
 const decoded=new WeakMap()
 function surveyHeight(grid,[x,y]){
@@ -110,7 +110,7 @@ function surveyHeight(grid,[x,y]){
 }
 // Heights and coordinates are yards. A smooth apron blends the green shelf into the fairway.
 export function elevation(h,p){
-  if(h.practice==='preview'&&h.terrain?.survey)return surveyHeight(h.terrain.survey,p)
+  if((h.practice==='preview'||h.frontNine)&&h.terrain?.survey)return surveyHeight(h.terrain.survey,p)
   let z=profile(h,p)
   if(!graduated(h))return z
   const [x,y]=p,land=h.terrain

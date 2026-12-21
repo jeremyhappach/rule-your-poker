@@ -10,7 +10,7 @@ type Props=Identity&{event?:ReviewEvent;offset?:number;onDone?:(skipped:boolean)
 type Card={h:unknown;card:{done:boolean}};
 type Snapshot={
  id:string;matchId:string;game:string;revision:number;segment:number;serverAt:number;terminal:boolean;
- held:boolean;board:Card|null;ownResults:{board:Card}[];actor:string;expiresAt:string;
+ held:boolean;board:Card|null;ownResults:{board:Card;round:number;score:number}[];round:number;actor:string;expiresAt:string;
 };
 
 // Translate the existing meter's inputs into ordinary versioned Async commands.
@@ -43,15 +43,15 @@ export function linksHost({userId,matchId,childId,event,offset}:Props,leave:()=>
    let state:Snapshot;
    if(op==='read'){
     state=await send({op:'state'});
-    if(!state.board&&!state.terminal&&state.actor===userId&&!state.ownResults.length){
+    if(!state.board&&!state.terminal&&state.actor===userId&&!state.ownResults.some(a=>a.round===state.round)){
      state=await send({op:'action',revision:state.revision,segment:state.segment,requestId:crypto.randomUUID(),intent:{type:'start'}});
     }
    }else if(op==='begin'||op==='finish'){
     state=await send({op:'action',revision,segment,requestId:fields.key,intent:{type:op,...fields}});
    }else throw Error('Invalid shot');
-   const board=state.ownResults.at(-1)?.board??state.board;
+   const board=state.board??state.ownResults.at(-1)?.board;
    if(!board||state.terminal&&!board.card.done)return {id,now:state.serverAt,phase:'closed'};
-   return {id,mode:'async',phase:'play',me:board.card,h:board.h,expires:Date.parse(state.expiresAt),now:state.serverAt};
+   return {id,mode:'async',phase:'play',me:board.card,h:board.h,prior:state.ownResults.slice(0,board.card.done?-1:undefined).map(a=>a.score),expires:Date.parse(state.expiresAt),now:state.serverAt};
   }
  };
 }

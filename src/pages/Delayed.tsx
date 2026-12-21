@@ -127,7 +127,7 @@ function MatchHome({id,userId}:{id:string;userId:string}){
     </>:<><AsyncGameHeader game={c.game} name={gameName(c.game)} stake={c.stake}/>
     {c.game==='backgammon'&&!c.terminal&&<p>Maximum loss {home.realMoney?'$':''}{3*c.stake} · No doubling cube</p>}
     {scores}
-    {c.game==='hill-country'&&<p>Hill Country · {c.config.tee===1?'White':'Gold'} tees · Pin {(c.config.pin??0)+1} · 48 hours</p>}
+    {c.game==='hill-country'&&<p>{c.config.rounds===9?'Mount Hawley · Hole '+Math.min(9,c.round??1)+' of 9 · '+['Black','White','Gold','Red'][c.config.tee]+' tees':'Hill Country · '+(c.config.tee===1?'White':'Gold')+' tees · Pin '+((c.config.pin??0)+1)} · 48 hours</p>}
     {c.game==='five-alive'&&home.acceptedAt&&<FiveAliveMatchWords key={c.id} childId={c.id} revision={c.revision} opponentName={home.players.find(p=>p.id!==userId)?.name??'Opponent'}/>}
     {!home.removedAt&&(simultaneousCard(c)?finalReviewAvailable(c)&&(hasPendingReview(c,userId)||c.playable||c.bonusAvailable):hasPendingReview(c,userId))&&<div className="async-review-actions"><AsyncResultLink userId={userId} className="delayed-primary" state={bonusRoundAvailable(c,userId)?{asyncBonusEntry:{childId:c.id,round:c.round,segment:c.segment}}:undefined} to={'/delayed/'+id+'?review='+c.id}>{unviewedFinal?'View Final Results':simultaneousCard(c)?finalReviewLabel(c,userId):c.terminal?'View Game Results':'View Round Results'}</AsyncResultLink></div>}
     {c.terminal?null:

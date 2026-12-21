@@ -61,7 +61,8 @@ function putting(canvas,h,b,atlas,scene){
   const sky=Math.min(cupY*.68,H*(.32-.24*depth))
   const sx=Math.min(928,Math.max(325,355*w/sky))
   const skyTop=clamp(514-sky*sx/w,158,239)
-  if(scene)scene.sky(g,w,sky+1)
+  if(scene?.putting&&h.frontNine)scene.putting(g,w,sky+1,h,b)
+  else if(scene)scene.sky(g,w,sky+1)
   else g.drawImage(atlas,468-sx/2,skyTop,sx,514-skyTop,0,0,w,sky+1)
   const ground=H-sky
   // The old artwork includes arrows pointing uphill on some breaks. Draw a

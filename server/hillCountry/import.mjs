@@ -5,8 +5,8 @@ import {check,version,inside,surface,dist} from '../../src/lib/hillCountry/rules
 const count=(n,max=9999)=>Number.isInteger(n)&&n>0&&n<=max
 const vec=(v,lim=1200)=>Array.isArray(v)&&v.length===2&&v.every(n=>Number.isFinite(n)&&Math.abs(n)<=lim)
 const label=s=>typeof s==='string'&&/^[a-zA-Z0-9 .’'-]{1,48}$/.test(s)
-function polygon(a) {
-  check(Array.isArray(a)&&a.length>=3&&a.length<=160&&a.every(p=>vec(p)),'Invalid polygon')
+function polygon(a,max=160) {
+  check(Array.isArray(a)&&a.length>=3&&a.length<=max&&a.every(p=>vec(p)),'Invalid polygon')
   let area=0
   const side=([x,y],[u,v],[a,b])=>(u-x)*(b-y)-(v-y)*(a-x)
   for(let i=0;i<a.length;i++){
@@ -23,7 +23,10 @@ function polygon(a) {
   check(Math.abs(area)>1,'Empty surface')
 }
 export function validate(c) {
-  check(JSON.stringify(c).length<=160000&&c.schema===1&&c.rules===version&&c.units==='yd','Unsupported format')
+  return validatePackage(c,160000)
+}
+function validatePackage(c,limit) {
+  check(JSON.stringify(c).length<=limit&&c.schema===1&&c.rules===version&&c.units==='yd','Unsupported format')
   check(typeof c.id==='string'&&/^[a-z][a-z0-9-]{1,39}$/.test(c.id)&&count(c.version)&&label(c.name)&&label(c.theme),'Course identity')
   check(count(c.meterMs,2400)&&c.meterMs>=700&&vec(c.wind,25),'Invalid pace or wind')
   check(Array.isArray(c.holes)&&count(c.holes.length,18),'Holes')
@@ -37,7 +40,7 @@ export function validate(c) {
         Array.isArray(green)&&green.length===5&&green.every(Number.isFinite)&&Math.abs(green[3])<=1&&green[4]>=1,'Bad terrain')
     }
     check(h.number===i+1&&count(h.revision)&&[3,4,5].includes(h.par)&&count(h.handicap,18),'Hole identity')
-    for(const a of [h.bounds,h.green,h.fairway,...h.rough,...h.sand,...h.water])polygon(a)
+    for(const a of [h.bounds,h.green,h.fairway,...h.rough,...h.sand,...h.water])polygon(a,limit>160000?256:160)
     if(h.terrain?.survey!==undefined){
       const {x,y,width,height,yards1024}=h.terrain.survey??{}
       check(h.shotModel==='contact/1'&&vec([x,y])&&count(width)&&count(height)&&width>=5&&height>=5&&
@@ -54,11 +57,29 @@ export function validate(c) {
   }
   return {...c,hash:createHash('sha256').update(JSON.stringify(c)).digest('hex')}
 }
-export function freeze(c,tee=0,pin=0){
-  const h=c.holes[0]
+export function freeze(c,tee=0,pin=0,index=0){
+  const h=c.holes[index]
+  check(h&&Number.isInteger(index),'Hole index')
   check(Number.isInteger(tee)&&h.tees[tee]&&Number.isInteger(pin)&&h.pins[pin])
   return structuredClone({...h,course:c.name,courseId:c.id,hash:c.hash,theme:c.theme,version:c.version,rules:c.rules,
     accuracy:h.shotModel==='contact/1'?'return/2':undefined,
+    ...(c.id==='mount-hawley'&&c.version===4&&c.holes.length===9?{frontNine:true,scorecard:c.sources.scorecard.holes.slice(0,9)}:{}),
     tee:h.tees[tee],pin:h.pins[pin],meterMs:c.meterMs,wind:c.wind})
 }
 export const hill=validate(JSON.parse(readFileSync(new URL('../../src/lib/hillCountry/hill-country.json',import.meta.url))))
+// Only the checked-in course uses the expanded terrain budget. Uploaded cards
+// keep their existing limit. Historical snapshots carry their frozen geometry.
+export const hawley=validatePackage(JSON.parse(readFileSync(new URL('../../src/lib/hillCountry/mount-hawley-v4.json',import.meta.url))),4000000)
+export const courseByHash=hash=>[hill,hawley].find(c=>c.hash===hash)
+
+// Live recovery plans repeat the active hole in each future state. Bind a
+// compact reference to the immutable survey instead of copying its DEM.
+export function reference({courseId,course,hash,version,rules,number,frontNine},teeIndex){
+  return {courseId,course,hash,version,rules,number,frontNine,teeIndex}
+}
+export function resolveHole(h){
+  if(!h.frontNine||h.tee)return h
+  const c=courseByHash(h.hash)
+  check(c&&h.courseId===c.id&&h.version===c.version&&h.rules===c.rules,'Unknown course version')
+  return freeze(c,h.teeIndex,0,h.number-1)
+}

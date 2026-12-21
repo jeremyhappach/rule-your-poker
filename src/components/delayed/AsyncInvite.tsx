@@ -110,7 +110,7 @@ export function AsyncInvite({userId=''}:{userId?:string}){
    <Dialog><DialogTrigger asChild><button type="button" className="midnight-info-button" aria-label="Match information"><Info size={20}/></button></DialogTrigger>
     <DialogContent className="midnight-match-info"><DialogTitle>Match information</DialogTitle><DialogDescription>How this invitation and its games work.</DialogDescription>
      <p>Both players can start simultaneous games after acceptance. Chess and Words select a first player.</p>
-     <p>Standard turns expire at 72 hours with Last Call at 48 hours. P-Town Links gives both players 48 hours to finish the hole. Words passes a missed turn. Quintzee scores zero for a missed, unstarted round and continues. Other games retain their timeout rules.</p>
+     <p>Standard turns expire at 72 hours with Last Call at 48 hours. P-Town Links gives both players 48 hours per hole. Words passes a missed turn. Quintzee scores zero for a missed, unstarted round and continues. Other games retain their timeout rules.</p>
      <p>No funds are reserved; {realMoney?'one net amount is posted to both players’ balances after all games finish.':'real balances are unaffected.'}</p>
      <p>Invitations expire in 72 hours.</p>
     </DialogContent>

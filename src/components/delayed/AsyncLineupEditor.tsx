@@ -6,6 +6,7 @@ import {reviewConfiguration,type Capabilities,type InviteEntry} from '@/lib/dela
 import {inviteGroups} from '@/lib/delayed/inviteGroups';
 import {AsyncGameArtwork,AsyncGameHeader,AsyncGameTitle} from './AsyncGameHeader';
 import {AmountControl} from '@/components/midnight/Settings';
+import {MOUNT_HAWLEY,HAWLEY_TEES,LINKS_TEES} from '@/lib/hillCountry/front';
 import {MegaCompetitionSettings} from '@/components/megaCardGolf/MegaCompetitionConfig';
 import type {MegaCompetitionConfig} from '@/lib/megaCardGolf/competition';
 
@@ -18,7 +19,8 @@ export function AsyncLineupEditor({lineup,caps,reviews,source,realMoney,locked,c
   const review=editing?reviewConfiguration(editing,caps,realMoney):null;
   const settings=caps.games.find(g=>g.id===editing?.game);
   const fixed=settings?.fixedStake;
-  const golf=editing?.game==='hill-country'?editing.config as {tee:number;pin:number}:null;
+  const golf=editing?.game==='hill-country'?editing.config as {tee:number;pin:number;course?:string;rounds?:number}:null;
+  const front=golf?.course===MOUNT_HAWLEY;
   const issue=review?.issue;
   const invalidStake=!!editing&&!/^[1-9][0-9]{0,3}$/.test(editing.stake);
   const valid=!!editing&&!issue&&!invalidStake;
@@ -52,13 +54,16 @@ export function AsyncLineupEditor({lineup,caps,reviews,source,realMoney,locked,c
         {invalidStake&&<p id={'stake-error-'+editing.key} role="alert">Stake must be a whole number from 1 to 9,999.</p>}
         {editing.game==='mega-card-golf'&&!!editing.config&&<MegaCompetitionSettings courses={caps.games.find(g=>g.id===editing.game)?.courses??[]} value={editing.config as MegaCompetitionConfig} disabled={locked} onChange={config=>setEditing({...editing,config})}/>}
         {golf&&<>
-          <small>Hill Country · 1 sealed hole · 48 hours</small>
+          <label>Course<select value={front?'front':'hill'} onChange={e=>setEditing({...editing,config:e.target.value==='front'?{...golf,course:MOUNT_HAWLEY,rounds:9,tee:1,pin:0}:structuredClone(settings?.rules??null)})}>
+            <option value="hill">Hill Country · One hole</option><option value="front">Mount Hawley · Front nine</option>
+          </select></label>
+          <small>{front?'9 sealed holes · One stake':'1 sealed hole'} · 48 hours per hole</small>
           <label>Tees<select value={golf.tee} onChange={e=>setEditing({...editing,config:{...golf,tee:Number(e.target.value)}})}>
-            <option value={0}>Gold</option><option value={1}>White</option>
+            {(front?HAWLEY_TEES:LINKS_TEES).map((t,i)=><option key={t} value={i}>{t}</option>)}
           </select></label>
-          <label>Pin<select value={golf.pin} onChange={e=>setEditing({...editing,config:{...golf,pin:Number(e.target.value)}})}>
+          {!front&&<label>Pin<select value={golf.pin} onChange={e=>setEditing({...editing,config:{...golf,pin:Number(e.target.value)}})}>
             <option value={0}>1</option><option value={1}>2</option>
-          </select></label>
+          </select></label>}
         </>}
         {realMoney&&settings?.realQualified===false&&<button type="button" onClick={onPlayMoney}>Switch match to Fake Money</button>}
         {issue&&<p role="alert">{issue} {review?.rules!==undefined&&<button type="button" onClick={()=>setEditing({...editing,config:structuredClone(review.rules)})}>Use current rules for game {index+1}</button>}</p>}

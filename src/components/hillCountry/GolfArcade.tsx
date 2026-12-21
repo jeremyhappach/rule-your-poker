@@ -57,7 +57,15 @@ export function CourseSurface({userId,practice,matches,mode,asyncBoard,liveBoard
         .subscribe(status=>{if(status==='SUBSCRIBED')wake();});
     };
     const sound=linksAudio(userId,target.current);
-    const stop=mountGolf(root,{sound,userId,liveBoard,request:asyncBoard?.request??(practice?drill:matches?multiplayer:request),asyncBoard,
+    const surveyArt=async()=>{
+      const [{surveyScene},sky,trees]=await Promise.all([
+        import('../../../dev/hill-country/mount-hawley/scene.mjs'),
+        import('../../../dev/hill-country/mount-hawley/prairie-sky.png'),
+        import('../../../dev/hill-country/mount-hawley/canopy.png')
+      ]);
+      return surveyScene(sky.default,trees.default);
+    };
+    const stop=mountGolf(root,{sound,userId,liveBoard,surveyArt,request:asyncBoard?.request??(practice?drill:matches?multiplayer:request),asyncBoard,
       matches,mode,subscribe:matches&&!asyncBoard?subscribe:undefined,practice,storage,images:{tee,green,wide}});
     return ()=>{stop();if(channel)void supabase.removeChannel(channel);root.replaceChildren();};
   },[userId,practice,matches,mode,asyncBoard,liveBoard]);

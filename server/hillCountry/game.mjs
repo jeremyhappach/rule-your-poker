@@ -8,9 +8,9 @@ export const token=()=>randomBytes(24).toString('hex')
 export function card(h) {
   return {ball:rest(h,h.tee.at,randomInt,true),score:0,shots:[],miss:0,review:'sealed',offset:0,done:false,attempt:null}
 }
-export function create(id,user,mode,course,tee,pin,now){
+export function create(id,user,mode,course,tee,pin,now,index=0){
   check(uid(id)&&uid(user)&&['arcade','live','async'].includes(mode))
-  const h=freeze(course,tee,pin)
+  const h=freeze(course,tee,pin,index)
   const s={id,mode,h,phase:'invitation',users:[user],cards:[],created:now,expires:now+24*hour,invite:token(),receipts:{}}
   if(mode==='arcade')start(s,now)
   return s
@@ -77,9 +77,11 @@ export function recover(s,now) {
 }
 export function apply(s,user,r,now){
   check(s.h.rules===version&&uid(user)&&uid(r.key)&&r.id===s.id)
-  check(Object.keys(r).every(k=>['key','id','op','join','club','aim','seq','attempt','powerTap','accuracyTap','offset'].includes(k)))
+  check(Object.keys(r).every(k=>['key','id','op','join','club','aim','seq','attempt','powerTap','accuracyTap','offset'].includes(k)||
+    k==='hole'&&s.mode==='live'&&s.h.frontNine))
   const hash=digest(JSON.stringify([user,r]))
   if(s.receipts[r.key]){check(s.receipts[r.key]===hash,'Duplicate request changed');return false}
+  if(s.h.frontNine&&s.mode==='live'&&['begin','finish'].includes(r.op))check(r.hole===s.h.number,'Hole changed')
   const i=s.users.indexOf(user),c=s.cards[i]
   if(r.op==='accept'){
     check(i===-1&&s.phase==='invitation'&&now<s.expires&&s.invite===r.join&&!!r.join,'Invitation unavailable')

@@ -1,15 +1,17 @@
 import {apply,card,recover} from './game.mjs'
-import {freeze,hill} from './import.mjs'
+import {freeze,courseByHash} from './import.mjs'
 
 // Only one player's board enters the shared shot engine. Pairing, submission,
 // opponent visibility and money remain with the sealed-round coordinator.
 function snapshot(h,c,expires) {
   return {h,card:c,score:c.score,expires,phase:c.done?'stage_complete':'play',deadline:c.attempt?.due??null}
 }
-export function linksStep(board,config,id,user,intent,now,expiry) {
+export function linksStep(board,config,id,user,intent,now,expiry,round=1) {
   if(intent.type==='start'){
-    if(board||config.course!==hill.hash||config.version!==hill.rules)throw Error('delayed:invalid_course')
-    const h=freeze(hill,config.tee,config.pin)
+    const course=courseByHash(config.course)
+    if(board||!course||config.version!==course.rules||!Number.isInteger(round)||round<1||round>course.holes.length||
+      (config.rounds??1)!==course.holes.length)throw Error('delayed:invalid_course')
+    const h=freeze(course,config.tee,config.pin,round-1)
     return snapshot(h,card(h),expiry)
   }
   if(!board||!['begin','finish'].includes(intent.type))throw Error('delayed:invalid_action')

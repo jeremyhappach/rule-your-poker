@@ -41,4 +41,4 @@ Course version 3 (hole revision 5) keeps the version 2 playing surfaces, shot in
 
 The photo overlay uses an affine fit to all four TIFF corners. Projecting the numbered route back into the image agrees with the original positions within 0.01 image pixel. That checks coordinate conversion only. The actual locations remain limited by the source survey and photo detail. The v2 to v3 regression comparison covered 8,928 shots from all four tees and five other lies with identical traces and outcomes.
 
-Holes 2–9 await approval of this sightline and their own georeferenced references. Keep their route, hazard assignments, crown traces and tee checks independent.
+The approved sightline is retained in the [front nine review](FRONT_NINE.md).

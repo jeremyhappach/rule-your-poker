@@ -1,3 +1,7 @@
+## 2026-12-21 · Mount Hawley review
+
+Jeremy approved a single play-chip stake for the front nine. Live keeps one dealer game and one results transaction. The current hole advances inside the existing locked match, with prior cards and events retained. Async uses one sealed round per hole. Lowest aggregate wins and ties leave balances unchanged. Preserve each admitted course hash and its survey package across revisions. This decision is limited to the review branch.
+
 ## 2026-12-21 · P-Town Links Live stakes
 
 New Live holes belong to the existing session. The dealer game freezes the stake and course. Its ID also identifies the shot log. Only the two consenting seats participate. No chips are issued at admission. The server settles once through canonical transfers, then returns control to the table. Existing invitation games retain their original terms and recovery path.

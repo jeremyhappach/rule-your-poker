@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mount Hawley · The front nine</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#0f322b;background:#f6f4eb;font:14px/1.4 system-ui,sans-serif}
+header{background:#0b322b;color:#fcf4d7;border-bottom:3px solid #cda357}
+main,header div{max-width:1380px;margin:auto;padding:20px 3.1%}
+header div,nav,.bar,.top,.pair,.tools,.tabs{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header strong{font:600 23px Georgia}
+small,.eyebrow,.pair span,.num,header small{font:700 11px/1.25 system-ui;letter-spacing:.13em;text-transform:uppercase}
+header small{color:#ecc579}
+.eyebrow{color:#92601b}
+h1,h2{font:normal clamp(36px,4vw,54px)/1 Georgia;letter-spacing:-.045em;margin:8px 0 12px}
+h2{font-size:29px}
+nav,.bar,.tools{flex-wrap:wrap}nav{margin:12px 0 18px}
+a{color:inherit}
+.play,select,button{background:#fffcf4;color:inherit;border:1px solid #a8afa4;padding:11px 16px;border-radius:7px;font:600 14px system-ui;cursor:pointer;text-decoration:none}
+.play,button[aria-pressed=true]{background:#113f34;color:#fff8dd;border-color:#113f34}
+.tabs{gap:5px}button{padding:8px 13px;font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 19px}
+article{min-width:0;border-radius:13px;border:1px solid #dadacd;background:#fffdf5;overflow:hidden}
+.top{padding:13px 15px 10px}.top strong{font:normal 23px Georgia}.num{color:#8c5e1f}
+.top a{text-underline-offset:4px;font-weight:650}
+.pair{gap:3px;align-items:stretch}.pair figure{margin:0;width:50%;position:relative;min-width:0}
+.pair span{position:absolute;top:10px;left:9px;background:#092e29da;border-radius:5px;padding:5px 8px;color:#fff;font-size:10px}
+canvas{display:block;width:100%;aspect-ratio: .68;background:#597939}
+.bar{font-size:13px;padding:10px 13px}.tools{margin-bottom:14px}
+.scroll{overflow:auto;margin-bottom:18px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;text-align:right;font-size:14px}
+td,th{padding:7px 10px;border-bottom:1px solid #dbdacc;min-width:43px}th:first-child,td:first-child{text-align:left;white-space:nowrap}
+td:last-child,th:last-child{font-weight:700}tr.on{background:#e1edda}
+details{border-block:1px solid #cccfbd;padding:11px 0;margin-bottom:20px}summary{cursor:pointer;font-weight:600}
+footer{margin:22px 0 12px;font-size:13px;color:#435e54}
+#notice{color:#80541a}#overview{margin-top:10px}
+@media(max-width:1000px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:665px){.cards{grid-template-columns:1fr}header small{font-size:9px}header strong{font-size:19px}select,.play{font-size:13px;padding:10px}main{padding:12px 4%}}
+</style>
+<header><div><strong>⚑ &nbsp;P-Town Links</strong><small>Private course review</small></div></header>
+<main>
+<nav><section><div class="eyebrow">Peoria, Illinois &nbsp; / &nbsp; Front nine &nbsp; / &nbsp; Par 36</div>
+<h1>Mount Hawley Country Club</h1></section><div class="tabs">
+<select id="tee" aria-label="Tee"></select><a id="start" class="play">Play nine →</a></div></nav>
+<details><summary>Official scorecard &nbsp; · &nbsp; Yardages, par and handicap</summary><div class="scroll"><table id="card"></table></div></details>
+<div class="tools"><div class="tabs"><button data-view="tee" aria-pressed="true">Tee view</button><button data-view="approach">Approach</button><button data-view="map">Bird’s-eye</button></div>
+<label><input type="checkbox" id="guide" checked> Camera and route</label></div>
+<div id="notice" role="status">Loading survey…</div>
+<div id="overview" class="cards"></div>
+<footer>Both panels face up the hole. The arrow shows the opening camera bearing. Tee and cup locations, fine breaks, trees, roads and boundaries are estimates. The approach is an illustrative lie on the mapped turf. Play starts from the selected tee.
+<p><a href="https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer">USGS / USDA NAIP 2019</a> &nbsp; · &nbsp; <a href="https://www.fisheries.noaa.gov/inport/item/79888">USGS 2022 elevation</a> &nbsp; · &nbsp; <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL 1.0</a></p></footer>
+</main><script type="module" src="/nine.mjs"></script></html>

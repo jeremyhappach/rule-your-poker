@@ -1,4 +1,4 @@
-// Original, data-driven artwork for unranked surveyed holes. All geometry is in
+// Original, data-driven artwork for surveyed holes. All geometry is in
 // the card's yard frame. The aerial is never sampled as a gameplay texture.
 import {bearing,dist,elevation} from '../../../src/lib/hillCountry/rules.mjs'
 
@@ -73,9 +73,9 @@ export function aerialPixel(h,[x,y]){
 }
 
 // A single world-space painting for overhead, landing, and player perspectives.
-function turf(h){
+function turf(h,density){
   const {x:left,y:bottom,width:cols,height:rows,step}=h.scene.surroundings
-  const width=(cols-1)*step,height=(rows-1)*step,density=5
+  const width=(cols-1)*step,height=(rows-1)*step
   const surface=canvas(width*density,height*density)
   const g=surface.getContext('2d',{willReadFrequently:true})
   g.setTransform(density,0,0,density,-left*density,-bottom*density)
@@ -126,12 +126,33 @@ function turf(h){
       g.stroke(p)
     }
   }
-  pavement(h.scene.road,7.1,'#73785f','#aeafa1','#c7c8ae')
+  for(const road of h.scene.roads??[h.scene.road])pavement(road,7.1,'#73785f','#aeafa1','#c7c8ae')
   for(const path of h.scene.paths)pavement(path,2.45,'#6b6949','#bcad94','#e8d6b5')
 
   mow(h.fairway,'#89b64f','#5c8a38',8,.36)
-  mow(h.scene.deck,'#9ec35e','#577e3c',3,.13)
+  for(const deck of h.scene.decks??[h.scene.deck])mow(deck,'#9ec35e','#577e3c',3,.13)
   mow(h.green,'#b4d367','#759946',3.5,-.42)
+  for(const a of h.water){
+    const p=polygon(a)
+    g.lineWidth=1.75
+    g.strokeStyle='#4a6835'
+    g.stroke(p)
+    g.lineWidth=.65
+    g.strokeStyle='#c2ad75'
+    g.stroke(p)
+    g.save()
+    g.clip(p)
+    const xs=a.map(v=>v[0]),ys=a.map(v=>v[1])
+    const low=Math.min(...ys),high=Math.max(...ys),west=Math.min(...xs),span=Math.max(...xs)-west
+    const lake=g.createLinearGradient(0,low,0,high)
+    lake.addColorStop(0,'#20585b');lake.addColorStop(.48,'#407d84');lake.addColorStop(1,'#8db6ae')
+    g.fillStyle=lake;g.fill(p)
+    for(let i=0;i<1200;i++){
+      const u=west+rand()*span,v=low+rand()*(high-low)
+      line(g,[u,v],[u+rand()*2.8,v+.04],.15,i%3?'#d7fff530':'#043c4350')
+    }
+    g.restore()
+  }
   for(const a of h.sand){
     const p=polygon(a)
     g.lineWidth=1.38
@@ -282,10 +303,10 @@ export function lens(h,b,w,H){
   return {x,y,relative,screen,ordinate,span,middle,co,si,z0,lift,remain,sweep,far,horizon}
 }
 
-export async function surveyScene(){
+export async function surveyScene(skyImage='/prairie-sky.png',treeImage='/canopy.png',density=5){
   const image=new Image(),tree=new Image()
-  image.src='/prairie-sky.png'
-  tree.src='/canopy.png'
+  image.src=skyImage
+  tree.src=treeImage
   await Promise.all([image.decode(),tree.decode()])
   let hash,paint
   const crowns=new Map()
@@ -295,9 +316,10 @@ export async function surveyScene(){
     return crowns.get(i)
   }
   function texture(h){
-    if(hash!==h.hash){
-      paint=turf(h)
-      hash=h.hash
+    const key=h.hash+':'+h.number
+    if(hash!==key){
+      paint=turf(h,density)
+      hash=key
     }
     return paint
   }
@@ -317,7 +339,7 @@ export async function surveyScene(){
       for(const side of [-1,1])ellipse(g,t.at[0]+3*side,t.at[1],.89,.89,color)
     }
   }
-  function view(g,w,H,h,b){
+  function view(g,w,H,h,b,panorama=false){
     const camera=lens(h,b,w,H)
     const {x,y,relative,screen,ordinate,span,middle,co,si,z0,lift,remain,sweep,far,horizon}=camera
     const size=Math.min(H/1040,w/785)
@@ -407,6 +429,7 @@ export async function surveyScene(){
       g.drawImage(tree,-s*.98,-treeH*.985,s*2,treeH)
       g.restore()
     }
+    if(panorama)return
     const [fx,fy]=screen(h.pin)
     const pole=clamp(3.3*w/span(remain),H*.068,H*.25)
     ellipse(g,fx,fy,pole*.082,pole*.028,'#324719')
@@ -429,5 +452,11 @@ export async function surveyScene(){
     }
     return {x,y,size,screen}
   }
-  return {view,sky,map,ball,poster:image.src}
+  function putting(g,w,skyHeight,h,b){
+    const H=Math.max(1,Math.round(skyHeight/.37))
+    const strip=canvas(Math.ceil(w),H)
+    view(strip.getContext('2d'),w,H,h,b,true)
+    g.drawImage(strip,0,0,w,skyHeight,0,0,w,skyHeight)
+  }
+  return {view,sky,map,ball,putting,poster:image.src}
 }

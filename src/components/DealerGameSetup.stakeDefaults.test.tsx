@@ -115,17 +115,21 @@ it.each([true,false])('Words loads saved Live timer settings and submits them (e
  await waitFor(()=>expect(state.configure).toHaveBeenCalledWith(expect.objectContaining({gameType:'ptown-words',config:{ante_amount:7,words_timer_enabled:enabled,words_turn_seconds:120}})));
 });
 
-it('tees off from Other with the chosen full-hole stake and frozen tee and pin',async()=>{
+it.each([false,true])('tees off from Other with the selected course and one stake (front nine %s)',async front=>{
  render(<DealerGameSetup gameId="session" dealerUsername="Dealer" isBot={false} dealerPlayerId="caller" dealerPosition={2}
   configDeadline={new Date(Date.now()+600000).toISOString()} gameSetupTimerSeconds={600} anteDecisionTimerSeconds={30}
   activePlayerCount={2} activeHumanCount={2} realMoney={false} onConfigComplete={()=>{}} onSessionEnd={()=>{}}/>);
  fireEvent.mouseDown(await screen.findByRole('tab',{name:'Other'}),{button:0,ctrlKey:false});
  fireEvent.click(await screen.findByText('P-Town Links'));
  fireEvent.change(await screen.findByLabelText('Match stake ($)'),{target:{value:'13'}});
- fireEvent.change(screen.getByLabelText('Tees'),{target:{value:'1'}});
- fireEvent.change(screen.getByLabelText('Pin'),{target:{value:'1'}});
+ if(front)fireEvent.change(screen.getByLabelText('Course'),{target:{value:'front'}});
+ fireEvent.change(screen.getByLabelText('Tees'),{target:{value:front?'3':'1'}});
+ if(front)expect(screen.queryByLabelText('Pin')).toBeNull();
+ else fireEvent.change(screen.getByLabelText('Pin'),{target:{value:'1'}});
  const start=screen.getByRole('button',{name:'Tee Off'});
  fireEvent.click(start);fireEvent.click(start);
  await waitFor(()=>expect(state.configure).toHaveBeenCalledTimes(1));
- expect(state.configure).toHaveBeenCalledWith(expect.objectContaining({gameType:'hill-country',config:{ante_amount:13,tee:1,pin:1}}));
+ const {MOUNT_HAWLEY}=await import('@/lib/hillCountry/front');
+ expect(state.configure).toHaveBeenCalledWith(expect.objectContaining({gameType:'hill-country',config:front?
+  {ante_amount:13,course:MOUNT_HAWLEY,tee:3,pin:0}:{ante_amount:13,tee:1,pin:1}}));
 });

@@ -59,6 +59,7 @@ if(sound?.toggle){
 const atlas={tee:q('Tall'),green:q('Green'),wide:q('Wide')}
 // Only the local Practice host supplies a survey renderer and launch options.
 const study=host?.practice?host.study:null
+let courseArt=study?.scene
 const readyArt=()=>Object.values(atlas).every(img=>img.complete&&img.naturalWidth)
 for(const [id,img] of Object.entries(atlas)){
   img.addEventListener('load',()=>{if(readyArt())draw()},options)
@@ -74,6 +75,7 @@ async function request(data,path='/rpc'){
   if(hosted){
     if(disposed||path!=='/rpc')throw Error('Closed')
     const j=await host.request(data)
+    if(!study&&j.h?.frontNine&&host.surveyArt)courseArt??=await host.surveyArt()
     if(disposed)throw Error('Closed')
     clockOffset=j.now-Date.now()
     return j
@@ -86,6 +88,7 @@ async function request(data,path='/rpc'){
 }
 async function send(cmd) {
   const body={id:game?.id,key:uuid(),...host?.asyncBoard?.stamp(),...cmd}
+  if(host?.liveBoard&&game?.h.frontNine&&['begin','finish'].includes(body.op))body.hole=game.h.number
   const name='stroke:'+body.id
   const retry=!host?.practice&&['begin','finish','viewed'].includes(body.op)
   if(retry)saved.setItem(name,JSON.stringify(body))
@@ -111,7 +114,7 @@ function add(tag,text,cls='',host=panel){
 }
 function hero(title,subtitle){
   const h=add('div','','photo'),img=add('img','','',h)
-  img.src=images.tee;img.alt=''
+  img.src=game?.h?.frontNine&&courseArt?courseArt.poster:images.tee;img.alt=''
   add('div',subtitle,'eyebrow',h);add('div',title,'headline',h)
 }
 function button(text,fn,cls='gold'){
@@ -306,7 +309,7 @@ function render(v){
   const last=v.mode==='live'?v.events.at(-1):null
   if(v.paused){
     panelView('Live · P-Town Links')
-    hero('Play paused',v.h.course+' · Hole 1')
+    hero('Play paused',v.h.course+' · Hole '+v.h.number)
     if(host?.liveBoard){
       if(v.table.hostUserId===host.userId)button('Resume play',()=>toggleTablePause(v))
       else add('p','Waiting for the host to resume.')
@@ -325,7 +328,7 @@ function render(v){
   if(v.phase==='complete'){
     if(v.review==='sealed'){
       panelView('Hole complete')
-      hero('Result sealed',v.h.course+' · Hole 1')
+      hero('Result sealed',v.h.course+' · Hole '+v.h.number)
       add('p','Both cards are closed. Open your result to watch your opponent’s hole.')
       scoreRows(v,false)
       button('Open result',async()=>render(await send({op:'open'})))
@@ -356,8 +359,22 @@ function scorecard(){
   panelView(host?.matches&&!host.liveBoard&&v.mode==='live'?'Session Ended':'Final scorecard')
   const r=v.result, delta=v.me.score-v.h.par
   const label=v.mode==='arcade'?delta===0?'Par':(delta>0?'+':'')+delta+' to par':r.reason==='draw'?'Draw':r.won?'You won the hole':'Opponent won'
-  hero(label,v.h.course+' · Hole 1 · Par '+v.h.par)
-  scoreRows(v,true)
+  hero(v.h.frontNine&&r.won?'You won the round':label,v.h.course+' · Hole '+v.h.number+' · Par '+v.h.par)
+  if(!v.h.frontNine)scoreRows(v,true)
+  if(v.h.frontNine&&v.prior){
+    const all=[...v.prior,v.me.score],total=all.reduce((a,b)=>a+b,0)
+    const start=v.h.number-all.length
+    const par=v.h.scorecard.slice(start,v.h.number).reduce((a,b)=>a+b.par,0)
+    add('h2',total+(total===1?' stroke':' strokes')+' · '+(total===par?'Even':(total>par?'+':'')+(total-par))+' through '+v.h.number)
+    if(v.peerScores)add('p','Opponent · '+v.peerScores.reduce((a,b)=>a+b,0)+' strokes')
+    if(study?.nine&&v.h.number<9)button('Play hole '+(v.h.number+1),async()=>render(await send({op:'next'})))
+    const grid=add('div','','scorecard')
+    for(const [i,score] of all.entries()){
+      const row=add('div','','scoreline',grid),hole=v.h.scorecard[start+i]
+      add('span','Hole '+hole.number+' · Par '+hole.par+' · '+hole.yards[v.h.tee.name.toLowerCase()]+' yd','',row)
+      add('strong',String(score)+(v.peerScores?' / '+v.peerScores[i]:''),'',row)
+    }
+  }
   showTapReport(panel)
   if(r.expired)add('p',r.reason==='draw'?'Neither player finished before the deadline.':'Hole decided by forfeit at the deadline.')
   if(host?.liveBoard){
@@ -365,11 +382,11 @@ function scorecard(){
     host.liveBoard.presented()
     return
   }
-  if(host?.practice)add('p','Practice complete')
+  if(host?.practice)add('p',study?.nine&&v.h.number<9?'Hole complete':'Practice complete')
   else if(host?.matches)add('p',r.reason==='draw'?'No play chips moved.':r.won?'+5 play chips':'−5 play chips')
   else if(hosted)rankings(add('div','','scorecard'),v.board,v.h.tee,v.h.pin)
   else if(v.mode==='arcade')add('p','Arcade leaderboard  ·  '+v.board.join('    /    '))
-  button(host?.practice?'Choose another shot':'Back to Links',lobby)
+  button(study?.nine?'Course overview':host?.practice?'Choose another shot':'Back to Links',lobby)
   if(v.other?.shots.length)button('Replay opponent',()=>playback(v.other.shots,0,true,'Opponent replay'),'small-act')
   if(v.me.shots.length)button('Replay my hole',()=>playback(v.me.shots,0,true,'Your replay'),'small-act')
   add('h2','Your shots')
@@ -381,6 +398,7 @@ function scorecard(){
 const strokeLabel=e=>e.whiff?'Missed swing':clubs[e.club][0]
 const outcome=e=>e.pickup?'Pickup':e.holed?'Holed':e.penalty?(e.hazard==='out'?'Out of bounds':'Water')+' · +1':e.hitTree?'Tree':lies[e.after.id][0]
 function rangeText(h,b){
+  if(h.frontNine&&b.ground==='tee')return h.tee.yards+' YD'
   const yards=dist(h.pin,b.p)
   return b.ground==='green'?(yards*3).toFixed(1)+' FT':Math.round(yards)+' YD'
 }
@@ -397,7 +415,11 @@ function round(v){
   }
   const ball=watch?v.other.shots.at(-1)?.after??{ground:'tee',id:'tee',mul:100,p:h.tee.at}:b
   game.display=ball
-  say('Title',v.mode==='arcade'?h.course:v.mode==='live'?'You  '+v.me.score+'   ·   '+v.other.score+'  Opponent':'Async · '+h.course)
+  const total=(v.prior??[]).reduce((a,b)=>a+b,v.me.score)
+  const toPar=h.frontNine?v.prior?.reduce((sum,score,i)=>sum+score-h.scorecard[h.number-1-v.prior.length+i].par,0)??0:0
+  const standing=!toPar?'E':(toPar>0?'+':'')+toPar
+  say('Title',v.mode==='live'?'You  '+total+'   ·   '+(v.peerScores?.reduce((a,b)=>a+b,0)??v.other.score)+'  Opponent':
+    h.frontNine?'Mt Hawley · '+total+(v.prior?.length?' ('+standing+')':''):v.mode==='arcade'?h.course:'Async · '+h.course)
   q('Game').querySelector('.hdr span').textContent=h.number+' · PAR '+h.par
   say('Distance',rangeText(h,ball))
   const green=ball.ground==='green'
@@ -413,7 +435,7 @@ function round(v){
   say('Name',lies[ball.id][0]);say('Mul',min===max?max+'%':min+'–'+max+'%')
   illustrate(q('Thumb'),ball.id,(min+max)/2)
   const preset={flat:4,sloped:4,pitch:17}
-  k=!v.me.shots.length&&Object.hasOwn(preset,h.practice)?preset[h.practice]:recommend(h,ball);angle=bearing(ball.p,h.pin);camera='player'
+  k=!v.me.shots.length&&Object.hasOwn(preset,h.practice)?preset[h.practice]:recommend(h,ball);angle=bearing(ball.p,h.frontNine&&h.scene.dogleg&&ball.ground==='tee'?h.scene.route[1]:h.pin);camera='player'
   bag.replaceChildren()
   legal(ball).forEach(i=>bag.add(new Option(clubs[i][0]+' · '+clubs[i][1]+(putter(i)?' ft':' yd'),i)))
   bag.value=k;say('Pick',bag.selectedOptions[0].textContent)
@@ -452,9 +474,9 @@ function draw(){
     q('Target').style.left=(tealCenter-width)+'%';q('Target').style.width=2*width+'%'
   }
   if(camera==='player'&&readyArt()){
-    courseMap=playerCamera(canvas,h,b,atlas,false,study?.scene)
+    courseMap=playerCamera(canvas,h,b,atlas,false,h.frontNine?courseArt:study?.scene)
   }else{
-    courseMap=map(canvas,h,b,aerial&&!putter(k),k,landing?target(h,b,k,angle):null,study?.scene)
+    courseMap=map(canvas,h,b,aerial&&!putter(k),k,landing?target(h,b,k,angle):null,h.frontNine?courseArt:study?.scene)
   }
   drawAim()
 }
@@ -710,8 +732,8 @@ function animate(){
     f.index=i
     show(q('Score'),false)
     f.map=readyArt()
-      ?playerCamera(q('Film'),game.h,e.before,atlas,!!e.contactMs,study?.scene)
-      :map(q('Film'),game.h,e.before,e.before.ground!=='green',undefined,null,study?.scene)
+      ?playerCamera(q('Film'),game.h,e.before,atlas,!!e.contactMs,game.h.frontNine?courseArt:study?.scene)
+      :map(q('Film'),game.h,e.before,e.before.ground!=='green',undefined,null,game.h.frontNine?courseArt:study?.scene)
     say('Shot',e.seq+' · '+strokeLabel(e))
   }
   // Sample contact once even between slow frames or at 2×. The next frame
@@ -817,7 +839,7 @@ function refresh(){
   }
   request({op:'read',id:game.id}).then(v=>{
     if(stamp!==ticket||film||busy||shot)return
-    if(screen==='round'&&!v.paused&&(!host?.liveBoard||v.revision===game.revision)&&game.phase===v.phase&&game.me.shots.length===v.me.shots.length&&game.me.attempt?.key===v.me.attempt?.key&&game.events?.length===v.events?.length)return
+    if(screen==='round'&&!v.paused&&(!host?.liveBoard||v.revision===game.revision)&&game.h.number===v.h.number&&game.phase===v.phase&&game.me.shots.length===v.me.shots.length&&game.me.attempt?.key===v.me.attempt?.key&&game.events?.length===v.events?.length)return
     render(v)
   }).catch(()=>note('Reconnecting…'))
 }

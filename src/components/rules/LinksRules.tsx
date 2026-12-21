@@ -1,8 +1,8 @@
 export default function LinksRules(){
   return <>
     <h3>How to play</h3>
-    <p>Hill Country · Hole 1 · Par 4</p>
-    <p>Finish in the fewest strokes. Gold plays 386 yards to the first pin. The tee, pin, wind and course stay fixed for your round. Each card closes at eight strokes.</p>
+    <p>Hill Country is a single par 4. Mount Hawley plays the front nine, par 36, for one stake. The lowest total wins. A tie leaves both balances unchanged.</p>
+    <p>The tee, pin positions, wind and course stay fixed for your round. Each hole closes at eight strokes.</p>
     <h3>Making a shot</h3>
     <p>Drag to aim or use the arrows. Tap the club to open your bag. Use Map to plan. Double-tap the course or tap the magnifier to read the slopes around your target. Pinch to inspect them more closely.</p>
     <p>Tap Swing to start. Tap again to set power as the marker moves out or while it’s still in the right half on its way back. When the button says Accuracy, tap a third time to stop the marker in teal.</p>
@@ -10,11 +10,12 @@ export default function LinksRules(){
     <p>The wind arrow shows where the ball drifts relative to your aim. Up means a tailwind. Wind has no effect on putts.</p>
     <p>On the green, the grid shows the terrain. Dots flow downhill and move faster on steeper ground. The header shows the rise or drop to the cup in inches and the direction of the break. Distance is in feet. Aim and tap Putt, then Stop for power.</p>
     <h3>What scores</h3>
-    <p>Par is four strokes. Three is a birdie, two an eagle and five a bogey.</p>
+    <p>One stroke under par is a birdie, two under is an eagle and one over is a bogey.</p>
     <p>Water and out of bounds add a penalty stroke. A missed swing counts as a stroke. Resume a saved round to continue from the last lie.</p>
     <h3>Ways to play</h3>
     <p>Arcade is solo. Your best scores are grouped by course version, tee and pin. In Live, choose Other → P-Town Links. Two players play for the dealer’s match stake. In Async, choose P-Town Links under + New Match for five play chips. A tie moves no chips. Each rematch needs fresh acceptance.</p>
     <p>In Live, the dealer tees off first. After both drives the farther ball plays next. You have 35 seconds per turn. Two consecutive misses end your card.</p>
-    <p>In Async, both players have 48 hours from acceptance. Play independently. After the hole closes, open your sealed result and watch or skip the opponent replay. If only one player finishes, that player wins. If neither finishes, it’s a draw.</p>
+    <p>In Async, both players have 48 hours per hole. After both finish the hole, open your sealed result and watch or skip the opponent replay. At expiry, a lone finisher wins by forfeit. If neither finishes, it’s a draw.</p>
+    <p>Mount Hawley geometry © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>. Elevation from USGS, Mid-North Illinois 2022. Tree groups and roads estimated from USDA NAIP 2019.</p>
   </>;
 }

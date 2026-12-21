@@ -5,6 +5,8 @@ import {randomBytes,randomUUID} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {validate} from '../../../server/hillCountry/import.mjs'
 import {exercise} from '../../../server/hillCountry/practice.mjs'
+import {hawley} from '../../../server/hillCountry/import.mjs'
+import {practiceNine} from './round.mjs'
 
 const here=path=>new URL(path,import.meta.url)
 const read=path=>readFileSync(here(path))
@@ -12,10 +14,12 @@ const dir='../../../src/components/hillCountry/'
 const pack=JSON.parse(read('hole-1.json'))
 validate(pack)
 const user=randomUUID(),key=randomBytes(32)
+const nine=practiceNine(user)
 const game=read(dir+'index.html').toString()
   .replace('id="hillview"','id="study"').replace('href="/tee.png"','href="data:,"')
   .replace('src="/client.mjs"','src="/practice-entry.mjs"')
 const files=new Map()
+for(const file of ['nine.html','nine.mjs','NAIP-front.png'])files.set('/'+file,here(file))
 for(const file of ['review.html','review.mjs','scene.mjs','practice-entry.mjs','prairie-sky.png','canopy.png','NAIP-2019.png']){
   files.set('/'+file,here(file))
 }
@@ -42,7 +46,7 @@ createServer(async(req,res)=>{
   try{
     if(req.headers.host!==origin.slice(7))return reply(403,'text/plain','Local preview only')
     const {pathname}=new URL(req.url,origin)
-    if(req.method==='POST'&&pathname==='/exercise'&&req.headers.origin===origin){
+    if(req.method==='POST'&&['/exercise','/nine'].includes(pathname)&&req.headers.origin===origin){
       let raw=''
       req.setEncoding('utf8')
       for await(const part of req){
@@ -50,12 +54,15 @@ createServer(async(req,res)=>{
         if(raw.length>260000)return reply(413,'text/plain','Card too large')
       }
       const body=JSON.parse(raw)
+      if(pathname==='/nine')return reply(200,mime.json,JSON.stringify(nine(body)))
       if(body.op==='preview')body.package=pack
       else if(!['begin','finish','read'].includes(body.op))throw Error('Preview only')
       const card=exercise(user,{...body,practice:true},key,Date.now())
       return reply(200,mime.json,JSON.stringify(card))
     }
     if(req.method==='GET'){
+      if(pathname==='/front')return reply(200,mime.html,readFileSync(here('nine.html')))
+      if(pathname==='/course.json')return reply(200,mime.json,JSON.stringify(hawley))
       if(pathname==='/play')return reply(200,mime.html,game)
       const file=files.get(pathname==='/'?'/review.html':pathname)
       if(file)return reply(200,mime[file.pathname.split('.').at(-1)],readFileSync(file))

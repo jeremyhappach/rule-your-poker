@@ -53,7 +53,9 @@ const actor=(s:State)=>s.players[s.turn];
 /** Only scheduling differs from synchronous play. Board rules are shared. */
 async function complete(s:State,row:Child,at:number,rpc:Rpc){
  const player=actor(s),board=s.board!;
- const score=s.game==='mega-card-golf'?completedHole(board as MegaRun)!.score:s.game==='run21'?(board as Board).result!.score:Number((board as Record<string,any>).score)-s.totals[player];
+ // Links starts every hole at zero. Its board records strokes for this hole.
+ const score=s.game==='mega-card-golf'?completedHole(board as MegaRun)!.score:s.game==='run21'?(board as Board).result!.score:
+  Number((board as Record<string,any>).score)-(s.game==='hill-country'?0:s.totals[player]);
  if(!Number.isSafeInteger(score))throw Error('delayed:invalid_score');
  s.totals[player]+=score;
  s.attempts.push({actor:player,round:s.round,score,at,board:structuredClone(board),...(s.deck?{evidence:s.deck}:{})});
@@ -118,7 +120,7 @@ export async function transition(row:Child,intent:Intent,rpc:Rpc):Promise<Transi
   if(!row.sealed)throw Error('delayed:wrong_flow');
   const {linksStep}=await import('../hillCountry/async.mjs');
   if(!s.board)s.segmentStartedAt=now;
-  s.board=linksStep(s.board,row.config,row.id,row.actor,intent,now,expiry);
+  s.board=linksStep(s.board,row.config,row.id,row.actor,intent,now,expiry,s.round);
   if((s.board as Record<string,unknown>).phase==='stage_complete'){await complete(s,row,now,rpc);advanced=true;}
   return {state:s,advanced,at,forfeit:false};
  }
@@ -185,6 +187,12 @@ export async function project(row:Child,viewer:string,rpc:Rpc,prepared?:{visible
 }
 
 async function sqlBoard(s:State,operation:string,config:Child['config'],at:number,rpc:Rpc,intent?:Intent){
+ if(s.game==='hill-country'&&operation==='visible'){
+  // As in delayed_board_core, keep the prospective timeout private. Only
+  // the viewer's current card and own attempts pass through this projection.
+  const {timeout,...visible}=s.board as Record<string,unknown>;
+  return visible;
+ }
  if(s.game==='357-drop')return rpc('delayed_drop357_core',{p_child:s.child,p_actor:actor(s),p_operation:operation,p_round:s.round,p_score:s.totals[actor(s)],p_board:s.board,p_action:intent?.type??null,p_items:intent&&'items'in intent?intent.items:null,p_at:at});
  if(s.game==='crib-lab'||s.game==='chucky-showdown')return rpc('delayed_originals_core',{p_child:s.child,p_operation:operation,p_round:s.round,p_score:s.totals[actor(s)],p_board:s.board,p_action:intent?.type??null,p_items:intent&&'items'in intent?intent.items:null,p_at:at,p_level:intent&&'level'in intent?intent.level:null});
  if(s.game==='take-two')return rpc('delayed_take_two_core',{p_child:s.child,p_operation:operation,p_round:s.round,p_score:s.totals[actor(s)],p_board:s.board,p_action:intent?.type??null,p_items:intent&&'items'in intent?intent.items:null,p_at:at});

@@ -1,10 +1,10 @@
 import {apply,create,due,recover,uid,view} from './game.mjs'
-import {hill} from './import.mjs'
+import {hill,resolveHole} from './import.mjs'
 
 const actions={
   lobby:[],read:[],create:['mode','peer','course','tee','pin','previous'],
   accept:[],decline:[],cancel:[],pause:[],resume:[],
-  begin:['seq','club','aim'],finish:['attempt','powerTap','accuracyTap'],
+  begin:['seq','club','aim','hole'],finish:['attempt','powerTap','accuracyTap','hole'],
   open:[],viewed:[],checkpoint:['offset']
 }
 function requireValid(v){
@@ -23,10 +23,20 @@ export function recoveryPlan(state){
   return plan
 }
 function present(row,user){
-  const {state:s,now,peer,incoming}=row
+  const {state,now,peer,incoming}=row
+  // Let the previous hole's final shot finish on its own survey. The table
+  // already owns the next opening but cannot start a swing before notBefore.
+  const closing=state.history?.length&&!state.events.length&&now<state.notBefore
+  const s=closing?{...state,...state.history.at(-1),history:state.history.slice(0,-1)}:state
   requireValid(['live','async'].includes(s.mode))
   const offer=s.phase==='invitation'||s.phase==='expired'
   const v=offer?{id:s.id,mode:s.mode,h:s.h,phase:s.phase,expires:s.expires}:view(s,user)
+  if(s.h.frontNine){
+    v.h=resolveHole(s.h)
+    const seat=s.users.indexOf(user)
+    v.prior=(s.history??[]).map(h=>h.cards[seat].score)
+    v.peerScores=[...(s.history??[]),s].map(h=>h.cards[1-seat].score)
+  }
   return {...v,now,peer,incoming,...(row.table?{table:row.table,revision:row.revision,paused:row.paused}:{})}
 }
 
@@ -54,7 +64,13 @@ export async function hillMatch(rpc,user,body){
     if(op==='read')return present(row,user)
     const {state:s,now,incoming}=row
     const intent={id,op,key}
-    for(const k of actions[op])if(body[k]!==undefined)intent[k]=body[k]
+    const ref=s.h
+    if(ref.frontNine){
+      requireValid(Number.isInteger(body.hole))
+      intent.hole=body.hole
+      s.h=resolveHole(ref)
+    }
+    for(const k of actions[op])if(k!=='hole'&&body[k]!==undefined)intent[k]=body[k]
     if(op==='decline'){
       requireValid(incoming)
       if(s.phase==='expired')return present(row,user)
@@ -69,7 +85,12 @@ export async function hillMatch(rpc,user,body){
       if(!apply(s,user,intent,now))return present(row,user)
       if(op==='accept')s.accepted=now
     }
-    const updated=await call(op,{p_revision:row.revision,p_state:s,p_plan:recoveryPlan(s)})
+    const plan=recoveryPlan(s)
+    if(ref.frontNine){
+      s.h=ref
+      for(const step of plan)step.state.h=ref
+    }
+    const updated=await call(op,{p_revision:row.revision,p_state:s,p_plan:plan})
     // The canonical transfer batch is journaled by deferred triggers at
     // commit. Read the committed terminal snapshot before admitting the flight.
     if(updated.table?.winner&&!updated.table.financial.batch)return present(await call('read'),user)

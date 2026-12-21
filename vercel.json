@@ -17,10 +17,10 @@
   "buildCommand": "npm run build",
   "functions": {
     "api/delayed.ts": {
-      "includeFiles": "src/lib/hillCountry/hill-country.json"
+      "includeFiles": "src/lib/hillCountry/*.json"
     },
     "api/arcade.ts": {
-      "includeFiles": "src/lib/hillCountry/hill-country.json"
+      "includeFiles": "src/lib/hillCountry/*.json"
     },
     "api/delayed-run21.ts": {
       "regions": ["cle1"]

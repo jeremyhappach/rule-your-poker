@@ -1,5 +1,6 @@
 import type {Home} from './client';
 import {SEALED_POLICY} from './sealedRounds';
+import {MOUNT_HAWLEY} from '@/lib/hillCountry/front';
 import {competitionConfig,type MegaCompetitionConfig} from '@/lib/megaCardGolf/competition';
 import {MEGA_RULESET,MEGA_SEQUENTIAL_RULESET,MEGA_STAND_PAT_RULESET,type CourseConfig} from '@/lib/megaCardGolf/config';
 
@@ -88,7 +89,9 @@ export function reviewConfiguration(entry:InviteEntry,caps:Capabilities,realMone
  if(!record(supported.rules))return {issue:'Current rules are unavailable. Try again or remove this game.'};
  let rules:Rules=supported.rules;
  if(entry.game==='crib-lab'&&record(saved)&&typeof saved.sharedDeck==='boolean')rules={...rules,sharedDeck:saved.sharedDeck};
- if(entry.game==='hill-country'&&record(saved)&&[0,1].includes(Number(saved.tee))&&[0,1].includes(Number(saved.pin))){
+ if(entry.game==='hill-country'&&record(saved)&&saved.course===MOUNT_HAWLEY&&[0,1,2,3].includes(Number(saved.tee))&&saved.pin===0){
+  rules={...rules,course:MOUNT_HAWLEY,rounds:9,tee:saved.tee,pin:0};
+ }else if(entry.game==='hill-country'&&record(saved)&&[0,1].includes(Number(saved.tee))&&[0,1].includes(Number(saved.pin))){
   rules={...rules,tee:saved.tee,pin:saved.pin};
  }
  if(entry.game==='mega-card-golf'){
