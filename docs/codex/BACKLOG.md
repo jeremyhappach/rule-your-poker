@@ -1,3 +1,21 @@
+## Queued — P-Town Links uphill and downhill putts — December 20, 2026
+
+During production iPhone play at Hill Country, Jeremy could not tell whether
+a putt was uphill or downhill. Before the power tap, make it easy to tell
+whether the cup is above, below or level with the ball in the normal putting
+view. Keep detailed contours available on zoom and preserve ball physics.
+Jeremy reported this while checking the second-tap issue on December 20.
+The published build was `6ea3917f5`. He did not identify a specific putt.
+
+## Queued — P-Town Links rough and sand accuracy — December 20, 2026
+
+Jeremy reported during the same Hill Country production iPhone check that
+the teal accuracy window is too punishing from rough and sand. Give players
+more room on both sides of center in those lies. Keep difficult lies more
+challenging than tee and fairway shots and preserve the proportional hook,
+slice and lie effects. The published build was `6ea3917f5`. The two tee
+timeouts under investigation are separate from this feedback.
+
 ## Queued — Complete admin Hill Country multiplayer and course publishing — December 19, 2026
 
 Jeremy requested all Golf features in production for admins. Solo Arcade, practice starts and private course-file previews are separate from this release gate. Live still needs authoritative seat binding, recovery, settlement and canonical continuation. Async needs 24-hour invitations, 48-hour hole windows, sealed results, opponent replay and independent review with no expiry. Prove that account and notification reads cannot expose an unopened outcome. Qualify both modes under the mandatory financial gate before admin activation. Persistent course publishing needs private version storage. See [current evidence](HILL_COUNTRY_PLAYTEST.md#release-boundaries).
