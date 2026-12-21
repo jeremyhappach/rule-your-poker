@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mount Hawley · Hole 1 · P-Town Links</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f3e9;color:#102f27;font:15px/1.5 system-ui,sans-serif}
+main,.top{max-width:1480px;margin:auto;padding:0 3.4%}
+header{background:#0a3029;color:#fff9e6;border-bottom:3px solid #ccab62}
+.top,.intro,.actions,figcaption,.facts,footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.top{height:66px;flex-wrap:nowrap;font:600 24px Georgia,serif}
+.top span{display:flex;align-items:center;gap:12px}
+small,.kicker,.top small{font:700 11px/1.45 system-ui;letter-spacing:.145em;text-transform:uppercase}
+.top small{color:#e3c98f}
+.intro{margin:28px 0 24px}
+h1{font:normal clamp(28px,3.3vw,49px)/1.12 Georgia,serif;letter-spacing:-.04em;margin:5px 0 0}
+.kicker{color:#80612b}
+a{color:inherit;text-underline-offset:3px}
+select,.play{padding:12px 16px;min-height:46px;background:#fffdf6;border:1px solid #a8afa4;border-radius:7px;font:600 14px system-ui;color:#12392b}
+.play{background:#0a4337;color:#fffbea;text-decoration:none;border-color:#0a4337}
+.play:hover{background:#145c4b}
+.deck{display:grid;grid-template-columns:1fr 1.78fr 1fr;gap:18px;align-items:stretch}
+figure{margin:0;min-width:0;display:flex;flex-direction:column}
+figcaption{font:normal 21px Georgia,serif;margin-bottom:10px;gap:6px}
+figcaption span,figcaption label{font:600 12px system-ui;color:#55645c;display:flex;align-items:center;gap:5px}
+label{cursor:pointer;min-height:24px}input{accent-color:#0a4337;width:16px;height:16px;margin:0}
+.survey{display:grid;gap:15px;min-width:0}
+.aerial{position:relative;overflow:hidden;border-radius:10px;background:#688050}
+img,canvas{display:block;width:100%}
+.aerial svg{position:absolute;inset:0;width:100%;height:100%}
+canvas{background:#719337;border-radius:10px;min-width:0}
+.portrait{position:relative;flex:1;min-height:300px}
+.portrait canvas{position:absolute;inset:0;height:100%}
+#map{aspect-ratio:3.84/1}
+.facts{align-items:baseline;margin-top:22px;padding:17px 0;border-top:1px solid #c5ccbe;border-bottom:1px solid #c5ccbe;font-size:14px;gap:10px}
+.facts strong{font:normal 21px Georgia,serif}
+footer{color:#58675d;font-size:12px;padding:18px 0 25px}
+footer span{display:flex;flex-wrap:wrap;gap:9px}
+#notice{color:#953218}
+@media(max-width:980px){
+ .deck{grid-template-columns:1fr 1fr}
+ .survey{grid-column:1/-1;grid-row:2}
+ .portrait{aspect-ratio:2/3;min-height:0}
+}
+@media(max-width:535px){
+ .deck{display:flex;flex-direction:column}
+ .top{height:58px;font-size:18px;gap:5px;white-space:nowrap}
+ .top span{gap:6px}
+ .top small,.kicker{font-size:10px}
+ .intro{margin:19px 0}
+ .actions{width:100%}.actions>*{flex:auto;text-align:center}
+ .portrait{width:100%}
+ .top small{font-size:9px;letter-spacing:.08em}
+ .facts{flex-direction:column}
+}
+</style>
+<header><div class="top">
+<span><svg width="29" height="36" viewBox="0 0 29 36" fill="none" aria-hidden="true">
+<ellipse cx="13" cy="30" rx="12" ry="3.1" stroke="#d6b36b" stroke-width="1.4"/>
+<path d="M11 30V3" stroke="#fff6da" stroke-width="1.8"/><path d="M12 3Q19 1 27 8L12 14Z" fill="#ebc067"/></svg>P-Town Links</span>
+<small>Private practice</small></div></header>
+<main>
+<div class="intro">
+<div><div class="kicker">Peoria, Illinois &nbsp; / &nbsp; Hole 1 &nbsp; / &nbsp; Par 4</div><h1>Mount Hawley Country Club</h1></div>
+<div class="actions">
+<select id="tees" aria-label="Choose a tee">
+<option value="0">Black · 326 yd</option><option value="1" selected>White · 312 yd</option>
+<option value="2">Gold · 312 yd</option><option value="3">Red · 300 yd</option></select>
+<a id="play" class="play" href="/play?tee=1">Play Hole 1 &nbsp; →</a></div>
+</div>
+<div id="notice" role="status"></div>
+<div class="deck">
+<figure><figcaption>Tee view <span id="heading"></span></figcaption>
+<div class="portrait"><canvas id="tee" aria-label="Player looking west-northwest from the tee"></canvas></div></figure>
+<div class="survey">
+<figure><figcaption>2019 aerial <label><input id="toggle" type="checkbox" checked>Hole route</label></figcaption>
+<div class="aerial"><img src="/NAIP-2019.png" width="1400" style="aspect-ratio:1400/925" alt="North-up 2019 aerial, tee on the right, green on the left">
+<svg viewBox="0 0 1400 925" id="overlay" aria-hidden="true">
+<polyline id="line" fill="none" stroke="#ffdf69" stroke-width="6" stroke-linecap="round" stroke-dasharray="13 15" style="filter:drop-shadow(0px 1px 3px #152309)"/>
+<g id="start"><circle r="12" fill="#fff" stroke="#163523" stroke-width="5"/><rect x="-53" y="-75" width="106" height="49" rx="7" fill="#12392b"/><text y="-40" fill="white" font-size="32" font-weight="600" text-anchor="middle">Tee</text></g>
+<g id="end"><circle r="12" fill="#ffda68" stroke="#163523" stroke-width="5"/><rect x="-67" y="-75" width="134" height="49" rx="7" fill="#12392b"/><text y="-40" fill="white" font-size="32" font-weight="600" text-anchor="middle">Green</text></g>
+</svg></div></figure>
+<figure><figcaption>Bird’s-eye view <span>Green to the left · Tee to the right</span></figcaption>
+<canvas id="map" aria-label="Hole 1 from above, oriented toward the green on the left"></canvas></figure>
+</div>
+<figure><figcaption>Approach <span id="distance"></span></figcaption>
+<div class="portrait"><canvas id="approach" aria-label="Fairway approach to the elevated green and short-right bunker"></canvas></div></figure>
+</div>
+<div class="facts"><strong>One greenside bunker</strong><span>Estimated tees, cup and breaks · Trees are scenery only</span>
+<span id="rise"></span></div>
+<footer><span><a href="https://www.fisheries.noaa.gov/inport/item/79888">USGS 2022 terrain</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a></span>
+<span>USGS / USDA NAIP · The National Map &nbsp; <a href="/NAIP-2019.png">Full aerial ↗</a></span></footer>
+</main>
+<script type="module" src="/review.mjs"></script>
+</html>

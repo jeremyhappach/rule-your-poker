@@ -42,7 +42,7 @@ export function greenLens(w,H,feet){
   const cupY=ballY-reach
   return {ballY,ballR,cupY,cupR,reach}
 }
-function putting(canvas,h,b,atlas){
+function putting(canvas,h,b,atlas,scene){
   const {g,c,w,H,reset}=layer(canvas)
   const distance=dist(b.p,h.pin),feet=distance*3
   const {ballY,ballR,cupR,reach}=greenLens(w,H,feet)
@@ -61,7 +61,8 @@ function putting(canvas,h,b,atlas){
   const sky=Math.min(cupY*.68,H*(.32-.24*depth))
   const sx=Math.min(928,Math.max(325,355*w/sky))
   const skyTop=clamp(514-sky*sx/w,158,239)
-  g.drawImage(atlas,468-sx/2,skyTop,sx,514-skyTop,0,0,w,sky+1)
+  if(scene)scene.sky(g,w,sky+1)
+  else g.drawImage(atlas,468-sx/2,skyTop,sx,514-skyTop,0,0,w,sky+1)
   const ground=H-sky
   // The old artwork includes arrows pointing uphill on some breaks. Draw a
   // clean putting surface below the skyline so only real slope cues remain.
@@ -112,7 +113,8 @@ function putting(canvas,h,b,atlas){
   function ball(u,v,r){
     ellipse(c,u-r*.55,v+r*.68,1.45*r,.39*r,'#17220fc4')
     c.save();c.beginPath();c.arc(u,v,r,0,tau);c.clip()
-    c.drawImage(atlas,423,1020,95,95,u-r,v-r,2*r,2*r)
+    if(scene)scene.ball(c,u,v,r)
+    else c.drawImage(atlas,423,1020,95,95,u-r,v-r,2*r,2*r)
     c.restore()
   }
   return {
@@ -193,7 +195,7 @@ function foreground(g,tee,x,y,s,b,w,H,animated){
 }
 
 // One local patch of the actual course, aligned with the player's bearing.
-function landingPlate(h,origin,face,w,H,carry){
+function landingPlate(h,origin,face,w,H,carry,paint=landscape){
   const az=rad(face),co=Math.cos(az),si=Math.sin(az),scale=Math.min(w,H)/43
   const plate=document.createElement('canvas')
   // Include the last airborne stretch in the same texture as the rollout.
@@ -208,7 +210,7 @@ function landingPlate(h,origin,face,w,H,carry){
     const a=x-origin[0],b=y-origin[1]
     return [(a*co-b*si)*scale,-(a*si+b*co)*scale*.62]
   }
-  landscape(g,h)
+  paint(g,h)
   const [x,y]=project(h.pin)
   return (ctx,p,u,v,zoom)=>{
     const [dx,dy]=project(p)
@@ -224,9 +226,13 @@ function landingPlate(h,origin,face,w,H,carry){
   }
 }
 
-export function playerCamera(canvas,h,b,assets,animated=false){
-  if(b.ground==='green')return putting(canvas,h,b,assets.green)
+export function playerCamera(canvas,h,b,assets,animated=false,scene){
+  if(b.ground==='green')return putting(canvas,h,b,assets.green,scene)
   const {g,c,w,H,reset}=layer(canvas)
+  if(scene){
+    const {x,y,size,screen}=scene.view(g,w,H,h,b)
+    return shotView({c,w,H,reset,h,b,animated,x,y,size,screen,scene})
+  }
   const wide=w/H>1.12,tee=b.ground==='tee',src=wide?assets.wide:assets.tee
   const remain=dist(b.p,h.pin),close=clamp(1-remain/300,0,1)
   // Keep the original tee composition. Further down the fairway the camera moves
@@ -289,7 +295,6 @@ export function playerCamera(canvas,h,b,assets,animated=false){
       turf(371,462,789,883,560);turf(317,453,844,1158,541);turf(399,544,964,1120,555)
     }
   }
-  let patch
   const face=center(h,b),pinY=Y(pin[1])
   function screen(p){
     const theta=rad(bearing(b.p,p)-face)
@@ -306,13 +311,23 @@ export function playerCamera(canvas,h,b,assets,animated=false){
     const pose=new DOMMatrix().translate(x,y).scale(size).translate(-523,-1102)
     turfMask.addPath(new Path2D(addressMask),pose)
   }
+  return shotView({c,w,H,reset,h,b,animated,x,y,size,screen,turfMask})
+}
+
+function shotView({c,w,H,reset,h,b,animated,x,y,size,screen,turfMask,scene}){
+  let patch
   return {aim(k,a){
     reset()
     const p=target(h,b,k,a),[u,v]=screen(p)
-    c.save();c.clip(turfMask,'evenodd')
+    c.save()
+    if(turfMask)c.clip(turfMask,'evenodd')
     guide(c,x,y-6,u,v,clamp(H/184,2,3.4))
     landingMark(c,u,v,Math.min(w,H)*.042,.36)
     c.restore()
+    if(scene){
+      golfer(c,x,y,size,{club:k,contactMs:675},0)
+      scene.ball(c,x,y-3,Math.max(3.4,size*6))
+    }
   },frame(e,t){
     const dt=t-(e.contactMs??0)
     const {p,height,close,approach,drop,landing,i}=trackShot(e,t)
@@ -330,7 +345,7 @@ export function playerCamera(canvas,h,b,assets,animated=false){
       c.restore()
     }
     if(approach>0){
-      patch??=landingPlate(h,landing,bearing(b.p,landing),w,H,dist(b.p,landing))
+      patch??=landingPlate(h,landing,bearing(b.p,landing),w,H,dist(b.p,landing),scene?.map)
       c.save();c.globalAlpha=approach
       patch(c,p,u,v,1+.58*approach);c.restore()
     }

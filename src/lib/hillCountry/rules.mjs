@@ -86,8 +86,31 @@ function profile(h,p) {
   const [y,z]=rows[i-1], [end,top]=rows[i]
   return z+(top-z)*(p[1]-y)/(end-y)
 }
+// Survey samples are frozen on unranked preview cards. Cache only the decoded
+// bytes, keyed by the immutable grid rather than by course name or hole number.
+const decoded=new WeakMap()
+function surveyHeight(grid,[x,y]){
+  let data=decoded.get(grid)
+  if(!data){
+    const bytes=Uint8Array.from(atob(grid.yards1024),c=>c.charCodeAt(0))
+    data=new DataView(bytes.buffer)
+    decoded.set(grid,data)
+  }
+  // Catmull-Rom interpolation keeps the roll gradient continuous at cell edges.
+  const u=Math.min(grid.width-2,Math.max(1,x-grid.x))
+  const v=Math.min(grid.height-2,Math.max(1,y-grid.y))
+  const i=Math.min(grid.width-3,Math.floor(u)),j=Math.min(grid.height-3,Math.floor(v))
+  const cubic=(a,b,c,d,t)=>b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)))
+  function row(r){
+    const offset=2*(r*grid.width+i)
+    return cubic(data.getInt16(offset-2,true),data.getInt16(offset,true),
+      data.getInt16(offset+2,true),data.getInt16(offset+4,true),u-i)
+  }
+  return cubic(row(j-1),row(j),row(j+1),row(j+2),v-j)/1024
+}
 // Heights and coordinates are yards. A smooth apron blends the green shelf into the fairway.
 export function elevation(h,p){
+  if(h.practice==='preview'&&h.terrain?.survey)return surveyHeight(h.terrain.survey,p)
   let z=profile(h,p)
   if(!graduated(h))return z
   const [x,y]=p,land=h.terrain

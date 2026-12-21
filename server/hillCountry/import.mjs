@@ -38,6 +38,13 @@ export function validate(c) {
     }
     check(h.number===i+1&&count(h.revision)&&[3,4,5].includes(h.par)&&count(h.handicap,18),'Hole identity')
     for(const a of [h.bounds,h.green,h.fairway,...h.rough,...h.sand,...h.water])polygon(a)
+    if(h.terrain?.survey!==undefined){
+      const {x,y,width,height,yards1024}=h.terrain.survey??{}
+      check(h.shotModel==='contact/1'&&vec([x,y])&&count(width)&&count(height)&&width>=5&&height>=5&&
+        h.bounds.every(([u,v])=>u>=x+2&&v>=y+2&&u<=x+width-3&&v<=y+height-3)&&
+        typeof yards1024==='string'&&/^[A-Za-z0-9+/]+={0,2}$/.test(yards1024)&&
+        Buffer.byteLength(yards1024,'base64')===width*height*2&&yards1024.length%4===0,'Invalid elevation grid')
+    }
     check([h.green,h.fairway,...h.rough,...h.sand,...h.water].every(a=>a.every(p=>inside(h.bounds,p))),'Surface outside course')
     check(h.pins.length&&h.pins.every(p=>vec(p)&&surface(h,p)==='green'),'Bad pin')
     check(h.tees.length&&h.tees.every(t=>label(t.name)&&vec(t.at)&&count(t.yards,900)&&['fairway','rough'].includes(surface(h,t.at))&&dist(t.at,h.pins[0])<=t.yards+5),'Bad tee')

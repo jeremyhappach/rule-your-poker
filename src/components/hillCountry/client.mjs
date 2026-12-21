@@ -57,6 +57,8 @@ if(sound?.toggle){
   root.addEventListener('pointerdown',()=>sound.unlock(),{...options,capture:true})
 }
 const atlas={tee:q('Tall'),green:q('Green'),wide:q('Wide')}
+// Only the local Practice host supplies a survey renderer and launch options.
+const study=host?.practice?host.study:null
 const readyArt=()=>Object.values(atlas).every(img=>img.complete&&img.naturalWidth)
 for(const [id,img] of Object.entries(atlas)){
   img.addEventListener('load',()=>{if(readyArt())draw()},options)
@@ -153,6 +155,7 @@ function practiceMenu(){
   tapReport=null
   clearTimeout(attemptWake)
   game=null;delete saved.golfCurrent
+  if(study)return study.exit()
   panelView('Links practice');screen='practice'
   q('Back').style.visibility='hidden'
   hero('Choose a shot','HILL COUNTRY   /   PRACTICE')
@@ -449,9 +452,9 @@ function draw(){
     q('Target').style.left=(tealCenter-width)+'%';q('Target').style.width=2*width+'%'
   }
   if(camera==='player'&&readyArt()){
-    courseMap=playerCamera(canvas,h,b,atlas)
+    courseMap=playerCamera(canvas,h,b,atlas,false,study?.scene)
   }else{
-    courseMap=map(canvas,h,b,aerial&&!putter(k),k,landing?target(h,b,k,angle):null)
+    courseMap=map(canvas,h,b,aerial&&!putter(k),k,landing?target(h,b,k,angle):null,study?.scene)
   }
   drawAim()
 }
@@ -707,8 +710,8 @@ function animate(){
     f.index=i
     show(q('Score'),false)
     f.map=readyArt()
-      ?playerCamera(q('Film'),game.h,e.before,atlas,!!e.contactMs)
-      :map(q('Film'),game.h,e.before,e.before.ground!=='green')
+      ?playerCamera(q('Film'),game.h,e.before,atlas,!!e.contactMs,study?.scene)
+      :map(q('Film'),game.h,e.before,e.before.ground!=='green',undefined,null,study?.scene)
     say('Shot',e.seq+' · '+strokeLabel(e))
   }
   // Sample contact once even between slow frames or at 2×. The next frame
@@ -855,6 +858,7 @@ async function boot(){
   if(host?.asyncBoard)return open(host.asyncBoard.childId)
   if(host?.practice){
     q('Back').setAttribute('aria-label','Choose another shot')
+    if(study)return render(await send({op:'preview',id:uuid(),tee:study.tee,pin:0}))
     return practiceMenu()
   }
   if(hosted){

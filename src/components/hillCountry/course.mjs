@@ -5,7 +5,7 @@ import {contours,landingMark,target} from './contours.mjs'
 
 const cache=new WeakMap()
 // The same transform projects authored polygons, saved traces and the current target.
-export function map(canvas,h,ball,overview=false,club,focus=null) {
+export function map(canvas,h,ball,overview=false,club,focus=null,scene) {
   const d=Math.min(2,devicePixelRatio||1), w=canvas.width=Math.round(canvas.clientWidth*d), H=canvas.height=Math.round(canvas.clientHeight*d)
   const surface=document.createElement('canvas')
   surface.width=w;surface.height=H
@@ -13,11 +13,11 @@ export function map(canvas,h,ball,overview=false,club,focus=null) {
   const green=ball.ground==='green'&&!overview
   const from=overview?h.tee.at:ball.p
   const landing=club!==undefined&&!putter(club)?dist(from,project(h,ball,club,bearing(from,h.pin))):0
-  const span=Math.max(green?2.6:overview?410:55,dist(from,h.pin),landing*1.05)
+  const span=Math.max(green?2.6:overview&&!scene?410:55,dist(from,h.pin),landing*1.05)
   const horizontal=w/H>1.25&&!green
   const spanAtFocus=!focus?0:green?Math.max(1.6,dist(ball.p,focus)*1.35):Math.max(22,dist(ball.p,focus)*.32)
   const scale=focus?Math.min(w,H)/spanAtFocus:(horizontal?w:H)*.70/span
-  const lateral=overview&&!focus?Math.min(scale*1.7,(horizontal?H:w)/143):scale
+  const lateral=overview&&!focus&&!scene?Math.min(scale*1.7,(horizontal?H:w)/143):scale
   const az=bearing(from,h.pin)*Math.PI/180,co=Math.cos(az),si=Math.sin(az)
   const origin=focus&&green?[(from[0]+focus[0])/2,(from[1]+focus[1])/2]:focus??from
   const trans=([x,y])=>{
@@ -28,7 +28,7 @@ export function map(canvas,h,ball,overview=false,club,focus=null) {
   const pi=Math.PI
   const a=trans([0,0]),xx=trans([1,0]),yy=trans([0,1])
   const matrix=[xx[0]-a[0],xx[1]-a[1],yy[0]-a[0],yy[1]-a[1]]
-  const tag=[h.hash,h.practice,w,H,...matrix.map(v=>v.toFixed(5))].join(':')
+  const tag=[h.hash,h.number,h.practice,w,H,...matrix.map(v=>v.toFixed(5))].join(':')
   const pad=focus?Math.ceil(Math.max(w,H)*.24):0
   let entry=cache.get(canvas)
   if(!entry||tag!==entry.tag||Math.abs(a[0]-entry.x)>pad||Math.abs(a[1]-entry.y)>pad){
@@ -36,7 +36,8 @@ export function map(canvas,h,ball,overview=false,club,focus=null) {
     plate.width=w+pad*2;plate.height=H+pad*2
     const ctx=plate.getContext('2d')
     ctx.setTransform(...matrix,a[0]+pad,a[1]+pad)
-    landscape(ctx,h)
+    const paint=scene?.map??landscape
+    paint(ctx,h)
     entry={tag,plate,x:a[0],y:a[1]};cache.set(canvas,entry)
   }
   g.drawImage(entry.plate,a[0]-entry.x-pad,a[1]-entry.y-pad)

@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict'
+import {chromium} from '@playwright/test'
+
+const browser=await chromium.launch({channel:'msedge',headless:true})
+try{
+  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,deviceScaleFactor:1})
+  const base='http://127.0.0.1:'+(process.env.HAWLEY_PORT??4177)+'/'
+  const errors=[],assets=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  page.on('response',r=>{
+    if(!r.ok())errors.push(r.status()+' '+r.url())
+    assets.push(r.url())
+  })
+  page.setDefaultTimeout(9000)
+  const q=id=>page.locator('#hv'+id)
+  const touches=await page.context().newCDPSession(page)
+  const touch=(type,...points)=>touches.send('Input.dispatchTouchEvent',{
+    type,touchPoints:points.map(([x,y],id)=>({x,y,id}))
+  })
+  for(const [width,height,tee,yards] of [[844,390,'Red',300],[375,667,'Gold',312],[667,375,'Black',326],[390,844,'White',312]]){
+    await page.setViewportSize({width,height})
+    await page.goto(base)
+    await page.waitForSelector('body[data-rendered="White"]')
+    await page.locator('#tees').selectOption(String(['Black','White','Gold','Red'].indexOf(tee)))
+    await page.waitForSelector('body[data-rendered="'+tee+'"]')
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    await page.locator('#toggle').uncheck()
+    assert(!await page.locator('#overlay').isVisible())
+    await page.locator('#play').click()
+    await q('Tap').waitFor()
+    assert.equal(await q('Distance').innerText(),yards+' YD')
+    assert.equal(await q('Title').innerText(),'Mount Hawley')
+    for(const name of ['Scene','Plan','Pick','Tap']){
+      const r=await q(name).boundingBox()
+      assert(r&&r.x>=-1&&r.y>=-1&&r.width>0&&r.height>0&&r.x+r.width<=width+1&&r.y+r.height<=height+1)
+    }
+    await q('Plan').tap()
+    const view=()=>q('Map').getAttribute('aria-label')
+    assert.equal(await view(),'Bird’s-eye view')
+    const scene=await q('Scene').boundingBox()
+    const x=Math.round(scene.x+scene.width*.45),y=Math.round(scene.y+scene.height*.55)
+    await page.touchscreen.tap(x,y)
+    await page.touchscreen.tap(x,y)
+    assert.equal(await view(),'Projected landing area')
+    await touch('touchStart',[x-30,y],[x+30,y])
+    for(const spread of [35,42,50,60])await touch('touchMove',[x-spread,y],[x+spread,y])
+    await touch('touchEnd')
+    await page.waitForFunction(()=>document.querySelector('#hvMap').style.transform.includes('scale(2)'))
+    await q('Zoom').tap()
+    assert.equal(await view(),'Bird’s-eye view')
+    await q('Plan').tap()
+    assert.equal(await view(),'Behind player')
+    console.log('PASS',tee,yards,width,height,'review, map, landing, pinch, return')
+  }
+  assert(!assets.some(url=>url.endsWith('.avif')||url.endsWith('/tee.png')))
+  const area=await q('Tap').boundingBox()
+  const hit=()=>page.touchscreen.tap(area.x+area.width/2,area.y+area.height/2)
+  for(let i=0;i<3;i++)await q('L').tap()
+  const start=Date.now()
+  await hit()
+  await page.waitForTimeout(Math.max(0,start+1020-Date.now()))
+  await hit()
+  await page.waitForTimeout(Math.max(0,start+2250-Date.now()))
+  await hit()
+  await q('Summary').waitFor({timeout:12000})
+  assert.match(await q('Travel').innerText(),/yd/)
+  assert.equal(await q('Stroke').innerText(),'Stroke 2')
+  await q('OK').tap()
+  await q('Back').tap()
+  await page.waitForSelector('body[data-rendered="White"]')
+  assert.deepEqual(errors,[])
+  console.log('PASS touch swing, summary, approach, return and asset isolation')
+}finally{
+  await browser.close()
+}
