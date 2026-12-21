@@ -8,7 +8,8 @@
    <svg viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path class="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path class="muted" d="M16 10l5 5m0-5-5 5"/></svg>
   </button><div class="center" id="hvTitle">P-Town Links</div><button type="button" class="cursor-interaction" id="hvPlan">Map</button></div>
   <div class="game" hidden id="hvGame" data-canonical-felt-interaction-layer>
-   <div class="hdr"><span>1 · PAR 4</span><span id="hvDistance">386 YD</span><span id="hvWind">6 MPH ↗</span></div>
+   <div class="hdr"><span>1 · PAR 4</span><span id="hvDistance">386 YD</span><span id="hvWind"><svg id="hvCompass" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#214554" stroke="#94c3c2"/><path d="M12 2.5 19 18 12 14.5 5 18Z" fill="currentColor"/></svg><span id="hvSpeed"></span></span>
+    <span id="hvRead" hidden><span id="hvHill"></span><span id="hvBreak"></span></span></div>
    <div class="scene" id="hvScene">
     <div hidden><img id="hvTall" alt=""><img id="hvWide" alt=""><img id="hvGreen" alt=""></div>
     <canvas id="hvMap" class="map" aria-label="Hole 1 with the projected landing area"></canvas>

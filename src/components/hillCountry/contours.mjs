@@ -1,4 +1,4 @@
-import {dist,bearing,elevation,grade,project,putter,clubs,potential,surface,inside} from '../../lib/hillCountry/rules.mjs'
+import {dist,bearing,elevation,grade,rollGrade,graduated,project,putter,clubs,potential,surface,inside} from '../../lib/hillCountry/rules.mjs'
 
 export function target(h,b,k,a){
   if(!putter(k))return project(h,b,k,a)
@@ -62,25 +62,32 @@ export function contours(c,h,b,k,angle,center,screen,{pixel,scale,zoom}){
   const putt=putter(k),length=dist(b.p,center)
   const clip=surfaceMask(h,putt?b.p:center,screen,scale,c.canvas.width,c.canvas.height)
   if(!clip)return
-  const reach=putt?Math.max(.18,length*.57):Math.max(4,Math.min(16,length*.067))
-  const width=putt?reach*.46:reach
+  if(putt){
+    const span=Math.max(1.1,dist(b.p,h.pin))
+    const rows=Math.max(4,Math.min(26,Math.round(span*scale*zoom/(24*pixel))))
+    const step=span/rows
+    const rise=greenHeight(h,b.p,h.pin),distance2=Math.max(.000001,dist(b.p,h.pin)**2)
+    const at=p=>{
+      const [x,y]=screen(p)
+      const along=((p[0]-b.p[0])*(h.pin[0]-b.p[0])+(p[1]-b.p[1])*(h.pin[1]-b.p[1]))/distance2
+      return [x,y-(greenHeight(h,b.p,p)-rise*along)*scale]
+    }
+    return greenGrid(c,h,b,at,{step,across:Math.ceil(rows*.58),behind:Math.ceil(rows*.24),ahead:Math.ceil(rows*1.2),pixel:pixel/zoom,clip})
+  }
+  const reach=Math.max(4,Math.min(16,length*.067))
+  const width=reach
   const half=Math.max(3,Math.min(18,Math.round(reach*scale*zoom/(18*pixel))))
   const step=reach/half
   pixel/=zoom
   const rad=angle*Math.PI/180,co=Math.cos(rad),si=Math.sin(rad)
-  const origin=putt?[(center[0]+b.p[0])/2,(center[1]+b.p[1])/2]:center
+  const origin=center
   const rotation=(angle-bearing(b.p,h.pin))*Math.PI/180
   const off=(x,y)=>[origin[0]+x*co+y*si,origin[1]-x*si+y*co]
   const base=elevation(h,origin)
-  // For putts, the projected line from the ball to the cup already includes
-  // the net rise. Show the residual relief without detaching either endpoint.
-  const start=elevation(h,b.p),end=elevation(h,center)
   const relief=scale*.95
   function projectPoint(p){
     const [u,v]=screen(p)
-    const along=((p[0]-b.p[0])*si+(p[1]-b.p[1])*co)/Math.max(length,.001)
-    const reference=putt?start+(end-start)*along:base
-    return [u,v-(elevation(h,p)-reference)*relief]
+    return [u,v-(elevation(h,p)-base)*relief]
   }
   const dot=(i,j)=>projectPoint(off(step*(i-half),step*(j-half)))
   const count=2*half
@@ -107,12 +114,10 @@ export function contours(c,h,b,k,angle,center,screen,{pixel,scale,zoom}){
     c.beginPath()
     quad.forEach(([u,v],j)=>j?c.lineTo(u,v):c.moveTo(u,v))
     c.closePath();c.fillStyle=shade[level];c.fill()
-    if(!putt){
-      const spread=Math.max(step*.6,length*Math.sin(clubs[k][2]*Math.PI/360))
-      const loss=length*(1-(b.range?.[0]??potential(b))/potential(b))
-      const strength=Math.exp(-1.25*((dx/spread)**2+((dy+loss*.28)/Math.max(step,length*.026+loss*.45))**2))
-      c.fillStyle='rgba(255,215,84,'+strength*.46+')';c.fill()
-    }
+    const spread=Math.max(step*.6,length*Math.sin(clubs[k][2]*Math.PI/360))
+    const loss=length*(1-(b.range?.[0]??potential(b))/potential(b))
+    const strength=Math.exp(-1.25*((dx/spread)**2+((dy+loss*.28)/Math.max(step,length*.026+loss*.45))**2))
+    c.fillStyle='rgba(255,215,84,'+strength*.46+')';c.fill()
     if(!level||i%2!==1||j%2!==1)continue
     const at=t=>projectPoint([p[0]-gx*step*t/slope,p[1]-gy*step*t/slope])
     const a=at(-.54),b2=at(.54)
@@ -136,6 +141,95 @@ export function contours(c,h,b,k,angle,center,screen,{pixel,scale,zoom}){
       c.beginPath();c.moveTo(u-x-y,v-y+x);c.lineTo(u+x,v+y);c.lineTo(u-x+y,v-y-x)
       c.lineWidth=3.6*pixel;c.strokeStyle='#0a2026';c.stroke()
       c.lineWidth=1.85*pixel;c.strokeStyle=tones[level];c.stroke()
+    }
+    c.restore()
+  }
+}
+
+// Aim and wind are clockwise from course north. The arrow shows where the
+// wind carries a shot, with straight ahead at 12 o'clock.
+export function windRead([x,y],aim){
+  const mph=Math.round(Math.hypot(x,y))
+  return {mph,angle:mph?(bearing([0,0],[x,y])-aim+720)%360:0}
+}
+
+// Older cards used a constant putting grade, independent of the approach profile.
+export function greenHeight(h,from,p){
+  return graduated(h)?elevation(h,p)-elevation(h,from):
+    ((p[0]-from[0])*h.slope[0]+(p[1]-from[1])*h.slope[1])/100
+}
+
+export function puttRead(h,p){
+  const d=Math.max(.001,dist(p,h.pin))
+  const [dx,dy]=h.pin.map((v,i)=>(v-p[i])/d)
+  const rise=greenHeight(h,p,h.pin),along=100*rise/d
+  let lateral=0
+  for(let i=0;i<16;i++){
+    const t=d*(i+.5)/16
+    const [gx,gy]=rollGrade(h,[p[0]+t*dx,p[1]+t*dy])
+    lateral+=(gy*dx-gx*dy)/16
+  }
+  const side=lateral<-.05?'Left':lateral>.05?'Right':'Straight'
+  const hill=along<-.05?'Downhill':along>.05?'Uphill':side==='Straight'?'Flat':'Level'
+  return {hill,side,rise,along,lateral}
+}
+
+// Project a square lattice in course yards. Sample the effective gradient at
+// each cell center so the dots can change direction across a shelf or ridge.
+export function greenGrid(c,h,b,screen,{step,across,behind,ahead,pixel=1,clip}){
+  const rad=bearing(b.p,h.pin)*Math.PI/180,co=Math.cos(rad),si=Math.sin(rad)
+  const point=(i,j)=>[b.p[0]+step*(i*co+j*si),b.p[1]+step*(j*co-i*si)]
+  const mesh=new Path2D(),markers=[],cells=[]
+  const row=j=>Array.from({length:across*2+1},(_,i)=>screen(point(i-across,j)))
+  let lower=row(-behind)
+  for(let j=-behind;j<ahead;j++){
+    const upper=row(j+1)
+    for(let i=-across;i<across;i++){
+      const k=i+across,a=lower[k],b2=lower[k+1],d=upper[k],e=upper[k+1]
+      const p=point(i+.5,j+.5)
+      const center=screen(p)
+      if(center[0]<-64*pixel||center[0]>c.canvas.width+64*pixel||center[1]<-64*pixel||center[1]>c.canvas.height+64*pixel)continue
+      const grade=rollGrade(h,p),m=Math.hypot(...grade)
+      mesh.moveTo(...b2);mesh.lineTo(...a);mesh.lineTo(...d)
+      if(j===ahead-1){mesh.lineTo(...e)}
+      if(i===across-1){mesh.moveTo(...b2);mesh.lineTo(...e)}
+      if(m<.05)continue
+      // A light wash keeps the original turf visible under the lines.
+      const color=greenHeight(h,h.pin,p)>0?'255,190,69':'52,205,202'
+      cells.push({a,b2,d,e,color,alpha:Math.min(.14,m*.036)})
+      if((i+j)%2!==0||!inside(h.green,p))continue
+      const size=Math.min(dist(a,b2),dist(a,d))
+      if(size<8*pixel)continue
+      const at=t=>screen(p.map((v,k)=>v-grade[k]*step*t/m))
+      const start=at(-.42),end=at(.42),len=dist(start,end)
+      if(len<4*pixel)continue
+      markers.push({start,dx:end[0]-start[0],dy:end[1]-start[1],len,
+        speed:(7+Math.min(6,m)*9)*pixel/1000,phase:((i*7+j*3)%11+11)/11,r:Math.min(2.25*pixel,size*.105)})
+    }
+    lower=upper
+  }
+  function begin(c){c.save();clip(c);c.lineJoin='round';c.lineCap='round'}
+  begin(c)
+  for(const {a,b2,d,e,color,alpha} of cells){
+    c.beginPath();c.moveTo(...a);c.lineTo(...b2);c.lineTo(...e);c.lineTo(...d);c.closePath()
+    c.fillStyle='rgba('+color+','+alpha+')';c.fill()
+  }
+  c.lineWidth=2*pixel;c.strokeStyle='#0c321d62';c.stroke(mesh)
+  c.lineWidth=.95*pixel;c.strokeStyle='#eeffddbc';c.stroke(mesh)
+  c.restore()
+  if(!markers.length)return
+  const canvasContext=c
+  return (time,c=canvasContext)=>{
+    begin(c)
+    for(const {start,dx,dy,len,speed,phase,r} of markers){
+      const t=(time*speed/len+phase)%1
+      const x=start[0]+dx*t,y=start[1]+dy*t
+      c.globalAlpha=Math.min(1,.3+Math.min(t,1-t)*5)
+      c.beginPath();c.moveTo(x-dx*r*2.5/len,y-dy*r*2.5/len);c.lineTo(x,y)
+      c.strokeStyle='#eaffdaa8';c.lineWidth=r;c.stroke()
+      c.beginPath();c.arc(x,y,r,0,2*Math.PI)
+      c.strokeStyle='#10392eee';c.lineWidth=2*pixel;c.stroke()
+      c.fillStyle='#fffde1';c.fill()
     }
     c.restore()
   }

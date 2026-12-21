@@ -15,6 +15,11 @@ export function resolveExactRunBackConfig(gameType: string, value: unknown, deal
     return { ante_amount: config.ante_amount, runBackDealerGameId: id };
   }
   if (gameType === 'quintzee') return config.theme === 'classic' || config.theme === 'modern' ? { ante_amount: config.ante_amount, theme: config.theme } : null;
+  if (gameType === 'hill-country') {
+    const frozen=(config.rules??config) as Record<string,unknown>;
+    const {tee,pin}=frozen;
+    return (tee===0||tee===1)&&(pin===0||pin===1)?{ante_amount:config.ante_amount,tee,pin}:null;
+  }
   if (gameType === 'six-card-golf') {
     const rules=config.rules as Record<string,unknown>|undefined;
     const holes=config.holes??rules?.holes??9;

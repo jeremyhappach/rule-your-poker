@@ -1,6 +1,6 @@
 vi.mock('@/hooks/useQuintzeeAccess',()=>({useQuintzeeAccess:()=>true}));
 vi.mock('@/hooks/usePtownWordsAccess',()=>({usePtownWordsAccess:()=>true}));
-vi.mock('@/hooks/useChessAccess',()=>({useChessAccess:()=>state.chessAllowed,useBackgammonAccess:()=>true}));
+vi.mock('@/hooks/useChessAccess',()=>({useLinksAccess:()=>true,useChessAccess:()=>state.chessAllowed,useBackgammonAccess:()=>true}));
 vi.mock('@/hooks/useBattle31Access',()=>({useBattle31Access:()=>true}));
 vi.mock('@/hooks/useCanastaAccess',()=>({useCanastaAccess:()=>false}));
 // @vitest-environment jsdom
@@ -113,4 +113,19 @@ it.each([true,false])('Words loads saved Live timer settings and submits them (e
  if(enabled)expect((screen.getByLabelText('Turn duration (seconds)') as HTMLInputElement).value).toBe('120');else expect(screen.queryByLabelText('Turn duration (seconds)')).toBeNull();
  fireEvent.click(screen.getByRole('button',{name:'Start Ptown Words'}));
  await waitFor(()=>expect(state.configure).toHaveBeenCalledWith(expect.objectContaining({gameType:'ptown-words',config:{ante_amount:7,words_timer_enabled:enabled,words_turn_seconds:120}})));
+});
+
+it('tees off from Other with the chosen full-hole stake and frozen tee and pin',async()=>{
+ render(<DealerGameSetup gameId="session" dealerUsername="Dealer" isBot={false} dealerPlayerId="caller" dealerPosition={2}
+  configDeadline={new Date(Date.now()+600000).toISOString()} gameSetupTimerSeconds={600} anteDecisionTimerSeconds={30}
+  activePlayerCount={2} activeHumanCount={2} realMoney={false} onConfigComplete={()=>{}} onSessionEnd={()=>{}}/>);
+ fireEvent.mouseDown(await screen.findByRole('tab',{name:'Other'}),{button:0,ctrlKey:false});
+ fireEvent.click(await screen.findByText('P-Town Links'));
+ fireEvent.change(await screen.findByLabelText('Match stake ($)'),{target:{value:'13'}});
+ fireEvent.change(screen.getByLabelText('Tees'),{target:{value:'1'}});
+ fireEvent.change(screen.getByLabelText('Pin'),{target:{value:'1'}});
+ const start=screen.getByRole('button',{name:'Tee Off'});
+ fireEvent.click(start);fireEvent.click(start);
+ await waitFor(()=>expect(state.configure).toHaveBeenCalledTimes(1));
+ expect(state.configure).toHaveBeenCalledWith(expect.objectContaining({gameType:'hill-country',config:{ante_amount:13,tee:1,pin:1}}));
 });

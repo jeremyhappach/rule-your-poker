@@ -1,3 +1,9 @@
+# P-Town Links at the Live table · December 21, 2026 · phone smoke pending
+
+The dealer chooses Other → P-Town Links, sets the play-chip stake, tee and pin and taps Tee Off. A second human accepts through the regular ante flow. Both keep their table balances. The winner receives the stake once for the hole. A tie leaves both balances unchanged. Earlier invitations remain accessible under Saved Live. Async keeps its existing terms.
+
+Check the same hole on two phones, including a turn change, the wind arrow while aiming, the slope read, settlement and the next dealer. Check Tee Off in Async, Practice and solo Arcade. [Qualification](HILL_COUNTRY_PLAYTEST.md).
+
 # P-Town Links swing touches · December 20, 2026 · phone smoke pending
 
 Two consecutive Arcade swings expired without a finish. In local portrait

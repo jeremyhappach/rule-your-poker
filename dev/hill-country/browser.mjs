@@ -57,7 +57,7 @@ async function finish(p){
 async function run(mode){
   const p=await profile(),players=[p]
   await enter(p)
-  await click(p,new RegExp(mode))
+  await click(p,new RegExp(mode==='Arcade'?'Tee Off':mode))
   if(mode!=='Arcade'){
     const q=await profile();players.push(q)
     const link=await p.locator('#panel input').inputValue()

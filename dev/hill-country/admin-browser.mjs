@@ -57,7 +57,7 @@ export async function adminBrowser(play,actor,member){
       throw e
     })
     assert.equal(await page.locator('.row').count(),1)
-    await page.locator('.row').first().tap()
+    await page.getByRole('button',{name:/Tee Off/}).tap()
     const tap=page.locator('#hvTap')
     await tap.waitFor()
     const scene=page.locator('#hvTall')
@@ -83,11 +83,11 @@ export async function adminBrowser(play,actor,member){
     const pkg=JSON.parse(readFileSync('src/lib/hillCountry/hill-country.json','utf8'))
     pkg.name='Admin practice'
     await input.setInputFiles({name:'practice.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(pkg))})
-    await page.getByRole('button',{name:'Check and play'}).tap()
+    await page.getByRole('button',{name:'Check and tee off'}).tap()
     await tap.waitFor()
     assert.equal(await page.locator('#hvTitle').textContent(),pkg.name)
     await page.locator('#hvBack').tap()
-    for(const spot of ['Tee','Fairway','Rough','Sand','Pitch','Good sand','Settled sand','Flat fairway','Sloped fairway','Tiered green','Downhill putt','1 ft','3 ft','10 ft','30 ft','100 ft','200 ft']){
+    for(const spot of ['Tee Off','Fairway','Rough','Sand','Pitch','Good sand','Settled sand','Flat fairway','Sloped fairway','Tiered green','Downhill putt','1 ft','3 ft','10 ft','30 ft','100 ft','200 ft']){
       await page.getByRole('button',{name:spot,exact:true}).tap()
       await tap.waitFor()
       assert.equal(await page.locator('#hvTarget').isVisible(),!spot.endsWith(' ft')&&!['Tiered green','Downhill putt'].includes(spot))
@@ -101,7 +101,7 @@ export async function adminBrowser(play,actor,member){
       await page.locator('#hvBack').tap()
       await page.getByText('Choose a shot').waitFor()
     }
-    await page.getByRole('link',{name:'Play hole'}).tap()
+    await page.getByRole('link',{name:'Solo',exact:true}).tap()
     await page.locator('#hvStroke').filter({hasText:'Stroke 2'}).waitFor()
     assert.equal(await page.locator('#hvMul').innerText(),lie)
     assert.deepEqual(errors,[])

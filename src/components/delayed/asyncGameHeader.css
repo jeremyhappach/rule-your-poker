@@ -70,9 +70,6 @@
 .midnight-review-card.async-brand-surface{--async-city-position:center bottom;--async-city-mask:none}
 .midnight-review-card .async-words-logo{max-width:8rem;max-height:3rem}
 
-.links-entry{display:block;container-type:inline-size;margin:.65rem 0;color:#fff4cd;text-decoration:none}
-.links-entry>span{display:flex;justify-content:space-between;gap:.4rem;align-items:center;padding:.45rem .75rem;font-size:.8rem;color:#c9e8d5}
-.links-entry>span strong{color:#ffdc88}
 .async-brand-heading[data-brand=hill-country]{background:#031529;border-color:#9e8045;align-items:center}
 .async-brand-heading[data-brand=hill-country]>.midnight-art{right:13%;width:36%;object-fit:cover;opacity:1;mask-image:linear-gradient(90deg,transparent,black 30%,black 75%,transparent)}
 .async-brand-heading[data-brand=hill-country] .async-brand-title{width:88%;max-width:19rem}

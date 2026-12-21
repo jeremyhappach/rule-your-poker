@@ -35,6 +35,7 @@ export function isPokerVariantFamily(gameType: string | null | undefined): boole
  */
 export const CANONICAL_SHELL_FAMILY = new Set<string>([
   'canasta',
+  'hill-country',
   'crib-lab',
   'chucky-showdown',
   ...POKER_VARIANT_FAMILY,
@@ -197,5 +198,3 @@ export function resolveShellKind(
 export function isCanonicalShell(gameType: string | null | undefined): boolean {
   return resolveShellKind(gameType) === 'canonical';
 }
-
-

@@ -1,6 +1,6 @@
 import {dist,bearing} from '../../lib/hillCountry/rules.mjs'
 
-import {landingMark,target} from './contours.mjs'
+import {landingMark,target,greenGrid,greenHeight} from './contours.mjs'
 import {trackShot,mix,ease} from './tracking.mjs'
 import {landscape} from './landscape.mjs'
 import {golfer,putterHead} from './swing.mjs'
@@ -45,14 +45,17 @@ export function greenLens(w,H,feet){
 function putting(canvas,h,b,atlas){
   const {g,c,w,H,reset}=layer(canvas)
   const distance=dist(b.p,h.pin),feet=distance*3
-  const {ballY,ballR,cupY,cupR,reach}=greenLens(w,H,feet)
+  const {ballY,ballR,cupR,reach}=greenLens(w,H,feet)
   const x=w/2,az=rad(center(h,b)),co=Math.cos(az),si=Math.sin(az)
   const basis=p=>[(p[0]-b.p[0])*co-(p[1]-b.p[1])*si,(p[0]-b.p[0])*si+(p[1]-b.p[1])*co]
   const depth=feet/(feet+14)
-  const position=([dx,dy])=>{
+  const position=p=>{
+    const [dx,dy]=basis(p)
     const f=dy/Math.max(distance,.001),z=Math.max(.3,1+f*depth)
-    return [x+dx*reach*1.7/(Math.max(distance,.001)*z),ballY-reach*f*(1+depth)/z]
+    const rise=greenHeight(h,b.p,p)/Math.max(distance,.001)
+    return [x+dx*reach*1.7/(Math.max(distance,.001)*z),ballY-reach*(f*(1+depth)+rise*2.4)/z]
   }
+  const [,cupY]=position(h.pin)
   // Read the original green as an atlas: distant scenery, green surface,
   // ball and pin are separate drawing passes, independent of the old HUD.
   const sky=Math.min(cupY*.68,H*(.32-.24*depth))
@@ -70,13 +73,6 @@ function putting(canvas,h,b,atlas){
   light.addColorStop(0,'#ffe87746');light.addColorStop(.55,'#a8a31e13');light.addColorStop(1,'#182a0d80')
   g.fillStyle=light;g.fillRect(0,sky,w,ground)
   g.save();g.beginPath();g.rect(0,sky,w,ground);g.clip()
-  for(let i=0;i<9;i++){
-    const a=i/9,y=sky+ground*a*a,s=ground*((a+.055)**2-a*a)
-    g.beginPath();g.moveTo(0,y+s)
-    g.bezierCurveTo(w*.34,y+2*s,w*.68,y,w,y+s)
-    g.lineTo(w,y);g.bezierCurveTo(w*.68,y-s,w*.34,y+s,0,y);g.closePath()
-    g.fillStyle='#fff78c18';g.fill()
-  }
   let seed=1318
   const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
   for(const color of ['#fff3b22f','#2739043a','#bfb32a50']){
@@ -87,6 +83,26 @@ function putting(canvas,h,b,atlas){
     }
   }
   g.restore()
+  // Bake only the still mesh into the planning plate. Playback uses the
+  // unchanged artwork and the same terrain projection for the rolling ball.
+  const green=new Path2D()
+  h.green.forEach((p,i)=>i?green.lineTo(...position(p)):green.moveTo(...position(p)))
+  green.closePath()
+  const clip=ctx=>{
+    ctx.beginPath();ctx.rect(0,sky,w,ground);ctx.clip();ctx.clip(green)
+    ctx.beginPath();ctx.rect(0,sky,w,ground)
+    ctx.moveTo(x+cupR*1.25,cupY);ctx.ellipse(x,cupY,cupR*1.25,cupR*.55,0,0,tau)
+    ctx.moveTo(x+ballR*1.1,ballY);ctx.arc(x,ballY,ballR*1.1,0,tau)
+    ctx.clip('evenodd')
+  }
+  const rows=clamp(Math.round(reach/25),4,16)
+  const step=distance/rows
+  const across=clamp(Math.ceil(w*rows/reach*.7),4,23)
+  const overlay=document.createElement('canvas')
+  overlay.width=canvas.width;overlay.height=canvas.height
+  const lines=overlay.getContext('2d')
+  lines.setTransform(g.getTransform())
+  const dots=greenGrid(lines,h,b,position,{step,across,behind:Math.ceil(rows*.24),ahead:Math.ceil(rows*1.22),clip})
   const stem=clamp(cupR*.105,1.6,5)
   ellipse(g,x,cupY,cupR*1.28,cupR*.51,'#ffe07b5c')
   ellipse(g,x,cupY,cupR*1.05,cupR*.42,'#fff4b0')
@@ -102,15 +118,16 @@ function putting(canvas,h,b,atlas){
   return {
     aim(k,a){
       reset()
-      const p=target(h,b,k,a),screen=q=>position(basis(q))
-      const [u,v]=screen(p)
+      const [u,v]=position(target(h,b,k,a))
+      c.drawImage(overlay,0,0,w,H)
       ellipse(c,x,cupY,cupR,cupR*.36,'#152012')
       guide(c,x,ballY,u,v,clamp(ballR*.17,2,4))
       ball(x,ballY,ballR)
+      return dots?time=>dots(time,c):undefined
     },
     frame(e,t){
       const {p,close,drop}=trackShot(e,t)
-      const [u,v]=position(basis(p))
+      const [u,v]=position(p)
       // Translate the green and the cup with the ball, even on a long miss.
       const zoom=1+close*(.85+.58*depth)
       const px=clamp(mix(u,x,close),w*.13,w*.87)

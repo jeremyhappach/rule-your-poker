@@ -1,3 +1,4 @@
+import {LinksTable} from '@/components/hillCountry/LinksTable';
 import {BackgammonTable} from '@/components/backgammon/BackgammonTable';
 import {ChessTable} from '@/components/chess/ChessTable';
 import {OriginalsTable} from '@/components/originals/OriginalsTable';
@@ -2106,7 +2107,7 @@ const [anteAnimationTriggerId, setAnteAnimationTriggerId] = useState<string | nu
   // unmount the presentation owner. A fresh terminal mount never observed
   // `in_progress`, so it has no scope and still redirects to the lobby.
   const liveTerminalGameType =
-    game?.game_type === 'run21' || game?.game_type === 'tri-towers' || game?.game_type === 'canasta' || game?.game_type === 'six-card-golf' || game?.game_type === 'race-poker' || game?.game_type === 'battle-31' || game?.game_type === 'quintzee' || game?.game_type === 'backgammon' || game?.game_type === 'chess' || game?.game_type === 'ptown-words' || game?.game_type === 'crib-lab' || game?.game_type === 'chucky-showdown' || game?.game_type === 'mega-card-golf' || game?.game_type === 'boxdrop' || game?.game_type === 'trip-flip' || game?.game_type === 'take-two' || game?.game_type === 'royal-flash' || game?.game_type === 'eleven-up' ||
+    game?.game_type === 'run21' || game?.game_type === 'tri-towers' || game?.game_type === 'canasta' || game?.game_type === 'six-card-golf' || game?.game_type === 'race-poker' || game?.game_type === 'battle-31' || game?.game_type === 'quintzee' || game?.game_type === 'hill-country' || game?.game_type === 'backgammon' || game?.game_type === 'chess' || game?.game_type === 'ptown-words' || game?.game_type === 'crib-lab' || game?.game_type === 'chucky-showdown' || game?.game_type === 'mega-card-golf' || game?.game_type === 'boxdrop' || game?.game_type === 'trip-flip' || game?.game_type === 'take-two' || game?.game_type === 'royal-flash' || game?.game_type === 'eleven-up' ||
     game?.game_type === 'cribbage' ||
     game?.game_type === 'gin-rummy' ||
     game?.game_type === 'yahtzee' ||
@@ -5717,7 +5718,7 @@ const [anteAnimationTriggerId, setAnteAnimationTriggerId] = useState<string | nu
         // AUTO-ANTE: If player has auto_ante enabled, automatically accept ante (no dialog)
         // OR if player has auto_ante_runback enabled AND this is a run-it-back scenario
         // CRITICAL: We now check isRunBack (local variable) which is guaranteed to be resolved
-        const shouldAutoAnte = !['canasta','six-card-golf','battle-31','race-poker','quintzee','backgammon','chess','ptown-words','crib-lab','chucky-showdown','mega-card-golf','boxdrop','trip-flip','take-two', 'royal-flash', 'eleven-up', 'tri-towers', 'run21'].includes(game.game_type ?? '') && (freshCurrentPlayer?.auto_ante || (freshCurrentPlayer?.auto_ante_runback && isRunBack));
+        const shouldAutoAnte = !['canasta','six-card-golf','battle-31','race-poker','quintzee','hill-country','backgammon','chess','ptown-words','crib-lab','chucky-showdown','mega-card-golf','boxdrop','trip-flip','take-two', 'royal-flash', 'eleven-up', 'tri-towers', 'run21'].includes(game.game_type ?? '') && (freshCurrentPlayer?.auto_ante || (freshCurrentPlayer?.auto_ante_runback && isRunBack));
         
         // ── Ante latch check for auto-ante path too ──
         const autoLatchKey = `${gameId}|${game?.current_game_uuid ?? ''}|${freshCurrentPlayer?.id ?? ''}`;
@@ -6245,6 +6246,13 @@ const [anteAnimationTriggerId, setAnteAnimationTriggerId] = useState<string | nu
         anteAmount: game.ante_amount ?? 0, dealerPosition: game.dealer_position ?? 1,
       } : null,'battle-31');
   const heldBattle31 = battle31Terminal.pending?.snapshot ?? null;
+  const linksTerminal = useRun21PresentationRetention(gameId ?? null,
+    game?.game_type === 'hill-country' && game.status === 'in_progress' && game.current_game_uuid
+      && currentRound?.dealer_game_id === game.current_game_uuid ? {
+        dealerGameId: game.current_game_uuid, firstRoundId: currentRound.id, players,
+        anteAmount: game.ante_amount ?? 0, dealerPosition: game.dealer_position ?? 1,
+      } : null,'hill-country');
+  const heldLinks = linksTerminal.pending?.snapshot ?? null;
   const backgammonTerminal = useRun21PresentationRetention(gameId ?? null,
     game?.game_type === 'backgammon' && game.status === 'in_progress' && game.current_game_uuid
       && currentRound?.dealer_game_id === game.current_game_uuid ? {
@@ -6335,7 +6343,7 @@ const [anteAnimationTriggerId, setAnteAnimationTriggerId] = useState<string | nu
     if (
       terminalPresentationActive ||
       holmLastHandPresentationPending ||
-      liveTerminalPresentationPending || heldYahtzee || heldFarkle || heldDice || heldCanasta || heldGolf || heldRacePoker || heldBattle31 || heldQuintzee || heldBackgammon || heldChess || heldWords || heldMega || heldCribLab || heldChuckyShowdown || heldBoxdrop || heldTripFlip || heldTakeTwo || heldRoyal || heldEleven || heldRun21
+      liveTerminalPresentationPending || heldYahtzee || heldFarkle || heldDice || heldCanasta || heldGolf || heldRacePoker || heldBattle31 || heldQuintzee || heldLinks || heldBackgammon || heldChess || heldWords || heldMega || heldCribLab || heldChuckyShowdown || heldBoxdrop || heldTripFlip || heldTakeTwo || heldRoyal || heldEleven || heldRun21
     ) return;
     setSessionEndedTableAdmitted(true);
   }, [
@@ -6346,7 +6354,7 @@ const [anteAnimationTriggerId, setAnteAnimationTriggerId] = useState<string | nu
     liveTerminalPresentationPending,
     heldYahtzee,
     heldFarkle,
-    heldDice, heldCanasta, heldGolf, heldRacePoker, heldBattle31, heldQuintzee, heldBackgammon, heldChess, heldWords, heldMega, heldCribLab, heldChuckyShowdown, heldBoxdrop, heldTripFlip, heldTakeTwo, heldRoyal, heldEleven, heldRun21,
+    heldDice, heldCanasta, heldGolf, heldRacePoker, heldBattle31, heldQuintzee, heldLinks, heldBackgammon, heldChess, heldWords, heldMega, heldCribLab, heldChuckyShowdown, heldBoxdrop, heldTripFlip, heldTakeTwo, heldRoyal, heldEleven, heldRun21,
   ]);
 
   // Redirect to lobby when session ends.
@@ -6362,7 +6370,7 @@ const [anteAnimationTriggerId, setAnteAnimationTriggerId] = useState<string | nu
     if (
       terminalPresentationActive ||
       holmLastHandPresentationPending ||
-      liveTerminalPresentationPending || heldYahtzee || heldFarkle || heldDice || heldCanasta || heldGolf || heldRacePoker || heldBattle31 || heldQuintzee || heldBackgammon || heldChess || heldWords || heldMega || heldCribLab || heldChuckyShowdown || heldBoxdrop || heldTripFlip || heldTakeTwo || heldRoyal || heldEleven || heldRun21
+      liveTerminalPresentationPending || heldYahtzee || heldFarkle || heldDice || heldCanasta || heldGolf || heldRacePoker || heldBattle31 || heldQuintzee || heldLinks || heldBackgammon || heldChess || heldWords || heldMega || heldCribLab || heldChuckyShowdown || heldBoxdrop || heldTripFlip || heldTakeTwo || heldRoyal || heldEleven || heldRun21
     ) return;
     // Transient Session Ended table: this client stayed through the live
     // terminal presentation, so navigation is now user-owned (Back to Lobby).
@@ -6393,7 +6401,7 @@ const [anteAnimationTriggerId, setAnteAnimationTriggerId] = useState<string | nu
 
     })();
     return () => { cancelled = true; };
-  }, [game?.status, gameId, navigate, terminalPresentationActive, holmLastHandPresentationPending, liveTerminalPresentationPending, sessionEndedTableAdmitted, heldYahtzee, heldFarkle, heldDice, heldCanasta, heldGolf, heldRacePoker, heldBattle31, heldQuintzee, heldBackgammon, heldChess, heldWords, heldMega, heldCribLab, heldChuckyShowdown, heldBoxdrop, heldTripFlip, heldTakeTwo, heldRoyal, heldEleven, heldRun21]);
+  }, [game?.status, gameId, navigate, terminalPresentationActive, holmLastHandPresentationPending, liveTerminalPresentationPending, sessionEndedTableAdmitted, heldYahtzee, heldFarkle, heldDice, heldCanasta, heldGolf, heldRacePoker, heldBattle31, heldQuintzee, heldLinks, heldBackgammon, heldChess, heldWords, heldMega, heldCribLab, heldChuckyShowdown, heldBoxdrop, heldTripFlip, heldTakeTwo, heldRoyal, heldEleven, heldRun21]);
 
   const { acceptCompletion: accept357TerminalCompletion, canAdvance: canAdvance357Postgame } =
     useThreeFiveSevenTerminalCompletion({
@@ -13230,7 +13238,7 @@ const [anteAnimationTriggerId, setAnteAnimationTriggerId] = useState<string | nu
   // gate that would otherwise release the gameplay surface at
   // either terminal status consults it. No status rewrite, no timer, no
   // duplicate surface.
-  const _terminalPresentationHold = !!heldDice || !!heldCanasta || !!heldGolf || !!heldRacePoker || !!heldBattle31 || !!heldQuintzee || !!heldBackgammon || !!heldChess || !!heldWords || !!heldMega || !!heldCribLab || !!heldChuckyShowdown || !!heldBoxdrop || !!heldTripFlip || !!heldTakeTwo || !!heldRoyal || !!heldEleven || !!heldRun21 || !!heldFarkle || !!heldYahtzee || shouldHoldTerminalSeatOwnership(
+  const _terminalPresentationHold = !!heldDice || !!heldCanasta || !!heldGolf || !!heldRacePoker || !!heldBattle31 || !!heldQuintzee || !!heldLinks || !!heldBackgammon || !!heldChess || !!heldWords || !!heldMega || !!heldCribLab || !!heldChuckyShowdown || !!heldBoxdrop || !!heldTripFlip || !!heldTakeTwo || !!heldRoyal || !!heldEleven || !!heldRun21 || !!heldFarkle || !!heldYahtzee || shouldHoldTerminalSeatOwnership(
     game.status,
     terminalPresentationActive,
     holmLastHandPresentationPending,
@@ -13244,7 +13252,7 @@ const [anteAnimationTriggerId, setAnteAnimationTriggerId] = useState<string | nu
   // the canonical terminal presentation to have already completed and this
   // predicate is only reachable after that completion token landed.
   const _sessionEndedTableActive =
-    sessionEndedTableAdmitted && !heldDice && !heldCanasta && !heldGolf && !heldRacePoker && !heldBattle31 && !heldQuintzee && !heldBackgammon && !heldChess && !heldWords && !heldMega && !heldCribLab && !heldChuckyShowdown && !heldBoxdrop && !heldTripFlip && !heldTakeTwo && !heldRoyal && !heldEleven && !heldRun21 && !heldYahtzee && !heldFarkle &&
+    sessionEndedTableAdmitted && !heldDice && !heldCanasta && !heldGolf && !heldRacePoker && !heldBattle31 && !heldQuintzee && !heldLinks && !heldBackgammon && !heldChess && !heldWords && !heldMega && !heldCribLab && !heldChuckyShowdown && !heldBoxdrop && !heldTripFlip && !heldTakeTwo && !heldRoyal && !heldEleven && !heldRun21 && !heldYahtzee && !heldFarkle &&
     (game.status as string) === 'session_ended' &&
     !terminalPresentationActive &&
     !holmLastHandPresentationPending &&
@@ -13284,7 +13292,7 @@ const [anteAnimationTriggerId, setAnteAnimationTriggerId] = useState<string | nu
   const sessionHostUserId = currentHost ?? null;
   const sessionHostName = sessionHostPlayer?.profiles?.username ?? 'the session host';
   const isCreator = Boolean(currentHost && currentHost === user?.id);
-  const isWaitingTableStatus = !heldDice && !heldCanasta && !heldGolf && !heldRacePoker && !heldBattle31 && !heldQuintzee && !heldBackgammon && !heldChess && !heldWords && !heldMega && !heldCribLab && !heldChuckyShowdown && !heldBoxdrop && !heldTripFlip && !heldTakeTwo && !heldRoyal && !heldEleven && !heldRun21 && !heldFarkle && !heldYahtzee && (game.status === 'waiting' || game.status === 'waiting_for_players');
+  const isWaitingTableStatus = !heldDice && !heldCanasta && !heldGolf && !heldRacePoker && !heldBattle31 && !heldQuintzee && !heldLinks && !heldBackgammon && !heldChess && !heldWords && !heldMega && !heldCribLab && !heldChuckyShowdown && !heldBoxdrop && !heldTripFlip && !heldTakeTwo && !heldRoyal && !heldEleven && !heldRun21 && !heldFarkle && !heldYahtzee && (game.status === 'waiting' || game.status === 'waiting_for_players');
   const canStart = isWaitingTableStatus && players.length >= 2 && isCreator;
   const isDealer = dealerPlayer?.user_id === user?.id;
   const currentPlayer = players.find(p => p.user_id === user?.id);
@@ -13305,7 +13313,7 @@ const [anteAnimationTriggerId, setAnteAnimationTriggerId] = useState<string | nu
   const enableOuterShell =
     import.meta.env.VITE_CANONICAL_SHELL_LIFT !== 'off';
   const presentationMode = enableOuterShell
-    ? resolvePresentationMode(presentationCatalog, heldDice ? heldDice.gameType : heldCanasta ? 'canasta' : heldGolf ? 'six-card-golf' : heldRacePoker ? 'race-poker' : heldBattle31 ? 'battle-31' : heldQuintzee ? 'quintzee' : heldBackgammon ? 'backgammon' : heldChess ? 'chess' : heldWords ? 'ptown-words' : heldCribLab ? 'crib-lab' : heldChuckyShowdown ? 'chucky-showdown' : heldMega ? 'mega-card-golf' : heldBoxdrop ? 'boxdrop' : heldTripFlip ? 'trip-flip' : heldTakeTwo ? 'take-two' : heldRoyal ? 'royal-flash' : heldEleven ? 'eleven-up' : heldRun21 ? 'run21' : game.game_type, heldCanasta?.dealerGameId ?? heldGolf?.dealerGameId ?? heldRacePoker?.dealerGameId ?? heldBattle31?.dealerGameId ?? heldQuintzee?.dealerGameId ?? heldBackgammon?.dealerGameId ?? heldChess?.dealerGameId ?? heldWords?.dealerGameId ?? heldCribLab?.dealerGameId ?? heldChuckyShowdown?.dealerGameId ?? heldMega?.dealerGameId ?? heldBoxdrop?.dealerGameId ?? heldTripFlip?.dealerGameId ?? heldTakeTwo?.dealerGameId ?? heldRoyal?.dealerGameId ?? heldEleven?.dealerGameId ?? heldRun21?.dealerGameId ?? game.current_game_uuid, heldDice || heldCanasta || heldGolf || heldRacePoker || heldBattle31 || heldQuintzee || heldBackgammon || heldChess || heldWords || heldMega || heldCribLab || heldChuckyShowdown || heldBoxdrop || heldTripFlip || heldTakeTwo || heldRoyal || heldEleven || heldRun21 ? 'game_over' : game.status, _sessionEndedTableActive)
+    ? resolvePresentationMode(presentationCatalog, heldDice ? heldDice.gameType : heldCanasta ? 'canasta' : heldGolf ? 'six-card-golf' : heldRacePoker ? 'race-poker' : heldBattle31 ? 'battle-31' : heldQuintzee ? 'quintzee' : heldLinks ? 'hill-country' : heldBackgammon ? 'backgammon' : heldChess ? 'chess' : heldWords ? 'ptown-words' : heldCribLab ? 'crib-lab' : heldChuckyShowdown ? 'chucky-showdown' : heldMega ? 'mega-card-golf' : heldBoxdrop ? 'boxdrop' : heldTripFlip ? 'trip-flip' : heldTakeTwo ? 'take-two' : heldRoyal ? 'royal-flash' : heldEleven ? 'eleven-up' : heldRun21 ? 'run21' : game.game_type, heldCanasta?.dealerGameId ?? heldGolf?.dealerGameId ?? heldRacePoker?.dealerGameId ?? heldBattle31?.dealerGameId ?? heldQuintzee?.dealerGameId ?? heldLinks?.dealerGameId ?? heldBackgammon?.dealerGameId ?? heldChess?.dealerGameId ?? heldWords?.dealerGameId ?? heldCribLab?.dealerGameId ?? heldChuckyShowdown?.dealerGameId ?? heldMega?.dealerGameId ?? heldBoxdrop?.dealerGameId ?? heldTripFlip?.dealerGameId ?? heldTakeTwo?.dealerGameId ?? heldRoyal?.dealerGameId ?? heldEleven?.dealerGameId ?? heldRun21?.dealerGameId ?? game.current_game_uuid, heldDice || heldCanasta || heldGolf || heldRacePoker || heldBattle31 || heldQuintzee || heldLinks || heldBackgammon || heldChess || heldWords || heldMega || heldCribLab || heldChuckyShowdown || heldBoxdrop || heldTripFlip || heldTakeTwo || heldRoyal || heldEleven || heldRun21 ? 'game_over' : game.status, _sessionEndedTableActive)
     : 'table';
   const isFullscreenPresentation = presentationMode === 'fullscreen';
 
@@ -13326,9 +13334,9 @@ const [anteAnimationTriggerId, setAnteAnimationTriggerId] = useState<string | nu
   // canonical-route by default — every game family currently selectable
   // in the setup modal is a canonical-shell family, so this is safe.
   const _routeShellGameType =
-    heldDice ? heldDice.gameType : heldCanasta ? 'canasta' : heldGolf ? 'six-card-golf' : heldRacePoker ? 'race-poker' : heldBattle31 ? 'battle-31' : heldQuintzee ? 'quintzee' : heldBackgammon ? 'backgammon' : heldChess ? 'chess' : heldWords ? 'ptown-words' : heldCribLab ? 'crib-lab' : heldChuckyShowdown ? 'chucky-showdown' : heldMega ? 'mega-card-golf' : heldBoxdrop ? 'boxdrop' : heldTripFlip ? 'trip-flip' : heldTakeTwo ? 'take-two' : heldRoyal ? 'royal-flash' : heldEleven ? 'eleven-up' : heldRun21 ? 'run21' : heldFarkle ? 'farkle' : heldYahtzee ? 'yahtzee' : game.game_type ?? lastKnownGameTypeRef.current ?? previousGameConfig?.game_type ?? null;
+    heldDice ? heldDice.gameType : heldCanasta ? 'canasta' : heldGolf ? 'six-card-golf' : heldRacePoker ? 'race-poker' : heldBattle31 ? 'battle-31' : heldQuintzee ? 'quintzee' : heldLinks ? 'hill-country' : heldBackgammon ? 'backgammon' : heldChess ? 'chess' : heldWords ? 'ptown-words' : heldCribLab ? 'crib-lab' : heldChuckyShowdown ? 'chucky-showdown' : heldMega ? 'mega-card-golf' : heldBoxdrop ? 'boxdrop' : heldTripFlip ? 'trip-flip' : heldTakeTwo ? 'take-two' : heldRoyal ? 'royal-flash' : heldEleven ? 'eleven-up' : heldRun21 ? 'run21' : heldFarkle ? 'farkle' : heldYahtzee ? 'yahtzee' : game.game_type ?? lastKnownGameTypeRef.current ?? previousGameConfig?.game_type ?? null;
   const _routeShellAnteAmount =
-    heldDice?.anteAmount ?? heldCanasta?.anteAmount ?? heldGolf?.anteAmount ?? heldRacePoker?.anteAmount ?? heldBattle31?.anteAmount ?? heldQuintzee?.anteAmount ?? heldBackgammon?.anteAmount ?? heldChess?.anteAmount ?? heldWords?.anteAmount ?? heldCribLab?.anteAmount ?? heldChuckyShowdown?.anteAmount ?? heldMega?.anteAmount ?? heldBoxdrop?.anteAmount ?? heldTripFlip?.anteAmount ?? heldTakeTwo?.anteAmount ?? heldRoyal?.anteAmount ?? heldEleven?.anteAmount ?? heldRun21?.anteAmount ?? heldFarkle?.anteAmount ?? heldYahtzee?.anteAmount ?? game.ante_amount ?? previousGameConfig?.ante_amount ?? 0;
+    heldDice?.anteAmount ?? heldCanasta?.anteAmount ?? heldGolf?.anteAmount ?? heldRacePoker?.anteAmount ?? heldBattle31?.anteAmount ?? heldQuintzee?.anteAmount ?? heldLinks?.anteAmount ?? heldBackgammon?.anteAmount ?? heldChess?.anteAmount ?? heldWords?.anteAmount ?? heldCribLab?.anteAmount ?? heldChuckyShowdown?.anteAmount ?? heldMega?.anteAmount ?? heldBoxdrop?.anteAmount ?? heldTripFlip?.anteAmount ?? heldTakeTwo?.anteAmount ?? heldRoyal?.anteAmount ?? heldEleven?.anteAmount ?? heldRun21?.anteAmount ?? heldFarkle?.anteAmount ?? heldYahtzee?.anteAmount ?? game.ante_amount ?? previousGameConfig?.ante_amount ?? 0;
   const _isConfiguringContext =
     game.status === 'game_selection' ||
     game.status === 'configuring' ||
@@ -13828,7 +13836,7 @@ const [anteAnimationTriggerId, setAnteAnimationTriggerId] = useState<string | nu
 
               </>
             )}
-            {(!heldDice && !heldCanasta && !heldGolf && !heldRacePoker && !heldBattle31 && !heldQuintzee && !heldBackgammon && !heldChess && !heldWords && !heldMega && !heldCribLab && !heldChuckyShowdown && !heldBoxdrop && !heldTripFlip && !heldTakeTwo && !heldRoyal && !heldEleven && !heldRun21 && !heldFarkle && !heldYahtzee && !is357TerminalPresentationCurrent && !horsesWinPotTriggerId && !_isPokerShellPersistent && (
+            {(!heldDice && !heldCanasta && !heldGolf && !heldRacePoker && !heldBattle31 && !heldQuintzee && !heldLinks && !heldBackgammon && !heldChess && !heldWords && !heldMega && !heldCribLab && !heldChuckyShowdown && !heldBoxdrop && !heldTripFlip && !heldTakeTwo && !heldRoyal && !heldEleven && !heldRun21 && !heldFarkle && !heldYahtzee && !is357TerminalPresentationCurrent && !horsesWinPotTriggerId && !_isPokerShellPersistent && (
               game.status === 'game_selection' ||
               game.status === 'configuring' ||
               ((game.status === 'game_over' || game.status === 'session_ended') && !(game as any).config_complete)
@@ -14140,6 +14148,7 @@ const [anteAnimationTriggerId, setAnteAnimationTriggerId] = useState<string | nu
           // within a continuously-mounted gameplay phase.
           <PlayfieldSlotController
             desiredIdentity={(() => {
+              if (heldLinks) return { gameType: 'hill-country', dealerGameId: heldLinks.dealerGameId };
               if (heldBackgammon) return { gameType: 'backgammon', dealerGameId: heldBackgammon.dealerGameId };
               if (heldChess) return { gameType: 'chess', dealerGameId: heldChess.dealerGameId };
               if (yahtzeeTerminal.pending) return { gameType: 'yahtzee', dealerGameId: yahtzeeTerminal.pending.scope.dealerGameId };
@@ -14158,7 +14167,7 @@ const [anteAnimationTriggerId, setAnteAnimationTriggerId] = useState<string | nu
               return null;
             })()}
             gameId={gameId ?? null}
-            readinessScope={!heldDice && !heldCanasta && !heldGolf && !heldRacePoker && !heldBattle31 && !heldQuintzee && !heldBackgammon && !heldChess && !heldWords && !heldMega && !heldCribLab && !heldChuckyShowdown && !heldBoxdrop && !heldTripFlip && !heldTakeTwo && !heldRoyal && !heldEleven && !heldRun21 && !heldFarkle && !heldYahtzee && game.game_type === 'gin-rummy' ? (currentRound?.id ?? null) : null}
+            readinessScope={!heldDice && !heldCanasta && !heldGolf && !heldRacePoker && !heldBattle31 && !heldQuintzee && !heldLinks && !heldBackgammon && !heldChess && !heldWords && !heldMega && !heldCribLab && !heldChuckyShowdown && !heldBoxdrop && !heldTripFlip && !heldTakeTwo && !heldRoyal && !heldEleven && !heldRun21 && !heldFarkle && !heldYahtzee && game.game_type === 'gin-rummy' ? (currentRound?.id ?? null) : null}
             persistentChildrenKey={(_isPokerShellPersistent || _isCanonicalShellPersistent) ? (gameId ?? null) : null}
             // ORDINARY-WIN CONTINUITY (Defect A owner). This flag makes the
             // slot controller render NeutralInterstitial *exclusively* —
@@ -14191,7 +14200,7 @@ const [anteAnimationTriggerId, setAnteAnimationTriggerId] = useState<string | nu
             neutralParticipants={players as any}
             neutralCurrentUserId={user?.id ?? null}
             neutralParticipantGameType={game.game_type ?? null}
-            preGameOverlay={!heldDice && !heldCanasta && !heldGolf && !heldRacePoker && !heldBattle31 && !heldQuintzee && !heldBackgammon && !heldChess && !heldWords && !heldMega && !heldCribLab && !heldChuckyShowdown && !heldBoxdrop && !heldTripFlip && !heldTakeTwo && !heldRoyal && !heldEleven && !heldRun21 && !heldFarkle && !heldYahtzee && (_isPokerShellPersistent || _isCanonicalShellPersistent) ? (
+            preGameOverlay={!heldDice && !heldCanasta && !heldGolf && !heldRacePoker && !heldBattle31 && !heldQuintzee && !heldLinks && !heldBackgammon && !heldChess && !heldWords && !heldMega && !heldCribLab && !heldChuckyShowdown && !heldBoxdrop && !heldTripFlip && !heldTakeTwo && !heldRoyal && !heldEleven && !heldRun21 && !heldFarkle && !heldYahtzee && (_isPokerShellPersistent || _isCanonicalShellPersistent) ? (
               <>
                 {/* HighCardDealerSelection overlay — bootstrap dealer
                     selection for any persistent shell (poker-variant
@@ -14281,7 +14290,7 @@ const [anteAnimationTriggerId, setAnteAnimationTriggerId] = useState<string | nu
             })()}
             neutralAnteAmount={game.ante_amount || 1}
             readyToMount={(() => {
-              if (heldDice || heldCanasta || heldGolf || heldRacePoker || heldBattle31 || heldQuintzee || heldBackgammon || heldChess || heldWords || heldMega || heldCribLab || heldChuckyShowdown || heldBoxdrop || heldTripFlip || heldTakeTwo || heldRoyal || heldEleven || heldRun21 || heldYahtzee || heldFarkle) return true;
+              if (heldDice || heldCanasta || heldGolf || heldRacePoker || heldBattle31 || heldQuintzee || heldLinks || heldBackgammon || heldChess || heldWords || heldMega || heldCribLab || heldChuckyShowdown || heldBoxdrop || heldTripFlip || heldTakeTwo || heldRoyal || heldEleven || heldRun21 || heldYahtzee || heldFarkle) return true;
               // Phase 7 readiness gate (narrow scope): only answer
               // "is the intended gameplay surface ready to paint a
               // stable first frame?". Default true for statuses where
@@ -14325,14 +14334,14 @@ const [anteAnimationTriggerId, setAnteAnimationTriggerId] = useState<string | nu
             })()}
           >
             {(() => {
-          const isInProgress = !heldDice && !heldCanasta && !heldGolf && !heldRacePoker && !heldBattle31 && !heldQuintzee && !heldBackgammon && !heldChess && !heldWords && !heldMega && !heldCribLab && !heldChuckyShowdown && !heldBoxdrop && !heldTripFlip && !heldTakeTwo && !heldRoyal && !heldEleven && !heldRun21 && !heldFarkle && !heldYahtzee && game.status === 'in_progress';
-          const renderGameType = heldDice ? heldDice.gameType : heldCanasta ? 'canasta' : heldGolf ? 'six-card-golf' : heldRacePoker ? 'race-poker' : heldBattle31 ? 'battle-31' : heldQuintzee ? 'quintzee' : heldBackgammon ? 'backgammon' : heldChess ? 'chess' : heldWords ? 'ptown-words' : heldCribLab ? 'crib-lab' : heldChuckyShowdown ? 'chucky-showdown' : heldMega ? 'mega-card-golf' : heldBoxdrop ? 'boxdrop' : heldTripFlip ? 'trip-flip' : heldTakeTwo ? 'take-two' : heldRoyal ? 'royal-flash' : heldEleven ? 'eleven-up' : heldRun21 ? 'run21' : heldFarkle ? 'farkle' : heldYahtzee ? 'yahtzee' : game.game_type;
+          const isInProgress = !heldDice && !heldCanasta && !heldGolf && !heldRacePoker && !heldBattle31 && !heldQuintzee && !heldLinks && !heldBackgammon && !heldChess && !heldWords && !heldMega && !heldCribLab && !heldChuckyShowdown && !heldBoxdrop && !heldTripFlip && !heldTakeTwo && !heldRoyal && !heldEleven && !heldRun21 && !heldFarkle && !heldYahtzee && game.status === 'in_progress';
+          const renderGameType = heldDice ? heldDice.gameType : heldCanasta ? 'canasta' : heldGolf ? 'six-card-golf' : heldRacePoker ? 'race-poker' : heldBattle31 ? 'battle-31' : heldQuintzee ? 'quintzee' : heldLinks ? 'hill-country' : heldBackgammon ? 'backgammon' : heldChess ? 'chess' : heldWords ? 'ptown-words' : heldCribLab ? 'crib-lab' : heldChuckyShowdown ? 'chucky-showdown' : heldMega ? 'mega-card-golf' : heldBoxdrop ? 'boxdrop' : heldTripFlip ? 'trip-flip' : heldTakeTwo ? 'take-two' : heldRoyal ? 'royal-flash' : heldEleven ? 'eleven-up' : heldRun21 ? 'run21' : heldFarkle ? 'farkle' : heldYahtzee ? 'yahtzee' : game.game_type;
           const isYahtzeeGameOver =
             !!heldYahtzee || (renderGameType === 'yahtzee' &&
             (game.status === 'game_over' || _terminalPresentationHold));
-          const isAnteDecision = !heldDice && !heldCanasta && !heldGolf && !heldRacePoker && !heldBattle31 && !heldQuintzee && !heldBackgammon && !heldChess && !heldWords && !heldMega && !heldCribLab && !heldChuckyShowdown && !heldBoxdrop && !heldTripFlip && !heldTakeTwo && !heldRoyal && !heldEleven && !heldRun21 && !heldFarkle && !heldYahtzee && game.status === 'ante_decision';
-          const isCribbageDealerSelection = !heldDice && !heldCanasta && !heldGolf && !heldRacePoker && !heldBattle31 && !heldQuintzee && !heldBackgammon && !heldChess && !heldWords && !heldMega && !heldCribLab && !heldChuckyShowdown && !heldBoxdrop && !heldTripFlip && !heldTakeTwo && !heldRoyal && !heldEleven && !heldRun21 && !heldFarkle && !heldYahtzee && game.status === 'cribbage_dealer_selection';
-          const isGinRummyDealerSelection = !heldDice && !heldCanasta && !heldGolf && !heldRacePoker && !heldBattle31 && !heldQuintzee && !heldBackgammon && !heldChess && !heldWords && !heldMega && !heldCribLab && !heldChuckyShowdown && !heldBoxdrop && !heldTripFlip && !heldTakeTwo && !heldRoyal && !heldEleven && !heldRun21 && !heldFarkle && !heldYahtzee && game.status === 'dealer_selection' && renderGameType === 'gin-rummy';
+          const isAnteDecision = !heldDice && !heldCanasta && !heldGolf && !heldRacePoker && !heldBattle31 && !heldQuintzee && !heldLinks && !heldBackgammon && !heldChess && !heldWords && !heldMega && !heldCribLab && !heldChuckyShowdown && !heldBoxdrop && !heldTripFlip && !heldTakeTwo && !heldRoyal && !heldEleven && !heldRun21 && !heldFarkle && !heldYahtzee && game.status === 'ante_decision';
+          const isCribbageDealerSelection = !heldDice && !heldCanasta && !heldGolf && !heldRacePoker && !heldBattle31 && !heldQuintzee && !heldLinks && !heldBackgammon && !heldChess && !heldWords && !heldMega && !heldCribLab && !heldChuckyShowdown && !heldBoxdrop && !heldTripFlip && !heldTakeTwo && !heldRoyal && !heldEleven && !heldRun21 && !heldFarkle && !heldYahtzee && game.status === 'cribbage_dealer_selection';
+          const isGinRummyDealerSelection = !heldDice && !heldCanasta && !heldGolf && !heldRacePoker && !heldBattle31 && !heldQuintzee && !heldLinks && !heldBackgammon && !heldChess && !heldWords && !heldMega && !heldCribLab && !heldChuckyShowdown && !heldBoxdrop && !heldTripFlip && !heldTakeTwo && !heldRoyal && !heldEleven && !heldRun21 && !heldFarkle && !heldYahtzee && game.status === 'dealer_selection' && renderGameType === 'gin-rummy';
           // LAST-HAND terminal presentation hold: on a final-hand win the
           // authoritative status goes straight to `session_ended` (never
           // through `game_over`), which previously dropped the cribbage
@@ -14586,6 +14595,7 @@ const [anteAnimationTriggerId, setAnteAnimationTriggerId] = useState<string | nu
           if (renderGameType === 'race-poker' && !isAnteDecision && (heldRacePoker?.dealerGameId??game.current_game_uuid)) return <RacePokerTable liveEntry={triLiveEntry} key={heldRacePoker?.dealerGameId??game.current_game_uuid} dealerGameId={(heldRacePoker?.dealerGameId??game.current_game_uuid)!} userId={user?.id??''} activeTab={mobileActiveTab} setActiveTab={setMobileActiveTabWithTrace} sessionEnded={_sessionEndedTableActive} onTerminalActive={handleTerminalPresentationActiveChange} onTerminalComplete={token=>{markTerminalPresentationComplete(token);racePokerTerminal.complete(token);}}/>;
           if (renderGameType === 'battle-31' && !isAnteDecision && (heldBattle31?.dealerGameId??game.current_game_uuid)) return <Battle31Table liveEntry={triLiveEntry} key={heldBattle31?.dealerGameId??game.current_game_uuid} dealerGameId={(heldBattle31?.dealerGameId??game.current_game_uuid)!} userId={user?.id??''} activeTab={mobileActiveTab} setActiveTab={setMobileActiveTabWithTrace} sessionEnded={_sessionEndedTableActive} onTerminalActive={handleTerminalPresentationActiveChange} onTerminalComplete={token=>{markTerminalPresentationComplete(token);battle31Terminal.complete(token);}}/>;
           if (renderGameType === 'quintzee' && !isAnteDecision && (heldQuintzee?.dealerGameId??game.current_game_uuid)) return <QuintzeeTable liveEntry={triLiveEntry} key={heldQuintzee?.dealerGameId??game.current_game_uuid} dealerGameId={(heldQuintzee?.dealerGameId??game.current_game_uuid)!} userId={user?.id??''} activeTab={mobileActiveTab} setActiveTab={setMobileActiveTabWithTrace} sessionEnded={_sessionEndedTableActive} onTerminalActive={handleTerminalPresentationActiveChange} onTerminalComplete={token=>{markTerminalPresentationComplete(token);quintzeeTerminal.complete(token);}}/>;
+          if (renderGameType === 'hill-country' && (heldLinks || isInProgress || game.status === 'game_over') && (heldLinks?.dealerGameId??game.current_game_uuid)) return <LinksTable liveEntry={triLiveEntry} key={heldLinks?.dealerGameId??game.current_game_uuid} dealerGameId={(heldLinks?.dealerGameId??game.current_game_uuid)!} userId={user?.id??''} activeTab={mobileActiveTab} setActiveTab={setMobileActiveTabWithTrace} sessionEnded={_sessionEndedTableActive} onTerminalActive={handleTerminalPresentationActiveChange} onTerminalComplete={token=>{markTerminalPresentationComplete(token);linksTerminal.complete(token);}}/>;
           if (renderGameType === 'backgammon' && (heldBackgammon || isInProgress || game.status === 'game_over') && (heldBackgammon?.dealerGameId??game.current_game_uuid)) return <BackgammonTable liveEntry={triLiveEntry} key={heldBackgammon?.dealerGameId??game.current_game_uuid} dealerGameId={(heldBackgammon?.dealerGameId??game.current_game_uuid)!} userId={user?.id??''} activeTab={mobileActiveTab} setActiveTab={setMobileActiveTabWithTrace} sessionEnded={_sessionEndedTableActive} onTerminalActive={handleTerminalPresentationActiveChange} onTerminalComplete={token=>{markTerminalPresentationComplete(token);backgammonTerminal.complete(token);}}/>;
           if (renderGameType === 'chess' && (heldChess || isInProgress || game.status === 'game_over') && (heldChess?.dealerGameId??game.current_game_uuid)) return <ChessTable liveEntry={triLiveEntry} key={heldChess?.dealerGameId??game.current_game_uuid} dealerGameId={(heldChess?.dealerGameId??game.current_game_uuid)!} userId={user?.id??''} activeTab={mobileActiveTab} setActiveTab={setMobileActiveTabWithTrace} sessionEnded={_sessionEndedTableActive} onTerminalActive={handleTerminalPresentationActiveChange} onTerminalComplete={token=>{markTerminalPresentationComplete(token);chessTerminal.complete(token);}}/>;
           if (renderGameType === 'ptown-words' && !isAnteDecision && (heldWords?.dealerGameId??game.current_game_uuid)) return <PtownWordsTable liveEntry={triLiveEntry} key={heldWords?.dealerGameId??game.current_game_uuid} dealerGameId={(heldWords?.dealerGameId??game.current_game_uuid)!} userId={user?.id??''} activeTab={mobileActiveTab} setActiveTab={setMobileActiveTabWithTrace} sessionEnded={_sessionEndedTableActive} onTerminalActive={handleTerminalPresentationActiveChange} onTerminalComplete={token=>{markTerminalPresentationComplete(token);wordsTerminal.complete(token);}}/>;
@@ -15449,8 +15459,8 @@ const [anteAnimationTriggerId, setAnteAnimationTriggerId] = useState<string | nu
   const _isShellSeatRosterMember = (p: { status?: string | null }) =>
     p.status !== 'observer' && p.status !== 'left';
   // Stable-identity shell seat roster (see hook-rule note below).
-  const shellPresentationPlayers = heldDice?.players ?? heldCanasta?.players ?? heldGolf?.players ?? heldRacePoker?.players ?? heldBattle31?.players ?? heldQuintzee?.players ?? heldBackgammon?.players ?? heldChess?.players ?? heldWords?.players ?? heldCribLab?.players ?? heldChuckyShowdown?.players ?? heldMega?.players ?? heldBoxdrop?.players ?? heldTripFlip?.players ?? heldTakeTwo?.players ?? heldRoyal?.players ?? heldEleven?.players ?? heldRun21?.players ?? heldFarkle?.players ?? heldYahtzee?.players ?? players;
-  const shellPresentationViewer = heldDice || heldCanasta || heldGolf || heldRacePoker || heldBattle31 || heldQuintzee || heldBackgammon || heldChess || heldWords || heldMega || heldCribLab || heldChuckyShowdown || heldBoxdrop || heldTripFlip || heldTakeTwo || heldRoyal || heldEleven || heldRun21 || heldYahtzee || heldFarkle
+  const shellPresentationPlayers = heldDice?.players ?? heldCanasta?.players ?? heldGolf?.players ?? heldRacePoker?.players ?? heldBattle31?.players ?? heldQuintzee?.players ?? heldLinks?.players ?? heldBackgammon?.players ?? heldChess?.players ?? heldWords?.players ?? heldCribLab?.players ?? heldChuckyShowdown?.players ?? heldMega?.players ?? heldBoxdrop?.players ?? heldTripFlip?.players ?? heldTakeTwo?.players ?? heldRoyal?.players ?? heldEleven?.players ?? heldRun21?.players ?? heldFarkle?.players ?? heldYahtzee?.players ?? players;
+  const shellPresentationViewer = heldDice || heldCanasta || heldGolf || heldRacePoker || heldBattle31 || heldQuintzee || heldLinks || heldBackgammon || heldChess || heldWords || heldMega || heldCribLab || heldChuckyShowdown || heldBoxdrop || heldTripFlip || heldTakeTwo || heldRoyal || heldEleven || heldRun21 || heldYahtzee || heldFarkle
     ? shellPresentationPlayers.find(player => player.user_id === user?.id) : currentPlayer;
   const _shellSeatRosterKey = shellAnchorEligible
     ? shellPresentationPlayers

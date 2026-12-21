@@ -150,6 +150,10 @@ export function project(h,b,k,angle,length=clubs[k][1]*potential(b)/100) {
   const rise=elevation(h,move(b.p,angle,length))-elevation(h,b.p)
   return move(b.p,angle,Math.max(length*.7,length-rise)).map((v,i)=>v+h.wind[i]*length*.005)
 }
+// Both the ball and the green overlay use the frozen card's effective grade.
+export function rollGrade(h,p,green=true){
+  return graduated(h)?grade(h,p).map(g=>Math.max(-6,Math.min(6,g))*(green?1:.36)):green?h.slope:[0,0]
+}
 export function strike(h,b,{club:k,aim,powerTap,accuracyTap},random) {
   check(legal(b).includes(k)&&Number.isFinite(aim)&&Math.abs(aim)<=360)
   const {bend,length,duff}=contact(b,k,h.meterMs,powerTap,accuracyTap,h)
@@ -180,7 +184,7 @@ export function strike(h,b,{club:k,aim,powerTap,accuracyTap},random) {
   for(let i=1;i<=n&&ground!=='water'&&ground!=='out'&&ground!=='sand';i++) {
     const f=i/n,green=ground==='green',scale=ground==='rough'?.25:1
     const step=roll*(2-2*f+1/n)*scale/n
-    const slope=modern?grade(h,p).map(g=>Math.max(-6,Math.min(6,g))*(green?1:.36)):green?h.slope:[0,0]
+    const slope=rollGrade(h,p,green)
     const q=p.map((a,j)=>a+step*(unit[j]-slope[j]*.10*f*3))
     const z=putt||f>.35?0:Math.sin(f/.35*Math.PI)*Math.min(1.2,roll*.12)
     const segment=dist(p,q)

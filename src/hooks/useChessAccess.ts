@@ -10,7 +10,11 @@ export function useBackgammonAccess(sessionId: string | null = null) {
   return useBoardGameAccess('backgammon_capabilities',sessionId);
 }
 
-function useBoardGameAccess(rpc:'chess_capabilities'|'backgammon_capabilities',sessionId: string | null): boolean {
+export function useLinksAccess(sessionId:string){
+  return useBoardGameAccess('links_capabilities',sessionId);
+}
+
+function useBoardGameAccess(rpc:'links_capabilities'|'chess_capabilities'|'backgammon_capabilities',sessionId: string | null): boolean {
   const [access, setAccess] = useState<{ sessionId: string | null; allowed: boolean } | null>(null);
   useEffect(() => {
     let disposed = false;

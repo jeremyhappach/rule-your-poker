@@ -3,7 +3,7 @@ import {GameArtwork} from '@/components/midnight/GameArtwork';
 import {SettingRow,InlineSettingRow,AmountControl,ToggleRow} from '@/components/midnight/Settings';
 import type {ReactNode} from 'react';
 import {FARKLE_ENDGAME_LABELS,type FarkleEndgame} from '@/lib/farkle/types';
-import {useChessAccess,useBackgammonAccess} from '@/hooks/useChessAccess';
+import {useChessAccess,useBackgammonAccess,useLinksAccess} from '@/hooks/useChessAccess';
 import {useMegaCompetitionConfig} from '@/hooks/useMegaCompetitionConfig';
 import {MegaCompetitionSettings} from './megaCardGolf/MegaCompetitionConfig';
 import type {MegaCompetitionConfig} from '@/lib/megaCardGolf/competition';
@@ -230,6 +230,9 @@ const DealerGameSetupInner = ({
   const battle31Allowed = useBattle31Access(gameId);
   const quintzeeAllowed = useQuintzeeAccess(gameId);
   const backgammonAllowed=useBackgammonAccess(gameId);
+  const linksAllowed=useLinksAccess(gameId);
+  const [linksTee,setLinksTee]=useState(0);
+  const [linksPin,setLinksPin]=useState(0);
   const chessAllowed=useChessAccess(gameId);
   const wordsAllowed = usePtownWordsAccess(gameId);
   const boxdropAllowed = useBoxdropAccess(gameId);
@@ -237,7 +240,7 @@ const DealerGameSetupInner = ({
   const takeTwoAllowed = useTakeTwoAccess(gameId);
   const royalAllowed = useRoyalFlashAccess(gameId);
   const originalsAccess=useOriginalsAccess(gameId);
-  const catalogAccess = {backgammon:backgammonAllowed,'chess':chessAllowed,...originalsAccess,'mega-card-golf':megaCatalog?.enabled??false,'canasta':canastaAllowed,'six-card-golf':golfAllowed,'race-poker':racePokerAllowed,'battle-31':battle31Allowed,'run21':run21Allowed,'tri-towers':triTowersAllowed,'eleven-up':elevenAllowed,'quintzee':quintzeeAllowed,'ptown-words':wordsAllowed,'boxdrop':boxdropAllowed,'trip-flip':tripFlipAllowed,'take-two':takeTwoAllowed,'royal-flash':royalAllowed};
+  const catalogAccess = {'hill-country':linksAllowed,backgammon:backgammonAllowed,'chess':chessAllowed,...originalsAccess,'mega-card-golf':megaCatalog?.enabled??false,'canasta':canastaAllowed,'six-card-golf':golfAllowed,'race-poker':racePokerAllowed,'battle-31':battle31Allowed,'run21':run21Allowed,'tri-towers':triTowersAllowed,'eleven-up':elevenAllowed,'quintzee':quintzeeAllowed,'ptown-words':wordsAllowed,'boxdrop':boxdropAllowed,'trip-flip':tripFlipAllowed,'take-two':takeTwoAllowed,'royal-flash':royalAllowed};
   const catalogRoster = {players:activePlayerCount,humans:activeHumanCount,realMoney};
   const selectionReason = (id:string) => { const game=findGame(id); return game?eligibility(game,catalogRoster,catalogAccess):'Game unavailable'; };
   // ── DIAGNOSTIC: lifecycle continuity audit (Step 1 of poker shell refactor) ──
@@ -906,7 +909,7 @@ const DealerGameSetupInner = ({
   };
   
   const isSimpleAnteGame = (gameType: string) => {
-    return ['crib-lab','chucky-showdown'].includes(gameType) || gameType === 'canasta' || isDiceGame(gameType) || gameType === 'cribbage' || gameType === 'gin-rummy' || gameType === 'run21' || gameType === TRI_TOWERS.id || gameType === 'eleven-up' || gameType === 'royal-flash' || gameType === 'mega-card-golf' || gameType === 'six-card-golf' || gameType === 'race-poker' || gameType === 'battle-31' || gameType === 'quintzee' || gameType === 'backgammon' || gameType === 'chess' || gameType === 'ptown-words' || gameType === 'boxdrop' || gameType === 'trip-flip' || gameType === 'take-two';
+    return ['hill-country','crib-lab','chucky-showdown'].includes(gameType) || gameType === 'canasta' || isDiceGame(gameType) || gameType === 'cribbage' || gameType === 'gin-rummy' || gameType === 'run21' || gameType === TRI_TOWERS.id || gameType === 'eleven-up' || gameType === 'royal-flash' || gameType === 'mega-card-golf' || gameType === 'six-card-golf' || gameType === 'race-poker' || gameType === 'battle-31' || gameType === 'quintzee' || gameType === 'backgammon' || gameType === 'chess' || gameType === 'ptown-words' || gameType === 'boxdrop' || gameType === 'trip-flip' || gameType === 'take-two';
   };
 
   const handleGameSelect = async (gameType: string) => {
@@ -991,6 +994,7 @@ const DealerGameSetupInner = ({
         .single();
       if (generation !== selectionGeneration.current) return;
       
+      if (gameType === 'hill-country') {setLinksTee(0);setLinksPin(0);}
       if (gameType === 'mega-card-golf' && megaCatalog) setMegaConfig(megaCatalog.defaults);
       if (gameType === 'ptown-words') {setWordsTimer(gameDefaults?.words_timer_enabled??true);setWordsSeconds(String(gameDefaults?.words_turn_seconds??300));}
       if (gameType === 'six-card-golf') setGolfHoles(golfHoleCount(gameDefaults?.golf_holes));
@@ -1057,7 +1061,7 @@ const DealerGameSetupInner = ({
       return;
     }
     const simpleTypes = new Set<DealerGameType>([
-      'crib-lab','chucky-showdown','canasta', 'cribbage', 'gin-rummy', 'horses', 'ship-captain-crew', 'yahtzee', 'run21', 'tri-towers', 'eleven-up', 'royal-flash', 'take-two', 'trip-flip', 'battle-31', 'quintzee', 'backgammon', 'chess', 'ptown-words', 'boxdrop', 'mega-card-golf', 'six-card-golf','race-poker',
+      'hill-country','crib-lab','chucky-showdown','canasta', 'cribbage', 'gin-rummy', 'horses', 'ship-captain-crew', 'yahtzee', 'run21', 'tri-towers', 'eleven-up', 'royal-flash', 'take-two', 'trip-flip', 'battle-31', 'quintzee', 'backgammon', 'chess', 'ptown-words', 'boxdrop', 'mega-card-golf', 'six-card-golf','race-poker',
     ]);
     if (!simpleTypes.has(gameTypeToSubmit as DealerGameType)) {
       toast.error('Select a supported game');
@@ -1066,6 +1070,10 @@ const DealerGameSetupInner = ({
 
     const gameType = gameTypeToSubmit as DealerGameType;
     const dealerGameConfig: Record<string, unknown> = { ante_amount: parsedAnte };
+    if(gameType==='hill-country'){
+      dealerGameConfig.tee=linksTee;
+      dealerGameConfig.pin=linksPin;
+    }
     if(gameType==='ptown-words'){
       if(!validWordsTurnSeconds(Number(wordsSeconds))){toast.error('Choose a whole-number turn duration from 30 to 3600 seconds');return;}
       dealerGameConfig.words_timer_enabled=wordsTimer;dealerGameConfig.words_turn_seconds=Number(wordsSeconds);
@@ -1316,6 +1324,11 @@ const DealerGameSetupInner = ({
 
               <div className="midnight-setup-body min-h-0 flex-1">
                 <div className="midnight-settings">
+                {selectedGameType==='hill-country'&&<>
+                  <p>Hill Country · One hole · Play chips</p>
+                  {inlineSetting('Tees',<select aria-label="Tees" value={linksTee} onChange={e=>setLinksTee(Number(e.target.value))}><option value={0}>Gold</option><option value={1}>White</option></select>)}
+                  {inlineSetting('Pin',<select aria-label="Pin" value={linksPin} onChange={e=>setLinksPin(Number(e.target.value))}><option value={0}>Pin 1</option><option value={1}>Pin 2</option></select>)}
+                </>}
                 {selectedGameType==='backgammon'&&<p>Stake per point · cube up to 4× · maximum loss ${12*Number(anteAmount||0)}</p>}
                 {inlineSetting(stakeLabel,amount(stakeLabel==='Ante'?'Ante ($)':'Match stake ($)',anteAmount,setAnteAmount))}
                 {selectedGameType==='mega-card-golf'&&megaCatalog&&megaConfig&&setting('Course',megaConfig.course.name,<MegaCompetitionSettings courses={megaCatalog.courses} value={megaConfig} onChange={setMegaConfig}/>)}
@@ -1352,7 +1365,7 @@ const DealerGameSetupInner = ({
                   className="flex-1 bg-poker-gold hover:bg-amber-500 text-black font-bold"
                 >
                   <Lock className="w-4 h-4 mr-2" />
-                  {isSubmitting ? 'Starting...' : `Start ${gameDisplayName}`}
+                  {isSubmitting ? 'Starting...' : selectedGameType==='hill-country'?'Tee Off':`Start ${gameDisplayName}`}
                 </Button>
               </div>
             </CardContent>

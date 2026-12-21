@@ -1,3 +1,7 @@
+## 2026-12-21 · P-Town Links Live stakes
+
+New Live holes belong to the existing session. The dealer game freezes the stake and course. Its ID also identifies the shot log. Only the two consenting seats participate. No chips are issued at admission. The server settles once through canonical transfers, then returns control to the table. Existing invitation games retain their original terms and recovery path.
+
 ## 2026-12-20 · Links uses simultaneous Async play
 
 The Async match and child own admission, notifications, deadlines, review and settlement. Links supplies one frozen hole, the shared shot engine and the opponent replay. Preserve existing session and dealer IDs on import. Keep submitted cards sealed per viewer and leave earlier settlements intact.

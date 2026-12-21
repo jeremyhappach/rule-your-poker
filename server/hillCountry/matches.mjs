@@ -27,7 +27,7 @@ function present(row,user){
   requireValid(['live','async'].includes(s.mode))
   const offer=s.phase==='invitation'||s.phase==='expired'
   const v=offer?{id:s.id,mode:s.mode,h:s.h,phase:s.phase,expires:s.expires}:view(s,user)
-  return {...v,now,peer,incoming}
+  return {...v,now,peer,incoming,...(row.table?{table:row.table,revision:row.revision,paused:row.paused}:{})}
 }
 
 export async function hillMatch(rpc,user,body){
@@ -70,6 +70,9 @@ export async function hillMatch(rpc,user,body){
       if(op==='accept')s.accepted=now
     }
     const updated=await call(op,{p_revision:row.revision,p_state:s,p_plan:recoveryPlan(s)})
+    // The canonical transfer batch is journaled by deferred triggers at
+    // commit. Read the committed terminal snapshot before admitting the flight.
+    if(updated.table?.winner&&!updated.table.financial.batch)return present(await call('read'),user)
     if(!updated.retry)return present(updated,user)
   }
   throw Error('arcade:concurrent_action')

@@ -1,5 +1,11 @@
 # P-Town Links at Hill Country
 
+## December 21 · Dealer setup and green reading
+
+Run `node --test dev/hill-country/*.test.mjs` and `node dev/hill-country/green-browser.mjs`. Check flat, uphill, downhill and both breaks at 375 × 667, 390 × 844 and 430 × 932. The header gives the change in height to the cup. Dots use the same downhill gradient as the roll calculation. Rotate the aim to check the wind arrow.
+
+Use `supabase/hill-country/live-table-proof.sql` inside a rollback transaction. It covers authorization, signed balances, stake and seat identity, ledger and snapshot atomicity, duplicate and late requests, a tie, unattended recovery and continuation. The separate-connection test in `dev/hill-country/live-table-races.mjs` commits fixtures only in a disposable local clone. Set `HILL_PHONE=1` to include both touch clients. Keep dealer admission closed until the matching client is published.
+
 ## Course and sound checks
 
 Run `node --test dev/hill-country/rules.test.mjs` and `node dev/hill-country/links-browser.mjs`. Set `HILL_PRODUCTION_MEDIA=1` after release to fetch and byte-check the public sound files. The touch browser runs the real Links adapter, platform manager and Web Audio sources with local profile and practice data. It checks repeated pinches, the unchanged aim after a camera round trip, moving contours, a delayed cup frame, the four score cues, mute, duplicate requests, reload, centered distances, OK and automatic dismissal.

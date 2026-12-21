@@ -35,7 +35,7 @@ try{
   await page.goto(process.env.GOLF_PREVIEW)
   await page.waitForSelector('.choices button')
   await save('choose')
-  await choose('Tee')
+  await choose('Tee Off')
   await save('tee')
   const box=await el('Map').boundingBox()
   const tap=()=>page.touchscreen.tap(box.x+box.width*.62,box.y+box.height*.39)

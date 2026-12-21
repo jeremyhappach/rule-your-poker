@@ -161,3 +161,12 @@ it('refreshes the game mix and opponent counts from the new lineup without dropp
  await screen.findByText('Turns - You: 0, Opponent: 2');
  expect(screen.getByLabelText('Match game mix').textContent).toBe('Run21, Tri-Towers, quintzee');
 });
+
+it.each([false,true])('preserves the Async Links route for a started=%s card',async started=>{
+ Object.assign(mock.home,{status:'active',realMoney:false,acceptedAt:new Date().toISOString()});
+ mock.home.lineup=[{...mock.home.lineup[0],game:'hill-country',config:{tee:0,pin:0},playable:true,startedAt:started?new Date().toISOString():null}];
+ mount();
+ const action=await screen.findByRole('link',{name:started?'Resume hole':'Tee Off'});
+ expect(action.getAttribute('href')).toContain('/delayed/match/play/child-0');
+ expect(responses()).toHaveLength(0);
+});

@@ -1,0 +1,74 @@
+import {useEffect,useMemo,useRef,useState} from 'react';
+import {supabase} from '@/integrations/supabase/client';
+import {FullscreenGameShell} from '@/lib/canonicalShell/FullscreenGameShell';
+import type {ShellTabId} from '@/lib/canonicalShell/ShellTabBar';
+import {usePresentationPlayerChipBalance} from '@/lib/canonicalShell/ChipTransportProvider';
+import {useAnnouncements} from '@/lib/canonicalShell/announcements';
+import {celebrateCanonicalWinner} from '@/lib/canonicalShell/winnerCelebration';
+import {useMegaFinancial} from '@/components/megaCardGolf/useMegaFinancial';
+import {useGameChatContext} from '@/hooks/GameChatContext';
+import {MobileChatPanel} from '@/components/MobileChatPanel';
+import LinksRules from '@/components/rules/LinksRules';
+import {CourseSurface,type LiveBoard} from './GolfArcade';
+
+type Props={dealerGameId:string;userId:string;activeTab:ShellTabId;setActiveTab:(tab:ShellTabId)=>void;
+ liveEntry?:boolean;sessionEnded:boolean;onTerminalActive:(active:boolean)=>void;onTerminalComplete:(id:string)=>void};
+type Table=NonNullable<Parameters<typeof useMegaFinancial>[0]>&{
+ winner:string|null;finished:boolean;stake:number;hostUserId:string;pauseVersion:number;
+};
+type Snapshot={table:Table;paused:boolean;revision:number;me:{score:number};other:{score:number}};
+function Balance({player}:{player:Table['players'][number]}){
+ const chips=usePresentationPlayerChipBalance(player.id,player.chips);
+ return <span data-chip-center={player.seat} data-chip-reaction-target={player.seat}>{player.name} · {chips}</span>;
+}
+
+export function LinksTable(props:Props){
+ const {dealerGameId,userId,activeTab,setActiveTab,sessionEnded}=props;
+ const [view,setView]=useState<Snapshot|null>(null),[presented,setPresented]=useState(false);
+ const callbacks=useRef(props),done=useRef(false),announced=useRef(false),seen=useRef(!!props.liveEntry);
+ callbacks.current=props;
+ const announcements=useAnnouncements(),chat=useGameChatContext();
+ const liveBoard=useMemo<LiveBoard<Snapshot>>(()=>({
+  id:dealerGameId,
+  snapshot:(next:Snapshot)=>{
+   if(next.table.id!==dealerGameId)return;
+   if(!next.table.settlement)seen.current=true;
+   setView(old=>old&&old.revision>=next.revision?old:next);
+  },
+  presented:()=>setPresented(true),
+  async pause({table,paused}:Snapshot){
+   if(table.hostUserId!==userId)throw Error('Host only');
+   const {data,error}=await supabase.rpc('set_game_paused',{p_game_id:table.identity.sessionId,
+    p_expected_dealer_game_id:dealerGameId,p_expected_pause_version:table.pauseVersion,p_paused:!paused});
+   if(error||!['paused','resumed','already_set'].includes((data as {outcome:string})?.outcome))throw Error('Pause unavailable');
+  }
+ }),[dealerGameId,userId]);
+ const v=view?.table??null;
+ const ready=useMegaFinancial(v,presented,sessionEnded,dealerGameId);
+ useEffect(()=>{
+  if(!v?.settlement||sessionEnded||done.current)return;
+  callbacks.current.onTerminalActive(true);
+  if(!presented||view?.paused)return;
+  const {sessionId,roundId}=v.identity,resultId=v.financial.resultId;
+  if(!announced.current){
+   announced.current=true;
+   const winner=v.players.find(p=>p.id===v.winner);
+   announcements.emit({id:'links:'+resultId,type:'match_win',scope:{dealerGameId:sessionId,roundId},
+    payload:{text:winner?winner.name+' wins the hole':'Tied hole'},ttlMs:3000});
+   celebrateCanonicalWinner(resultId,v.players.find(p=>p.userId===userId)?.id??'',v.winner?[v.winner]:[],seen.current,false);
+  }
+  if(!ready||!v.finished)return;
+  done.current=true;
+  callbacks.current.onTerminalComplete(['hill-country','winseq',sessionId,v.id,1,resultId,roundId].join('|'));
+  callbacks.current.onTerminalActive(false);
+ },[v,presented,view?.paused,ready,announcements,sessionEnded,userId]);
+ const panel=activeTab==='chat'?<MobileChatPanel messages={chat.allMessages} onSend={chat.sendMessage} isSending={chat.isSending} currentUserId={userId}/>:
+  activeTab==='history'?<p>You {view?.me.score} · Opponent {view?.other.score}</p>:<LinksRules/>;
+ const scores=v&&<div style={{display:'flex',justifyContent:'space-around',gap:8,fontSize:13}}>
+  {v.players.map(p=><Balance player={p} key={p.id}/>)}
+ </div>;
+ return <FullscreenGameShell title="P-Town Links" description={v?v.stake+' play chips':''}
+  activeTab={activeTab} setActiveTab={setActiveTab} panel={panel} scores={scores} sessionEnded={sessionEnded}>
+  {!sessionEnded&&<CourseSurface {...{userId,liveBoard}} matches mode="live" practice={false}/>}
+ </FullscreenGameShell>;
+}

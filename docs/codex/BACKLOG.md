@@ -1,4 +1,4 @@
-## Queued — P-Town Links uphill and downhill putts — December 20, 2026
+## Implemented, phone smoke pending — P-Town Links uphill and downhill putts — December 20, 2026
 
 During production iPhone play at Hill Country, Jeremy could not tell whether
 a putt was uphill or downhill. Before the power tap, make it easy to tell

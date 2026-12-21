@@ -115,7 +115,7 @@ try{
  await page.waitForFunction(()=>window.decoded)
  assert.equal((await page.evaluate(()=>window.decoded)).length,10)
  console.log('PASS ten decoded clips',process.env.HILL_PRODUCTION_MEDIA==='1'?'from production':'from disk')
- const click=name=>page.getByRole('button',{name,exact:true}).click()
+ const click=name=>page.getByRole('button',{name:name==='Tee'?'Tee Off':name,exact:true}).click()
  const el=name=>page.locator('#hv'+name)
  const touches=await page.context().newCDPSession(page)
  const touch=(type,...coords)=>touches.send('Input.dispatchTouchEvent',{
@@ -135,7 +135,7 @@ try{
      const pixels=()=>el('Map').evaluate(c=>c.toDataURL())
      const still=await pixels()
      await page.waitForTimeout(180)
-     assert.equal(still===await pixels(),true,'Unexpected moving player grid')
+     assert.equal(still!==await pixels(),spot==='Tiered green','Only putting shows flow at address')
      await el('Zoom').tap()
      await capture(slug+'-zoom')
      const zoomed=await pixels()
