@@ -118,9 +118,10 @@ export async function transition(row:Child,intent:Intent,rpc:Rpc):Promise<Transi
  if(intent.type==='tick')return {state:s,advanced:false,at,forfeit:false};
  if(s.game==='hill-country'){
   if(!row.sealed)throw Error('delayed:wrong_flow');
-  const {linksStep}=await import('../hillCountry/async.mjs');
+  const {linksStep,compactBoard,hydrateBoard}=await import('../hillCountry/async.mjs');
   if(!s.board)s.segmentStartedAt=now;
-  s.board=linksStep(s.board,row.config,row.id,row.actor,intent,now,expiry,s.round);
+  const next=linksStep(hydrateBoard(s.board),row.config,row.id,row.actor,intent,now,expiry,s.round);
+  s.board=compactBoard(next,(row.config as Record<string,number>).tee);
   if((s.board as Record<string,unknown>).phase==='stage_complete'){await complete(s,row,now,rpc);advanced=true;}
   return {state:s,advanced,at,forfeit:false};
  }

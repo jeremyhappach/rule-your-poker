@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {check,version,inside,surface,dist} from '../../src/lib/hillCountry/rules.mjs'
+import {MOUNT,roundCard} from '../../src/lib/hillCountry/rounds.mjs'
 
 const count=(n,max=9999)=>Number.isInteger(n)&&n>0&&n<=max
 const vec=(v,lim=1200)=>Array.isArray(v)&&v.length===2&&v.every(n=>Number.isFinite(n)&&Math.abs(n)<=lim)
@@ -40,7 +41,7 @@ function validatePackage(c,limit) {
         Array.isArray(green)&&green.length===5&&green.every(Number.isFinite)&&Math.abs(green[3])<=1&&green[4]>=1,'Bad terrain')
     }
     check(h.number===i+1&&count(h.revision)&&[3,4,5].includes(h.par)&&count(h.handicap,18),'Hole identity')
-    for(const a of [h.bounds,h.green,h.fairway,...h.rough,...h.sand,...h.water])polygon(a,limit>160000?256:160)
+    for(const a of [h.bounds,h.green,h.fairway,...h.fairwayIslands??[],...h.rough,...h.sand,...h.water])polygon(a,limit>160000?256:160)
     if(h.terrain?.survey!==undefined){
       const {x,y,width,height,yards1024}=h.terrain.survey??{}
       check(h.shotModel==='contact/1'&&vec([x,y])&&count(width)&&count(height)&&width>=5&&height>=5&&
@@ -48,7 +49,7 @@ function validatePackage(c,limit) {
         typeof yards1024==='string'&&/^[A-Za-z0-9+/]+={0,2}$/.test(yards1024)&&
         Buffer.byteLength(yards1024,'base64')===width*height*2&&yards1024.length%4===0,'Invalid elevation grid')
     }
-    check([h.green,h.fairway,...h.rough,...h.sand,...h.water].every(a=>a.every(p=>inside(h.bounds,p))),'Surface outside course')
+    check([h.green,h.fairway,...h.fairwayIslands??[],...h.rough,...h.sand,...h.water].every(a=>a.every(p=>inside(h.bounds,p))),'Surface outside course')
     check(h.pins.length&&h.pins.every(p=>vec(p)&&surface(h,p)==='green'),'Bad pin')
     check(h.tees.length&&h.tees.every(t=>label(t.name)&&vec(t.at)&&count(t.yards,900)&&['fairway','rough'].includes(surface(h,t.at))&&dist(t.at,h.pins[0])<=t.yards+5),'Bad tee')
     check((!h.water.length||h.relief.length)&&h.relief.every(p=>vec(p)&&['rough','fairway'].includes(surface(h,p))),'Bad relief')
@@ -57,10 +58,11 @@ function validatePackage(c,limit) {
   }
   return {...c,hash:createHash('sha256').update(JSON.stringify(c)).digest('hex')}
 }
-export function freeze(c,tee=0,pin=0,index=0){
+export function freeze(c,tee=0,pin=0,index=0,settings={rounds:18,side:'front'}){
   const h=c.holes[index]
   check(h&&Number.isInteger(index),'Hole index')
   check(Number.isInteger(tee)&&h.tees[tee]&&Number.isInteger(pin)&&h.pins[pin])
+  if(c.hash===MOUNT)return structuredClone(roundCard(c,tee,index+1,settings))
   return structuredClone({...h,course:c.name,courseId:c.id,hash:c.hash,theme:c.theme,version:c.version,rules:c.rules,
     accuracy:h.shotModel==='contact/1'?'return/2':undefined,
     ...(c.id==='mount-hawley'&&c.version===4&&c.holes.length===9?{frontNine:true,scorecard:c.sources.scorecard.holes.slice(0,9)}:{}),
@@ -70,16 +72,19 @@ export const hill=validate(JSON.parse(readFileSync(new URL('../../src/lib/hillCo
 // Only the checked-in course uses the expanded terrain budget. Uploaded cards
 // keep their existing limit. Historical snapshots carry their frozen geometry.
 export const hawley=validatePackage(JSON.parse(readFileSync(new URL('../../src/lib/hillCountry/mount-hawley-v4.json',import.meta.url))),4000000)
-export const courseByHash=hash=>[hill,hawley].find(c=>c.hash===hash)
+export const mount=validatePackage(JSON.parse(readFileSync(new URL('../../src/lib/hillCountry/mount-hawley-v5.json',import.meta.url))),5000000)
+check(mount.hash===MOUNT,'Survey changed')
+export const courseByHash=hash=>[hill,hawley,mount].find(c=>c.hash===hash)
 
 // Live recovery plans repeat the active hole in each future state. Bind a
 // compact reference to the immutable survey instead of copying its DEM.
-export function reference({courseId,course,hash,version,rules,number,frontNine},teeIndex){
+export function reference({courseId,course,hash,version,rules,number,frontNine,round,tee,pin},teeIndex){
+  if(round)return {courseId,course,hash,version,rules,number,surveyed:true,teeIndex,round,tee,pin}
   return {courseId,course,hash,version,rules,number,frontNine,teeIndex}
 }
 export function resolveHole(h){
-  if(!h.frontNine||h.tee)return h
+  if(!(h.frontNine||h.surveyed)||h.terrain)return h
   const c=courseByHash(h.hash)
   check(c&&h.courseId===c.id&&h.version===c.version&&h.rules===c.rules,'Unknown course version')
-  return freeze(c,h.teeIndex,0,h.number-1)
+  return freeze(c,h.teeIndex,0,h.number-1,h.round)
 }

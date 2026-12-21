@@ -16,7 +16,7 @@ type Props={dealerGameId:string;userId:string;activeTab:ShellTabId;setActiveTab:
 type Table=NonNullable<Parameters<typeof useMegaFinancial>[0]>&{
  winner:string|null;finished:boolean;stake:number;hostUserId:string;pauseVersion:number;
 };
-type Snapshot={table:Table;paused:boolean;revision:number;me:{score:number};other:{score:number};prior?:number[];peerScores?:number[]};
+type Snapshot={h:{number:number;scorecard?:{number:number;par:number}[];round?:{side:string;rounds:number}};table:Table;paused:boolean;revision:number;me:{score:number};other:{score:number};prior?:number[];peerScores?:number[]};
 function Balance({player}:{player:Table['players'][number]}){
  const chips=usePresentationPlayerChipBalance(player.id,player.chips);
  return <span data-chip-center={player.seat} data-chip-reaction-target={player.seat}>{player.name} · {chips}</span>;
@@ -63,7 +63,7 @@ export function LinksTable(props:Props){
   callbacks.current.onTerminalActive(false);
  },[v,presented,view?.paused,ready,announcements,sessionEnded,userId]);
  const panel=activeTab==='chat'?<MobileChatPanel messages={chat.allMessages} onSend={chat.sendMessage} isSending={chat.isSending} currentUserId={userId}/>:
-  activeTab==='history'&&view?<div>{[...view.prior??[],view.me.score].map((score,i)=><p key={i}>Hole {i+1} · You {score} · Opponent {view.peerScores?.[i]??view.other.score}</p>)}</div>:<LinksRules/>;
+  activeTab==='history'&&view?<div>{[...view.prior??[],view.me.score].map((score,i)=><p key={i}>Hole {1+((i+(view.h.round?.side==='back'?9:0))%18)} · You {score} · Opponent {view.peerScores?.[i]??view.other.score}</p>)}</div>:<LinksRules/>;
  const scores=v&&<div style={{display:'flex',justifyContent:'space-around',gap:8,fontSize:13}}>
   {v.players.map(p=><Balance player={p} key={p.id}/>)}
  </div>;

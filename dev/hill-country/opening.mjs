@@ -10,6 +10,6 @@ export function opening(tee=0,pin=0,course=hill,index=0){
  apply(s,id(),{op:'accept',id:s.id,key:id(),join:s.invite},0)
  s.receipts={}
  const strip=({id,users,h,...state})=>state
- const hole=s.h.frontNine?reference(s.h,tee):s.h
+ const hole=s.h.frontNine||s.h.surveyed?reference(s.h,tee):s.h
  return {hole,initial:strip(s),plan:recoveryPlan(s).map(({at,state})=>({at,state:strip(state)}))}
 }

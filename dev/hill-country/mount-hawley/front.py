@@ -1,4 +1,5 @@
-"""Compile the immutable front nine from the original ZIP and the locked NAIP export.
+"""Compile v4 from the original ZIP and the locked NAIP export. With --full,
+retain the frozen front nine and append holes 10–18 to a separate v5 file.
 Pixel annotations use the 975 x 1120 half-size inspection frame, north up.
 """
 from pathlib import Path
@@ -42,7 +43,29 @@ ROADS = [
  [(145,744),(182,746),(242,758),(300,776),(352,797),(420,823),(455,853),(508,891),(563,923),(637,958),(710,994),(757,1001),(852,1007),(945,1011)],
  [(146,968),(271,1001),(358,1014),(469,1025),(645,1030),(820,1042),(974,1043)]
 ]
-def emit(source, photo):
+BACK = {
+ 10: ([12090,12097],12098,12100,[65655,65656,65657,65658,65659,65660],[],[12089,12091,12093]),
+ 11: ([12101,12102],12104,12105,[],[47154],[12091,12093,12094]),
+ 12: ([12106,12107],12109,72384,[65661,65662],[47154],[12093,12094,12110]),
+ 13: ([72383],72382,72381,[65663],[],[12110]),
+ 14: ([72380,12111,12112],12114,12115,[65664],[],[12110,12113]),
+ 15: ([47150,12117,12118],12120,72379,[65665,65666,65667,65668,65669],[],[12113,4521,12110]),
+ 16: ([72374,72375,72378],72373,77230,[65670],[77231],[4521,12119,12121,12122]),
+ 17: ([72397,72395,72396],72387,72386,[72385],[47153],[12119,12121,12122]),
+ 18: ([12123,12124],12136,12134,[72388,72389,72390,72391,72392],[],[12119,4548,12135,12131,12132,12089]),
+}
+# The eastern half of the same locked NAIP frame, in the same pixel grid.
+EAST = [
+ [(407,145,6),(400,165,8),(401,194,7),(403,215,7),(395,266,8),(395,291,7),(392,312,8),(389,354,8),(386,378,7),(386,402,6),(382,427,5),(379,464,6),(385,487,6),(396,503,6)],
+ [(447,194,6),(449,208,6),(450,222,8),(446,248,6),(449,265,5),(447,286,6),(450,310,6),(447,328,5),(444,349,6),(444,375,7),(445,399,7),(440,420,7),(445,446,5),(448,466,5),(444,481,5),(447,505,6),(455,549,6),(460,576,5),(464,598,5)],
+ [(496,154,7),(495,175,6),(495,203,5),(496,223,7),(492,254,6),(498,280,8),(499,299,7),(497,322,6),(490,357,6),(496,381,7),(497,414,5),(500,441,5),(496,493,5),(502,526,6),(503,547,5),(504,570,5),(509,594,6),(519,648,7),(520,663,7)],
+ [(468,140,6),(505,139,7),(527,146,8),(548,149,9),(558,166,10),(552,202,10),(559,222,8),(551,255,9),(554,282,10),(557,320,7),(551,348,9),(554,383,6),(554,413,8),(559,449,5),(559,477,5),(560,502,6),(568,529,7),(560,544,7),(559,569,8),(561,600,9),(565,623,9),(566,649,8),(541,690,7),(533,710,5),(547,731,8),(552,750,8)],
+ [(587,291,8),(620,353,11),(590,439,9),(613,468,8),(593,512,8),(601,542,9),(603,578,9),(624,566,8),(636,596,9),(636,634,9),(634,648,8),(637,666,11),(629,692,7),(639,706,5),(611,745,7),(593,764,10),(612,783,8),(566,748,7)],
+ [(659,582,7),(683,594,7),(705,584,10),(728,591,9),(738,613,11),(744,636,12),(747,661,10),(736,680,9),(718,691,9),(714,714,7),(734,726,8),(758,741,8),(779,751,9),(808,754,10),(826,775,9),(849,797,11),(862,803,11),(888,813,8),(911,819,11),(932,827,11)],
+ [(469,709,7),(477,744,9),(474,758,8),(493,785,9),(506,806,7),(542,857,6),(581,793,7),(629,789,7),(643,797,8),(672,810,5),(691,814,6),(710,767,4),(739,786,7),(756,830,5),(770,832,6),(801,798,8),(824,829,5),(843,838,7),(832,864,5),(784,889,6),(747,865,7),(713,860,6),(670,863,7),(632,857,6),(579,855,5),(472,842,7),(443,803,8)],
+]
+
+def emit(source, photo, full=False):
     assert hashlib.sha256(photo.read_bytes()).hexdigest()=='1d8fe53c8284d6fc092e3f7b32d720d0cc75708c411d4e4cd9ecc472ded2b695'
     im=Image.open(photo)
     assert 3857 in im.tag_v2[34735]
@@ -65,7 +88,10 @@ def emit(source, photo):
     output['version']=4
     output['sources']['scorecard']=card
     output['sources']['reference']='NAIP m_4008912_sw_16_060_20190801 / 55817'
-    for n,(decks,fair,green,sands,ponds,paths) in HOLES.items():
+    if full:
+        output=json.loads(OUT.read_text())
+        output['version']=5
+    for n,(decks,fair,green,sands,ponds,paths) in (BACK if full else HOLES).items():
         rr=project(route[n])
         unit=rr[-1]-rr[0]
         unit/=np.linalg.norm(unit)
@@ -99,7 +125,7 @@ def emit(source, photo):
             goal=goal[inside(goal+delta,cups)]
         cost=np.linalg.norm(goal-line[-1],axis=1)**2*.1
         candidates=np.vstack([grid(a,.45) for a in decksXY])
-        targets=line[1:-1] if n in (6,8) else []
+        targets=line[1:-1] if n in (6,8,10,12,15,18) else []
         def solve(d):
             if len(targets):
                 rest=np.linalg.norm(np.diff(targets,axis=0),axis=1).sum()+np.linalg.norm(goal-targets[-1],axis=1)
@@ -114,7 +140,7 @@ def emit(source, photo):
             best=error.argmin(axis=1)
             row=np.arange(len(goal))
             result=anchor+delta[row,best]*((want/length[row,best])[:,None])
-            if n==9:
+            if n>=9:
                 near=np.argpartition(error,48,axis=1)[:,:48]
                 dirs=delta[row[:,None],near]
                 options=anchor[:,None,:]+dirs*(want[:,None]/length[row[:,None],near])[:,:,None]
@@ -141,7 +167,8 @@ def emit(source, photo):
         sand=[points(k) for k in sands]
         water=[points(k) for k in ponds]
         # The usable rectangle includes the assigned hazards and all bends.
-        group=np.vstack([line,fairway,greens,*decksXY,*sand,*water])
+        extras=[points(77229)] if n==16 else []
+        group=np.vstack([line,fairway,greens,*decksXY,*sand,*water,*extras])
         left=int(min(line[:,0].min()-43,group[:,0].min()-5))
         right=int(max(line[:,0].max()+43,group[:,0].max()+5))
         lo=int(min(-19,group[:,1].min()-6))
@@ -154,7 +181,9 @@ def emit(source, photo):
             i=x.astype(int);j=y.astype(int)
             v=raw[j,i]*(1-x+i)+raw[j,i+1]*(x-i)
             w=raw[j+1,i]*(1-x+i)+raw[j+1,i+1]*(x-i)
-            return (v*(1-y+j)+w*(y-j)-780)*FT_TO_YD
+            # Eastern ravine drops to 619 ft. Center those signed grids at
+            # 714 ft to cover the entire DEM without clipping its relief.
+            return (v*(1-y+j)+w*(y-j)-(714 if full else 780))*FT_TO_YD
         def surface(xa,ya,step):
             xx,yy=np.meshgrid(xa,ya)
             p=np.c_[xx.ravel(),yy.ravel()]
@@ -193,11 +222,12 @@ def emit(source, photo):
         matrix=np.linalg.lstsq(np.c_[local(image_xy(anchors)),np.ones(4)],anchors,rcond=None)[0]
         def from_screen(screen):return local(image_xy(np.asarray(screen)*2))
         def nearby(p):return (p[:,0]>=ax+3)&(p[:,0]<=ay-3)&(p[:,1]>=-92)&(p[:,1]<=hi+137)
-        groves=np.array([p for row in GROVES for p in row])
+        groves=np.array([p for row in (GROVES+EAST if full else GROVES) for p in row])
         crowns=from_screen(groves[:,:2])
         include=nearby(crowns)
         for ring in [fairway,greens,*sand,*water,*decksXY]:include&=~inside(crowns,ring)
-        rows=[from_screen(r) for r in ROADS]
+        rows=[from_screen(r) for r in ROADS+([[(566,123),(577,228),(579,318),(609,360),(652,387),(709,395),(806,391),(843,375),(866,349),(871,274)],
+            [(846,906),(866,877),(879,874),(902,900),(922,927),(936,958),(925,994)]] if full else [])]
         roads=[r.tolist() for r in rows if np.any(nearby(r)) or any(nearby((a+(b-a)*np.arange(0,1,.1)[:,None])).any() for a,b in zip(r,r[1:]))]
         lat=np.deg2rad(route[n][0][1])
         dlon,dlat=np.subtract(route[n][1],route[n][0])
@@ -206,7 +236,7 @@ def emit(source, photo):
                    crowns=np.c_[crowns[include],groves[include,2]].round(2).tolist(),route=line.tolist(),
                    routePixels=(np.c_[line,np.ones(len(line))]@matrix).round(3).tolist(),compass=round(float(compass),2),
                    toPixel=matrix.round(8).tolist(),roads=roads,road=roads[0] if roads else [],paths=[points(k).tolist() for k in paths],
-                   surroundings=context,reference='front',dogleg=n in (6,8),
+                   surroundings=context,reference='front',dogleg=bool(len(targets)),
                    ways=dict(decks=decks,fairway=fair,green=green,sand=sands,water=ponds,paths=paths))
         ys=np.arange(lo,hi+1,5)
         output['holes'].append(dict(number=n,revision=5,par=info['par'],handicap=info['handicap']['men'],
@@ -215,9 +245,12 @@ def emit(source, photo):
             slope=[0,0],elevation=np.c_[ys,sample(np.c_[ys*0,ys])].round(4).tolist(),
             terrain=dict(mounds=[],green=[0,round(float(cup[1])),round(float(cup[1])),0,20],survey=survey),
             putting='power',shotModel='contact/1',scene=scene))
-    OUT.write_text(json.dumps(output,separators=(',',':'))+'\n',encoding='ascii',newline='\n')
+        if full:output['holes'][-1]['terrain']['datumFtUS']=714
+        if extras:output['holes'][-1]['fairwayIslands']=[a.tolist() for a in extras]
+    target=OUT.with_name('mount-hawley-v5.json') if full else OUT
+    target.write_text(json.dumps(output,separators=(',',':'))+'\n',encoding='ascii',newline='\n')
 
 
 if __name__=='__main__':
     with extract(Path(sys.argv[1]),COURSE) as source:
-        emit(source,Path(sys.argv[2]))
+        emit(source,Path(sys.argv[2]),'--full' in sys.argv)

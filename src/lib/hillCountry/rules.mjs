@@ -43,7 +43,7 @@ export function surface(h,p) {
   if(h.sand.some(a=>inside(a,p)))return 'sand'
   if(inside(h.green,p))return 'green'
   if(h.rough.some(a=>inside(a,p)))return 'rough'
-  return inside(h.fairway,p)?'fairway':'rough'
+  return inside(h.fairway,p)||h.fairwayIslands?.some(a=>inside(a,p))?'fairway':'rough'
 }
 export function rest(h,p,random,tee=false) {
   const ground=tee?'tee':surface(h,p)
@@ -58,7 +58,8 @@ export function rest(h,p,random,tee=false) {
   const [min,max]=id==='settled'?[61,79]:lies[id].slice(1,3)
   return {p:round(p),ground,id,mul:min===max?min:min+random(max-min+1)}
 }
-export const legal = b => b.range&&b.ground!=='green'?longBag:({tee:[0,1,2,3,4],fairway:[1,2,3,4],rough:[2,3,4],sand:[4],green:[5,6,7]})[b.ground]
+const fullBag=[...longBag,5,6,7]
+export const legal = (b,h) => b.range&&b.ground!=='green'?(h?.round?fullBag:longBag):({tee:[0,1,2,3,4],fairway:[1,2,3,4],rough:[2,3,4],sand:[4],green:[5,6,7]})[b.ground]
 // The server freezes this profile on new cards. Saved holes without it retain
 // their original linear return, widths and deadline.
 const slowReturn=(h,k)=>graduated(h)&&h.accuracy==='return/2'&&!putter(k)
@@ -74,6 +75,7 @@ export const potential=b=>b.range?.[1]??b.mul
 export function recommend(h,b) {
   const bag=legal(b), d=dist(b.p,h.pin)
   if(b.ground==='tee')return 0
+  if(h.round&&b.ground==='fairway'&&d<12)return d<7?5:6
   if(b.ground==='green')return bag.find(k=>clubs[k][1]+.001>=d*(powerOnly(h,k)?3:3.1))??7
   const suitable=b.range?bag.filter(i=>b.ground==='sand'?clubs[i][6]==='Wedge':b.ground!=='rough'||clubs[i][6]!=='Wood')
     .sort((i,j)=>clubs[j][1]-clubs[i][1]):bag
@@ -110,7 +112,7 @@ function surveyHeight(grid,[x,y]){
 }
 // Heights and coordinates are yards. A smooth apron blends the green shelf into the fairway.
 export function elevation(h,p){
-  if((h.practice==='preview'||h.frontNine)&&h.terrain?.survey)return surveyHeight(h.terrain.survey,p)
+  if((h.practice==='preview'||h.frontNine||h.surveyed)&&h.terrain?.survey)return surveyHeight(h.terrain.survey,p)
   let z=profile(h,p)
   if(!graduated(h))return z
   const [x,y]=p,land=h.terrain
@@ -168,8 +170,24 @@ export function contact(b,k,T,powerTap,accuracyTap,h) {
   const power=selected*multiplier/100
   return {error,bend,power,length:clubs[k][1]*power,duff:false,multiplier}
 }
-export function project(h,b,k,angle,length=clubs[k][1]*potential(b)/100) {
-  if(putter(k))return move(b.p,angle,length/3)
+// Resistance follows the surface on each roll step. The starting lie's
+// existing contact range distinguishes tight turf, rough depth and sand.
+export function puttResistance(b,ground){
+  if(ground==='green')return 1
+  const lie=ground===b.ground?potential(b)/100:1
+  return lie*(ground==='sand'?.10:ground==='rough'?.32:ground==='tee'?.74:.81)
+}
+export function project(h,b,k,angle,length=clubs[k][1]*(putter(k)&&h.round?1:potential(b)/100)) {
+  if(putter(k)){
+    if(!h.round||b.ground==='green')return move(b.p,angle,length/3)
+    let p=b.p
+    for(let i=0;i<80;i++){
+      const ground=i?surface(h,p):b.ground
+      if(['water','out'].includes(ground)||ground==='sand'&&b.ground!=='sand')break
+      p=move(p,angle,length/240*puttResistance(b,ground))
+    }
+    return p
+  }
   const rise=elevation(h,move(b.p,angle,length))-elevation(h,b.p)
   return move(b.p,angle,Math.max(length*.7,length-rise)).map((v,i)=>v+h.wind[i]*length*.005)
 }
@@ -178,7 +196,7 @@ export function rollGrade(h,p,green=true){
   return graduated(h)?grade(h,p).map(g=>Math.max(-6,Math.min(6,g))*(green?1:.36)):green?h.slope:[0,0]
 }
 export function strike(h,b,{club:k,aim,powerTap,accuracyTap},random) {
-  check(legal(b).includes(k)&&Number.isFinite(aim)&&Math.abs(aim)<=360)
+  check(legal(b,h).includes(k)&&Number.isFinite(aim)&&Math.abs(aim)<=360)
   const {bend,length,duff}=contact(b,k,h.meterMs,powerTap,accuracyTap,h)
   const dir=aim+bend, putt=putter(k), trace=[], start=b.p
   const modern=graduated(h),contactMs=modern?(putt?360:duff?610:675):0
@@ -204,8 +222,10 @@ export function strike(h,b,{club:k,aim,powerTap,accuracyTap},random) {
   const roll=putt?length/3:clubs[k][3]*(length/clubs[k][1])*(hitTree?.05:1)
   const n=Math.max(16,Math.ceil(roll*4))
   const unit=move([0,0],dir,1)
-  for(let i=1;i<=n&&ground!=='water'&&ground!=='out'&&ground!=='sand';i++) {
-    const f=i/n,green=ground==='green',scale=ground==='rough'?.25:1
+  const offGreen=putt&&!!h.round&&b.ground!=='green'
+  for(let i=1;i<=n&&ground!=='water'&&ground!=='out'&&(ground!=='sand'||offGreen&&b.ground==='sand');i++) {
+    const f=i/n,green=ground==='green'
+    const scale=offGreen?puttResistance(b,ground):ground==='rough'?.25:1
     const step=roll*(2-2*f+1/n)*scale/n
     const slope=rollGrade(h,p,green)
     const q=p.map((a,j)=>a+step*(unit[j]-slope[j]*.10*f*3))

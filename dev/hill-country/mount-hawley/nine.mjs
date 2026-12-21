@@ -7,14 +7,21 @@ const tees=['Black','White','Gold','Red']
 let tee=Number(new URLSearchParams(location.search).get('tee')??1)
 if(!tees[tee])tee=1
 const pack=await (await fetch('/course.json')).json()
-const card=pack.sources.scorecard.holes.slice(0,9)
+const back=location.pathname==='/back'
+const offset=back?9:0
+pack.holes=pack.holes.slice(offset,offset+9)
+const card=pack.sources.scorecard.holes.slice(offset,offset+9)
+document.title='Mount Hawley · '+(back?'Back nine':'Front nine')
+get('side').textContent='Peoria, Illinois   /   '+(back?'Back nine   /   Par 35':'Front nine   /   Par 36')
+get('switch').href=back?'/front':'/back'
+get('switch').textContent=back?'Front nine':'Back nine'
 const sum=a=>a.reduce((acc,v)=>acc+v,0)
 const rows=tees.map((name,i)=>card.map(row=>row.yards[name.toLowerCase()]))
 for(const [i,name] of tees.entries())get('tee').add(new Option(name+' · '+sum(rows[i]).toLocaleString('en-US')+' yd',i))
 get('tee').value=tee
 const add=(tag,parent,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;parent.append(el);return el}
-for(const [title,values,total] of [['Hole',card.map(c=>c.number),'OUT'],...tees.map((t,i)=>[t,rows[i],sum(rows[i])]),
-  ['Par',card.map(c=>c.par),36],['Men’s HCP',card.map(c=>c.handicap.men),''],['Women’s HCP',card.map(c=>c.handicap.women),'']]){
+for(const [title,values,total] of [['Hole',card.map(c=>c.number),back?'IN':'OUT'],...tees.map((t,i)=>[t,rows[i],sum(rows[i])]),
+  ['Par',card.map(c=>c.par),sum(card.map(c=>c.par))],['Men’s HCP',card.map(c=>c.handicap.men),''],['Women’s HCP',card.map(c=>c.handicap.women),'']]){
   const tr=add('tr',get('card'));add('th',tr,title)
   for(const n of [...values,total])add('td',tr,n)
 }
@@ -84,14 +91,14 @@ function approach(h){
 async function paint(){
   const gen=++serial
   document.body.removeAttribute('data-ready')
-  get('start').href='/play?hole=1&tee='+tee
+  get('start').href='/play?hole='+(offset+1)+'&tee='+tee+'&rounds=9&side='+(back?'back':'front')
   Array.from(get('card').rows).forEach((row,i)=>row.className=i===tee+1?'on':'')
   for(const [i,hole] of pack.holes.entries()){
     if(gen!==serial)return
-    const h={...hole,frontNine:true,tee:hole.tees[tee],pin:hole.pins[0],hash:pack.hash,wind:pack.wind}
+    const h={...hole,surveyed:true,round:{rounds:9,side:back?'back':'front'},tee:hole.tees[tee],pin:hole.pins[0],hash:pack.hash,wind:pack.wind}
     const {info,play,photo,game,text}=cards[i]
     info.textContent='Par '+h.par+' · '+h.tee.yards+' yd'
-    play.href='/play?hole='+h.number+'&tee='+tee
+    play.href='/play?hole='+h.number+'&tee='+tee+'&side='+(back?'back':'front')
     plan(photo,h,true)
     game.nextElementSibling.textContent=mode==='tee'?'Tee view':mode==='map'?'Overhead':'Approach'
     if(mode==='map')plan(game,h,false)

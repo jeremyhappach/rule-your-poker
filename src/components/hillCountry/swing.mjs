@@ -31,6 +31,14 @@ const skin=['#783924','#c5733e','#eda15f','#ffcf95'],white=['#868a91','#edece5',
 const shaft=['#071725','#edf4fa','#26333b']
 export function swingPose(e,t){
   const contact=e.contactMs??0,dt=t-contact
+  // On the fringe the golfer stays in frame. Rock the shoulders through
+  // a short pendulum stroke, meeting the ball at the same contact frame.
+  if(e.club>=5&&e.club<=7){
+    const arc=dt<=0?-Math.sin(Math.PI*clamp(-dt/Math.max(1,contact)))*.18:smooth(dt/255)*.22
+    const z=Math.sin(arc),lift=1-Math.cos(arc)
+    return {hip:[-163,-161,0],shoulder:[-129,-239,0],grip:[-105,-119-120*lift,120*z],
+      head:[0,-239*lift,239*z],twist:-.22*arc,back:0,finish:0}
+  }
   const amount=.66+.34*(e.stroke??12)/12
   // Join the downswing and release at the same angular velocity. A cubic
   // decelerates through the follow-through to a motionless finish.
@@ -105,7 +113,7 @@ export function golfer(c,x,y,scale,e,t){
   c.save();c.translate(...club);c.rotate(Math.atan2(club[1]-hand[1],club[0]-hand[0])-.95)
   blob(c,-5,4,e.club===0?13:9,6,gradient(c,-5,4,11,['#17222a','#0b0c15','#a5bbca']),-.21)
   c.restore()
-  if(dt>0&&dt<420&&(e.duff||['sand','rough'].includes(e.before?.ground))){
+  if(dt>0&&dt<420&&!(e.club>=5&&e.club<=7)&&(e.duff||['sand','rough'].includes(e.before?.ground))){
     const f=dt/420,sand=e.before?.ground==='sand'
     c.globalAlpha=1-f*f
     for(let j=0;j<(sand?56:32);j++){

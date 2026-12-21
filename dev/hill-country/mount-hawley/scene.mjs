@@ -130,6 +130,7 @@ function turf(h,density){
   for(const path of h.scene.paths)pavement(path,2.45,'#6b6949','#bcad94','#e8d6b5')
 
   mow(h.fairway,'#89b64f','#5c8a38',8,.36)
+  for(const island of h.fairwayIslands??[])mow(island,'#89b64f','#5c8a38',8,.36)
   for(const deck of h.scene.decks??[h.scene.deck])mow(deck,'#9ec35e','#577e3c',3,.13)
   mow(h.green,'#b4d367','#759946',3.5,-.42)
   for(const a of h.water){
@@ -342,7 +343,7 @@ export async function surveyScene(skyImage='/prairie-sky.png',treeImage='/canopy
   function view(g,w,H,h,b,panorama=false){
     const camera=lens(h,b,w,H)
     const {x,y,relative,screen,ordinate,span,middle,co,si,z0,lift,remain,sweep,far,horizon}=camera
-    const size=Math.min(H/1040,w/785)
+    const size=Math.min(H/1040,w/785)*(1+.12*clamp((110-remain)/95,0,1))
     const rand=random(1031)
     const {surface,left,bottom,width,height,px,density,ambient}=texture(h)
     // Sample narrow pavement across at least two scanlines per CSS pixel.
@@ -414,9 +415,13 @@ export async function surveyScene(skyImage='/prairie-sky.png',treeImage='/canopy
     }
     const sorted=h.scene.crowns.map(([u,v,r],i)=>({p:[u,v],r,i,d:relative([u,v])[1]})).sort((a,b)=>b.d-a.d)
     for(const {p,r,i,d} of sorted){
-      const [u,v]=screen(p),s=w*r/span(d)
+      const [u,v]=screen(p)
+      // A nearby canopy can grow beyond the frame. Limit the entire tree
+      // about its trunk instead of flattening just its vertical dimension.
+      const aspect=2.18+((i*11)%7)*.09
+      const s=Math.min(w*r/span(d),H*.54/aspect,w*.24)
       if(d<=0||d>=far||u+s<0||u-s>w)continue
-      const treeH=Math.min(s*(2.04+((i*11)%7)*.14),H*.35)
+      const treeH=s*aspect
       g.save()
       g.globalAlpha=clamp(1-d/2100-clamp((d-remain)/205,0,1)*.29,.55,1)
       g.translate(u,v)
@@ -431,15 +436,19 @@ export async function surveyScene(skyImage='/prairie-sky.png',treeImage='/canopy
     }
     if(panorama)return
     const [fx,fy]=screen(h.pin)
-    const pole=clamp(3.3*w/span(remain),H*.068,H*.25)
-    ellipse(g,fx,fy,pole*.082,pole*.028,'#324719')
-    line(g,[fx,fy],[fx,fy-pole],2.8,'#553725')
-    line(g,[fx-.5,fy],[fx-.5,fy-pole],1.45,'#fffdec')
+    // Seven-foot pin relative to the golfer's six-foot standing height.
+    // At distance retain a small readable silhouette without growing the cup.
+    const pole=Math.max(Math.min(w,H)*.066,310*size*7/6/(1+remain/12))
+    const stem=clamp(pole*.02,.85,2.3)
+    ellipse(g,fx,fy,Math.max(1.7,pole*.029),Math.max(.8,pole*.012),'#324719')
+    line(g,[fx,fy],[fx,fy-pole],stem+1,'#553725')
+    line(g,[fx-.3,fy],[fx-.3,fy-pole],stem,'#fffdec')
     g.fillStyle='#d93227'
     g.beginPath()
     g.moveTo(fx,fy-pole)
-    g.quadraticCurveTo(fx+pole*.19,fy-pole*1.04,fx+pole*.45,fy-pole*.88)
-    g.lineTo(fx,fy-pole*.76)
+    const cloth=Math.max(8,pole*.225)
+    g.quadraticCurveTo(fx+cloth*.45,fy-pole-cloth*.08,fx+cloth,fy-pole+cloth*.29)
+    g.lineTo(fx,fy-pole+cloth*.64)
     g.fill()
     if(b.ground==='tee'){
       const color={Black:'#202430',White:'#fffde8',Gold:'#ffc32d',Red:'#cc341d'}[h.tee.name]
@@ -453,7 +462,7 @@ export async function surveyScene(skyImage='/prairie-sky.png',treeImage='/canopy
     return {x,y,size,screen}
   }
   function putting(g,w,skyHeight,h,b){
-    const H=Math.max(1,Math.round(skyHeight/.37))
+    const H=Math.max(1,Math.round(skyHeight/(h.surveyed?.65:.37)))
     const strip=canvas(Math.ceil(w),H)
     view(strip.getContext('2d'),w,H,h,b,true)
     g.drawImage(strip,0,0,w,skyHeight,0,0,w,skyHeight)

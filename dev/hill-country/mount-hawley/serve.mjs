@@ -5,7 +5,7 @@ import {randomBytes,randomUUID} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {validate} from '../../../server/hillCountry/import.mjs'
 import {exercise} from '../../../server/hillCountry/practice.mjs'
-import {hawley} from '../../../server/hillCountry/import.mjs'
+import {mount} from '../../../server/hillCountry/import.mjs'
 import {practiceNine} from './round.mjs'
 
 const here=path=>new URL(path,import.meta.url)
@@ -23,9 +23,10 @@ for(const file of ['nine.html','nine.mjs','NAIP-front.png'])files.set('/'+file,h
 for(const file of ['review.html','review.mjs','scene.mjs','practice-entry.mjs','prairie-sky.png','canopy.png','NAIP-2019.png']){
   files.set('/'+file,here(file))
 }
-for(const file of ['client','art','camera','contours','course','gestures','impact','landscape','swing','tracking']){
+for(const file of ['client','selection','card','art','camera','contours','course','gestures','impact','landscape','swing','tracking']){
   files.set('/src/components/hillCountry/'+file+'.mjs',here(dir+file+'.mjs'))
 }
+files.set('/src/lib/hillCountry/rounds.mjs',here('../../../src/lib/hillCountry/rounds.mjs'))
 files.set('/play.css',here(dir+'play.css'))
 files.set('/src/lib/hillCountry/rules.mjs',here('../../../src/lib/hillCountry/rules.mjs'))
 files.set('/preview-audio.mjs',here('../preview-audio.mjs'))
@@ -61,9 +62,9 @@ createServer(async(req,res)=>{
       return reply(200,mime.json,JSON.stringify(card))
     }
     if(req.method==='GET'){
-      if(pathname==='/front')return reply(200,mime.html,readFileSync(here('nine.html')))
-      if(pathname==='/course.json')return reply(200,mime.json,JSON.stringify(hawley))
-      if(pathname==='/play')return reply(200,mime.html,game)
+      if(['/front','/back'].includes(pathname))return reply(200,mime.html,readFileSync(here('nine.html')))
+      if(pathname==='/course.json')return reply(200,mime.json,JSON.stringify(mount))
+      if(['/play','/club','/examples'].includes(pathname))return reply(200,mime.html,game)
       const file=files.get(pathname==='/'?'/review.html':pathname)
       if(file)return reply(200,mime[file.pathname.split('.').at(-1)],readFileSync(file))
     }

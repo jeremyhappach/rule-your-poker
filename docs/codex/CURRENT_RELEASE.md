@@ -4,7 +4,7 @@ The dealer chooses Other → P-Town Links, sets the play-chip stake, tee and pin
 
 Check the same hole on two phones, including a turn change, the wind arrow while aiming, the slope read, settlement and the next dealer. Check Tee Off in Async, Practice and solo Arcade. [Qualification](HILL_COUNTRY_PLAYTEST.md).
 
-Local review branch · [Mount Hawley front nine](../../dev/hill-country/mount-hawley/FRONT_NINE.md) v4 preserves Jeremy’s approved first hole. The local selector adds nine holes in Live and Async. One play-chip stake covers the round, lowest total wins and ties move no chips. Each Async hole stays sealed until the pair closes. The migration has only been exercised in rollback tests. Production remains unchanged.
+Local review branch · [Mount Hawley v5](../../dev/hill-country/mount-hawley/COMPLETE.md) includes 18 holes, a shared course picker and 3, 6, 9 or 18 holes from either side. Local rollback checks covered all eight selections in Live, Async and Arcade. Hosted migrations, production activation and iPhone acceptance remain pending.
 
 # P-Town Links swing touches · December 20, 2026 · phone smoke pending
 

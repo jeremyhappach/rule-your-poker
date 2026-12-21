@@ -26,7 +26,7 @@ it('starts games first, defaults to real money and sends the exact ordered five-
  fireEvent.click(screen.getByRole('button',{name:'Send Invite'}));await waitFor(()=>expect(sends()).toHaveLength(1));
  expect(sends()[0][1].p_real_money).toBe(true);expect(sends()[0][1].p_lineup).toEqual(games.map(game=>({game,stake:5})));
 });
-it.each([false,true])('adds Links through the shared picker and sends one mixed play-chip invitation (front nine %s)',async front=>{
+it.each(['front','back'].flatMap(side=>[3,6,9,18].map(rounds=>({side,rounds}))))('sends one sealed Links invitation on $side for $rounds holes',async({side,rounds})=>{
  const prior=mock.rpc.getMockImplementation()!;
  const rules={version:'ptown-golf/1',tee:0,pin:0,rounds:1,course:'frozen'};
  mock.rpc.mockImplementation(async(name:string,args:any)=>name==='delayed_capabilities'?
@@ -38,18 +38,20 @@ it.each([false,true])('adds Links through the shared picker and sends one mixed 
  expect((screen.getByRole('button',{name:'OK'}) as HTMLButtonElement).disabled).toBe(true);
  fireEvent.click(screen.getByRole('button',{name:'Switch match to Fake Money'}));
  expect(screen.queryByLabelText('Stake 1')).toBeNull();
- if(front){
-  fireEvent.change(screen.getByLabelText('Course'),{target:{value:'front'}});
-  fireEvent.change(screen.getByLabelText('Tees'),{target:{value:'2'}});
-  expect(screen.queryByLabelText('Pin')).toBeNull();
- }else fireEvent.change(screen.getByLabelText('Pin'),{target:{value:'1'}});
+ const button=(name:string|RegExp)=>screen.getByRole('button',{name});
+ expect(screen.queryByText('Hill Country')).toBeNull();
+ expect(screen.getAllByText('Coming Soon')).toHaveLength(6);
+ fireEvent.click(button(/Mt. Hawley/));
+ fireEvent.click(button(String(rounds)));
+ fireEvent.click(button(side==='front'?'Front':'Back'));
+ fireEvent.click(button('Gold'));
  ok();fireEvent.click(screen.getByRole('button',{name:'Add Game'}));pick('run21');ok();opponent();
  fireEvent.click(screen.getByRole('button',{name:'Send Invite'}));
  fireEvent.click(screen.getByRole('button',{name:'Send Fake Money Invitation'}));
  await waitFor(()=>expect(sends()).toHaveLength(1));
- const {MOUNT_HAWLEY}=await import('@/lib/hillCountry/front');
+ const {MOUNT}=await import('@/lib/hillCountry/rounds.mjs');
  expect(sends()[0][1]).toMatchObject({p_real_money:false,p_opponent:'b',
-  p_lineup:[{game:'hill-country',stake:5,config:front?{...rules,course:MOUNT_HAWLEY,tee:2,rounds:9}:{...rules,pin:1}},{game:'run21',stake:5}]});
+  p_lineup:[{game:'hill-country',stake:5,config:{...rules,course:MOUNT,tee:2,rounds,side}},{game:'run21',stake:5}]});
 });
 it('uses the Five Alive default and sends the edited ante unchanged',async()=>{
  const original=mock.rpc.getMockImplementation()!;

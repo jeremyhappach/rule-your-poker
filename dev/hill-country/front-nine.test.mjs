@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID as id} from 'node:crypto'
 import {readFileSync} from 'node:fs'
-import {hawley,hill,freeze,resolveHole,validate} from '../../server/hillCountry/import.mjs'
+import {hawley,mount,hill,freeze,resolveHole,validate} from '../../server/hillCountry/import.mjs'
 import {linksStep} from '../../server/hillCountry/async.mjs'
 import {aerialPixel,ground,lens} from './mount-hawley/scene.mjs'
 import {practiceNine} from './mount-hawley/round.mjs'
@@ -36,11 +36,11 @@ test('release references and 36 recovery timelines match the exact server engine
   }
 })
 
-test('survey, lie polygons, grades, aerial and camera agree for all tees',()=>{
-  for(const [index,hole] of hawley.holes.entries()){
+for(const course of [hawley,mount])test('v'+course.version+' survey, lie polygons, grades, aerial and camera agree for all tees',()=>{
+  for(const [index,hole] of course.holes.entries()){
     assert.equal(hole.par,info[index].par)
     for(const tee of hole.tees.keys()){
-      const h=freeze(hawley,tee,0,index),{route,routePixels,dogleg,deck,decks}=h.scene
+      const h=freeze(course,tee,0,index),{route,routePixels,dogleg,deck,decks}=h.scene
       assert((decks??[deck]).some(a=>inside(a,h.tee.at)))
       assert.equal(surface(h,h.pin),'green')
       assert.equal(h.tee.yards,info[index].yards[h.tee.name.toLowerCase()])
@@ -49,7 +49,7 @@ test('survey, lie polygons, grades, aerial and camera agree for all tees',()=>{
       const cam=lens(h,{ground:'tee',p:h.tee.at},390,580)
       nearly(cam.relative(route[0])[0],cam.relative(route[1])[0])
       route.forEach((p,i)=>nearly(dist(aerialPixel(h,p),routePixels[i]),0,.03))
-      for(const p of [...path,...h.green,...h.fairway,...h.sand.flat(),...h.water.flat()]){
+      for(const p of [...path,...h.green,...h.fairway,...h.fairwayIslands?.flat()??[],...h.sand.flat(),...h.water.flat()]){
         assert(inside(h.bounds,p),h.number+' bounds '+p)
         nearly(ground(h,p),elevation(h,p))
       }

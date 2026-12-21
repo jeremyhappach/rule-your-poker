@@ -1,14 +1,14 @@
 export default function LinksRules(){
   return <>
     <h3>How to play</h3>
-    <p>Hill Country is a single par 4. Mount Hawley plays the front nine, par 36, for one stake. The lowest total wins. A tie leaves both balances unchanged.</p>
+    <p>Play 3, 6, 9 or 18 holes at Mt. Hawley. A Back start tees off on 10 and wraps to 1 after 18. One stake covers a multiplayer round. The lowest total wins. A tie leaves both balances unchanged.</p>
     <p>The tee, pin positions, wind and course stay fixed for your round. Each hole closes at eight strokes.</p>
     <h3>Making a shot</h3>
     <p>Drag to aim or use the arrows. Tap the club to open your bag. Use Map to plan. Double-tap the course or tap the magnifier to read the slopes around your target. Pinch to inspect them more closely.</p>
     <p>Tap Swing to start. Tap again to set power as the marker moves out or while it’s still in the right half on its way back. When the button says Accuracy, tap a third time to stop the marker in teal.</p>
     <p>Center contact gives the best power for your lie. Left of center hooks the ball and right of center slices it. Outside teal you duff the shot. Missing the return pass costs a stroke and leaves the ball in place.</p>
     <p>The wind arrow shows where the ball drifts relative to your aim. Up means a tailwind. Wind has no effect on putts.</p>
-    <p>On the green, the grid shows the terrain. Dots flow downhill and move faster on steeper ground. The header shows the rise or drop to the cup in inches and the direction of the break. Distance is in feet. Aim and tap Putt, then Stop for power.</p>
+    <p>On the green, the grid shows the terrain. Dots flow downhill and move faster on steeper ground. The header shows the rise or drop to the cup in inches and the direction of the break. Distance is in feet. Aim and tap Putt, then Stop for power. In new rounds you can choose a putter from any lie. Short grass, rough and sand slow the ball progressively more.</p>
     <h3>What scores</h3>
     <p>One stroke under par is a birdie, two under is an eagle and one over is a bogey.</p>
     <p>Water and out of bounds add a penalty stroke. A missed swing counts as a stroke. Resume a saved round to continue from the last lie.</p>

@@ -61,19 +61,24 @@ function putting(canvas,h,b,atlas,scene){
   const sky=Math.min(cupY*.68,H*(.32-.24*depth))
   const sx=Math.min(928,Math.max(325,355*w/sky))
   const skyTop=clamp(514-sky*sx/w,158,239)
-  if(scene?.putting&&h.frontNine)scene.putting(g,w,sky+1,h,b)
+  if(scene?.putting&&(h.frontNine||h.surveyed))scene.putting(g,w,h.surveyed?sky+H*.16:sky+1,h,b)
   else if(scene)scene.sky(g,w,sky+1)
   else g.drawImage(atlas,468-sx/2,skyTop,sx,514-skyTop,0,0,w,sky+1)
   const ground=H-sky
   // The old artwork includes arrows pointing uphill on some breaks. Draw a
   // clean putting surface below the skyline so only real slope cues remain.
   const fade=g.createLinearGradient(0,sky,0,H)
-  fade.addColorStop(0,'#b1a235');fade.addColorStop(.34,'#899527')
-  fade.addColorStop(.72,'#77851a');fade.addColorStop(1,'#465913')
+  if(h.surveyed){
+    fade.addColorStop(0,'#bcd77600');fade.addColorStop(.16,'#afcc6b')
+    fade.addColorStop(.58,'#92b452');fade.addColorStop(1,'#578437')
+  }else{
+    fade.addColorStop(0,'#b1a235');fade.addColorStop(.34,'#899527')
+    fade.addColorStop(.72,'#77851a');fade.addColorStop(1,'#465913')
+  }
   g.fillStyle=fade;g.fillRect(0,sky,w,ground)
   const light=g.createRadialGradient(w*.66,sky+ground*.47,0,w*.56,sky+ground*.46,Math.max(w,ground)*.69)
   light.addColorStop(0,'#ffe87746');light.addColorStop(.55,'#a8a31e13');light.addColorStop(1,'#182a0d80')
-  g.fillStyle=light;g.fillRect(0,sky,w,ground)
+  if(!h.surveyed){g.fillStyle=light;g.fillRect(0,sky,w,ground)}
   g.save();g.beginPath();g.rect(0,sky,w,ground);g.clip()
   let seed=1318
   const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
@@ -109,8 +114,13 @@ function putting(canvas,h,b,atlas,scene){
   ellipse(g,x,cupY,cupR*1.28,cupR*.51,'#ffe07b5c')
   ellipse(g,x,cupY,cupR*1.05,cupR*.42,'#fff4b0')
   ellipse(g,x,cupY,cupR,cupR*.36,'#152012')
-  path(g,x,sky-1,x,cupY,stem+1.6,'#543b21')
-  path(g,x,sky-1,x,cupY,stem,'#f8ebcf')
+  const top=h.surveyed?cupY-cupR*2*7/0.354:sky-1
+  path(g,x,top,x,cupY,stem+1.6,'#543b21')
+  path(g,x,top,x,cupY,stem,'#f8ebcf')
+  if(h.surveyed&&top>0){
+    const size=(cupY-top)*.19
+    g.fillStyle='#c83d26';g.beginPath();g.moveTo(x,top);g.lineTo(x+size,top+size*.29);g.lineTo(x,top+size*.59);g.fill()
+  }
   function ball(u,v,r){
     ellipse(c,u-r*.55,v+r*.68,1.45*r,.39*r,'#17220fc4')
     c.save();c.beginPath();c.arc(u,v,r,0,tau);c.clip()

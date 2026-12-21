@@ -8,9 +8,9 @@ export const token=()=>randomBytes(24).toString('hex')
 export function card(h) {
   return {ball:rest(h,h.tee.at,randomInt,true),score:0,shots:[],miss:0,review:'sealed',offset:0,done:false,attempt:null}
 }
-export function create(id,user,mode,course,tee,pin,now,index=0){
+export function create(id,user,mode,course,tee,pin,now,index=0,settings){
   check(uid(id)&&uid(user)&&['arcade','live','async'].includes(mode))
-  const h=freeze(course,tee,pin,index)
+  const h=freeze(course,tee,pin,index,settings)
   const s={id,mode,h,phase:'invitation',users:[user],cards:[],created:now,expires:now+24*hour,invite:token(),receipts:{}}
   if(mode==='arcade')start(s,now)
   return s
@@ -78,10 +78,10 @@ export function recover(s,now) {
 export function apply(s,user,r,now){
   check(s.h.rules===version&&uid(user)&&uid(r.key)&&r.id===s.id)
   check(Object.keys(r).every(k=>['key','id','op','join','club','aim','seq','attempt','powerTap','accuracyTap','offset'].includes(k)||
-    k==='hole'&&s.mode==='live'&&s.h.frontNine))
+    k==='hole'&&(s.mode==='live'&&s.h.frontNine||s.h.round&&s.mode!=='async')))
   const hash=digest(JSON.stringify([user,r]))
   if(s.receipts[r.key]){check(s.receipts[r.key]===hash,'Duplicate request changed');return false}
-  if(s.h.frontNine&&s.mode==='live'&&['begin','finish'].includes(r.op))check(r.hole===s.h.number,'Hole changed')
+  if((s.h.frontNine&&s.mode==='live'||s.h.round&&s.mode!=='async')&&['begin','finish'].includes(r.op))check(r.hole===s.h.number,'Hole changed')
   const i=s.users.indexOf(user),c=s.cards[i]
   if(r.op==='accept'){
     check(i===-1&&s.phase==='invitation'&&now<s.expires&&s.invite===r.join&&!!r.join,'Invitation unavailable')
@@ -103,7 +103,8 @@ export function apply(s,user,r,now){
     check(c&&!c.done&&s.phase==='play'&&s.pausedAt==null&&!c.attempt&&c.shots.length===r.seq,'Shot already started or finished')
     check(s.mode!=='live'||(i===s.turn&&now<s.turnDue&&now>=(s.notBefore??0)),'Wait for your turn')
     check(now>=(c.ready??0)&&(!s.expires||now<s.expires),'Outside play window')
-    check(legal(c.ball).includes(r.club)&&Number.isFinite(r.aim)&&Math.abs(r.aim)<=360)
+    if(s.mode==='arcade'&&s.h.round)check(now>=(s.notBefore??0),'Wait for the previous shot')
+    check(legal(c.ball,s.h).includes(r.club)&&Number.isFinite(r.aim)&&Math.abs(r.aim)<=360)
     c.attempt={key:r.key,at:now,club:r.club,aim:r.aim,due:now+swingDuration(s.h,r.club)+600}
   }else if(r.op==='finish'){
     const a=c?.attempt

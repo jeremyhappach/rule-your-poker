@@ -8,10 +8,11 @@ export function pinchView(start,from,to,w,h){
 
 export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,detail,signal}){
   const points=new Map()
-  let drag,pinch,tap,frame,view
+  let drag,pinch,tap,frame,view,exitLanding=false
   const reset=()=>{
     points.clear()
     drag=pinch=tap=null
+    exitLanding=false
     cancelAnimationFrame(frame)
     view={scale:1,x:0,y:0}
     detail?.(1)
@@ -36,20 +37,33 @@ export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,det
     scene.setPointerCapture(e.pointerId)
     if(points.size===1)drag={...p,angle:angle(),at:e.timeStamp}
     else{
-      if(drag?.moved&&zoomed())aim(drag.angle)
+      if(drag?.moved)aim(drag.angle)
       tap=drag=null
-      if(zoomed())pinch={from:pair(),view}
+      pinch={from:pair(),view,baseDistance:view.scale===1?pair().distance:0}
     }
   })
   on('pointermove',e=>{
     if(!points.has(e.pointerId)||!enabled())return
     points.set(e.pointerId,{x:e.clientX,y:e.clientY})
     if(pinch){
-      view=pinchView(pinch.view,pinch.from,pair(),scene.clientWidth,scene.clientHeight)
+      const current=pair()
+      // Rebase at both limits. Reversing direction must work immediately,
+      // even after the fingers continue spreading at maximum magnification.
+      view=pinchView(pinch.view,pinch.from,current,scene.clientWidth,scene.clientHeight)
+      if(view.scale<=1.015&&current.distance<pinch.from.distance)view={scale:1,x:0,y:0}
+      if(view.scale===1){
+        pinch.baseDistance=Math.max(pinch.baseDistance,current.distance)
+        exitLanding=zoomed()&&current.distance<pinch.baseDistance*.83
+      }else{
+        pinch.baseDistance=0
+        exitLanding=false
+      }
+      pinch.view=view
+      pinch.from=current
       cancelAnimationFrame(frame)
       frame=requestAnimationFrame(()=>{
-        canvas.style.transform='translate3d('+view.x+'px,'+view.y+'px,0) scale('+view.scale+')'
-        detail?.(Math.round(view.scale*2)/2)
+        canvas.style.transform=view.scale===1?'':'translate3d('+view.x+'px,'+view.y+'px,0) scale('+view.scale+')'
+        detail?.(view.scale)
       })
     }else if(drag){
       if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>7)drag.moved=true
@@ -60,6 +74,11 @@ export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,det
     if(!points.delete(e.pointerId))return
     const single=drag
     drag=pinch=null
+    if(exitLanding&&!points.size){
+      exitLanding=false
+      if(e.type==='pointerup'&&zoomed())toggle()
+      return
+    }
     // The final finger after a pinch cannot become a tap or an aiming drag.
     if(e.type!=='pointerup'||!single||single.moved||!enabled()||e.timeStamp-single.at>350){
       tap=null

@@ -3,7 +3,7 @@ import {GameArtwork} from '@/components/midnight/GameArtwork';
 import {SettingRow,InlineSettingRow,AmountControl,ToggleRow} from '@/components/midnight/Settings';
 import type {ReactNode} from 'react';
 import {FARKLE_ENDGAME_LABELS,type FarkleEndgame} from '@/lib/farkle/types';
-import {MOUNT_HAWLEY,HAWLEY_TEES,LINKS_TEES} from '@/lib/hillCountry/front';
+import CoursePicker,{type RoundConfig} from './hillCountry/CoursePicker';
 import {useChessAccess,useBackgammonAccess,useLinksAccess} from '@/hooks/useChessAccess';
 import {useMegaCompetitionConfig} from '@/hooks/useMegaCompetitionConfig';
 import {MegaCompetitionSettings} from './megaCardGolf/MegaCompetitionConfig';
@@ -232,9 +232,7 @@ const DealerGameSetupInner = ({
   const quintzeeAllowed = useQuintzeeAccess(gameId);
   const backgammonAllowed=useBackgammonAccess(gameId);
   const linksAllowed=useLinksAccess(gameId);
-  const [linksTee,setLinksTee]=useState(0);
-  const [linksFront,setLinksFront]=useState(false);
-  const [linksPin,setLinksPin]=useState(0);
+  const [links,setLinks]=useState<RoundConfig|null>(null);
   const chessAllowed=useChessAccess(gameId);
   const wordsAllowed = usePtownWordsAccess(gameId);
   const boxdropAllowed = useBoxdropAccess(gameId);
@@ -996,7 +994,7 @@ const DealerGameSetupInner = ({
         .single();
       if (generation !== selectionGeneration.current) return;
       
-      if (gameType === 'hill-country') {setLinksTee(0);setLinksPin(0);setLinksFront(false);}
+      if (gameType === 'hill-country') setLinks(null);
       if (gameType === 'mega-card-golf' && megaCatalog) setMegaConfig(megaCatalog.defaults);
       if (gameType === 'ptown-words') {setWordsTimer(gameDefaults?.words_timer_enabled??true);setWordsSeconds(String(gameDefaults?.words_turn_seconds??300));}
       if (gameType === 'six-card-golf') setGolfHoles(golfHoleCount(gameDefaults?.golf_holes));
@@ -1073,9 +1071,9 @@ const DealerGameSetupInner = ({
     const gameType = gameTypeToSubmit as DealerGameType;
     const dealerGameConfig: Record<string, unknown> = { ante_amount: parsedAnte };
     if(gameType==='hill-country'){
-      dealerGameConfig.tee=linksTee;
-      if(linksFront)dealerGameConfig.course=MOUNT_HAWLEY;
-      dealerGameConfig.pin=linksPin;
+      if(!links)return;
+      const {course,tee,pin,side,rounds}=links;
+      Object.assign(dealerGameConfig,{course,tee,pin,side,rounds});
     }
     if(gameType==='ptown-words'){
       if(!validWordsTurnSeconds(Number(wordsSeconds))){toast.error('Choose a whole-number turn duration from 30 to 3600 seconds');return;}
@@ -1327,11 +1325,7 @@ const DealerGameSetupInner = ({
 
               <div className="midnight-setup-body min-h-0 flex-1">
                 <div className="midnight-settings">
-                {selectedGameType==='hill-country'&&<>
-                  {inlineSetting('Course',<select aria-label="Course" value={linksFront?'front':'hill'} onChange={e=>{setLinksFront(e.target.value==='front');setLinksTee(e.target.value==='front'?1:0);setLinksPin(0);}}><option value="hill">Hill Country · One hole</option><option value="front">Mount Hawley · Front nine</option></select>)}
-                  {inlineSetting('Tees',<select aria-label="Tees" value={linksTee} onChange={e=>setLinksTee(Number(e.target.value))}>{(linksFront?HAWLEY_TEES:LINKS_TEES).map((t,i)=><option key={t} value={i}>{t}</option>)}</select>)}
-                  {linksFront?<p>Par 36 · One stake for nine holes · Play chips</p>:inlineSetting('Pin',<select aria-label="Pin" value={linksPin} onChange={e=>setLinksPin(Number(e.target.value))}><option value={0}>Pin 1</option><option value={1}>Pin 2</option></select>)}
-                </>}
+                {selectedGameType==='hill-country'&&<CoursePicker value={links} onChange={setLinks}/>}
                 {selectedGameType==='backgammon'&&<p>Stake per point · cube up to 4× · maximum loss ${12*Number(anteAmount||0)}</p>}
                 {inlineSetting(stakeLabel,amount(stakeLabel==='Ante'?'Ante ($)':'Match stake ($)',anteAmount,setAnteAmount))}
                 {selectedGameType==='mega-card-golf'&&megaCatalog&&megaConfig&&setting('Course',megaConfig.course.name,<MegaCompetitionSettings courses={megaCatalog.courses} value={megaConfig} onChange={setMegaConfig}/>)}
@@ -1364,7 +1358,7 @@ const DealerGameSetupInner = ({
                 <Button
                   data-dealer-game-start={selectedGameType}
                   onClick={() => handleSimpleAnteGameSubmit()}
-                  disabled={isSubmitting || !!selectionReason(selectedGameType)}
+                  disabled={isSubmitting || !!selectionReason(selectedGameType) || selectedGameType==='hill-country'&&!links}
                   className="flex-1 bg-poker-gold hover:bg-amber-500 text-black font-bold"
                 >
                   <Lock className="w-4 h-4 mr-2" />

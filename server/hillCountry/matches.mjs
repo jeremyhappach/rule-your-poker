@@ -31,7 +31,7 @@ function present(row,user){
   requireValid(['live','async'].includes(s.mode))
   const offer=s.phase==='invitation'||s.phase==='expired'
   const v=offer?{id:s.id,mode:s.mode,h:s.h,phase:s.phase,expires:s.expires}:view(s,user)
-  if(s.h.frontNine){
+  if(s.h.frontNine||s.h.surveyed){
     v.h=resolveHole(s.h)
     const seat=s.users.indexOf(user)
     v.prior=(s.history??[]).map(h=>h.cards[seat].score)
@@ -65,7 +65,7 @@ export async function hillMatch(rpc,user,body){
     const {state:s,now,incoming}=row
     const intent={id,op,key}
     const ref=s.h
-    if(ref.frontNine){
+    if(ref.frontNine||ref.surveyed){
       requireValid(Number.isInteger(body.hole))
       intent.hole=body.hole
       s.h=resolveHole(ref)
@@ -86,7 +86,7 @@ export async function hillMatch(rpc,user,body){
       if(op==='accept')s.accepted=now
     }
     const plan=recoveryPlan(s)
-    if(ref.frontNine){
+    if(ref.frontNine||ref.surveyed){
       s.h=ref
       for(const step of plan)step.state.h=ref
     }

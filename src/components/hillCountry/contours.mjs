@@ -2,7 +2,15 @@ import {dist,bearing,elevation,grade,rollGrade,graduated,project,putter,clubs,po
 
 export function target(h,b,k,a){
   if(!putter(k))return project(h,b,k,a)
-  return project(h,b,k,a,Math.min(clubs[k][1],dist(b.p,h.pin)*3))
+  const distance=dist(b.p,h.pin)
+  if(h.round&&b.ground!=='green'){
+    const full=project(h,b,k,a)
+    // Center the read on the cup when it is reachable at reduced power.
+    if(dist(b.p,full)<=distance)return full
+    const f=distance/dist(b.p,full)
+    return full.map((x,i)=>b.p[i]+(x-b.p[i])*f)
+  }
+  return project(h,b,k,a,Math.min(clubs[k][1],distance*3))
 }
 
 // Percent grade comes directly from the same height field used for roll.

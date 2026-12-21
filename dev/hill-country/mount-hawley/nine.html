@@ -16,7 +16,8 @@ header small{color:#ecc579}
 .eyebrow{color:#92601b}
 h1,h2{font:normal clamp(36px,4vw,54px)/1 Georgia;letter-spacing:-.045em;margin:8px 0 12px}
 h2{font-size:29px}
-nav,.bar,.tools{flex-wrap:wrap}nav{margin:12px 0 18px}
+nav,.bar,.tools{flex-wrap:wrap}
+#switch,#switch+a{display:inline-block;margin-right:8px;color:#154c3d;font-weight:600;text-underline-offset:3px}nav{margin:12px 0 18px}
 a{color:inherit}
 .play,select,button{background:#fffcf4;color:inherit;border:1px solid #a8afa4;padding:11px 16px;border-radius:7px;font:600 14px system-ui;cursor:pointer;text-decoration:none}
 .play,button[aria-pressed=true]{background:#113f34;color:#fff8dd;border-color:#113f34}
@@ -41,9 +42,9 @@ footer{margin:22px 0 12px;font-size:13px;color:#435e54}
 </style>
 <header><div><strong>⚑ &nbsp;P-Town Links</strong><small>Private course review</small></div></header>
 <main>
-<nav><section><div class="eyebrow">Peoria, Illinois &nbsp; / &nbsp; Front nine &nbsp; / &nbsp; Par 36</div>
+<nav><section><div id="side" class="eyebrow">Peoria, Illinois &nbsp; / &nbsp; Front nine &nbsp; / &nbsp; Par 36</div>
 <h1>Mount Hawley Country Club</h1></section><div class="tabs">
-<select id="tee" aria-label="Tee"></select><a id="start" class="play">Play nine →</a></div></nav>
+<a id="switch" href="/back">Back nine</a><a href="/club">Choose a round</a><select id="tee" aria-label="Tee"></select><a id="start" class="play">Play nine →</a></div></nav>
 <details><summary>Official scorecard &nbsp; · &nbsp; Yardages, par and handicap</summary><div class="scroll"><table id="card"></table></div></details>
 <div class="tools"><div class="tabs"><button data-view="tee" aria-pressed="true">Tee view</button><button data-view="approach">Approach</button><button data-view="map">Bird’s-eye</button></div>
 <label><input type="checkbox" id="guide" checked> Camera and route</label></div>

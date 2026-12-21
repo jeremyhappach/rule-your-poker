@@ -1,10 +1,11 @@
 import {apply,create,due,recover,uid,view} from './game.mjs'
-import {hill} from './import.mjs'
+import {hill,mount,reference,resolveHole} from './import.mjs'
+import {order,configuration} from '../../src/lib/hillCountry/rounds.mjs'
 import {exercise} from './practice.mjs'
 
 const args={
-  access:[],lobby:[],read:['id'],create:['id','key','course','tee','pin','mode'],
-  begin:['id','key','seq','club','aim'],finish:['id','key','attempt','powerTap','accuracyTap']
+  access:[],lobby:[],read:['id'],create:['id','key','course','tee','pin','mode','rounds','side'],
+  begin:['id','key','seq','club','aim','hole'],finish:['id','key','attempt','powerTap','accuracyTap','hole']
 }
 function requireValid(value){
   if(!value)throw Error('arcade:invalid_action')
@@ -30,21 +31,24 @@ export async function hillArcade(rpc,user,body,practiceKey){
   if(op==='access')return call(op)
   if(op==='lobby'){
     const {games,board,now}=await call('lobby')
-    return {now,board,games:games.map(row=>({...row,mode:'arcade',name:hill.name})),
-      courses:[{name:hill.name,id:hill.id,hash:hill.hash,tees:hill.holes[0].tees,pins:hill.holes[0].pins.length,
-        pinPoints:hill.holes[0].pins}]}
+    return {now,board,games:games.map(row=>({...row,mode:'arcade',name:row.name??hill.name})),
+      courses:[{name:mount.name,id:mount.id,hash:mount.hash}]}
   }
   let row
   if(op==='create'){
-    requireValid(body.course===hill.hash&&body.mode==='arcade')
-    const s=create(body.id,user,'arcade',hill,body.tee,body.pin,Date.now())
-    row=await call('create',{p_state:s})
+    requireValid(body.course===mount.hash&&body.mode==='arcade'&&body.pin===0)
+    const config=configuration(body.tee,body.rounds,body.side)
+    const s=create(body.id,user,'arcade',mount,config.tee,0,Date.now(),order(config)[0]-1,config)
+    s.h=reference(s.h,config.tee)
+    row=await call('create',{p_state:s,p_version:mount.hash})
   }else{
     row=await call('read')
     if(op!=='read'){
       const cmd={op}
-      for(const k of fields)cmd[k]=body[k]
+      for(const k of fields)if(body[k]!==undefined)cmd[k]=body[k]
       const s=row.state
+      const ref=s.h
+      s.h=resolveHole(ref)
       requireValid(s.mode==='arcade'&&s.users.length===1&&s.users[0]===user)
       if(apply(s,user,cmd,row.now)){
         // Freeze the normal rules engine's exact whiff at begin. Postgres can commit
@@ -54,11 +58,17 @@ export async function hillArcade(rpc,user,body,practiceKey){
           fallback=structuredClone(s)
           recover(fallback,due(s))
         }
+        if(ref.round){s.h=ref;if(fallback)fallback.h=ref}
         row=await call('commit',{p_revision:row.revision,p_state:s,p_expiry:fallback})
       }
     }
   }
-  const v=view(row.state,user)
+  const s=row.state
+  const closing=s.history?.length&&!s.cards[0].shots.length&&row.now<s.notBefore
+  const snapshot=closing?{...s,...s.history.at(-1),history:s.history.slice(0,-1)}:s
+  const v=view(snapshot,user)
+  v.h=resolveHole(v.h)
+  if(v.h.round)v.prior=(snapshot.history??[]).map(h=>h.cards[0].score)
   requireValid(v.mode==='arcade')
   return {...v,now:row.now,revision:row.revision,board:row.board}
 }

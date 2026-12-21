@@ -4,6 +4,14 @@ import {delayedRequest,delayedRpc} from '@/lib/delayed/client';
 import {SEALED_POLICY} from '@/lib/delayed/sealedRounds';
 import type {ReviewEvent} from '@/lib/delayed/reviews';
 import {Board,type AsyncBoard} from './GolfArcade';
+import {MOUNT,roundCard} from '@/lib/hillCountry/rounds.mjs';
+
+async function survey(h:any){
+ if(!h?.round||h.terrain)return h;
+ if(h.hash!==MOUNT)throw Error('Unknown course revision');
+ const {default:course}=await import('@/lib/hillCountry/mount-hawley-v5.json');
+ return roundCard({...course,hash:MOUNT},h.teeIndex,h.number,h.round);
+}
 
 type Identity={userId:string;matchId:string;childId:string};
 type Props=Identity&{event?:ReviewEvent;offset?:number;onDone?:(skipped:boolean)=>Promise<void>};
@@ -35,7 +43,7 @@ export function linksHost({userId,matchId,childId,event,offset}:Props,leave:()=>
     }else if(op==='viewed'){
      await done(fields.skipped===true);
     }else if(op==='read'){
-     return {id,mode:'async',phase:'complete',review:'opened',now:Date.now(),h:event.board.h,
+     return {id,mode:'async',phase:'complete',review:'opened',now:Date.now(),h:await survey(event.board.h),
       offset:event.seen?0:offset??0,me:{shots:[]},other:{shots:event.board.shots}};
     }else throw Error('Replay is read only');
     return {now:Date.now()};
@@ -51,7 +59,7 @@ export function linksHost({userId,matchId,childId,event,offset}:Props,leave:()=>
    }else throw Error('Invalid shot');
    const board=state.board??state.ownResults.at(-1)?.board;
    if(!board||state.terminal&&!board.card.done)return {id,now:state.serverAt,phase:'closed'};
-   return {id,mode:'async',phase:'play',me:board.card,h:board.h,prior:state.ownResults.slice(0,board.card.done?-1:undefined).map(a=>a.score),expires:Date.parse(state.expiresAt),now:state.serverAt};
+   return {id,mode:'async',phase:'play',me:board.card,h:await survey(board.h),prior:state.ownResults.slice(0,board.card.done?-1:undefined).map(a=>a.score),expires:Date.parse(state.expiresAt),now:state.serverAt};
   }
  };
 }

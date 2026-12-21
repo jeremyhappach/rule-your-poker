@@ -1,3 +1,4 @@
+import {holeNumber} from '@/lib/hillCountry/rounds.mjs';
 import {lazy,Suspense} from 'react';
 import {prepareReview,prepareFinaleArt,prepareAsyncTransition,prepareLobbyReturn,preparedTransition,type PreparedReviews} from '@/lib/delayed/preparedTransition';
 import {usePresentedScoreAudio} from '@/hooks/usePresentedScoreAudio';
@@ -96,7 +97,8 @@ function AttemptReview({initialPrior,event,events,home,onDone,childId,matchId,us
  acknowledgeEvents?:string[];remaining?:string[];skipFinalId?:string;onInterrupt?:()=>void;restart?:boolean;activeTurn?:boolean;
 }){
  const reviewChild=home.lineup.find(c=>c.id===childId),sealedReview=reviewChild?.flowVersion===SEALED_POLICY;
- const reviewTitle='Showing '+(event.actorName??home.players.find(p=>p.id===event.actor)?.name??'Opponent')+"'s "+(sealedReview?'Round '+event.round+' results':'results');
+ const reviewUnit=event.receipt.game==='hill-country'?'Hole '+holeNumber(home.lineup.find(c=>c.id===childId)?.config,event.round):'Round '+event.round;
+ const reviewTitle='Showing '+(event.actorName??home.players.find(p=>p.id===event.actor)?.name??'Opponent')+"'s "+(sealedReview?reviewUnit+' results':'results');
  const [scores]=useState(()=>reviewScoreContext(event,events,home,childId,userId,activeTurn));
  const [boardFailed,setBoardFailed]=useState(false),[presentationActive,setPresentationActive]=useState(true);
  const [playNow,setPlayNow]=useState(false),[interrupted,setInterrupted]=useState<Completion|null>(null);
@@ -286,7 +288,7 @@ export function ChildResults({childId,matchId,userId}:Identity){
  if(state.orderedReviews&&!child.terminal&&!event&&!child.playable&&!child.bonusAvailable&&!state.bonusAvailable)return <Navigate replace to={returnToLobbyPath(home)}/>;
  if(state.orderedReviews&&!finalReviewAvailable(child)&&child.playable)return <AsyncTurnStage matchId={matchId}>
   <div className="async-round-actions">
-   <Link className="delayed-primary async-round-action" to={'/delayed/'+matchId+'/play/'+childId+'?round='+child.round}>Play Round {child.round}</Link>
+   <Link className="delayed-primary async-round-action" to={'/delayed/'+matchId+'/play/'+childId+'?round='+child.round}>{child.game==='hill-country'?'Play hole '+holeNumber(child.config,child.round):'Play Round '+child.round}</Link>
    <button type="button" className="delayed-secondary async-round-action" onClick={()=>navigate(returnToLobbyPath(home))}>Back to Lobby</button>
   </div>
  </AsyncTurnStage>;

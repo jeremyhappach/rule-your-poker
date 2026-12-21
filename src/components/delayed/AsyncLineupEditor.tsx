@@ -6,7 +6,8 @@ import {reviewConfiguration,type Capabilities,type InviteEntry} from '@/lib/dela
 import {inviteGroups} from '@/lib/delayed/inviteGroups';
 import {AsyncGameArtwork,AsyncGameHeader,AsyncGameTitle} from './AsyncGameHeader';
 import {AmountControl} from '@/components/midnight/Settings';
-import {MOUNT_HAWLEY,HAWLEY_TEES,LINKS_TEES} from '@/lib/hillCountry/front';
+import CoursePicker,{type RoundConfig} from '../hillCountry/CoursePicker';
+import {MOUNT} from '@/lib/hillCountry/rounds.mjs';
 import {MegaCompetitionSettings} from '@/components/megaCardGolf/MegaCompetitionConfig';
 import type {MegaCompetitionConfig} from '@/lib/megaCardGolf/competition';
 
@@ -19,11 +20,11 @@ export function AsyncLineupEditor({lineup,caps,reviews,source,realMoney,locked,c
   const review=editing?reviewConfiguration(editing,caps,realMoney):null;
   const settings=caps.games.find(g=>g.id===editing?.game);
   const fixed=settings?.fixedStake;
-  const golf=editing?.game==='hill-country'?editing.config as {tee:number;pin:number;course?:string;rounds?:number}:null;
-  const front=golf?.course===MOUNT_HAWLEY;
-  const issue=review?.issue;
+  const golf=editing?.game==='hill-country';
+  const round=golf&&(editing?.config as RoundConfig)?.course===MOUNT?editing.config as RoundConfig:null;
+  const issue=golf&&!round?null:review?.issue;
   const invalidStake=!!editing&&!/^[1-9][0-9]{0,3}$/.test(editing.stake);
-  const valid=!!editing&&!issue&&!invalidStake;
+  const valid=!!editing&&(!golf||!!round)&&!issue&&!invalidStake;
   const name=editing?inviteGameName(editing.game):'';
   const newEntry=(game:string):InviteEntry=>({key:editing?.key??crypto.randomUUID(),game,stake:source&&editing&&!caps.games.find(c=>c.id===game)?.fixedStake?editing.stake:String(caps.games.find(c=>c.id===game)?.stake??5),...(source||game==='mega-card-golf'||game==='hill-country'?{config:structuredClone(caps.games.find(c=>c.id===game)?.rules??null)}:{})});
   const edit=(entry:InviteEntry)=>{setEditing(structuredClone(entry));setStage('configure');};
@@ -54,16 +55,8 @@ export function AsyncLineupEditor({lineup,caps,reviews,source,realMoney,locked,c
         {invalidStake&&<p id={'stake-error-'+editing.key} role="alert">Stake must be a whole number from 1 to 9,999.</p>}
         {editing.game==='mega-card-golf'&&!!editing.config&&<MegaCompetitionSettings courses={caps.games.find(g=>g.id===editing.game)?.courses??[]} value={editing.config as MegaCompetitionConfig} disabled={locked} onChange={config=>setEditing({...editing,config})}/>}
         {golf&&<>
-          <label>Course<select value={front?'front':'hill'} onChange={e=>setEditing({...editing,config:e.target.value==='front'?{...golf,course:MOUNT_HAWLEY,rounds:9,tee:1,pin:0}:structuredClone(settings?.rules??null)})}>
-            <option value="hill">Hill Country · One hole</option><option value="front">Mount Hawley · Front nine</option>
-          </select></label>
-          <small>{front?'9 sealed holes · One stake':'1 sealed hole'} · 48 hours per hole</small>
-          <label>Tees<select value={golf.tee} onChange={e=>setEditing({...editing,config:{...golf,tee:Number(e.target.value)}})}>
-            {(front?HAWLEY_TEES:LINKS_TEES).map((t,i)=><option key={t} value={i}>{t}</option>)}
-          </select></label>
-          {!front&&<label>Pin<select value={golf.pin} onChange={e=>setEditing({...editing,config:{...golf,pin:Number(e.target.value)}})}>
-            <option value={0}>1</option><option value={1}>2</option>
-          </select></label>}
+          <CoursePicker value={round} onChange={config=>setEditing({...editing,config})}/>
+          {round&&<small>One stake · 48 hours per hole</small>}
         </>}
         {realMoney&&settings?.realQualified===false&&<button type="button" onClick={onPlayMoney}>Switch match to Fake Money</button>}
         {issue&&<p role="alert">{issue} {review?.rules!==undefined&&<button type="button" onClick={()=>setEditing({...editing,config:structuredClone(review.rules)})}>Use current rules for game {index+1}</button>}</p>}
@@ -72,7 +65,7 @@ export function AsyncLineupEditor({lineup,caps,reviews,source,realMoney,locked,c
       <button type="button" className="midnight-primary" disabled={!valid||locked||(index<0&&lineup.length>=caps.max_children)} onClick={commit}>OK</button>
     </>}
     {stage==='review'&&<><div className="midnight-review-list">{groups.map(group=>{const first=group.entries[0],stakeLabel=caps.games.find(g=>g.id===first.game)?.fixedStake?first.stake+' chips':'$'+first.stake;return <div className="midnight-review-card async-brand-surface" data-brand={first.game} key={group.key}>
-      <span className="midnight-quantity" data-multiple={group.entries.length>1}>{group.entries.length}×</span><button type="button" className="midnight-review-edit" aria-label={`Edit ${inviteGameName(first.game)}, ${stakeLabel}`} onClick={()=>edit(first)}><AsyncGameTitle game={first.game} name={inviteGameName(first.game)}/><small>{stakeLabel} stake{group.entries.length>1?' each':''}</small></button><AsyncGameArtwork game={first.game}/><div className="midnight-review-actions">
+      <span className="midnight-quantity" data-multiple={group.entries.length>1}>{group.entries.length}×</span><button type="button" className="midnight-review-edit" aria-label={`Edit ${inviteGameName(first.game)}, ${stakeLabel}`} onClick={()=>edit(first)}><AsyncGameTitle game={first.game} name={inviteGameName(first.game)}/><small>{stakeLabel} stake{group.entries.length>1?' each':''}{first.game==='hill-country'&&(first.config as RoundConfig)?.course===MOUNT?' · Mt. Hawley · '+(first.config as RoundConfig).rounds+' / '+(first.config as RoundConfig).side:''}</small></button><AsyncGameArtwork game={first.game}/><div className="midnight-review-actions">
       <button type="button" aria-label={`Remove one ${inviteGameName(first.game)}, ${stakeLabel}`} onClick={()=>remove(group.entries.at(-1)!.key)}><Minus size={19}/></button>
       <button type="button" disabled={lineup.length>=caps.max_children} aria-label={`Copy ${inviteGameName(first.game)}, ${stakeLabel}`} onClick={()=>onChange([...lineup,{...structuredClone(first),key:crypto.randomUUID()}])}><Plus size={19}/></button></div>
     </div>;})}</div>

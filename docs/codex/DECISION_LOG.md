@@ -1,6 +1,6 @@
 ## 2026-12-21 · Mount Hawley review
 
-Jeremy approved a single play-chip stake for the front nine. Live keeps one dealer game and one results transaction. The current hole advances inside the existing locked match, with prior cards and events retained. Async uses one sealed round per hole. Lowest aggregate wins and ties leave balances unchanged. Preserve each admitted course hash and its survey package across revisions. This decision is limited to the review branch.
+The approved review now covers all 18 holes. Freeze length, side, tee, pin and the registered course version at admission. Preserve the ordinal for pairing and receipts and the real hole number for display. The full Back round wraps from 18 to 1. Arcade has one solo run and one aggregate leaderboard result for the selected settings. A single play-chip stake covers the selected multiplayer round. Live keeps one dealer game and one results transaction. The current hole advances inside the existing locked match, with prior cards and events retained. Async uses one sealed round per hole. Lowest aggregate wins and ties leave balances unchanged. Preserve each admitted course hash and its survey package across revisions. This decision is limited to the review branch.
 
 ## 2026-12-21 · P-Town Links Live stakes
 
