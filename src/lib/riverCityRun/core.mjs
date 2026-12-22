@@ -54,6 +54,73 @@ const PICKUPS=Object.freeze([
  ...[[13.4,0],[31.2,-1],[55.4,-1],[76,1],[99,-1],[119,-1],[137,-1],[158.5,-1]].map(([at,lane],i)=>({id:'wrench'+i,kind:'wrench',at,lane,choice:'route'+at})),
  ...[[6,-1,300,1.2],[15.6,0,200],[22.4,1,350],[31.2,1,700],[47.7,1,300],[52,0,250],[55.4,1,800],[68.4,1,300],[76,-1,650],[89.5,-1,600],[99,1,800],[119,1,700],[135.1,1,1500,1.8],[135.1,-1,350],[137,1,850],[156.8,1,1800,1.8],[156.8,-1,400],[158.5,1,950],[178.3,0,600,1.8]].map(([at,lane,value,minHeight=0],i)=>({id:'bag'+i,kind:'bag',at,lane,value,minHeight,choice:at===89.5?'loading':'route'+at}))
 ]);
+
+// War Drive / 1. The same simulator consumes both immutable layouts. These
+// times mark the instant the cart meets each obstacle, including moving cars.
+const WAR_ID='war-drive';
+const lanes=[-1,0,1];
+const roadblock=(id,kind,at,lane,length,extra={})=>({id,kind,at,lane,length,...extra});
+const warChallenges=[
+ [6.5,1,'hurdle',5],[13,0,'beam',2],[18.5,-1,'gap',8],[24,1,'beam',2.4],
+ [28,0,'gap',9],[33,-1,'hurdle',6],[38.5,0,'beam',3],
+ [51,1,'gap',10],[54.7,0,'beam',3],[58,-1,'gap',11],
+ [63.2,0,'beam',3.4],[66.4,1,'gap',12],[69.4,1,'beam',3.6],[72.6,0,'gap',12],
+ [76,-1,'beam',3.7],[79,0,'gap',12.5],[86.4,1,'beam',3.9],[89.5,0,'gap',13],
+ [100.2,0,'hurdle',10],[103,-1,'beam',3.9],
+ [111.6,1,'gap',13],[114.4,0,'beam',4],[118,-1,'gap',14],[120.8,0,'beam',4.1],
+ [128.5,-1,'beam',4.2],[131.6,1,'gap',14.5],[138.4,0,'beam',4.3],[141.4,-1,'gap',15],
+ [144.3,-1,'beam',4.6],[147.2,0,'gap',15.5],[150,1,'beam',4.8],[153,0,'gap',16],
+ [164.8,0,'beam',4.9],[167.6,1,'gap',16.5],[170.2,0,'beam',5],
+ [173.1,-1,'gap',17],[175.5,0,'beam',5.3],[178.1,1,'gap',17.6]
+].flatMap(([at,lane,kind,length],i)=>lanes.map(x=>x===lane
+ ?roadblock('drive'+i,kind,at,x,length,{mandatory:true})
+ :roadblock('drive'+i+'-guard'+x,'truck',at,x,9)));
+const warObstacles=Object.freeze([
+ ...warChallenges,
+ ...[[9,0],[16,-1],[26,0],[36,1],[56.3,-1],[64.8,1],[71,0],[77.6,0],[88,0],
+     [101.6,-1],[113,0],[119.4,0],[140,-1],[145.8,0],[151.5,0],[166.2,1],[171.6,-1],[177,1]]
+  .flatMap(([at,open],i)=>lanes.filter(x=>x!==open).map(x=>roadblock('weave'+i+':'+x,i%3?'barrier':'boulder',at,x,4.2))),
+ ...[[21,0,0],[31,1,0],[61,0,1.5],[84,-1,0],[126,0,0]].map(([at,lane,offset],i)=>roadblock('arm'+i,'gate',at,lane,7,{offset})),
+ ...[[11,1,10],[29.8,-1,12],[60.4,1,10],[116,-1,11],[155,0,10]].map(([at,lane,length],i)=>roadblock('oil'+i,'slick',at,lane,length)),
+ ...[[10.8,-1,5],[22.5,-1,4],[40.9,1,6],[53,-1,5],[74,1,5],[122,1,6],[148.6,-1,5]]
+  .map(([at,lane,speed],i)=>roadblock('commuter'+i,'traffic',at,lane,5,{speed})),
+ // Cross streets at Grand, Prospect, Central/Monroe, Wisconsin/Boulevard.
+ ...[[82.44,1,-1],[107.93,-1,1],[134.79,1,-1],[162.44,1,-1]]
+  .map(([at,lane,cross],i)=>roadblock('crossing'+i,'traffic',at,lane,2,{cross})),
+ ...[[105.1,1,1],[110,-1,-1],[121.95,-1,-1],[136.3,1,1],[159.3,-1,-1],[160.1,1,1]]
+  .map(([at,lane,turn],i)=>roadblock('turn'+i,'traffic',at,lane,4.5,{turn,speed:3})),
+ roadblock('fork-truck','truck',42.7,0,5),roadblock('fork-beam','beam',44.4,-1,.8),
+ roadblock('loading-divider','divider',95.05,0,117),
+ roadblock('ground-low','beam',94.1,-1,3.8),roadblock('ground-gap','gap',96.25,-1,12),
+ roadblock('upper-low','beam',94.6,1,3.8,{base:2.2}),
+ ...[124.9,156.8].flatMap((at,i)=>[
+   roadblock('median'+i,'divider',at,0,31),roadblock('bonus-duck'+i,'beam',at,-1,4.3),
+   roadblock('bonus-leap'+i,'gap',at,1,15+i*2)])
+].sort((a,b)=>a.at-b.at));
+const warPickups=Object.freeze([
+ ...[[11,0],[29.8,1],[49,0],[61,1],[84,0],[106,0],[127,1],[159,0]]
+   .map(([at,lane],i)=>({id:'wrench'+i,kind:'wrench',at,lane,choice:'route'+at})),
+ ...[[6.5,1,300,1.2],[11,1,200],[18.5,-1,350,1],[29.8,-1,700],[38.5,0,300],[49,-1,250],
+     [58,-1,800,1],[61,-1,300],[72.6,0,650],[84,1,800],[95.5,-1,600],[106,-1,700],
+     [124.9,1,1500,1.8],[124.9,-1,350],[127,-1,850],[156.8,1,1800,1.8],[156.8,-1,400],
+     [159,1,950],[178.1,1,600,1.8]]
+   .map(([at,lane,value,minHeight=0],i)=>({id:'bag'+i,kind:'bag',at,lane,value,minHeight,choice:at===95.5?'loading':'route'+at}))
+]);
+const boatLayout={COURSE,FORK,LIFT,PICKUPS};
+const warLayout={COURSE:warObstacles,PICKUPS:warPickups,
+ FORK:{...FORK,reveal:40.7,truck:42.7,start:44.4*SPEED,end:47.2*SPEED,gapEnd:48.1*SPEED,pickup:45.85*SPEED},
+ LIFT:{...LIFT,ramp:92*SPEED,start:93.2*SPEED,end:96.6*SPEED,gapEnd:98.3*SPEED,pickup:95.5*SPEED}};
+function layoutFor(id='the-boat'){
+ if(id===WAR_ID)return warLayout;
+ if(id==='the-boat')return boatLayout;
+ throw Error('arcade:invalid_course');
+}
+function obstacleX(o,t){
+ const dx=t-o.at;
+ if(o.cross)return o.lane*LANE_WIDTH+o.cross*dx*3.2;
+ if(o.turn)return o.lane*LANE_WIDTH+o.turn*5*Math.min(1,Math.max(0,-dx/1.6))**2;
+ return o.lane*LANE_WIDTH;
+}
 function obstacleZ(o,t){return o.at*SPEED+(o.speed||0)*(t-o.at);}
 function gatePose(o,t){const a=(1-Math.cos((t-o.at+o.offset)*Math.PI*2/3))*.5*Math.PI/2;const x=o.lane*LANE_WIDTH-1.24;return {a,x,z:o.at*SPEED,tx:x+2.48*Math.cos(a),tz:o.at*SPEED+2.48*Math.sin(a)};}
 function gateCollision(o,s){const g=gatePose(o,s.t),dx=g.tx-g.x,dz=g.tz-g.z;const u=Math.max(0,Math.min(1,((s.x-g.x)*dx+(s.distance-g.z)*dz)/(dx*dx+dz*dz)));return Math.hypot(s.x-g.x-u*dx,s.distance-g.z-u*dz)<.62;}
@@ -82,8 +149,9 @@ function collectPickup(s,p) {
   s.collectUntil=s.t+1.1;return true;
 }
 
-function freshState() {
-  return { skidUntil:-1,skidStart:-1,skidEvents:[], phase: 'ready', t: 0, distance:0, hitCount:0, markers:2, wrenches:0, routeChoices:{}, liftEntry:'pending',liftExit:'pending',liftOn:false,liftJump:-10, repairReserve:false, money:0, collectLabel:'', collectUntil:-1, finalScore:null, recoveryUntil:-1, hitEvents:[], collected:[], resultKind:null, resultTime:0, lane: 0, x: 0, moveFrom: 0, moveStart: -10,
+function freshState(courseId='the-boat') {
+  const {COURSE}=layoutFor(courseId);
+  return { ...(courseId===WAR_ID?{courseId}:{}), skidUntil:-1,skidStart:-1,skidEvents:[], phase: 'ready', t: 0, distance:0, hitCount:0, markers:2, wrenches:0, routeChoices:{}, liftEntry:'pending',liftExit:'pending',liftOn:false,liftJump:-10, repairReserve:false, money:0, collectLabel:'', collectUntil:-1, finalScore:null, recoveryUntil:-1, hitEvents:[], collected:[], resultKind:null, resultTime:0, lane: 0, x: 0, moveFrom: 0, moveStart: -10,
     jumpStart: -10, duckStart: -10, feedbackUntil: -1, actionUntil: -1, actionLabel: '',
     outcomes: COURSE.map(() => 'pending'), inputs: [], airborne: false, groundHeight: 0, jumpBase: 0,
     platformEntry: 'pending', platformExit: 'pending', entryJumpStart: -10, exitJumpStart: -10,
@@ -137,6 +205,7 @@ function hit(s, source='platform') {
 }
 
 function stepPlatform(s) {
+  const {FORK,LIFT}=layoutFor(s.courseId);
   const distance=s.distance, right=Math.abs(s.x-LANE_WIDTH)<1.55;
   const overDeck=right && distance>=FORK.start-.65 && distance<FORK.end;
   if(overDeck && s.platformEntry==='pending') {
@@ -186,13 +255,14 @@ function step(s, dt) {
   const p=Math.min(1,(s.t-s.moveStart)/.23), eased=p*p*(3-2*p);
   s.x=s.moveFrom+(s.lane*LANE_WIDTH-s.moveFrom)*eased;
   if(s.phase==='running') {
+    const {COURSE,PICKUPS}=layoutFor(s.courseId);
     stepPlatform(s);
     for(let i=0;i<COURSE.length;i++) {
       if(s.phase!=='running') break;
       const o=COURSE[i]; if(s.outcomes[i]!=='pending') continue;
       const center=obstacleZ(o,s.t),front=s.distance+.65,rear=s.distance-.65;
       if(front>=center-o.length/2 && rear<=center+o.length/2) {
-        const inLane=Math.abs(s.x-o.lane*LANE_WIDTH)<1.55;
+        const inLane=Math.abs(s.x-obstacleX(o,s.t))<(o.cross?2.8:1.55);
         if(inLane&&o.kind==='slick'&&!s.airborne){s.skidStart=s.t;s.skidUntil=s.t+1.1;s.skidEvents.push(o.id);s.outcomes[i]='clear';continue;}
         const blocked=o.kind==='truck'||o.kind==='traffic'||o.kind==='boulder'||o.kind==='barrier'||o.kind==='divider'||(o.kind==='hurdle'&&jumpHeight(s)<1.05)||(o.kind==='gate'&&gateCollision(o,s)) || (o.kind==='gap' && jumpHeight(s)<.6) ||
           (o.kind==='beam' && (!isDucking(s) || jumpHeight(s)-(o.base||0)>.15));
@@ -293,4 +363,4 @@ function advanceCasino(c,dt){
 function nextDeal(c){if(c.phase!=='settled'||c.deals>=3||c.balance<=0)return false;c.phase='betting';c.draftBet=0;c.hands=[];c.dealer=[];c.notice='';c.banner='';c.fx=null;c.fixtureName='';c.lastMessage='Place your chips.';return true;}
 function leaveCasino(c){if(!['betting','settled'].includes(c.phase))return false;c.phase='closed';c.reason='leave';return true;}
 
-export { obstacleZ, gatePose, gateCollision, distanceAt, scoreFor, collectPickup, freshState, jumpHeight, isDucking, act, hit, stepPlatform, step, swipeDirection, handValue, shuffledShoe, createCasino, event, makeHand, blackjackActions, startDealer, nextHand, settleDeal, startHandPayout, beginDeal, blackjackAct, advanceCasino, nextDeal, leaveCasino, RUN_SECONDS, SPEED, LANE_WIDTH, JUMP_SECONDS, DUCK_SECONDS, RECOVERY_SECONDS, DRIVE_SECONDS, STOP_SECONDS, ARRIVAL_SECONDS, LANDMARK_OFFSET, GANTRY_OPENING, GANTRY_TOP, CHALLENGES, CHICANES, GATES, COURSE, FORK, FORK_REWARD, LIFT, LIFT_REWARD, PICKUPS, money, points, cardValue };
+export { WAR_ID, layoutFor, obstacleX, obstacleZ, gatePose, gateCollision, distanceAt, scoreFor, collectPickup, freshState, jumpHeight, isDucking, act, hit, stepPlatform, step, swipeDirection, handValue, shuffledShoe, createCasino, event, makeHand, blackjackActions, startDealer, nextHand, settleDeal, startHandPayout, beginDeal, blackjackAct, advanceCasino, nextDeal, leaveCasino, RUN_SECONDS, SPEED, LANE_WIDTH, JUMP_SECONDS, DUCK_SECONDS, RECOVERY_SECONDS, DRIVE_SECONDS, STOP_SECONDS, ARRIVAL_SECONDS, LANDMARK_OFFSET, GANTRY_OPENING, GANTRY_TOP, CHALLENGES, CHICANES, GATES, COURSE, FORK, FORK_REWARD, LIFT, LIFT_REWARD, PICKUPS, money, points, cardValue };

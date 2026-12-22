@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="424" viewBox="0 0 400 424">
+ <defs>
+  <pattern id="stripe" width="38" height="36" patternUnits="userSpaceOnUse"><rect width="38" height="36" fill="#ffefe1"/><rect width="19" height="36" fill="#dc342f"/></pattern>
+  <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#ffdb89"/><stop offset="1" stop-color="#e69454"/></linearGradient>
+ </defs>
+ <g stroke="#473032" stroke-width="7" stroke-linejoin="round">
+  <path d="M154 150V207M238 150V207" stroke-width="12"/>
+  <path d="M200 156Q118 190 99 121Q60 81 127 56L198 60Q258 59 265 99L279 142Q273 166 239 171L259 199L166 185Z" fill="#fff7de"/>
+  <path d="M136 55Q82 49 79 83Q38 101 75 125Q64 169 117 166Q146 191 162 133C113 152 105 104 151 117Z" fill="#e62923"/>
+  <path d="M111 58L135 14L209 7L234 53L265 58L253 75L92 73L81 60Z" fill="#ffd34e"/>
+  <path d="M118 48H231L237 60L110 63Z" fill="#4696b8" stroke-width="3"/>
+  <path d="M179 111Q166 75 203 82M171 121Q213 164 259 127Q218 188 171 121Z" stroke-linecap="round" fill="#e6372f"/>
+  <ellipse cx="207" cy="100" rx="8" ry="13" fill="#273347"/><circle cx="269" cy="109" r="28" fill="#f33527"/><circle cx="261" cy="98" r="7" fill="#ff9d73" stroke="none"/>
+  <path d="M32 246H368V415H32Z" fill="#fff6dd"/>
+  <path fill="#dd3e35" d="M11 257L43 195H357L389 257Z"/>
+  <path d="M12 251H388V280H12Z" fill="url(#stripe)"/>
+  <path fill="url(#glass)" d="M58 294H342V363H58z"/>
+  <path d="M54 307H346M112 294V362M200 294V362M288 294V362" stroke-width="5"/>
+  <path d="M22 364H378V378H22Z" fill="#f2563d"/>
+  <path d="M31 412H369" stroke="#d5352e" stroke-width="15"/>
+ </g>
+ <text x="200" y="239" text-anchor="middle" font-size="48" fill="#fff7dc" font-weight="900" font-family="Arial,sans-serif" font-style="italic">EMO’S</text>
+ <text x="200" y="404" text-anchor="middle" font-size="24" fill="#ba2428" font-weight="bold" letter-spacing="5" font-family="Arial,sans-serif">DAIRY MART</text>
+</svg>

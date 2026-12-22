@@ -8,9 +8,9 @@ const directions=new Set(['up','down','left','right']);
 
 // The server and optimistic road renderer consume the same frozen simulation.
 // Only inputs cross the API: clients never submit scores, pickups, collisions or decks.
-export function createRun(id,owner,at){
- const road=freshState();road.phase='running';
- return {id,owner,ruleset:RULESET,config:{id:COURSE_ID,version:RULESET},status:'active',startedAt:at,updatedAt:at,road,casino:null,score:0,deadline:at+INPUT_GRACE_MS+1000,decisionAt:null,waitingSince:null};
+export function createRun(id,owner,at,courseId=COURSE_ID){
+ const road=freshState(courseId);road.phase='running';
+ return {id,owner,ruleset:RULESET,config:{id:courseId,version:RULESET},status:'active',startedAt:at,updatedAt:at,road,casino:null,score:0,deadline:at+INPUT_GRACE_MS+1000,decisionAt:null,waitingSince:null};
 }
 function advanceRoad(road,target){
  if(!Number.isFinite(target)||target<road.t-1e-8)reject('stale_input');

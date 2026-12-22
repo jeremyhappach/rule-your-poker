@@ -1,3 +1,10 @@
+# River City Run · War Drive to Crusens · December 22, 2026 · phone smoke pending
+
+Arcade now includes the full-length westbound drive to Crusens, video blackjack
+and separate course rankings. The Boat retains both original paths and scores.
+Migration 20261222235400 and Arcade recovery v29 passed qualification. See
+[route, data sources, proofs and smoke checks](RIVER_WAR_DRIVE.md).
+
 # P-Town Frolf · Compact header and Abandon · December 22, 2026 · phone smoke pending
 
 Frolf uses one game title. The Arcade header has a back arrow, sound, Flights and the standard Abandon button for unfinished rounds. Back from play returns to the course lobby and preserves the round. Abandon still requires confirmation and the saved revision. The button stays disabled while a throw is being recorded. Multiplayer leaves and completed cards retain their existing rules.

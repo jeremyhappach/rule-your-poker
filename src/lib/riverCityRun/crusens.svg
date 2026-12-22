@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" width="720" height="360">
+ <defs>
+  <linearGradient id="roof" x2="0" y2="1"><stop stop-color="#d24c3b"/><stop offset="1" stop-color="#7b2226"/></linearGradient>
+  <linearGradient id="glass" x2=".25" y2="1"><stop stop-color="#f4ae55"/><stop offset=".46" stop-color="#feb95b"/><stop offset="1" stop-color="#a9512e"/></linearGradient>
+  <pattern id="brick" width="40" height="18" patternUnits="userSpaceOnUse"><path fill="#763e33" d="M0 0H40V18H0z"/><path stroke="#a46546" stroke-width="1.4" fill="none" d="M0 0H40M0 9H40M0 0V9M20 9V18"/></pattern>
+  <pattern id="ribs" width="19" height="90" patternUnits="userSpaceOnUse"><path d="M2 0V90" stroke="#4f121b" stroke-width="3" opacity=".53"/><path d="M5 0V90" stroke="#f18d6c" stroke-width="2" opacity=".48"/></pattern>
+  <g id="window"><path fill="url(#glass)" stroke="#231f29" stroke-width="9" d="M0 0H95V97H0z"/><path d="M0 21H95M47 0V97M0 83H95" fill="none" stroke="#452823" stroke-width="5"/><path d="M6 74L48 28H31L6 55M60 56L89 26H81L60 47" fill="#ffe6b7" opacity=".47"/><path d="M-8 105H104" stroke="#d39b6a" stroke-width="7"/></g>
+  <g id="lantern"><path d="M-11 0L0 -10 11 0 7 23H-7z" fill="#ffda89" stroke="#291d1a" stroke-width="4"/><circle cy="10" r="16" fill="#ffc663" opacity=".2"/></g>
+ </defs>
+ <path fill="url(#brick)" stroke="#321f29" stroke-width="7" d="M35 130H685V351H35z"/>
+ <path fill="url(#roof)" stroke="#442333" stroke-width="7" d="M66 73H654L707 164H13z"/>
+ <path fill="url(#ribs)" d="M66 73H654L707 164H13z"/>
+ <path stroke="#281928" stroke-width="17" d="M12 167H708"/><path stroke="#ffc168" stroke-width="5" d="M8 164H712"/>
+ <use href="#window" x="64" y="207"/><use href="#window" x="183" y="207"/><use href="#window" x="442" y="207"/><use href="#window" x="561" y="207"/>
+ <path fill="#1c222a" stroke="#d8a572" stroke-width="5" d="M306 194H414V348H306z"/><path fill="url(#glass)" d="M315 203H353V294H315zM367 203H405V294H367z"/>
+ <path stroke="#ecbd72" stroke-width="4" d="M346 280V301M374 280V301"/><use href="#lantern" x="292" y="199"/><use href="#lantern" x="428" y="199"/>
+ <path stroke="#bfb2a4" stroke-width="9" d="M16 354H704"/><path stroke="#452028" stroke-width="17" d="M44 337H293M427 337H676"/>
+ <rect x="118" y="23" width="484" height="125" rx="25" fill="#1c2029" stroke="#501b24" stroke-width="12"/>
+ <rect x="121" y="25" width="478" height="120" rx="23" fill="none" stroke="#ffca73" stroke-width="5"/>
+ <text x="360" y="105" font-family="Georgia,serif" font-size="86" text-anchor="middle" font-weight="bold" fill="#ffecae" stroke="#c02c32" stroke-width="6" paint-order="stroke">CRUSENS</text>
+ <text x="360" y="134" font-family="Arial,sans-serif" font-size="21" letter-spacing="6" text-anchor="middle" fill="#ffbb74" font-weight="bold">WAR DRIVE</text>
+ <text x="360" y="189" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" fill="#ffe6ae">426</text>
+</svg>

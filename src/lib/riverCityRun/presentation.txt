@@ -258,6 +258,21 @@
     .card > span { font-size:calc(var(--card-w) * .45); }
     .player-hand .card + .card { margin-left:calc(-1 * var(--card-w) + clamp(14px,calc(210px / max(1,var(--count) - 1)),24px)); }
     #dealerCards .card + .card { margin-left:calc(-1 * var(--card-w) + 23px); }
+
+    .war .casino{background:linear-gradient(135deg,#101632,#070a17 64%,#182544);color:#defcff}
+    .war .table-head h2{font:900 24px/1.15 system-ui;color:#f5d680;letter-spacing:.06em;text-transform:uppercase;text-shadow:0 0 13px #f49c4b94}
+    .war .felt{background:repeating-linear-gradient(#202e590d 0 2px,#01051025 2px 4px),radial-gradient(ellipse,#1c4870,#0f2152 66%,#101431);border:8px solid #2d3547;border-radius:18px;box-shadow:inset 0 0 0 2px #50e9de,inset 0 0 24px #27c5f852,0 0 0 2px #030716}
+    .war .machine-brand{position:absolute;inset:5% 0 auto;color:#ffcf73;text-align:center;font:bold 5.3cqi monospace;letter-spacing:.16em;text-shadow:0 0 12px #f87a66}
+    .war .table-rule{color:#7dfbe1}
+    .war .table-controls button,.war .chip-rack button{border-radius:7px;background:#142b50;border:1px solid #82c6ed;box-shadow:inset 0 -4px #091728;color:#fcfaff;font-weight:bold}
+    .war .table-controls .primary{background:#f5c65b;color:#221b28;box-shadow:inset 0 -4px #bc7437;border-color:#ffe7af}
+    .war .player-bank strong{color:#73ffce;font-family:monospace}
+    .war .table-controls .quiet{border:0;background:none;box-shadow:none}
+    .war .settlement-ledger{background:#081531;border:1px solid #5edfc7}
+    .war #arrival{top:18%;pointer-events:none}
+    .war #game:has(#arrival:not([hidden])) #tolerance{visibility:hidden}
+    .war #tolerance{color:#ffe9bd;text-shadow:0 1px 3px #12182b}
+    .war #arrival b{font-size:27px}
   </style>
 </head>
 <body>
@@ -287,8 +302,10 @@
 <script type="module">
 'use strict';
 // One file, no assets or dependencies. Perspective-projected 3D geometry on Canvas.
-import { obstacleZ, gatePose, gateCollision, distanceAt, scoreFor, collectPickup, freshState, jumpHeight, isDucking, act, hit, stepPlatform, step, swipeDirection, handValue, shuffledShoe, createCasino, event, makeHand, blackjackActions, startDealer, nextHand, settleDeal, startHandPayout, beginDeal, blackjackAct, advanceCasino, nextDeal, leaveCasino, RUN_SECONDS, SPEED, LANE_WIDTH, JUMP_SECONDS, DUCK_SECONDS, RECOVERY_SECONDS, DRIVE_SECONDS, STOP_SECONDS, ARRIVAL_SECONDS, LANDMARK_OFFSET, GANTRY_OPENING, GANTRY_TOP, CHALLENGES, CHICANES, GATES, COURSE, FORK, FORK_REWARD, LIFT, LIFT_REWARD, PICKUPS, money, points, cardValue } from '__CORE_URL__';
-let state=freshState();
+import { obstacleZ, gatePose, gateCollision, distanceAt, scoreFor, collectPickup, freshState, jumpHeight, isDucking, act, hit, stepPlatform, step, swipeDirection, handValue, shuffledShoe, createCasino, event, makeHand, blackjackActions, startDealer, nextHand, settleDeal, startHandPayout, beginDeal, blackjackAct, advanceCasino, nextDeal, leaveCasino, RUN_SECONDS, SPEED, LANE_WIDTH, JUMP_SECONDS, DUCK_SECONDS, RECOVERY_SECONDS, DRIVE_SECONDS, STOP_SECONDS, ARRIVAL_SECONDS, LANDMARK_OFFSET, GANTRY_OPENING, GANTRY_TOP, layoutFor, obstacleX, FORK_REWARD, LIFT_REWARD, money, points, cardValue } from '__CORE_URL__';
+const {COURSE,FORK,LIFT,PICKUPS}=layoutFor('__COURSE_ID__');
+let state=freshState('__COURSE_ID__');
+__SCENERY__
 let casino=null,lastCasinoView='',lastSceneView='';
 const animatedCardEvents=new Set();
 function setText(el,value){if(el.textContent!==value)el.textContent=value;}
@@ -417,6 +434,7 @@ function bakeNightScenery(dpr) {
   for(let i=0;i<30;i++) { c.fillStyle=i%3?'#a27c4a':'#e5ad63'; c.fillRect(i*width/29,horizon+1,2,2); }
   c.fillStyle='#7592a41b';
   for(let i=0;i<55;i++) c.fillRect((i*71)%Math.max(1,width),horizon+14+(i*i*7)%(height-horizon),12+(i%9)*4,1);
+  if(street)street.sky(c,width,height,horizon);
   lampHalo.width=64; lampHalo.height=64;
   const l=lampHalo.getContext('2d'), halo=l.createRadialGradient(32,32,1,32,32,32);
   halo.addColorStop(0,'#ffd99ce0'); halo.addColorStop(.15,'#ffc67870'); halo.addColorStop(.45,'#efa34828'); halo.addColorStop(1,'#e6983000');
@@ -485,7 +503,7 @@ document.getElementById('againButton').addEventListener('click',()=>{if(casino)c
 // Fixed camera: no camera movement from jump, duck or steering.
 const SIN = Math.sin(.13), COS = Math.cos(.13);
 let vehicleYaw=0;
-function camera([x,y,z]) { if(vehicleYaw){const dx=x-state.x,cs=Math.cos(vehicleYaw),sn=Math.sin(vehicleYaw);x=state.x+dx*cs+z*sn;z=z*cs-dx*sn;}const yy = y - 8, zz = z + 7; return [x, yy * COS + zz * SIN, zz * COS - yy * SIN]; }
+function camera([x,y,z]) { if(street)[x,y,z]=street.project(x,y,z);if(vehicleYaw){const dx=x-state.x,cs=Math.cos(vehicleYaw),sn=Math.sin(vehicleYaw);x=state.x+dx*cs+z*sn;z=z*cs-dx*sn;}const yy = y - 8, zz = z + 7; return [x, yy * COS + zz * SIN, zz * COS - yy * SIN]; }
 // Reuse projection storage; the detailed course used to allocate and map three
 // nested vertex arrays for every face on every frame.
 let facePool=[],faceCursor=0;
@@ -494,6 +512,7 @@ function polygon(points, color, layer = 1) {
   const count=points.length,cs=Math.cos(vehicleYaw),sn=Math.sin(vehicleYaw);
   for(let i=0;i<count;i++){
     let [x,y,z]=points[i];
+    if(street)[x,y,z]=street.project(x,y,z);
     if(vehicleYaw){const dx=x-state.x;x=state.x+dx*cs+z*sn;z=z*cs-dx*sn;}
     const yy=y-8,zz=z+7,p=cameraVertices[i]??(cameraVertices[i]=[0,0,0]);
     p[0]=x;p[1]=yy*COS+zz*SIN;p[2]=zz*COS-yy*SIN;
@@ -829,6 +848,11 @@ function cachedMaintenanceCart(x,y,duck,hit){
  }
  faces.push(...cartFaces);
 }
+function sprite(image,x,y,z,w,h){
+ const p=camera([x,y,z]);if(p[2]<2||!image.naturalWidth)return;
+ const k=focal/p[2];
+ faces.push({depth:p[2]-.5,layer:1,sprite:[image,width/2+p[0]*k-w*k/2,height*.36-p[1]*k-h*k,w*k,h*k]});
+}
 function drawScene() {
   const night=visualMode==='night';
   if(night) ctx.drawImage(nightBackdrop,0,0,width,height);
@@ -842,12 +866,23 @@ function drawScene() {
   }
   faces.length=0;faceCursor=0;
   const distance = state.distance;
+  if(street){street.begin(distance);street.roadside();}
   // Segments keep distant geometry correctly sorted behind near objects.
-  for (let worldZ = Math.floor((distance-8)/4)*4; worldZ < Math.min(distance+205,867+LANDMARK_OFFSET); worldZ+=4) {
+  for (let worldZ = Math.floor((distance-(street?30:8))/4)*4; worldZ < Math.min(distance+205,867+LANDMARK_OFFSET); worldZ+=4) {
     const near=worldZ-distance, far=near+4;
     plane(-4.35,4.35,near,far,-.04, Math.floor(worldZ/4)%2 ? (night?'#202b33':'#293237') : (night?'#253039':'#283136'));
     for (const x of [-1.3,1.3]) plane(x-.025,x+.025,near,near+2.4,.006,'#9a9b8277');
     for (const x of [-4.12,4.12]) plane(x-.04,x+.04,near,far,.008,'#a3946a');
+    if(street){
+      if(near<74){
+       for(const edge of [-1,1]){
+        plane(edge*4.04,edge*4.15,near,far,.009,'#ffcf76',.02);
+        plane(edge*4.36,edge*5.65,near,near+.035,.008,'#77655d',.02);
+        plane(edge*1.265,edge*1.335,near,near+2.4,.01,'#ece3ca99',.02);
+       }
+      }
+      continue;
+    }
     for (const side of [-1,1]) box(side*4.45,.06,near+2,.12,.45,4,['#364349','#46545a','#2b373c']);
     if(night && worldZ>=24 && worldZ<=780+LANDMARK_OFFSET && near<65) {
       plane(-4.12,4.12,near,near+.045,.007,'#0b1820cc',.01);
@@ -861,6 +896,7 @@ function drawScene() {
       }
     }
   }
+  if(!street){
   for (let worldZ=Math.floor((distance-8)/13)*13;worldZ<distance+200;worldZ+=13) {
     const z=worldZ-distance;
     if(night && worldZ>=24 && worldZ<=780+LANDMARK_OFFSET) continue;
@@ -879,11 +915,12 @@ function drawScene() {
   }
   if(night) nightTruss(distance);
   drawDestination(distance);
+  }
   drawFork(distance);
   drawFlatbed(distance);
   for(const p of PICKUPS)if(!state.collected.includes(p.id)&&!(p.choice&&state.routeChoices[p.choice])&&Math.abs(p.at*SPEED-distance)<180)drawPickup(p,p.lane*LANE_WIDTH,p.minHeight?2:1.25,p.at*SPEED-distance);
   COURSE.forEach(o => {
-    const z=obstacleZ(o,state.t)-distance, laneX=(o.lane||0)*LANE_WIDTH;
+    const z=obstacleZ(o,state.t)-distance, laneX=obstacleX(o,state.t);
     if(z+o.length/2 < -9 || z-o.length/2>205) return;
     if(o.kind==='gap') {
       plane(laneX-1.25,laneX+1.25,z-o.length/2,z+o.length/2,.025,'#03070a',.1);
@@ -891,7 +928,10 @@ function drawScene() {
     } else if(o.kind==='hurdle')drawHurdle(laneX,z,o.length);
     else if(o.kind==='boulder')drawBoulder(laneX,z,o.length);
     else if(o.kind==='slick')drawSlick(laneX,z,o.length);
-    else if(o.kind==='traffic')drawTraffic(laneX,z,o.length);
+    else if(o.kind==='traffic'){
+      if(street){if(Math.abs(laneX)<35)street.car(laneX,z,o.cross||o.turn&&state.t<o.at-.85,o.cross?'#c9623e':o.turn?'#e3ba63':'#5285ac');}
+      else drawTraffic(laneX,z,o.length);
+    }
     else if(o.kind==='beam') {
       drawGantry(laneX,z,o.length,o.base||0);
     } else if(o.kind==='gate')drawGate(o,distance);
@@ -903,7 +943,7 @@ function drawScene() {
   const x=state.x, jump=jumpHeight(state), duck=isDucking(state) ? 1 : 0;
   plane(x-.66,x+.66,-1.1,1.1,state.groundHeight+.04,'#080e13aa',.5);
   const hit=state.t<state.feedbackUntil;
-  if(night){const skid=state.t<state.skidUntil&&!state.airborne;vehicleYaw=skid?Math.sin((state.t-state.skidStart)*17)*.13*(state.skidUntil-state.t)/1.1:0;cachedMaintenanceCart(x,jump,duck,hit);vehicleYaw=0;
+  if(night){const skid=state.t<state.skidUntil&&!state.airborne;vehicleYaw=skid?Math.sin((state.t-state.skidStart)*17)*.13*(state.skidUntil-state.t)/1.1:0;if(street&&distance>2700)drawMaintenanceCart(x,jump,duck,hit);else cachedMaintenanceCart(x,jump,duck,hit);vehicleYaw=0;
    if(skid)for(const side of [-1,1])for(let j=0;j<5;j++)plane(x+side*.55-.07,x+side*.55+.07,-1.1-j*.35,-1.24-j*.35,.025,'#b0d9dc88',.6);
   }
   else {
@@ -915,6 +955,7 @@ function drawScene() {
   }
   faces.sort((a,b)=>a.layer-b.layer || b.depth-a.depth);
   for(const face of faces) {
+    if(face.sprite){ctx.drawImage(...face.sprite);continue;}
     if(face.text) {
       const [text,x,y,size,color,font,stroke]=face.text;
       ctx.font='bold '+Math.max(2,size)+'px '+font;ctx.textAlign='center';ctx.fillStyle=color;
