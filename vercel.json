@@ -20,7 +20,7 @@
       "includeFiles": "src/lib/hillCountry/*.json"
     },
     "api/arcade.ts": {
-      "includeFiles": "src/lib/hillCountry/*.json"
+      "includeFiles": "{src/lib/hillCountry/*.json,dev/hill-country/mount-hawley/prairie-sky.png,dev/hill-country/mount-hawley/canopy.png,src/components/hillCountry/*.avif}"
     },
     "api/delayed-run21.ts": {
       "regions": ["cle1"]

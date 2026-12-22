@@ -1,0 +1,55 @@
+// @vitest-environment node
+import {afterEach,expect,it,vi} from 'vitest';
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import handler from '../../api/arcade';
+import {linksAssets,linksAssetURL,loadMount} from '../../src/lib/hillCountry/assets.mjs';
+import {mount} from './import.mjs';
+
+async function request(method:string,url:string){
+  const headers:Record<string,string>={};
+  const res={
+    statusCode:200,body:Buffer.alloc(0),
+    setHeader(name:string,value:string){headers[name]=value;},
+    end(bytes:Buffer|string){this.body=Buffer.from(bytes);}
+  };
+  await handler({url,method,headers:{}} as any,res as any);
+  return {...res,headers};
+}
+afterEach(()=>{vi.unstubAllGlobals();vi.unstubAllEnvs();});
+
+it.each(Object.entries(linksAssets))('serves only the checked-in %s revision',async (name,asset)=>{
+  vi.stubEnv('DEV',false);
+  const url=linksAssetURL(name);
+  expect(url).toBe('/api/arcade?linksAsset='+asset.key);
+  const res=await request('GET',url);
+  expect(res.statusCode).toBe(200);
+  expect(res.headers['Content-Type']).toBe(asset.type);
+  expect(res.headers['Cache-Control']).toContain('immutable');
+  expect(res.body.equals(readFileSync(asset.path))).toBe(true);
+  const digest=name==='map'?mount.hash:createHash('sha256').update(res.body).digest('hex').slice(0,12);
+  expect(asset.key.endsWith('-'+digest)).toBe(true);
+});
+
+it('leaves unknown files and unauthenticated game commands closed',async ()=>{
+  for(const key of ['','../package.json','constructor','__proto__','NAIP-2019.png']){
+    const res=await request('GET','/api/arcade?linksAsset='+key);
+    expect(res.statusCode).toBe(409);
+    expect(res.headers['Cache-Control']).toBe('no-store');
+  }
+  const res=await request('POST','/api/arcade?linksAsset='+linksAssets.sky.key);
+  expect(res.statusCode).toBe(401);
+  expect(res.headers['Cache-Control']).toBe('no-store');
+});
+
+it('retries a failed survey and shares one successful download across replays',async ()=>{
+  const download=vi.fn().mockResolvedValueOnce(new Response(null,{status:503}))
+    .mockResolvedValueOnce(new Response(readFileSync(linksAssets.map.path)));
+  vi.stubGlobal('fetch',download);
+  await expect(loadMount()).rejects.toThrow('Course download failed');
+  const [a,b]=await Promise.all([loadMount(),loadMount()]);
+  expect(a).toBe(b);
+  expect(a.hash).toBe(mount.hash);
+  expect(a.holes.length).toBe(18);
+  expect(download).toHaveBeenCalledTimes(2);
+});

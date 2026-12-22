@@ -1,11 +1,13 @@
 import {createClient} from '@supabase/supabase-js';
 import {createHmac} from 'node:crypto';
 import type {IncomingMessage,ServerResponse} from 'node:http';
+import {serveLinksAsset} from '../server/hillCountry/assets.mjs';
 import {arcadeOperation,boxdropShortcut,quintzeeShortcut,triShortcut,takeTwoShortcut,tripFlipShortcut} from '../server/arcade/service.js';
 export default async function handler(req:IncomingMessage&{body?:unknown},res:ServerResponse){
  res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json');
  const started=performance.now(),timings:string[]=[];
  try{
+  if(req.method==='GET'&&await serveLinksAsset(req,res))return;
   if(req.method!=='POST')throw Error('arcade:method');
   if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)throw Error('arcade:origin');
   const token=/^Bearer (\S+)$/.exec(req.headers.authorization??'')?.[1];

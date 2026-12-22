@@ -5,12 +5,12 @@ import {SEALED_POLICY} from '@/lib/delayed/sealedRounds';
 import type {ReviewEvent} from '@/lib/delayed/reviews';
 import {Board,type AsyncBoard} from './GolfArcade';
 import {MOUNT,roundCard} from '@/lib/hillCountry/rounds.mjs';
+import {loadMount} from '@/lib/hillCountry/assets.mjs';
 
 async function survey(h:any){
  if(!h?.round||h.terrain)return h;
  if(h.hash!==MOUNT)throw Error('Unknown course revision');
- const {default:course}=await import('@/lib/hillCountry/mount-hawley-v5.json');
- return roundCard({...course,hash:MOUNT},h.teeIndex,h.number,h.round);
+ return roundCard(await loadMount(),h.teeIndex,h.number,h.round);
 }
 
 type Identity={userId:string;matchId:string;childId:string};

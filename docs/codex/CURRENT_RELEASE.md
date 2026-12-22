@@ -1,5 +1,7 @@
 # P-Town Links · Mount Hawley · December 21, 2026 · production smoke pending
 
+The first deployment hit the 95 MB static limit. The retry serves six versioned Links files through Arcade on demand. The local static build is 94.74 MB. Check both the new Mount Hawley artwork and a saved Hill Country round after a fresh load.
+
 [Play-chip and Arcade qualification](LINKS_MOUNT_HAWLEY_RELEASE.md) **PASS**. New rounds use Mount Hawley v5, with 3, 6, 9 or 18 holes from either side. Saved Hill Country and v4 rounds retain their original rules. Check a short Back round in Arcade, Live and Async, including off-green putting, two-way pinch, audio, a reconnect, the scorecard and final play-chip settlement.
 
 # P-Town Links at the Live table · December 21, 2026

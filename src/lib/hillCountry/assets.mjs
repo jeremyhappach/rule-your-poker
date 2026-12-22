@@ -1,0 +1,27 @@
+import {MOUNT} from './rounds.mjs'
+
+// Only public course files belong here. Cache keys are content revisions.
+export const linksAssets={
+  map:{key:'mount-'+MOUNT,path:'src/lib/hillCountry/mount-hawley-v5.json',type:'application/json'},
+  sky:{key:'sky-02726c70a495',path:'dev/hill-country/mount-hawley/prairie-sky.png',type:'image/png'},
+  trees:{key:'trees-30117c33f022',path:'dev/hill-country/mount-hawley/canopy.png',type:'image/png'},
+  tee:{key:'tee-a53c73948917',path:'src/components/hillCountry/tee.avif',type:'image/avif'},
+  green:{key:'green-5d6303e6255f',path:'src/components/hillCountry/green.avif',type:'image/avif'},
+  wide:{key:'wide-7cee7ce99ae5',path:'src/components/hillCountry/wide.avif',type:'image/avif'}
+}
+
+export function linksAssetURL(name){
+  const asset=linksAssets[name]
+  return import.meta.env?.DEV?'/'+asset.path:'/api/arcade?linksAsset='+asset.key
+}
+
+let pending
+export function loadMount(){
+  // Share the survey across snapshots and replays. A failed download is retryable.
+  return pending??=fetch(linksAssetURL('map')).then(async response=>{
+    if(!response.ok)throw Error('Course download failed')
+    const course=await response.json()
+    if(course.id!=='mount-hawley'||course.version!==5||course.holes?.length!==18)throw Error('Unknown course revision')
+    return {...course,hash:MOUNT}
+  }).catch(error=>{pending=undefined;throw error})
+}

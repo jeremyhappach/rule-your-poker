@@ -22,6 +22,10 @@ The PostgreSQL 17.10 local clone lacks some hosted triggers, an additional curso
 
 ## Public assets and smoke
 
+The first build of `b6768c6e4` failed at 102.57 MB. The retry leaves the 95 MB cap in place. [The public file list](../../src/lib/hillCountry/assets.mjs) supplies cache keys for one course survey, two Mount Hawley illustrations and three original Hill Country scenes. The [Arcade GET handler](../../server/hillCountry/assets.mjs) only serves listed files. Keep the Vercel function includes and content keys in sync when adding revisions. Gameplay still uses authenticated POST. No score, action or personal data belongs in the public list.
+
+The local static build passed at 94,737,599 bytes. TypeScript, 85 course tests and 221 focused tests passed, including eight [download and authentication checks](../../server/hillCountry/assets.test.ts). Verify the production manifest, MIME types and content hashes after deployment.
+
 The selector offers [the adapted map geometry](/ptown-links/mount-hawley-geometry.json) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) with [OpenStreetMap attribution](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines). The export uses local yards and omits game art and elevation. NAIP photos are confined to the review tools. The supplied individual scorecard numbers and original illustrations appear in play. [Elevation metadata](https://www.fisheries.noaa.gov/inport/item/79888) cautions about changes since collection. See the [course notes](../../dev/hill-country/mount-hawley/COMPLETE.md) for source links, coordinate transforms, scorecard totals and estimates.
 
 On two phones, start a short Back round, play one hole, reconnect and check the tee and total. Verify an off-green putt, pinch in and out, the penciled score and audio. Check the opponent reveal and replay in Async and a single final settlement in Live. For a full Back round, check that 18 continues to 1.

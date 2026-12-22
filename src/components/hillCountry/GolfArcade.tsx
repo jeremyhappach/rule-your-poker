@@ -8,9 +8,9 @@ import {linksAudio} from './linksAudio';
 import {mountGolf} from './client.mjs';
 import layout from './index.html?raw';
 import css from './play.css?inline';
-import tee from './tee.avif';
-import wide from './wide.avif';
-import green from './green.avif';
+import {linksAssetURL} from '@/lib/hillCountry/assets.mjs';
+
+const tee=linksAssetURL('tee'),wide=linksAssetURL('wide'),green=linksAssetURL('green');
 
 const request=<T,>(body:Record<string,unknown>)=>arcadeRequest<T>({...body,game:'hill-country'});
 const markup=layout.slice(layout.indexOf('<div class="phone"'),layout.indexOf('<script'))
@@ -58,12 +58,8 @@ export function CourseSurface({userId,practice,matches,mode,asyncBoard,liveBoard
     };
     const sound=linksAudio(userId,target.current);
     const surveyArt=async()=>{
-      const [{surveyScene},sky,trees]=await Promise.all([
-        import('../../../dev/hill-country/mount-hawley/scene.mjs'),
-        import('../../../dev/hill-country/mount-hawley/prairie-sky.png'),
-        import('../../../dev/hill-country/mount-hawley/canopy.png')
-      ]);
-      return surveyScene(sky.default,trees.default);
+      const {surveyScene}=await import('../../../dev/hill-country/mount-hawley/scene.mjs');
+      return surveyScene(linksAssetURL('sky'),linksAssetURL('trees'));
     };
     const stop=mountGolf(root,{sound,userId,liveBoard,surveyArt,request:asyncBoard?.request??(practice?drill:matches?multiplayer:request),asyncBoard,
       matches,mode,subscribe:matches&&!asyncBoard?subscribe:undefined,practice,storage,images:{tee,green,wide}});
