@@ -1,4 +1,10 @@
-# P-Town Links · Mount Hawley · December 21, 2026 · production smoke pending
+# P-Town Links · Mount Hawley phone follow-up · December 21, 2026 · repeat smoke pending
+
+Jeremy's production smoke on `53812511e` found a short scorecard hold, a spoken result, excess stroke counts, fast flight and a pinch limit that hid the pin on a short wedge. The between-hole card now holds for five seconds with OK to advance. A hole-out shows the result and plays the cup and score tone. The play screen keeps the stroke for this hole and the completed holes' score relative to par.
+
+On the phone, try a 70-yard lob wedge from 20 yards out. Pinch inward in Player View or across the starting zoom in the landing view. Look for the ball, pin and full carry together. Try a drive, listen after holing out, wait for one scorecard and tap OK on the next. [Touch fixture](../../dev/hill-country/mount-hawley/smoke-browser.mjs) and [release checks](LINKS_MOUNT_HAWLEY_RELEASE.md).
+
+# P-Town Links · Mount Hawley · December 21, 2026 · initial production release
 
 The first deployment hit the 95 MB static limit. The retry serves six versioned Links files through Arcade on demand. The local static build is 94.74 MB. Check both the new Mount Hawley artwork and a saved Hill Country round after a fresh load.
 

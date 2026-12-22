@@ -10,7 +10,7 @@ button:active{filter:brightness(1.23)}
 .homebar{position:absolute;bottom:1.25cqh;height:5px;left:33%;width:34%;background:#faf8ef;border-radius:3px}
 .nav{display:grid;grid-template-columns:66px auto 66px;align-items:center;padding:0 5px;background:#091e2d;border-bottom:1px solid #25424d}
 .nav .center{text-align:center;font:600 19px Georgia,serif}
-#hvTitle.round-label{font:600 clamp(11px,3.7cqw,16px)/1.15 system-ui;white-space:normal;letter-spacing:-.025em}
+#hvTitle.round-label{font:600 clamp(14px,4.4cqw,20px)/1.15 Georgia,serif;letter-spacing:-.02em}
 .links-paper{align-self:stretch;flex:0 0 auto;width:100%;overflow:hidden;background:repeating-linear-gradient(88deg,#0000 0px,#00000003 2px,#0000 3px),#fbf6e7;color:#203730;border-radius:10px;box-shadow:0 6px 18px #0003;font:600 clamp(10px,2.9cqw,14px)/1.15 system-ui}
 .links-paper header,.links-paper footer{display:flex;align-items:center;justify-content:space-between;padding:12px 10px;gap:4px}
 .links-paper header{background:#0e4538;color:#ffeec2;border-bottom:2px solid #cfa74e}
@@ -27,7 +27,16 @@ button:active{filter:brightness(1.23)}
 @media(prefers-reduced-motion:no-preference){.links-paper .write path{stroke-dasharray:1;animation:links-write .52s .14s ease-in-out both}}
 #panel .links-courses{flex-shrink:0}
 #panel .links-courses button{margin:0}
-#hvTitle.round-label small{display:block;margin-bottom:1px;color:#e4c883;font:600 clamp(10px,2.9cqw,13px)/1.1 system-ui}
+#panel .links-paper .card-ok{width:22%;min-width:58px;min-height:44px;margin:0;font-size:16px}
+.links-paper header:has(.card-ok){padding-block:6px}
+@container phone (aspect-ratio > 6/5){
+ #panel:has(.card-ok){padding:0 2% 4px}
+ .links-paper:has(.card-ok){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));font-size:clamp(10px,1.7cqw,14px)}
+ .links-paper:has(.card-ok) :is(header,footer,table:only-of-type){grid-column:1/-1}
+ .links-paper:has(.card-ok) :is(td,th){padding:2px 0;height:22px}
+ .links-paper:has(.card-ok) td svg{height:20px}
+ .links-paper:has(.card-ok) footer{padding-block:6px}
+}
 #hvMap{transform-origin:0 0}
 .nav button{color:var(--au);font-size:13px}
 #hvBack{justify-self:start;display:flex;align-items:center;justify-content:center;font-size:25px}

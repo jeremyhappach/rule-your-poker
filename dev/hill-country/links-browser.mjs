@@ -113,8 +113,9 @@ try{
  })
  await page.goto('http://links.test/')
  await page.waitForFunction(()=>window.decoded)
- assert.equal((await page.evaluate(()=>window.decoded)).length,10)
- console.log('PASS ten decoded clips',process.env.HILL_PRODUCTION_MEDIA==='1'?'from production':'from disk')
+ assert.equal((await page.evaluate(()=>window.decoded)).length,9)
+ assert(!(await page.evaluate(()=>window.decoded)).includes('announcer'))
+ console.log('PASS nine nonverbal clips',process.env.HILL_PRODUCTION_MEDIA==='1'?'from production':'from disk')
  const click=name=>page.getByRole('button',{name:name==='Tee'?'Tee Off':name,exact:true}).click()
  const el=name=>page.locator('#hv'+name)
  const touches=await page.context().newCDPSession(page)
@@ -376,7 +377,7 @@ try{
      }
    }
    const audio=await page.evaluate(()=>window.record)
-   const cues=expected==='cup'?['impact-putt','ball-in-cup','announcer','birdie']:expected.startsWith('mute')?[]:
+   const cues=expected==='cup'?['impact-putt','ball-in-cup','birdie']:expected.startsWith('mute')?[]:
      expected==='duff'||expected==='timeout'?['impact-duff','duff']:expected==='putt'?['impact-putt']:['impact-clean']
    assert.deepEqual(audio.map(a=>a.name),cues)
    assert(audio.every(v=>v.signal&&v.state==='running'))
@@ -397,14 +398,13 @@ try{
      assert.deepEqual(await page.evaluate(()=>window.record),audio)
    }else await el('Back').click()
  }
- for(const [n,phrase,music] of [[3,19793,'birdie'],[4,26914,'par'],[5,34035,'bogey'],[6,40999,'double-bogey']]){
+ for(const [n,music] of [[3,'birdie'],[4,'par'],[5,'bogey'],[6,'double-bogey']]){
    await page.evaluate(n=>{window.record=[];window.callScore(n);window.callScore(n)},n)
-   await page.waitForFunction(()=>record.length>=3&&record.every(v=>v.ended))
+   await page.waitForFunction(()=>record.length>=2&&record.every(v=>v.ended))
    const parts=await page.evaluate(()=>window.record)
-   assert.deepEqual(parts.map(v=>v.name),['ball-in-cup','announcer',music])
-   assert.equal(parts[1].offset,phrase/16000)
+   assert.deepEqual(parts.map(v=>v.name),['ball-in-cup',music])
    assert(parts.every(v=>v.signal&&v.state==='running'))
-   for(const i of [1,2])assert(Math.abs(parts[i].at-parts[i-1].at-parts[i-1].duration)<.0001)
+   assert(Math.abs(parts[1].at-parts[0].at-parts[0].duration)<.0001)
    console.log('PASS',music,'one complete audio sequence')
  }
  await page.evaluate(()=>{window.record=[];window.mute(true);window.callScore(2)})

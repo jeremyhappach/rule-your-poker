@@ -1,6 +1,6 @@
 import {putter} from '../../lib/hillCountry/rules.mjs'
 
-const wav=['ball-in-cup','announcer','duff']
+const wav=['ball-in-cup','duff']
 const names=[...wav,'birdie','par','bogey','double-bogey','impact-putt','impact-clean','impact-duff']
 const clips=new Map()
 let loading
@@ -23,37 +23,26 @@ export function preloadSounds(){
   return loading
 }
 
-// The voice track contains separate synthesized calls. Offsets are sample
-// boundaries at 16 kHz, independent of the playback device's sample rate.
-const calls={
-  'Hole in one':[0,12331],Eagle:[12331,7462],Birdie:[19793,7121],Par:[26914,7121],
-  Bogey:[34035,6964],'Double bogey':[40999,10720],'Triple bogey':[51719,11612],
-  'Quadruple bogey':[63331,14861],Albatross:[78192,12137]
-}
-function sequence(group,names,call){
+function sequence(group,names){
   const parts=[]
   let duration=0
   for(const name of names){
     const buffer=clips.get(name)
     if(!buffer)continue
-    const phrase=name==='announcer'?calls[call]:null
-    if(name==='announcer'&&!phrase)continue
-    const offset=phrase?phrase[0]/16000:0
-    const length=phrase?phrase[1]/16000:buffer.duration
-    parts.push({buffer,at:duration,offset,length})
-    duration+=length
+    parts.push({buffer,at:duration})
+    duration+=buffer.duration
   }
   if(!parts.length)return
   return {
     durationMs:Math.ceil(duration*1000)+60,
-    policy:{group:'links-'+group,priority:call?60:42,intervalMs:0},
+    policy:{group:'links-'+group,priority:names[0]==='ball-in-cup'?60:42,intervalMs:0},
     schedule(ctx,destination,track){
       const start=ctx.currentTime
-      for(const {buffer,at,offset,length} of parts){
+      for(const {buffer,at} of parts){
         const src=track(ctx.createBufferSource())
         src.buffer=buffer
         src.connect(destination)
-        src.start(start+at,offset,length)
+        src.start(start+at,0,buffer.duration)
       }
       return true
     }
@@ -76,16 +65,15 @@ export function scoreClip(score,par){
 }
 
 // Schedule every part on one running graph and one deduplicated event.
-// Neither changing panels nor a missing browser speech callback can cut it short.
 export function holeOut(sound,id,e,par,signal){
-  const name=scoreName(e.score,par),music=scoreClip(e.score,par)
-  playSequence(sound,id+':cup',signal,music,['ball-in-cup','announcer',music],name)
+  const music=scoreClip(e.score,par)
+  playSequence(sound,id+':cup',signal,music,['ball-in-cup',music])
 }
-function playSequence(sound,id,signal,group,parts,call){
+function playSequence(sound,id,signal,group,parts){
   if(!sound.enabled())return
   const play=()=>{
     if(signal.aborted||document.hidden||!sound.enabled())return
-    const cue=sequence(group,parts,call)
+    const cue=sequence(group,parts)
     if(!cue)return
     if(sound.result)sound.result(id,cue)
     else sound.present(id,cue)

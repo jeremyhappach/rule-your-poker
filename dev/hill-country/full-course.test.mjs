@@ -10,6 +10,8 @@ import {opening} from './opening.mjs'
 import {MOUNT,configuration,order,totals} from '../../src/lib/hillCountry/rounds.mjs'
 import {legal,puttResistance,powerOnly,rest,dist,project,strike} from '../../src/lib/hillCountry/rules.mjs'
 import {pinchView} from '../../src/components/hillCountry/gestures.mjs'
+import {shotFrame} from '../../src/components/hillCountry/course.mjs'
+import {foregroundShot,trackShot} from '../../src/components/hillCountry/tracking.mjs'
 
 test('the downloadable geometry matches the active survey without bundling artwork or terrain',()=>{
  const file=JSON.parse(readFileSync(new URL('../../public/ptown-links/mount-hawley-geometry.json',import.meta.url),'utf8'))
@@ -109,4 +111,41 @@ test('reversing at either zoom limit responds without a dead zone',()=>{
    v=pinchView(v,{distance:a,x:180,y:300},{distance:b,x:180,y:300},390,600)
    assert.equal(v.scale,k)
  }
+})
+
+test('a pinch can pass through 1x and frame the ball, pin and full wedge in either orientation',()=>{
+ const h=freeze(mount,1,0,0,configuration())
+ const b=rest(h,[-2.5476,307.9186],()=>0)
+ const az=Math.atan2(h.pin[0]-b.p[0],h.pin[1]-b.p[1])
+ const end=project(h,b,17,az*180/Math.PI)
+ assert(Math.abs(dist(b.p,h.pin)-20)<.01&&dist(b.p,end)>65)
+ for(const [w,H] of [[390,580],[557,270]]){
+   const points=[b.p,h.pin,end]
+   const frame=shotFrame(points,az,w,H,w>H)
+   const v=pinchView({scale:2,x:-50,y:-100},{distance:160,x:100,y:100},{distance:36,x:100,y:100},w,H,.35)
+   assert(v.scale<.5&&v.x===0&&v.y===0)
+   for(const p of points){
+     const [x,y]=frame.trans(p,Math.sqrt(v.scale))
+     assert(x>w*.15&&x<w*.85&&y>H*.22&&y<H*.9)
+   }
+   assert(pinchView(v,{distance:36,x:100,y:100},{distance:160,x:100,y:100},w,H,.35).scale>1)
+ }
+})
+
+test('longer foreground carry and rollout use the original trace, contact and result',()=>{
+ const h=freeze(mount,1,0,0,configuration())
+ const b=rest(h,h.tee.at,()=>0,true)
+ const e=strike(h,b,{club:0,aim:0,powerTap:h.meterMs,accuracyTap:1.88*h.meterMs},()=>0)
+ const original=structuredClone(e)
+ const movie=foregroundShot(e,true)
+ const touchdown=event=>event.trace.find(q=>q[0]>e.contactMs&&q[3]===0)[0]
+ assert(!e.duff&&!e.hitTree&&touchdown(movie)>touchdown(e))
+ assert(movie.ms-touchdown(movie)>e.ms-touchdown(e))
+ assert.deepEqual(movie.trace.map(p=>p.slice(1)),e.trace.map(p=>p.slice(1)))
+ assert.equal(movie.contactMs,e.contactMs)
+ assert.deepEqual(trackShot(movie,movie.ms).p,trackShot(e,e.ms).p)
+ assert.deepEqual(e,original)
+ assert.equal(foregroundShot(e),e)
+ const putt={...e,club:5}
+ assert.equal(foregroundShot(putt,true),putt)
 })

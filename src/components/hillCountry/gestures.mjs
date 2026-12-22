@@ -1,12 +1,15 @@
 // Coordinates stay local to the course. The HUD and control hit targets never scale.
-export function pinchView(start,from,to,w,h){
-  const scale=Math.max(1,Math.min(4,start.scale*to.distance/from.distance))
-  const ratio=scale/start.scale
+export function pinchView(start,from,to,w,h,min=1){
+  const scale=Math.max(min,Math.min(4,start.scale*to.distance/from.distance))
+  // Below 1x the camera draws a wider area of the course. Scaling the
+  // existing canvas down would only expose the page behind the scene.
+  if(scale<=1)return {scale,x:0,y:0}
+  const ratio=scale/Math.max(1,start.scale)
   const bound=(x,size)=>Math.max(size*(1-scale),Math.min(0,x))
   return {scale,x:bound(to.x-(from.x-start.x)*ratio,w),y:bound(to.y-(from.y-start.y)*ratio,h)}
 }
 
-export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,detail,signal}){
+export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,detail,signal,minimum=()=>1}){
   const points=new Map()
   let drag,pinch,tap,frame,view,exitLanding=false
   const reset=()=>{
@@ -15,7 +18,7 @@ export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,det
     exitLanding=false
     cancelAnimationFrame(frame)
     view={scale:1,x:0,y:0}
-    detail?.(1)
+    detail?.(1,true)
     canvas.style.transform=''
   }
   reset()
@@ -49,9 +52,10 @@ export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,det
       const current=pair()
       // Rebase at both limits. Reversing direction must work immediately,
       // even after the fingers continue spreading at maximum magnification.
-      view=pinchView(pinch.view,pinch.from,current,scene.clientWidth,scene.clientHeight)
-      if(view.scale<=1.015&&current.distance<pinch.from.distance)view={scale:1,x:0,y:0}
-      if(view.scale===1){
+      const min=minimum()
+      view=pinchView(pinch.view,pinch.from,current,scene.clientWidth,scene.clientHeight,min)
+      if(min===1&&view.scale<=1.015&&current.distance<pinch.from.distance)view={scale:1,x:0,y:0}
+      if(min===1&&view.scale===1){
         pinch.baseDistance=Math.max(pinch.baseDistance,current.distance)
         exitLanding=zoomed()&&current.distance<pinch.baseDistance*.83
       }else{
@@ -62,7 +66,7 @@ export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,det
       pinch.from=current
       cancelAnimationFrame(frame)
       frame=requestAnimationFrame(()=>{
-        canvas.style.transform=view.scale===1?'':'translate3d('+view.x+'px,'+view.y+'px,0) scale('+view.scale+')'
+        canvas.style.transform=view.scale<=1?'':'translate3d('+view.x+'px,'+view.y+'px,0) scale('+view.scale+')'
         detail?.(view.scale)
       })
     }else if(drag){

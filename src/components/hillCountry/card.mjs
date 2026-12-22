@@ -42,7 +42,7 @@ export function paper(parent,h,scores,peers,start=0){
    }
  }
  const foot=element(card,'footer')
- element(foot,'b','Strokes: '+total+' ('+signed(total-par)+')')
+ element(foot,'b','Round '+signed(total-par))
  element(foot,'span',scores.length+' of '+holes.length+' played')
  return card
 }
