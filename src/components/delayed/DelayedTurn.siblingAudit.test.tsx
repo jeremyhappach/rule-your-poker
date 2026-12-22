@@ -224,6 +224,24 @@ it('Quintzee waits on the existing Start button, submits once and rumbles the fi
  await tick(3000);expect(ui.getAllByRole('button',{name:/Die \d: [1-6]/})).toHaveLength(5);
 });
 
+it('Quintzee Run It Back opens a fresh first round even with Start saved for the previous match',async()=>{
+ const previous='ptown:async-turn:request:me:child';
+ const saved=JSON.stringify({op:'action',game:'quintzee',childId:'child',requestId:crypto.randomUUID(),revision:2,segment:5,intent:{type:'start',items:[]}});
+ sessionStorage.setItem(previous,saved);
+ mock.snapshot={...initial('quintzee'),id:'new-child',matchId:'rematch',flowVersion:'delayed/sealed/1',board:null};
+ mock.request.mockImplementation(async body=>{
+  if(body.intent?.type==='start')mock.snapshot={...mock.snapshot,revision:2,board:board('quintzee')};
+  return structuredClone(mock.snapshot);
+ });
+ render(<TooltipProvider><ResponsiveGeometryProvider><MemoryRouter><DelayedTurn childId="new-child" matchId="rematch" userId="me" expectedRound={1} autoStart entryConfirmed/></MemoryRouter></ResponsiveGeometryProvider></TooltipProvider>);
+ await flush();await tick(3000);
+ expect(mock.request.mock.calls.every(([body])=>body.op==='state'&&body.childId==='new-child')).toBe(true);
+ fireEvent.click(screen.getByRole('button',{name:'Start'}));await flush();
+ expect(mock.request.mock.calls.filter(([body])=>body.op==='action')).toMatchObject([[{childId:'new-child',segment:1,revision:1,intent:{type:'start'}}]]);
+ expect(sessionStorage.getItem(previous)).toBe(saved);
+ sessionStorage.removeItem(previous);
+});
+
 it('resumed Quintzee keeps its dice and deadline without another Start or rumble',async()=>{
  mock.snapshot=initial('quintzee');const ui=mount(false,true);await flush();
  expect(ui.queryByRole('button',{name:'Start'})).toBeNull();expect(ui.queryAllByRole('button',{name:/rolling/})).toHaveLength(0);
@@ -283,6 +301,38 @@ function pendingBonus(game:string){
  return {...v,round:3,segment:5,actor:'me',optionalBonus:{actor:'me',choice:'pending'},totals:{me:90000,other:70000},
   ownResults:v.ownResults.map((r:any)=>({...r,round:2}))};
 }
+it.each(['required','lobby','optional'])('Quintzee %s bonus waits for the board Start before rolling once',async entry=>{
+ const optional=entry==='optional';
+ const pending=pendingBonus('quintzee');
+ mock.snapshot={...pending,flowVersion:'delayed/sealed/1',terminal:optional,bonusAvailable:optional,
+  optionalBonus:optional?pending.optionalBonus:undefined,totals:{me:90000,other:optional?70000:85000}};
+ const home={id:'match',status:'active',policyVersion:'delayed/sealed/1',players:[{id:'me',name:'Viewer'},{id:'other',name:'Opponent'}],
+  lineup:[{id:'child',game:'quintzee',round:3,segment:5,regularRounds:2,regularComplete:true,completedRounds:{me:2,other:2},
+   playable:true,actor:'me',terminal:optional,bonusAvailable:optional,config:quintRules}]};
+ mock.rpc.mockImplementation(async name=>name==='delayed_home'?home:{orderedReviews:true,events:[],terminal:optional,
+  bonusAvailable:optional,actor:'me',segment:5,revision:2,started:false,expiresAt:pending.expiresAt,held:false,serverAt:2000});
+ mock.request.mockImplementation(async body=>{
+  if(body.intent?.type==='bonus_play')mock.snapshot={...mock.snapshot,revision:3,optionalBonus:{actor:'me',choice:'play'}};
+  if(body.intent?.type==='start')mock.snapshot={...mock.snapshot,revision:mock.snapshot.revision+1,board:board('quintzee')};
+  return structuredClone(mock.snapshot);
+ });
+ const route=entry==='lobby'?{pathname:'/review',state:{asyncBonusEntry:{childId:'child',round:3,segment:5}}}:'/review?postRound=2';
+ render(<TooltipProvider><ResponsiveGeometryProvider><MemoryRouter initialEntries={[route]}><ChildResults childId="child" matchId="match" userId="me"/></MemoryRouter></ResponsiveGeometryProvider></TooltipProvider>);
+ await flush();
+ if(entry!=='lobby')fireEvent.click(screen.getByRole('button',{name:'Play Bonus Round'}));
+ await flush();await tick(3000);await receive(mock.snapshot);await flush();
+ const actions=()=>mock.request.mock.calls.filter(([body])=>body.op==='action').map(([body])=>body.intent.type);
+ const choices=optional?['bonus_play']:[];
+ expect(actions()).toEqual(choices);
+ expect(screen.queryAllByRole('button',{name:/Die \d:/})).toHaveLength(0);
+ const start=screen.getByRole('button',{name:'Start'});
+ fireEvent.click(start);fireEvent.click(start);await flush();
+ expect(actions()).toEqual([...choices,'start']);
+ expect(screen.getAllByRole('button',{name:/Die \d: rolling/})).toHaveLength(5);
+ await tick(3000);
+ expect(screen.getAllByRole('button',{name:/Die \d: [1-6]/})).toHaveLength(5);
+ expect(actions()).toEqual([...choices,'start']);
+});
 it.each(['tri-towers','quintzee','boxdrop'])('%s skip keeps the decision until Game Complete, with no fourth round or extra Start',async game=>{
  mock.snapshot={...pendingBonus(game),flowVersion:'delayed/sealed/1',terminal:true,bonusAvailable:true};
  const home={id:'match',status:'active',policyVersion:'delayed/sealed/1',organizer:'me',opponent:'other',

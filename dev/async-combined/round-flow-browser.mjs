@@ -22,7 +22,7 @@ try{for(const {game,opponentFirst,finalFirst,bonus,gameCount,defer=false} of sel
  page.setDefaultTimeout(15000);
  page.setDefaultNavigationTimeout(60000);
  console.log('START',game,gameCount,bonus,opponentFirst,finalFirst,'defer='+defer);
- const requests=[],errors=[],seen=new Set();let phase='ready2',round=2,finalSeen=false,loseAck=false,bonusOpen=false;
+ const requests=[],errors=[],seen=new Set();let phase='ready2',round=2,finalSeen=false,finaleSeen=false,loseAck=false,bonusOpen=false;
  const ownBonus=['play','skip'].includes(bonus),competitiveBonus=bonus==='both',regularRounds=game==='run21'?3:2;
  const future=new Date(Date.now()+3600000).toISOString();
  const rules={...JSON.parse(readFileSync('src/lib/triTowers/rules-v2.json','utf8')),version:'tri-towers/5',roundIntroMs:2500,clearCelebrationMs:3000};
@@ -75,12 +75,13 @@ try{for(const {game,opponentFirst,finalFirst,bonus,gameCount,defer=false} of sel
   if(url.pathname.endsWith('/dev/async-combined/review-transport.ts'))return route.fulfill({contentType:'text/javascript',body:
    "async function send(body){const r=await fetch('/fixture-review-api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const v=await r.json();if(!r.ok)throw Error(v.error);return v;}\n"+
    "export const delayedRpc=(name,args={})=>send({name,args});export const delayedRequest=send;export class DelayedRequestError extends Error{};export const gameName=g=>g;export const signed=String;\n"+
+   "export const definitiveDelayedRejection=()=>false;export async function realChessTimer(){throw Error('Unexpected Chess settings request');}\n"+
    "export const supabase={rpc:async(name,args)=>({data:await send({name,args}),error:null}),from:()=>{const q={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:null,error:null})};return q;},channel:()=>{const c={on:()=>c,subscribe:cb=>{cb?.('SUBSCRIBED');return c;},presenceState:()=>({}),track:async()=>{},untrack:async()=>{}};return c;},removeChannel:async()=>{}};"});
   if(url.pathname!=='/fixture-review-api')return route.continue();
   const body=route.request().postDataJSON();requests.push(body);let value;
   // Exercise route/home/review/state loading independently, as on a phone.
   if(['delayed_home','delayed_reviews'].includes(body.name)||body.op==='state'||body.intent?.type==='start')await new Promise(resolve=>setTimeout(resolve,150));
-  if(body.name==='delayed_home'||body.name==='delayed_history_detail')value=home();
+  if(body.name==='delayed_home'||body.name==='delayed_history_detail')value={...home(),runbackEligible:finaleSeen};
   else if(body.name==='delayed_lobby')value={serverAt:Date.now(),matches:[home()],badge:{basis:'actionable-matches/1',count:1,version:snapshot.revision}};
   else if(body.name==='delayed_reviews')value={orderedReviews:true,events:[...eligible().map(e=>({...e,seen:seen.has(e.id)})),...(terminal()?[{id:'final',kind:'child',round:0,seen:finalSeen,receipt:{game,winner:bonus==='opponent'?'other':'me',reason:'normal'}}]:[])],terminal:terminal(),bonusAvailable:bonusOpen,actor:playable()?'me':'other',segment:snapshot.segment,revision:snapshot.revision,started:!!snapshot.board,expiresAt:future,held:false,serverAt:Date.now()};
   else if(body.name==='delayed_review_begin'){assert(eligible().some(e=>e.id===body.args.p_event));value={elapsed:0,seen:seen.has(body.args.p_event)};}
@@ -88,7 +89,7 @@ try{for(const {game,opponentFirst,finalFirst,bonus,gameCount,defer=false} of sel
    await page.evaluate(event=>window.flowTransitions.push({kind:'ack',value:event,at:performance.now()}),body.args.p_event);
    if(body.args.p_event==='final'){assert.equal(seen.size,events.length);assert(!bonusOpen);finalSeen=true;}else seen.add(body.args.p_event);
    if(loseAck){loseAck=false;return route.fulfill({status:503,json:{error:'Simulated lost ACK reply'}});}value=null;
-  }else if(body.name==='delayed_finale_ack')value=null;
+  }else if(body.name==='delayed_finale_ack'){finaleSeen=true;value=null;}
   else if(body.op==='state')value={...snapshot,serverAt:Date.now()};
   else if(body.op==='action'){
    if(body.intent.type==='start'){
@@ -164,17 +165,26 @@ try{for(const {game,opponentFirst,finalFirst,bonus,gameCount,defer=false} of sel
   assert(seen.has('opponent-2'));assert.equal(snapshot.board,null);
   assert.equal(requests.filter(r=>r.intent?.type==='start').length,1,'no bonus Start before consent');
   await page.screenshot({path:resolve(out,`${game}-${gameCount}-${defer?'defer':'play'}-choice.png`)});
+  const begins=requests.filter(r=>r.name==='delayed_review_begin').length,acks=requests.filter(r=>r.name==='delayed_review_ack').length;
   if(defer){
-   const begins=requests.filter(r=>r.name==='delayed_review_begin').length,acks=requests.filter(r=>r.name==='delayed_review_ack').length;
    await page.getByRole('link',{name:'Return to Lobby',exact:true}).click();await lobby();await page.reload();await lobby();
    assert.equal(snapshot.board,null);assert.equal(requests.filter(r=>r.intent?.type==='start').length,1);
    await card();await page.getByRole('link',{name:'Start Round 3',exact:true}).click();
-   await expect.poll(()=>requests.filter(r=>r.intent?.type==='start').length,{timeout:15000}).toBe(2);
+  }else await page.getByRole('button',{name:'Play Bonus Round',exact:true}).click();
+  if(game==='quintzee'){
+   const start=page.getByRole('button',{name:'Start',exact:true});
+   await expect(start).toBeEnabled();
+   await expect(page.getByRole('button',{name:/Die \d:/})).toHaveCount(0);
+   assert.equal(snapshot.board,null);
+   assert.equal(requests.filter(r=>r.intent?.type==='start').length,1,'Quintzee waits for the board Start');
+   await start.click();
+  }
+  await expect.poll(()=>requests.filter(r=>r.intent?.type==='start').length,{timeout:15000}).toBe(2);
+  if(defer){
    assert.equal(requests.filter(r=>r.name==='delayed_review_begin').length,begins,'no Round 2 replay on return');
    assert.equal(requests.filter(r=>r.name==='delayed_review_ack').length,acks,'no duplicate Round 2 ACK');
    await expect(page.getByRole('button',{name:'Play Bonus Round',exact:true})).toHaveCount(0);
-  }else await page.getByRole('button',{name:'Play Bonus Round',exact:true}).click();
-  await expect.poll(()=>requests.filter(r=>r.intent?.type==='start').length,{timeout:15000}).toBe(2);
+  }
   await expect.poll(()=>snapshot.board?.deadline??0).toBeGreaterThan(Date.now());
   assert(snapshot.board?.deadline>Date.now(),'gameplay clock begins after consent');
   await submit();assert(!requests.some(r=>r.intent?.type?.startsWith('bonus_')));
@@ -198,8 +208,13 @@ try{for(const {game,opponentFirst,finalFirst,bonus,gameCount,defer=false} of sel
  }
  if(game==='tri-towers'&&opponentFirst&&!defer&&(!competitiveBonus||finalFirst))assert(!continuation.slice(continuationStart).some(e=>e.kind==='lobby'||e.kind==='play3'),'reveal and bonus/ending stay together');
  if(bonus==='opponent')assert(!requests.some(r=>r.name==='delayed_review_begin'&&r.args.p_event==='opponent-3'));
- await expect(page.getByRole('button',{name:'OK',exact:true})).toHaveCount(0);
- if(gameCount===1){await expect(page.locator('.async-finale')).toBeVisible({timeout:15000});await expect(page.getByRole('link',{name:'Return to Lobby',exact:true})).toBeVisible({timeout:15000});await page.getByRole('link',{name:'Return to Lobby',exact:true}).click();await lobby();}
+ await page.getByRole('button',{name:'OK',exact:true}).click();
+ if(gameCount===1){
+  const finale=page.locator('.async-finale');
+  await finale.getByRole('button',{name:'OK',exact:true}).click();
+  await expect(finale.getByRole('link',{name:'Run It Back'})).toHaveAttribute('href',/runback=match/);
+  await finale.getByRole('link',{name:'Return to Lobby',exact:true}).click();await lobby();
+ }
  else {await lobby();await expect(page.locator('.async-finale')).toHaveCount(0);}
  assert.equal(seen.size,events.length);assert.deepEqual(errors,[]);
  evidence.push({game,opponentFirst,finalFirst,bonus,gameCount,defer,passed:true,entry,continuation,requests,errors});

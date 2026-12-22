@@ -1,3 +1,9 @@
+# Quintzee · Async bonus Start · December 22, 2026 · phone smoke pending
+
+Play Bonus Round and the lobby’s Start Round 3 now open an unstarted Quintzee board. Tap Start on the board to roll the first dice and begin the gameplay clock. Optional Play and Skip, existing rolls, scoring, deadlines and settlement keep their previous behavior.
+
+On a phone, try playing immediately after Round 2 and returning through the lobby. Wait on each empty board, then tap Start and check for a single roll. Resume a started bonus and check that the dice stay put. Use Run It Back and confirm the new match waits for Start again.
+
 # P-Town Frolf · Async scorecard · December 22, 2026 · phone smoke pending
 
 Open Scorecard at hole-out or on Match Home, or use Flights during a hole. Both rows follow the selected Bradley Park starting side. The server returns the viewer's own scores and acknowledged opponent holes. A dot marks a sealed result. Totals and par use disclosed holes only. Watching or skipping a replay updates the card before the next tee. The card reads existing match state without issuing a start or an acknowledgment.

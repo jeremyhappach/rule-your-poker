@@ -67,7 +67,7 @@ import type {project} from '../../../server/delayed/adapter';
 import '@/lib/arcade/arcade.css';
 type Snapshot=Awaited<ReturnType<typeof project>>;
 
-export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=false,entryConfirmed=false,startBonus=false,players:participants=[],headerOpponent,realMoney=false,onComplete}:{childId:string;matchId:string;userId:string;expectedRound?:number;autoStart?:boolean;entryConfirmed?:boolean;startBonus?:boolean;players?:{id:string;name:string}[];headerOpponent?:GameplayOpponent;realMoney?:boolean;onComplete?:()=>void|Promise<void>}){
+export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=false,entryConfirmed=false,players:participants=[],headerOpponent,realMoney=false,onComplete}:{childId:string;matchId:string;userId:string;expectedRound?:number;autoStart?:boolean;entryConfirmed?:boolean;players?:{id:string;name:string}[];headerOpponent?:GameplayOpponent;realMoney?:boolean;onComplete?:()=>void|Promise<void>}){
  const [turnConfirmed,setTurnConfirmed]=useState(entryConfirmed);
  const [fastEnvelope,setFastEnvelope]=useState<FastEnvelope|null>(null);
  const [snapshot,setSnapshot]=useState<Snapshot|null>(null),[requestError,setError]=useState(''),[pending,setPending]=useState(false),[now,setNow]=useState(Date.now()),[tab,setTab]=useState<ShellTabId>('cards');
@@ -348,10 +348,11 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
   finish(snapshot);
  },[resultUntil,now,snapshot,userId,finish,interruptAudio]);
  useEffect(()=>{
-  if(!autoStart||!turnConfirmed||bonusIntroActive||!snapshot||snapshot.optionalBonus?.choice==='pending'||snapshot.game==='quintzee'&&!startBonus||snapshot.board||ended||pending||request.current||error||snapshot.held||snapshot.actor!==userId||now>=Date.parse(snapshot.expiresAt))return;
+  // Entering a Quintzee round only opens the board. Its Start button owns the first roll.
+  if(!autoStart||!turnConfirmed||bonusIntroActive||!snapshot||snapshot.optionalBonus?.choice==='pending'||snapshot.game==='quintzee'||snapshot.board||ended||pending||request.current||error||snapshot.held||snapshot.actor!==userId||now>=Date.parse(snapshot.expiresAt))return;
   if(document.hidden||!navigator.onLine)return;
   void act({type:'start'});
- },[turnConfirmed,hasCompletion,autoStart,startBonus,bonusIntroActive,snapshot,ended,pending,error,now,userId]);
+ },[turnConfirmed,hasCompletion,autoStart,bonusIntroActive,snapshot,ended,pending,error,now,userId]);
  const view:BoardProjection|undefined=snapshot?.game==='run21'&&board?{config:snapshot.config as BoardProjection['config'],
   roundId:childId+':'+presentationSegment,roundNumber:displayRound!,viewerId:userId,boards:{[userId]:board},players:[{id:userId,name:'You'}],
   active_player_id:ended?null:userId,liveBoards:true,revealed:false,cumulative:runResult?{...snapshot.totals,[userId]:runTotal}:snapshot.totals,scorePresentation:runPresentation,presentationKey:childId,
