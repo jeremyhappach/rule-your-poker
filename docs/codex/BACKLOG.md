@@ -1,3 +1,10 @@
+## Implemented, phone smoke pending — P-Town Links putting line visibility — December 21, 2026
+
+Jeremy reported during Mount Hawley production phone smoke that the dashed
+aiming guide nearly disappeared past the dashed square. Putts now have a
+bright yellow center on a continuous navy outline above the moving slope
+markers. Check the far end of a long putt in Player View, zoom and Map.
+
 # Queued · Bradley Park Main placements · December 21, 2026
 
 Jeremy approved Ledgestone 2025 as the playable layout. Keep Main reference-only until current tee and basket coordinates are independently verifiable. Check active alternate placements, wooded lines and OB relief before adding Main. [Survey evidence](../../dev/frolf/bradley/README.md).

@@ -1,6 +1,6 @@
 import {dist,bearing,putter} from '../../lib/hillCountry/rules.mjs'
 
-import {landingMark,target,greenGrid,greenHeight} from './contours.mjs'
+import {landingMark,target,greenGrid,greenHeight,puttGuide} from './contours.mjs'
 import {trackShot,mix,ease} from './tracking.mjs'
 import {landscape} from './landscape.mjs'
 import {golfer,putterHead} from './swing.mjs'
@@ -134,9 +134,10 @@ function putting(canvas,h,b,atlas,scene){
       const [u,v]=position(target(h,b,k,a))
       c.drawImage(overlay,0,0,w,H)
       ellipse(c,x,cupY,cupR,cupR*.36,'#152012')
-      guide(c,x,ballY,u,v,clamp(ballR*.17,2,4))
       ball(x,ballY,ballR)
-      return dots?time=>dots(time,c):undefined
+      return puttGuide(c,[x,ballY],[u,v],{
+        ballR,cup:[x,cupY,cupR,cupR*.36],flow:dots?time=>dots(time,c):undefined
+      })
     },
     frame(e,t){
       const {p,close,drop}=trackShot(e,t)
@@ -333,7 +334,8 @@ function shotView({c,w,H,reset,h,b,animated,x,y,size,screen,turfMask,scene}){
     const p=target(h,b,k,a),[u,v]=screen(p)
     c.save()
     if(turfMask)c.clip(turfMask,'evenodd')
-    guide(c,x,y-6,u,v,clamp(H/184,2,3.4))
+    if(putter(k))puttGuide(c,[x,y-6],[u,v],{ballR:3})
+    else guide(c,x,y-6,u,v,clamp(H/184,2,3.4))
     landingMark(c,u,v,Math.min(w,H)*.042,.36)
     c.restore()
     if(scene){

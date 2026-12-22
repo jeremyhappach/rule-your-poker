@@ -19,12 +19,14 @@ page.on('pageerror',error=>{errors.push(error.message);console.error(error.messa
 const capture=async name=>{
   if(process.env.HILL_CAPTURES)await page.screenshot({path:join(process.env.HILL_CAPTURES,name+'.png')})
 }
-let number=1
+let number=1,puttFeet=0
 await page.exposeFunction('read',cmd=>{
   assert.equal(cmd.op,'read')
   const h=roundCard(mount,1,number,settings)
-  const ball=number===1?rest(h,[-2.5476,307.9186],()=>0):rest(h,h.tee.at,()=>0,true)
-  if(number===1)assert(Math.abs(dist(ball.p,h.pin)-20)<.01&&ball.ground==='fairway')
+  const ball=puttFeet?rest(h,[h.pin[0],h.pin[1]-puttFeet/3],()=>0):
+    number===1?rest(h,[-2.5476,307.9186],()=>0):rest(h,h.tee.at,()=>0,true)
+  if(puttFeet)assert.equal(ball.ground,'green')
+  else if(number===1)assert(Math.abs(dist(ball.p,h.pin)-20)<.01&&ball.ground==='fairway')
   return {h,id:game,revision:number,table:{id:game,hostUserId:user},mode:'live',phase:'play',mine:true,
     now:Date.now(),turnDue:Date.now()+35000,events:[],prior:[5,4].slice(0,number-1),
     me:{score:number===1?2:0,shots:[],ball},other:{score:0,shots:[]},peerScores:[4,4,0].slice(0,number)}
@@ -49,6 +51,31 @@ await page.route('**/*',route=>{
 })
 const q=id=>page.locator('#hv'+id)
 const view=()=>q('Map').getAttribute('aria-label')
+// Sample the actual aim canvas in both halves of this 30-foot putt, including
+// the distant rows of the grid. A few isolated slope dots cannot pass.
+async function checkGuide(){
+  const bands=await q('Map').evaluate(async canvas=>{
+    await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+    const {width:w,height:h}=canvas
+    const data=canvas.getContext('2d').getImageData(0,0,w,h).data
+    return [.35,.56].map(start=>{
+      let visible=0,edge=0
+      const rows=Math.floor(h*.1)
+      for(let y=Math.floor(start*h),i=0;i<rows;i++,y++){
+        let bright=false,dark=false
+        for(let x=Math.floor(w*.35);x<w*.7;x++){
+          const n=4*(y*w+x)
+          if(data[n]>230&&data[n+1]>215&&data[n+2]<100)bright=true
+          if(data[n]<35&&data[n+1]<62&&data[n+2]<90)dark=true
+        }
+        if(bright)visible++
+        if(dark)edge++
+      }
+      return [visible/rows,edge/rows]
+    })
+  })
+  for(const [bright,dark] of bands)assert(bright>.5&&dark>.85,await view()+' guide '+JSON.stringify(bands))
+}
 const touch=await page.context().newCDPSession(page)
 const pinch=async (a,b)=>{
   const box=await q('Scene').boundingBox()
@@ -60,6 +87,29 @@ const pinch=async (a,b)=>{
   await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
 }
 try{
+  puttFeet=30
+  for(const [width,height] of [[390,844],[844,390]]){
+    await page.setViewportSize({width,height})
+    await page.goto('http://links.test/')
+    await q('Tap').waitFor()
+    assert.equal(await view(),'Putting green')
+    await checkGuide()
+    await capture('putt-straight-'+width)
+    await q('R').evaluate(button=>{for(let i=0;i<12;i++)button.click()})
+    await checkGuide()
+    await capture('putt-break-'+width)
+    await q('Zoom').tap()
+    await checkGuide()
+    await capture('putt-zoom-'+width)
+    await q('Plan').tap()
+    await q('Plan').tap()
+    assert.equal(await view(),'Bird’s-eye view')
+    await checkGuide()
+    await capture('putt-map-'+width)
+    console.log('PASS straight and angled putt contrast through the grid, zoom and map',width,height)
+  }
+  puttFeet=0
+  await page.setViewportSize({width:390,height:844})
   await page.goto('http://links.test/')
   await q('Tap').waitFor()
   assert.equal(await q('Title').innerText(),'Mt. Hawley · E')

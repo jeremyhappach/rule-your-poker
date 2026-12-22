@@ -13,6 +13,35 @@ export function target(h,b,k,a){
   return project(h,b,k,a,Math.min(clubs[k][1],distance*3))
 }
 
+// Draw in screen space so distance and perspective never shrink the guide
+// to the size of the moving slope dots. Keep the actual aim endpoint.
+export function puttGuide(c,[x,y],[u,v],{pixel=1,ballR,cup,flow}){
+  const mask=new Path2D()
+  mask.rect(0,0,c.canvas.width,c.canvas.height)
+  mask.moveTo(x+ballR,y)
+  mask.arc(x,y,ballR,0,Math.PI*2)
+  if(cup){
+    const [cx,cy,rx,ry]=cup
+    mask.moveTo(cx+rx,cy)
+    mask.ellipse(cx,cy,rx,ry,0,0,Math.PI*2)
+  }
+  function paint(){
+    c.save()
+    c.clip(mask,'evenodd')
+    c.lineCap='round'
+    c.beginPath()
+    c.moveTo(u,v);c.lineTo(x,y)
+    c.strokeStyle='#082139';c.lineWidth=6.8*pixel;c.stroke()
+    c.setLineDash([10*pixel,7*pixel])
+    c.strokeStyle='#fff449';c.lineWidth=3.6*pixel;c.stroke()
+    c.restore()
+  }
+  paint()
+  // The static aim image is also used without motion. When animating the
+  // contour layer, restore the guide above it on every frame.
+  if(flow)return time=>{flow(time);paint()}
+}
+
 // Percent grade comes directly from the same height field used for roll.
 // Colour, line weight and the speed of downhill markers encode the same bands.
 export const slopeBand=g=>g<.35?0:g<1.6?1:g<3.2?2:3

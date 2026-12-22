@@ -1,7 +1,7 @@
 import {dist,bearing,project,putter} from '../../lib/hillCountry/rules.mjs'
 
 import {landscape} from './landscape.mjs'
-import {contours,landingMark,target} from './contours.mjs'
+import {contours,landingMark,target,puttGuide} from './contours.mjs'
 
 const cache=new WeakMap()
 // Frame the actual shot in the same bearing as the course map. Reserve
@@ -81,7 +81,8 @@ export function map(canvas,h,ball,overview=false,club,focus=null,scene,plan) {
     g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,pi*2);g.fill()
   }
   const [x,y]=trans(h.pin)
-  disk(x,y,green?Math.max(.09*scale,6*d):4*d,'#f4ecc5')
+  const cupR=green?Math.max(.09*scale,6*d):4*d
+  disk(x,y,cupR,'#f4ecc5')
   disk(x,y,green?Math.max(.08*scale,4.5*d):3*d,'#1f3114')
   g.strokeStyle='#fff8df';g.lineWidth=d*1.6;g.beginPath();g.moveTo(x,y);g.lineTo(x,y-25*d);g.stroke()
   g.fillStyle='#d93425';g.beginPath();g.moveTo(x,y-26*d);g.lineTo(x+17*d,y-21*d);g.lineTo(x,y-16*d);g.fill()
@@ -104,8 +105,14 @@ export function map(canvas,h,ball,overview=false,club,focus=null,scene,plan) {
       const [u,v]=trans(p)
       const detail=!longClub||scale*zoom>=10*d
       const flow=focus&&detail?contours(c,h,ball,k,a,longClub?h.pin:p,trans,{scale,pixel:d,zoom}):null
+      if(putter(k)){
+        ballAt(ball.p)
+        return puttGuide(c,trans(ball.p),[u,v],{
+          pixel:d/Math.sqrt(zoom),ballR:(green?6:4.5)*d,cup:[x,y,cupR,cupR],flow
+        })
+      }
       line([ball.p,p],true)
-      if(!putter(k))landingMark(c,u,v,Math.min(w,H)*.032/zoom,1)
+      landingMark(c,u,v,Math.min(w,H)*.032/zoom,1)
       if(longClub&&(focus||plan.scale<1)&&Math.hypot(u-x,v-y)>40*d){
         c.save()
         c.font='600 '+11*d+'px system-ui'

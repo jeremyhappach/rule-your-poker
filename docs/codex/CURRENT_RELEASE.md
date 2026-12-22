@@ -1,3 +1,7 @@
+# P-Town Links · Putting line · December 21, 2026 · phone smoke pending
+
+Mount Hawley phone smoke showed that the old pale dots blended into the slope grid. The putting guide now uses bright yellow dashes on a dark navy outline that stays visible above the animated slope dots. It uses the same aim target and preserves putt power, break, scoring and playback. [Browser check](../../dev/hill-country/mount-hawley/smoke-browser.mjs) covers the near and far portions of a 30-foot Hole 1 putt. On a phone, aim to either side of the cup and compare Player View, zoom and Map.
+
 # P-Town Frolf · Bradley Park · December 21, 2026 · production smoke pending
 
 [Release qualification](FROLF_BRADLEY.md). Ledgestone 2025 is the first playable Bradley Park layout. Arcade includes Timber Hollow and single holes. Async and Live share the Links play-chip lifecycle. Main remains a reference card until its active placements can be verified.
