@@ -1,3 +1,11 @@
+# P-Town Frolf · Courses and shot progression · December 22, 2026 · phone smoke pending
+
+Arcade, Async and Live share the course picker. Bradley Park Lower uses the existing Ledgestone 2025 data and rules. McNaughten is disabled. Forehand and Backhand preferences are stored per player on the device. The scorecard draws upright digits. Putts have no suggested power marker. The three-second landing and Next shot share one action. Live rereads the saved turn and hole-outs retain scorecard progression.
+
+The installed `20261222224054_frolf_arcade_abandon` migration closes a confirmed, owner-matched Arcade Frolf revision without posting a score. The [rollback proof](../../supabase/hill-country/frolf-rollback.sql) passed before and after installation. The existing Live clock and Async forfeits still apply.
+
+For phone smoke, choose a course in each mode. Throw Forehand, return to the saved hole and check the next tee. Compare a timed advance with Next shot, finish a putt and check the pencilled score. In a disposable Arcade round, cancel Abandon once, confirm it from the lobby and reload. Check an existing Bradley match and verify the other player's turn remains protected.
+
 # P-Town Frolf · Throw recovery and hole previews · December 22, 2026 · phone smoke pending
 
 On Bradley Park Hole 6, the Arcade finish read reached the server before expiry, but the save crossed the deadline. PostgreSQL rejected it as `golf:stale`. The server recorded a missed release. The old Retry button resubmitted the closed attempt. Frolf now starts the meter on the first tap, waits for the matching begin receipt before submitting the release and reads the saved card after a failure. Resume checks again after an interruption. A retry requires the same active attempt, hole and shot sequence and retains the original request and Async revision. Only the Live host can resume an intentional table pause. Existing scores and deadlines are unchanged.

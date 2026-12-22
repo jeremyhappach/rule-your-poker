@@ -1,7 +1,7 @@
 import {courses,paper} from './scorecard.mjs'
 import {fieldFor} from '../../lib/frolf/field.mjs'
 import {bag,dist,bearing,feet,clamp,windOptions,tee,version} from '../../lib/frolf/course.mjs'
-import {isPutt,aimPower,simulate} from '../../lib/frolf/flight.mjs'
+import {isPutt,simulate} from '../../lib/frolf/flight.mjs'
 import {examples,resolveThrow,passMs,position,strength,endMs} from '../../lib/frolf/throws.mjs'
 import {courseGestures} from '../hillCountry/gestures.mjs'
 import {meterFrame,sampleShotClock} from '../hillCountry/tracking.mjs'
@@ -10,6 +10,7 @@ import {scoreName} from '../hillCountry/impact.mjs'
 import {createView,flightRoute,sample} from './view.mjs'
 import {sound} from './sound.mjs'
 
+const preferredHands=new Map()
 export function mountFrolf(root,host){
 const $=id=>root.getElementById(id)
 const dialog=root.querySelector('dialog')
@@ -22,7 +23,13 @@ const pct=p=>Math.round(p*100)+'%'
 const wrap=a=>((a+540)%360)-180
 const invite=location.hash.slice(1)
 let field=fieldFor(),{pin,par}=field
-let card,render,mode='loading',disc,style='backhand',angle=0,aim,map=false,scale=1,meter,preview,raf
+const handKey='frolf-hand:'+(host?.userId??'practice')
+let style=preferredHands.get(handKey)
+try{
+  const saved=localStorage.getItem(handKey)
+  if(saved==='forehand'||saved==='backhand')style=saved
+}catch{/* The in-memory choice survives remounts even if storage is blocked. */}
+let card,render,mode='loading',disc,angle=0,aim,map=false,scale=1,meter,preview,raf
 let previousView,scout,previewPower,visitedTee
 const putting=()=>isPutt(card.lie,disc,field)
 const heading=()=>bearing(card.lie,pin)
@@ -71,7 +78,7 @@ function showBank(icon,value){
 }
 function plan(){
   if(mode!=='plan')return
-  const putt=putting(),predicted=putt?aimPower(card.lie,field):previewPower
+  const putt=putting(),predicted=putt?1:previewPower
   preview=projection(predicted)
   readDistance(dist(card.lie,pin))
   const d=bag.find(b=>b.id===disc)
@@ -82,15 +89,15 @@ function plan(){
   $('handChoice').querySelector('b').textContent=handName(style)
   $('flightChoice').hidden=$('handChoice').hidden=putt
   $('sweet').hidden=putt
-  $('goal').hidden=!putt&&predicted===1
+  $('goal').hidden=putt||predicted===1
   $('goal').style.left=pct(predicted)
   $('needle').style.left='0%'
   $('powerLock').hidden=true
   $('fill').style.width='0%'
   $('action').textContent=putt?'Start putt':'Start throw'
   const hit=preview.events.find(e=>e.kind==='tree')
-  $('hint').textContent=putt?'Stop at the white marker':hit?'Tree at '+feet(dist(card.lie,hit.p))+' ft':'Drag to aim · Pinch to zoom'
-  $('percent').textContent=putt?'Target '+pct(predicted):pct(predicted)+' power · '+feet(preview.travel)+' ft'
+  $('hint').textContent=putt?'Tap once for power':hit?'Tree at '+feet(dist(card.lie,hit.p))+' ft':'Drag to aim · Pinch to zoom'
+  $('percent').textContent=putt?'Putt':pct(predicted)+' power · '+feet(preview.travel)+' ft'
   $('switch').setAttribute('aria-pressed',String(map))
   $('degrees').textContent=Number(wrap(aim-heading()).toFixed(1))+'°'
   refreshWind(card.wind,aim)
@@ -195,7 +202,9 @@ function refreshWind(wind,a){
   $('arrow').style.transform='rotate('+read.angle+'deg)'
   $('arrow').style.visibility=read.mph?'visible':'hidden'
 }
+let landingTimer
 function setMode(next){
+  clearTimeout(landingTimer)
   if(mode==='tour')cancelAnimationFrame(raf)
   mode=next
   const planning=next==='plan'
@@ -313,7 +322,11 @@ button('flightChoice',()=>pick('Choose a flight','angle',[-18,0,18].map(value=>{
 }),angle,value=>{angle=value}))
 button('handChoice',()=>pick('Choose a throw','style',['backhand','forehand'].map(value=>({
   value,name:handName(value),icon:$('handChoice').querySelector('svg').cloneNode(true)
-})),style,value=>{style=value}))
+})),style,value=>{
+  style=value
+  preferredHands.set(handKey,value)
+  try{localStorage.setItem(handKey,value)}catch{/* Storage can be disabled. */}
+}))
 dialog.addEventListener('click',e=>{
   if(e.target!==dialog||!dialog.classList.contains('picker'))return
   const r=dialog.getBoundingClientRect()
@@ -456,6 +469,7 @@ function present(data,cmd){
   }
   card=data
   if(!render){
+    style??=card.shots.findLast(s=>s.style==='forehand'||s.style==='backhand')?.style??'backhand'
     field=fieldFor(card.data)
     pin=field.pin;par=field.par
     root.querySelector('.hole').textContent=String(field.number).padStart(2,'0')
@@ -492,7 +506,12 @@ function present(data,cmd){
   shownEvent=event
   if(v.paused)return ready()
   const expected=cmd.op==='throw'?cmd.seq:cmd.recovered
-  if(card.shots.length===expected&&!card.shots.at(-1).whiff)return play(card.shots.at(-1),'live')
+  if(card.shots.length===expected&&!card.shots.at(-1).whiff){
+    // A local flight already covers the release hold. Its own ready alarm
+    // must not cut short the landing or move past a hole-out scorecard.
+    if(!host.liveBoard)clearTimeout(alarm)
+    return play(card.shots.at(-1),'live')
+  }
   if(unseen&&!latest.mine&&(old||v.now-latest.at<1000)){
     const shot=v.other.shots[latest.seq-1]
     if(shot&&!shot.whiff)return play(shot,'peer')
@@ -526,7 +545,7 @@ function startMeter(){
   // attempt while power is selected; finish still waits for its exact key.
   if(host)meter.begin=submit({op:'begin',seq:card.shots.length,input:{club:{disc,style,angle},aim}})
   $('action').textContent=meter.putt?'Release putt':'Lock power'
-  $('hint').textContent=meter.putt?'Tap at the marker':'Tap for power, then tap in teal'
+  $('hint').textContent=meter.putt?'Tap to release at your chosen power':'Tap for power, then tap in teal'
   raf=requestAnimationFrame(meterFrameAt)
 }
 async function finishMeter(input){
@@ -593,7 +612,7 @@ $('controls').addEventListener('pointerdown',e=>{
 })
 $('action').onclick=e=>{if(e.detail===0)tap(performance.now())}
 
-const eventName={road:'Road OB +1',creek:'Creek OB +1',path:'Path OB +1',tree:'Tree kick',skip:'Skip',slide:'Slide',roll:'Roll',metal:'Rim',chains:'Chains',caught:'In the basket',edge:'Practice boundary'}
+const eventName={road:'Road OB +1',creek:'Creek OB +1',path:'Path OB +1',tree:'Tree kick',metal:'Rim',chains:'Chains',caught:'In the basket',edge:'Practice boundary'}
 // A compact overhead trace keeps the early turn and late fade visible
 // even when the chase camera is directly in line with the flying disc.
 function trackingPanel(shot){
@@ -663,8 +682,9 @@ function play(shot,kind){
       const cue=cues[cursor++]
       if(kind!=='demo'||cue.kind!=='caught')audio.play(cue.kind,shot.score??shot.seq,par)
     }
-    $('flight').hidden=cursor<1
-    $('flight').textContent=cursor<1?'':cursor===1?'In flight':eventName[cues[cursor-1].kind]
+    const caption=cursor===1?'In flight':eventName[cues[cursor-1]?.kind]
+    $('flight').hidden=!caption
+    $('flight').textContent=caption??''
     render(shot,ms,fromMap,false)
     ribbon(ms)
     previous=ms
@@ -672,9 +692,10 @@ function play(shot,kind){
     else if(kind==='review'){
       void host.asyncBoard.request({id:card.id,op:'checkpoint',offset}).catch(()=>{})
       reviewNext()
-    }else if(host?.liveBoard&&['peer','live'].includes(kind))void submit({op:'read'})
-    else if(kind==='live')settled(shot)
+    }else if(kind==='peer')void submit({op:'read'})
+    else if(kind==='live')settled(shot,true)
     else{
+      $('flight').hidden=false
       $('flight').textContent=feet(shot.travel)+' ft thrown · '+feet(shot.remaining)+' ft left'
       const again=document.createElement('button')
       again.className='primary'
@@ -702,26 +723,48 @@ function restore(){
     plan()
   }
 }
-function settled(shot){
+function settled(shot,landed=false){
   setMode('result')
   readDistance(shot.remaining)
   render(shot,shot.ms,false,false)
   refreshWind(shot.wind,shot.aim)
   $('countLabel').textContent='Strokes'
   $('count').textContent=card.score
-  const title=card.done?scoreName(card.score,par):shot.events.map(e=>eventName[e.kind]).join(' · ')
+  const title=card.done?scoreName(card.score,par):shot.events.map(e=>eventName[e.kind]).filter(Boolean).join(' · ')
   const stats=card.done?[[field.number,'Hole'],[par,'Par'],[card.score,'Strokes']]:
     [[feet(shot.travel)+' ft','Thrown'],[feet(shot.remaining)+' ft','Remaining']]
-  $('result').innerHTML='<h2>'+title+'</h2><div class="score">'+stats.map(([v,k])=>'<div>'+v+'<small>'+k+'</small></div>').join('')+
+  const nextShot=host?.liveBoard||!card.done
+  const hasCard=card.data&&(!host?.asyncBoard||host.scorecard)
+  const next=nextShot?'Next shot':hasCard?'Scorecard':host?.asyncBoard?'Match home':host?'Courses':'Play again'
+  $('result').innerHTML=(title?'<h2>'+title+'</h2>':'')+'<div class="score">'+stats.map(([v,k])=>'<div>'+v+'<small>'+k+'</small></div>').join('')+
     '</div><div class="row"><button id="watch">Replay</button><button class="primary" id="next">'+
-    (card.done?(host?.asyncBoard&&!host.scorecard?'Match home':card.data?'Scorecard':host?'Courses':'Play again'):isPutt(card.lie,'putter',field)?'Line up putt':'Next throw')+'</button></div>'
+    next+'</button></div>'
   if(card.done){
     const rest=document.createElement('p')
     rest.textContent=feet(shot.travel)+' ft '+(shot.putting?'putt':'throw')+' · 0 ft remaining'
     $('result').querySelector('.score').after(rest)
   }
   button('watch',()=>play(shot,'replay'))
-  button('next',()=>card.done&&host?.asyncBoard&&!host.scorecard?host.asyncBoard.exit():card.done&&host&&!card.data?host.home():card.done&&card.data?showCard():card.done?restart(windOptions.findIndex(w=>w.join()===card.wind.join())):fresh())
+  // The button and timer consume the same landing. Replays, reloads and
+  // new snapshots must never trigger a second transition from this result.
+  const control=$('next')
+  function advance(){
+    if(registry.signal.aborted||leaving||mode!=='result'||dialog.open||control!==$('next')||control.disabled)return
+    clearTimeout(landingTimer)
+    control.disabled=true
+    if(host?.liveBoard)return submit({op:'read'})
+    if(!card.done)return dirty&&host?submit({op:'read'}):fresh()
+    control.disabled=false
+    if(hasCard)return showCard()
+    if(host?.asyncBoard)return host.asyncBoard.exit()
+    if(host)return host.home()
+    restart(windOptions.findIndex(w=>w.join()===card.wind.join()))
+  }
+  control.onclick=advance
+  if(landed&&(nextShot||hasCard))landingTimer=setTimeout(()=>{
+    if(dialog.open)dialog.addEventListener('close',advance,{once:true,signal:registry.signal})
+    else advance()
+  },3000)
 }
 function restart(wind){
   dialog.close()
@@ -804,6 +847,20 @@ function flights(){
     b.onclick=()=>{dialog.close();play(shot,demo?'demo':'replay')}
   }
   if(!host?.liveBoard)add('button',host?.asyncBoard?'Match home':'Courses').onclick=club
+  if(host?.abandon&&card.v.phase==='play'&&!card.totals.complete){
+    const stop=add('button','Abandon round')
+    stop.onclick=async()=>{
+      if(stop.disabled)return
+      stop.disabled=true
+      try{await host.abandon(card.v.revision)}
+      catch{
+        add('p','Couldn’t confirm abandonment. Close Flights to reload your saved round.')
+        dirty=true
+      }finally{stop.disabled=false}
+    }
+  }
+  if(host?.asyncBoard)add('p','Match home saves your place. The 48-hour hole deadline still applies. Missing it costs one stake if your opponent finishes. If neither finishes, the game is a draw.')
+  if(host?.liveBoard)add('p','Leaving the table keeps your stake in play. The clock runs unless the host pauses. Each missed turn costs a stroke. Two in a row end your hole at eight strokes or more.')
   if(card.data)scorecard()
   else {
   add('h3','Example flights')
@@ -815,7 +872,7 @@ function flights(){
   if(!card.score)add('p','Each throw will appear here for replay.')
   for(const shot of card.shots)if(!shot.whiff)row(shot,false)
   add('h3','How to play')
-  add('p','Drag or tap the arrows to aim. Double-tap the course for an overhead view. Explore lets you follow the dotted line and try different powers. The red marker predicts a tree hit. A white marker on the meter helps match the preview. Putts keep their recommended target. Tap to start, lock power, then release in teal. Inside 42 ft choose the putter and tap at the white marker.')
+  add('p','Drag or tap the arrows to aim. Double-tap the course for an overhead view. Explore lets you follow the dotted line and try different powers. The red marker predicts a tree hit. For throws, tap to start, lock power, then release in teal. Inside 42 ft choose the putter, start the meter and tap once at your chosen power.')
   add('p','Right-handed throws. Hyzer banks toward the fade, anhyzer away. The wind arrow points where the air moves. Marked OB adds one stroke. Timber Hollow has no OB.')
   if(card.data||host){dialog.showModal();return}
   add('h3','Start a new card')
@@ -843,6 +900,7 @@ void submit({op:'read',invite})
 return ()=>{
   leaving=true
   clearInterval(ticker)
+  clearTimeout(landingTimer)
   clearTimeout(alarm)
   cancelAnimationFrame(raf)
   registry.abort()

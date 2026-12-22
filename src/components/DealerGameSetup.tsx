@@ -3,7 +3,6 @@ import {GameArtwork} from '@/components/midnight/GameArtwork';
 import {SettingRow,InlineSettingRow,AmountControl,ToggleRow} from '@/components/midnight/Settings';
 import type {ReactNode} from 'react';
 import {FARKLE_ENDGAME_LABELS,type FarkleEndgame} from '@/lib/farkle/types';
-import {BRADLEY,discConfig} from '@/lib/frolf/identity.mjs';
 import FrolfPicker from '@/components/frolf/FrolfPicker';
 import CoursePicker,{type RoundConfig} from './hillCountry/CoursePicker';
 import {useChessAccess,useBackgammonAccess,useLinksAccess} from '@/hooks/useChessAccess';
@@ -234,6 +233,7 @@ const DealerGameSetupInner = ({
   const quintzeeAllowed = useQuintzeeAccess(gameId);
   const backgammonAllowed=useBackgammonAccess(gameId);
   const linksAllowed=useLinksAccess(gameId);
+  const [isFrolf,setIsFrolf]=useState(false);
   const [links,setLinks]=useState<RoundConfig|null>(null);
   const chessAllowed=useChessAccess(gameId);
   const wordsAllowed = usePtownWordsAccess(gameId);
@@ -996,7 +996,7 @@ const DealerGameSetupInner = ({
         .single();
       if (generation !== selectionGeneration.current) return;
       
-      if (gameType === 'hill-country') setLinks(frolf?discConfig() as RoundConfig:null);
+      if (gameType === 'hill-country') {setIsFrolf(frolf);setLinks(null);}
       if (gameType === 'mega-card-golf' && megaCatalog) setMegaConfig(megaCatalog.defaults);
       if (gameType === 'ptown-words') {setWordsTimer(gameDefaults?.words_timer_enabled??true);setWordsSeconds(String(gameDefaults?.words_turn_seconds??300));}
       if (gameType === 'six-card-golf') setGolfHoles(golfHoleCount(gameDefaults?.golf_holes));
@@ -1308,7 +1308,7 @@ const DealerGameSetupInner = ({
       const isCribbage = selectedGameType === 'cribbage';
       const isGinRummy = selectedGameType === 'gin-rummy';
       
-      const gameDisplayName=selectedGameType==='hill-country'&&links?.course===BRADLEY?'P-Town Frolf':findGame(selectedGameType)?.name??selectedGameType;
+      const gameDisplayName=selectedGameType==='hill-country'&&isFrolf?'P-Town Frolf':findGame(selectedGameType)?.name??selectedGameType;
       const stakeLabel=['horses','ship-captain-crew','yahtzee','cribbage','gin-rummy'].includes(selectedGameType)?'Ante':'Match Stake';
       const cribLabels:Record<string,string>={full:'Full',half:'Half (61 points)',super_quick:'Quick',sprint:'Sprint',custom:'Custom'};
 
@@ -1327,9 +1327,9 @@ const DealerGameSetupInner = ({
 
               <div className="midnight-setup-body min-h-0 flex-1">
                 <div className="midnight-settings">
-                {selectedGameType==='hill-country'&&(links?.course===BRADLEY?<FrolfPicker value={links} onChange={setLinks}/>:<CoursePicker value={links} onChange={setLinks}/>)}
+                {selectedGameType==='hill-country'&&(isFrolf?<FrolfPicker value={links} onChange={setLinks}/>:<CoursePicker value={links} onChange={setLinks}/>)}
                 {selectedGameType==='backgammon'&&<p>Stake per point · cube up to 4× · maximum loss ${12*Number(anteAmount||0)}</p>}
-                {inlineSetting(stakeLabel,amount(stakeLabel==='Ante'?'Ante ($)':'Match stake ($)',anteAmount,setAnteAmount))}
+                {(selectedGameType!=='hill-country'||!isFrolf||links)&&inlineSetting(stakeLabel,amount(stakeLabel==='Ante'?'Ante ($)':'Match stake ($)',anteAmount,setAnteAmount))}
                 {selectedGameType==='mega-card-golf'&&megaCatalog&&megaConfig&&setting('Course',megaConfig.course.name,<MegaCompetitionSettings courses={megaCatalog.courses} value={megaConfig} onChange={setMegaConfig}/>)}
                 {selectedGameType==='ptown-words'&&<>
                   <ToggleRow label="Turn timer" description="Limit each Live turn" checked={wordsTimer} onChange={setWordsTimer}/>

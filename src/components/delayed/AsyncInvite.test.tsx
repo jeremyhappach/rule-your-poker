@@ -115,3 +115,25 @@ it('ignores saved device preferences and leaves mode selection to the server',as
  fireEvent.click(screen.getByRole('button',{name:'Send Invite'}));await waitFor(()=>expect(sends()).toHaveLength(1));
  expect(sends()[0][1].p_lineup[0]).not.toHaveProperty('triMode');localStorage.clear();
 });
+
+it('requires course selection before configuring an Async Frolf invitation',async()=>{
+ const prior=mock.rpc.getMockImplementation()!;
+ mock.rpc.mockImplementation(async(name:string,args:any)=>name==='delayed_capabilities'?
+  {enabled:true,fake_money_only:true,max_children:32,games:[{id:'run21',stake:5},
+   {id:'hill-country',stake:5,fixedStake:true,realQualified:false,rules:{version:'ptown-golf/1'}}]}:prior(name,args));
+ await mount();
+ const button=(name:string|RegExp)=>screen.getByRole('button',{name}) as HTMLButtonElement;
+ fireEvent.click(button('P-Town Frolf'));
+ expect(button('OK').disabled).toBe(true);
+ expect(button(/McNaughten.*Coming Soon/).disabled).toBe(true);
+ expect(screen.queryByText('Start on')).toBeNull();
+ fireEvent.click(button(/Bradley Park Lower/));
+ fireEvent.click(button('18'));
+ fireEvent.click(button('Back'));
+ ok();opponent();
+ fireEvent.click(button('Send Invite'));
+ fireEvent.click(button('Send Fake Money Invitation'));
+ await waitFor(()=>expect(sends()).toHaveLength(1));
+ const {discConfig}=await import('@/lib/frolf/identity.mjs');
+ expect(sends()[0][1]).toMatchObject({p_real_money:false,p_lineup:[{game:'hill-country',stake:5,config:discConfig(18,'back')}]});
+});

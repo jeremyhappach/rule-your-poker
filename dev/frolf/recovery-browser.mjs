@@ -8,6 +8,7 @@ import {bradley} from '../../server/frolf/competition.mjs'
 import {apply,create,due,recover,view} from '../../server/hillCountry/game.mjs'
 import {hillArcade} from '../../server/hillCountry/arcade.mjs'
 import {linksStep} from '../../server/hillCountry/async.mjs'
+import {throwPair} from './competition.mjs'
 import {discConfig} from '../../src/lib/frolf/identity.mjs'
 
 const user=uuid(),errors=[]
@@ -115,9 +116,18 @@ async function release(){
 async function landing(mode){
   await at('flight').waitFor()
   await page.clock.fastForward(15000)
+  await text('Next shot').waitFor()
+  assert.doesNotMatch(await at('result').innerText(),/Slide|Skip|Roll|undefined/)
+  if(scenario==='lost'){
+    await page.clock.fastForward(2500)
+    assert.ok(await at('next').isVisible())
+    await page.clock.fastForward(600)
+  }else{
+    await tap('next')
+    await page.clock.fastForward(3100)
+  }
   if(mode==='live')await text('Opponent’s turn').waitFor()
   else{
-    await tap('next')
     await at('explore').waitFor()
     assert.equal(await at('count').innerText(),String(card().score+1))
   }
@@ -177,6 +187,11 @@ try{
       await at('explore').waitFor()
       assert.equal(game.pausedAt,undefined)
     }
+    await tap('replays')
+    assert.equal(await text('Abandon round').count(),0)
+    if(mode==='live')assert.match(await at('sheet').innerText(),/stake in play/)
+    if(mode==='async')assert.match(await at('sheet').innerText(),/48-hour/)
+    await tap('close')
     await release()
     await landing(mode)
     assert.equal(commands.filter(c=>c.op==='finish').length,1)
@@ -199,5 +214,56 @@ try{
     assert.equal(await page.evaluate(()=>Object.keys(sessionStorage).some(k=>k.startsWith('frolf-finish:'))),false)
     console.log('PASS',mode,'interruption, same attempt, exactly one throw')
   }
+  // Start with a real saved drive on Bradley 6. A missed putt gets the same
+  // landing as a drive. A tap racing the timer cannot start another attempt.
+  open('arcade','putt')
+  for(const {type:op,...args} of throwPair(game.h,card()))
+    await send({id:game.id,op,hole:6,...args,...op==='finish'?{attempt:card().attempt.key}:{}})
+  await page.goto(url)
+  await text('Start putt').waitFor()
+  // Freeze between painted frames so a busy test worker cannot turn a
+  // deliberately short putt into a hole-out.
+  await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now()+1500)))
+  async function putt(ms){
+    await text('Start putt').waitFor()
+    assert.ok(await at('goal').isHidden())
+    assert.doesNotMatch(await at('controls').innerText(),/marker|Target/)
+    await at('action').evaluate(btn=>btn.click())
+    await text('Release putt').waitFor()
+    await page.clock.fastForward(ms)
+    assert.ok(await at('goal').isHidden())
+    assert.match(await at('percent').innerText(),/\d+%/)
+    await at('action').evaluate(btn=>btn.click())
+    await at('controls').waitFor({state:'hidden'})
+    await page.clock.fastForward(16)
+    await page.clock.fastForward(600)
+    await page.clock.fastForward(15000)
+    // A hole-out holds one frame on the drop before the result.
+    await page.clock.fastForward(32)
+    await at('next').waitFor()
+    assert.ok(card().shots.at(-1).putting)
+    assert.equal(card().done,ms===855,JSON.stringify([card().shots.at(-1).power,card().ball]))
+    assert.doesNotMatch(await at('result').innerText(),/Line up|Slide|Skip|Roll|undefined/)
+  }
+  await putt(140)
+  assert.equal(await at('next').innerText(),'Next shot')
+  await at('next').evaluate(btn=>setTimeout(()=>btn.click(),3000))
+  await page.clock.fastForward(3200)
+  await text('Start putt').waitFor()
+  assert.equal(await at('count').innerText(),'3')
+  await putt(140)
+  await at('next').evaluate(btn=>btn.click())
+  await page.clock.fastForward(3200)
+  await text('Start putt').waitFor()
+  assert.equal(await at('count').innerText(),'4')
+  await putt(855)
+  assert.equal(card().done,true)
+  assert.equal(await at('next').innerText(),'Scorecard')
+  await page.clock.fastForward(3200)
+  await page.locator('dialog[open] .paper').waitFor()
+  assert.equal(await page.locator('.paper .pencil').innerText(),'4')
+  assert.equal(commands.filter(c=>c.op==='finish').length,4)
+  assert.equal(card().shots.length,4)
+  console.log('PASS putts without target, timer/tap race, manual Next shot, hole-out and automatic card')
   assert.deepEqual(errors,[])
 }finally{await browser.close()}

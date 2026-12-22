@@ -14,7 +14,7 @@ async function park(){
 }
 
 // Keep the command key and Async revision pinned through lost replies.
-export function session({id,userId,send,asyncBoard,liveBoard}){
+export function session({id,userId,send,asyncBoard,liveBoard,onAbandoned}){
   let latest
   // Only retain the exact unconfirmed finish, never a local score or lie.
   const slot=['frolf-finish',userId,asyncBoard?'async':liveBoard?'live':'arcade',id].join(':')
@@ -28,6 +28,11 @@ export function session({id,userId,send,asyncBoard,liveBoard}){
     }catch{/* In-memory recovery still works. */}
   }
   function accept(v){
+    if(v.id===id&&v.phase==='abandoned'&&!asyncBoard&&!liveBoard){
+      remember(null)
+      onAbandoned?.()
+      throw Error('Round abandoned')
+    }
     if(v.phase==='closed'&&asyncBoard)asyncBoard.exit()
     if(v.id!==id||v.phase==='closed'||liveBoard&&v.table?.id!==id)throw Error('Match unavailable')
     if(latest&&(v.revision<latest.revision||v.prior?.length<latest.prior?.length))return latest

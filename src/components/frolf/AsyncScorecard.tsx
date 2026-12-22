@@ -5,6 +5,12 @@ import {delayedRequest,type Home,type ChildSummary} from '@/lib/delayed/client';
 import {postRoundPath,SEALED_POLICY} from '@/lib/delayed/sealedRounds';
 import {AsyncResultLink} from '@/components/delayed/AsyncResultLink';
 import styles from './asyncCard.css?inline';
+import {pencilPath} from './scorecard.mjs';
+
+function Score({value}:{value:number}){
+ const path=pencilPath(value);
+ return <>{value}{path&&<svg viewBox="0 0 14 22" aria-hidden="true"><path pathLength="1" d={path}/></svg>}</>;
+}
 
 type Props={home:Home;child:ChildSummary;userId:string};
 type Card={
@@ -56,8 +62,8 @@ function Comparison({data,home,userId}:Omit<Props,'child'>&{data:Card}){
     {[me,them].map(p=><tr className="fc-player" key={p.id}><th scope="row" title={p.name}>{p.name}</th>{block.map((h,i)=>{
      const ordinal=start+i+1,value=p.scores.get(ordinal);
      const partial=p===me&&ordinal===data.round&&data.partial>0;
-     return <td key={h.number}>{value!==undefined?<span className={value<h.par?'fc-bird':undefined}>{value}</span>:
-      ordinal<=p.completed?<span aria-label="Score sealed" className="fc-sealed">•</span>:partial?<i aria-label="Throws so far">{data.partial}</i>:null}</td>;
+     return <td key={h.number}>{value!==undefined?<span data-pencil={ordinal===p.scores.size} className={value<h.par?'fc-bird':undefined}><Score value={value}/></span>:
+      ordinal<=p.completed?<span aria-label="Score sealed" className="fc-sealed">•</span>:partial?<i data-pencil="true" aria-label="Throws so far"><Score value={data.partial}/></i>:null}</td>;
     })}</tr>)}</tbody>
    </table>;
   })}

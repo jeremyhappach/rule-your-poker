@@ -135,3 +135,28 @@ it.each(['front','back'].flatMap(side=>[3,6,9,18].map(rounds=>({side,rounds}))))
  const {MOUNT}=await import('@/lib/hillCountry/rounds.mjs');
  expect(state.configure).toHaveBeenCalledWith(expect.objectContaining({gameType:'hill-country',config:{ante_amount:13,course:MOUNT,tee:3,pin:0,rounds,side}}));
 });
+
+it('gates Live Frolf setup on a playable course, retaining the Bradley configuration',async()=>{
+ render(<DealerGameSetup gameId="session" dealerUsername="Dealer" isBot={false} dealerPlayerId="caller" dealerPosition={2}
+  configDeadline={new Date(Date.now()+600000).toISOString()} gameSetupTimerSeconds={600} anteDecisionTimerSeconds={30}
+  activePlayerCount={2} activeHumanCount={2} realMoney={false} onConfigComplete={()=>{}} onSessionEnd={()=>{}}/>);
+ fireEvent.mouseDown(await screen.findByRole('tab',{name:'Other'}),{button:0,ctrlKey:false});
+ fireEvent.click(await screen.findByText('P-Town Frolf'));
+ await screen.findByText('Choose a course');
+ const button=(name:string|RegExp)=>screen.getByRole('button',{name}) as HTMLButtonElement;
+ expect(button('Tee Off').disabled).toBe(true);
+ expect(button(/McNaughten.*Coming Soon/).disabled).toBe(true);
+ expect(screen.queryByLabelText('Match stake ($)')).toBeNull();
+ fireEvent.click(button(/Bradley Park Lower/));
+ fireEvent.click(button(/Change/));
+ expect(button('Tee Off').disabled).toBe(true);
+ fireEvent.click(button(/Bradley Park Lower/));
+ fireEvent.click(button('6'));
+ fireEvent.click(button('Back'));
+ fireEvent.change(await screen.findByLabelText('Match stake ($)'),{target:{value:'13'}});
+ fireEvent.click(button('Tee Off'));
+ const {BRADLEY}=await import('@/lib/frolf/identity.mjs');
+ await waitFor(()=>expect(state.configure).toHaveBeenCalledWith(expect.objectContaining({
+   gameType:'hill-country',config:{ante_amount:13,course:BRADLEY,tee:0,pin:0,rounds:6,side:'back'}
+ })));
+});

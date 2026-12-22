@@ -8,12 +8,28 @@ import assert from 'node:assert/strict'
 import {hillArcade} from '../../server/hillCountry/arcade.mjs'
 
 const database=process.env.LINKS_TEST_DB
-assert.match(database,/^links_table_20261221_[0-9]+$/)
-const {default:pg}=await import(pathToFileURL(process.env.PTOWN_LOCAL_PG))
-const db=new pg.Client({host:'127.0.0.1',port:15439,user:'tri_test',database})
+const memory=process.argv.includes('--memory')
+if(!memory)assert.match(database,/^links_table_20261221_[0-9]+$/)
+const {default:pg}=memory?{}:await import(pathToFileURL(process.env.PTOWN_LOCAL_PG))
+const db=memory?null:new pg.Client({host:'127.0.0.1',port:15439,user:'tri_test',database})
 const user=randomUUID()
+// Local browser fixture. The installed SQL is tested by frolf-rollback.sql.
+let saved
 const rpc=async(name,args)=>{
  assert.equal(name,'arcade_hill_country')
+ assert.equal(args.p_actor,user)
+ if(memory){
+  if(args.p_action==='lobby')return {games:saved?.state.phase==='play'?[{...saved.state,name:'Bradley Park',revision:saved.revision}]:[]}
+  if(args.p_action==='create')saved={state:args.p_state,revision:0}
+  assert.equal(saved.state.id,args.p_run)
+  if(['commit','abandon'].includes(args.p_action)){
+   assert.equal(saved.revision,args.p_revision)
+   assert.equal(saved.state.phase,'play')
+   saved.state=args.p_action==='commit'?args.p_state:{...saved.state,phase:'abandoned'}
+   saved.revision++
+  }
+  return structuredClone({...saved,now:Date.now()})
+ }
  return (await db.query('select public.arcade_hill_country($1,$2,$3,$4,$5,$6,$7) v',
   ['p_actor','p_action','p_run','p_version','p_revision','p_state','p_expiry'].map(k=>args[k]))).rows[0].v
 }
@@ -49,13 +65,15 @@ const app=await createServer({configFile:false,appType:'custom',server:{host:'12
  }]})
 const browser=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader']})
 try{
+ if(db){
  await db.connect()
  await db.query('begin')
- for(const name of ['20261221213037_links_mount_hawley_front','20261221223645_links_mount_hawley_rounds','20261222015502_frolf_bradley_rounds'])
+ for(const name of ['20261221213037_links_mount_hawley_front','20261221223645_links_mount_hawley_rounds','20261222015502_frolf_bradley_rounds','20261222224054_frolf_arcade_abandon'])
   await db.query(readFileSync('supabase/migrations/'+name+'.sql','utf8').replaceAll('\r',''))
  await db.query('insert into auth.users(id) values($1)',[user])
  await db.query('insert into public.account_access(user_id,enabled,ever_enabled) values($1,true,true) on conflict(user_id) do update set enabled=true,ever_enabled=true',[user])
  await db.query("insert into public.profiles(id,username,is_active) values($1::uuid,'Disc '||$1::uuid::text,true) on conflict(id) do update set is_active=true",[user])
+ }
  await app.listen()
  const page=await browser.newPage({...devices['iPhone 13'],deviceScaleFactor:1})
  page.setDefaultTimeout(12000)
@@ -70,7 +88,18 @@ try{
  await tile.tap()
  await page.waitForURL(lobby)
  const created=page.waitForResponse(r=>r.url().endsWith('/fixture')&&r.request().postDataJSON().op==='create')
- await page.getByText('Play Bradley Park').tap()
+ const bradley=page.getByText('Bradley Park Lower',{exact:true})
+ await bradley.waitFor()
+ assert.ok(await page.getByRole('button',{name:/McNaughten.*Coming Soon/}).isDisabled())
+ assert.equal(await page.getByText('Start on',{exact:true}).count(),0)
+ await page.screenshot({path:'test-results/frolf-chooser.png'})
+ await bradley.tap()
+ await page.getByRole('button',{name:'1',exact:true}).tap()
+ await page.getByLabel('Practice hole').selectOption('6')
+ await page.getByRole('button',{name:'18',exact:true}).tap()
+ await page.getByRole('button',{name:'Back',exact:true}).tap()
+ await page.getByRole('button',{name:'Front',exact:true}).tap()
+ await page.getByText('Play Bradley Park Lower').tap()
  const run=lobby+'/run/'+(await (await created).json()).id
  await page.waitForURL(run,{timeout:3500})
  await at('skip').tap()
@@ -110,10 +139,32 @@ try{
  await at('action').waitFor()
  assert.equal(await at('distance').innerText(),remaining)
  assert.equal(await at('count').innerText(),'2')
- console.log('PASS Arcade tile, start, portrait, landscape, explore, throw, reload, resume',remaining)
+ await at('replays').tap()
+ const confirm=accept=>page.once('dialog',async d=>{
+  assert.match(d.message(),/cannot be undone/)
+  if(accept)await d.accept()
+  else await d.dismiss()
+ })
+ confirm(false)
+ await page.getByText('Abandon round',{exact:true}).tap()
+ await at('close').tap()
+ await at('club').tap()
+ const stop=page.getByRole('button',{name:'Abandon',exact:true})
+ confirm(false)
+ await stop.tap()
+ await page.getByText(/Resume ·/).waitFor()
+ confirm(true)
+ await stop.tap()
+ await bradley.waitFor()
+ await page.reload()
+ await bradley.waitFor()
+ assert.equal(await page.getByText(/Resume ·/).count(),0)
+ await page.goto(run)
+ await page.waitForURL(lobby)
+ await bradley.waitFor()
+ console.log('PASS Arcade chooser, start, portrait, landscape, throw, reload, resume, cancel, abandon and old link',remaining)
 }finally{
  await browser.close()
  await app.close()
- await db.query('rollback')
- await db.end()
+ if(db){await db.query('rollback');await db.end()}
 }

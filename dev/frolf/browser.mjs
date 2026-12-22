@@ -121,7 +121,7 @@ try{
   async function throwDisc(putt){
     await tap('action')
     await page.evaluate(async isPutt=>{
-      const target=isPutt?parseFloat(document.querySelector('#goal').style.left)-.65:93
+      const target=isPutt?71.8:93
       let up=true
       for(let i=0;i<350;i++){
         await new Promise(r=>requestAnimationFrame(r))
@@ -147,6 +147,8 @@ try{
   assert.deepEqual(await selections(),['Midrange','Straight','Backhand'])
   await tap('discChoice');await page.tap('#sheet [data-disc="putter"]')
   assert.equal(await page.innerText('#action'),'Start putt')
+  assert.equal(await page.isVisible('#goal'),false)
+  assert.doesNotMatch(await page.innerText('#controls'),/Target|marker/)
   await throwDisc(true)
   await page.waitForSelector('#next');await snap('birdie')
   const result=await page.innerText('#result')

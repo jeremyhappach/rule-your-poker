@@ -2,6 +2,8 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {randomUUID} from 'node:crypto'
+import {hillArcade} from '../../server/hillCountry/arcade.mjs'
+import {BRADLEY} from '../../src/lib/frolf/identity.mjs'
 import {practiceStore} from '../../server/frolf/practice.mjs'
 import {fieldFor} from '../../src/lib/frolf/field.mjs'
 import {main,ledgestone,selection,total} from '../../src/lib/frolf/rounds.mjs'
@@ -73,4 +75,21 @@ test('road and creek penalties on actual flights',()=>{
     }
     assert.ok(found,hazard)
   }
+})
+
+test('abandon accepts only a pinned Frolf revision and uses the signed-in actor',async()=>{
+  const user=randomUUID(),id=randomUUID(),calls=[]
+  const rpc=async(name,args)=>{
+    calls.push([name,args])
+    return {state:{id,phase:'abandoned',users:[user]},revision:4}
+  }
+  const request={op:'abandon',id,revision:3,frolf:true}
+  for(const change of [{frolf:false},{id:'bad'},{revision:null},{revision:-1},{revision:2.1},
+    {actor:randomUUID()},{state:{}},{multiplayer:true}]){
+    await assert.rejects(hillArcade(rpc,user,{...request,...change}),/invalid_action/)
+  }
+  assert.equal(calls.length,0)
+  assert.deepEqual(await hillArcade(rpc,user,request),{id,phase:'abandoned',revision:4})
+  assert.deepEqual(calls,[['arcade_hill_country',{p_action:'abandon',p_actor:user,p_version:BRADLEY,p_run:id,
+    p_revision:3,p_state:null,p_expiry:null}]])
 })

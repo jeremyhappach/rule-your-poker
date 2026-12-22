@@ -6,7 +6,7 @@ import {order,configuration} from '../../src/lib/hillCountry/rounds.mjs'
 import {exercise} from './practice.mjs'
 
 const args={
-  access:[],lobby:[],read:['id'],create:['id','key','course','tee','pin','mode','rounds','side','number'],
+  access:[],lobby:[],read:['id'],abandon:['id','revision'],create:['id','key','course','tee','pin','mode','rounds','side','number'],
   begin:['id','key','seq','club','aim','hole'],finish:['id','key','attempt','powerTap','accuracyTap','hole']
 }
 function requireValid(value){
@@ -31,6 +31,11 @@ export async function hillArcade(rpc,user,body,practiceKey){
     p_revision:null,p_state:null,p_expiry:null,...params
   })
   if(op==='access')return call(op)
+  if(op==='abandon'){
+    requireValid(body.frolf===true&&Number.isSafeInteger(body.revision)&&body.revision>=0)
+    const row=await call(op,{p_revision:body.revision})
+    return {id:row.state.id,phase:row.state.phase,revision:row.revision}
+  }
   if(op==='lobby'){
     const {games,board,now}=await call('lobby')
     return {now,board,games:games.map(row=>({...row,mode:'arcade',name:row.name??hill.name})),
@@ -57,6 +62,7 @@ export async function hillArcade(rpc,user,body,practiceKey){
   }else{
     row=await call('read')
     requireValid(isDisc(row.state.h.hash)===(body.frolf===true))
+    if(row.state.phase==='abandoned')return {id:row.state.id,phase:'abandoned',revision:row.revision}
     if(op!=='read'){
       const cmd={op}
       for(const k of fields)if(body[k]!==undefined)cmd[k]=body[k]

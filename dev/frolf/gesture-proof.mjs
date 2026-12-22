@@ -156,13 +156,21 @@ try{
   await page.goto(url)
   for(let n=1;n<=18;n++){
     await ready(n)
+    if(n===1){
+      await tap('handChoice')
+      await page.tap('[data-style="forehand"]')
+    }
+    assert.equal(await page.innerText('#handChoice b'),'Forehand')
     await gestures()
     await throwDisc()
     await at('watch').waitFor({timeout:18000})
+    assert.equal(game.cards[0].shots.at(-1).style,'forehand')
+    assert.doesNotMatch(await at('result').innerText(),/Slide|Skip|Roll|undefined/)
     await tap('watch')
     await replay()
     await page.reload()
     await ready(n)
+    assert.equal(await page.innerText('#handChoice b'),'Forehand')
     assert.equal(Number(await at('count').innerText()),game.cards[0].score+1)
     await tap('replays')
     await page.locator('#sheet button:has(span)').first().tap()
@@ -171,6 +179,13 @@ try{
     await page.reload()
     await tap('next')
     assert.equal(await at('title').innerText(),n===18?'Round complete':'Scorecard')
+    const score=page.locator('.paper .today b')
+    assert.equal(await score.innerText(),String(game.cards[0].score))
+    assert.deepEqual(await score.evaluate(el=>{const s=getComputedStyle(el);return [s.fontStyle,s.transform,getComputedStyle(el.querySelector('path')).animationName]}),['normal','none','pencil-in'])
+    if(n===9){
+      await score.evaluate(el=>Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished)))
+      await page.screenshot({path:'test-results/frolf-nine.png'})
+    }
     console.log('PASS Arcade hole',n,'render, gestures, throw, replay, resume, Flights, scorecard')
     if(n===18)break
     prior.push(game.cards[0].score)

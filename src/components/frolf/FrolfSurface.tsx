@@ -12,22 +12,35 @@ import {courses} from './scorecard.mjs';
 import {session} from './session.mjs';
 import {BRADLEY,TIMBER} from '@/lib/frolf/identity.mjs';
 import {linksAssetURL} from '@/lib/hillCountry/assets.mjs';
-import {ledgestone} from '@/lib/frolf/rounds.mjs';
+import {ledgestone,timber} from '@/lib/frolf/rounds.mjs';
 import layout from './index.html?raw';
 import css from './play.css?inline';
 
 type Params={userId:string;home?:Home;id?:string;asyncBoard?:AsyncBoard;liveBoard?:LiveBoard};
-type Run={id:string;phase:string;name:string;settings?:{rounds:number;side:string;number?:number}};
+type Run={id:string;phase:string;revision:number;name:string;settings?:{rounds:number;side:string;number?:number}};
 const solo=<T,>(body:Record<string,unknown>)=>arcadeRequest<T>({...body,game:'hill-country',frolf:true});
 const styles=css.replace(/:root/g,':host').replace(/\bbody\b/g,'.surface')+
- '.surface{padding:0;grid-template-rows:minmax(0,1fr)}.lobby{padding:16px;width:min(100%,440px);height:100%;overflow:auto}.lobby h2{padding:12px 0}.lobby button{width:100%;margin-block:5px}.lobby summary{padding:16px 0}.lobby small{display:block;color:var(--quiet);margin-top:14px}';
+ '.surface{padding:0;grid-template-rows:minmax(0,1fr)}.lobby{align-content:start;padding:16px;width:min(100%,440px);height:100%;overflow:auto}.lobby h2{padding:12px 0}.lobby button{width:100%;margin-block:5px}.lobby summary{padding:16px 0}.lobby small{display:block;color:var(--quiet);margin-top:14px}';
 const markup=layout.split('<body>')[1].split('<script')[0];
 
-function lobby(el:HTMLElement,open:(id:string)=>void){
+async function abandon(id:string,revision:number){
+ if(!window.confirm('Abandon this Arcade round? Your progress will be discarded. No score will be posted. This cannot be undone.'))return false;
+ const saved=await solo<Run>({op:'abandon',id,revision});
+ if(saved.id!==id||saved.phase!=='abandoned')throw Error('Round changed');
+ return true;
+}
+
+function lobby(el:HTMLElement,open:(id:string)=>void,notice=''){
  let busy=false;
- const error=(e:Error)=>{busy=false;el.querySelectorAll('button').forEach(b=>b.disabled=false);el.querySelector('h2')!.textContent=e.message;};
+ const error=(e:Error)=>{
+  if(!el.isConnected)return;
+  el.replaceChildren();
+  const message=document.createElement('p'),retry=document.createElement('button');
+  message.textContent=e.message;retry.textContent='Reload rounds';retry.onclick=()=>lobby(el,open);
+  el.append(message,retry);
+ };
  const start=async({course,rounds,side='front',number=1}:{course:string;rounds:number;side:string;number?:number})=>{
-  if(busy)return;
+  if(busy||![ledgestone.key,timber.key].includes(course))return;
   busy=true;
   el.querySelectorAll('button').forEach(b=>b.disabled=true);
   try{
@@ -40,14 +53,29 @@ function lobby(el:HTMLElement,open:(id:string)=>void){
  void solo<{games:Run[]}>({op:'lobby'}).then(({games})=>{
   if(!el.isConnected)return;
   const active=games.find(g=>g.phase==='play');
-  el.querySelector('h2')!.textContent=active?'Round in progress':'Choose a course';
+  el.querySelector('h2')!.textContent=active?'Round in progress':'';
+  el.querySelector('h2')!.hidden=!active;
+  if(notice&&active){const info=document.createElement('p');info.textContent=notice;el.append(info);}
   const add=(g:Run,title:string)=>{
    const b=document.createElement('button');
    const s=g.settings;
-   b.textContent=title+' · '+g.name+(s?(s.rounds===1?' · Hole '+s.number:' · '+s.rounds+' / '+s.side):'');
+   b.textContent=title+' · '+(g.name==='Bradley Park'?'Bradley Park Lower':g.name)+(s?(s.rounds===1?' · Hole '+s.number:' · '+s.rounds+' / '+s.side):'');
    b.onclick=()=>open(g.id);el.append(b);
   };
-  if(active)add(active,'Resume');
+  if(active){
+   add(active,'Resume');
+   const stop=document.createElement('button');
+   stop.textContent='Abandon';
+   stop.onclick=async()=>{
+    if(busy)return;
+    busy=true;el.inert=true;
+    try{
+     if(await abandon(active.id,active.revision)&&el.isConnected)lobby(el,open);
+    }catch{if(el.isConnected)lobby(el,open,'Couldn’t confirm abandonment. Check your saved round.');}
+    finally{busy=false;el.inert=false;}
+   };
+   el.append(stop);
+  }
   else{
    courses(el,{shots:[]},start);
    const link=document.createElement('a');
@@ -91,7 +119,12 @@ export function FrolfSurface({userId,id,asyncBoard,liveBoard,home}:Params){
     .on('postgres_changes',{event:'*',schema:'public',table:'hill_match_signal',filter:'user_id=eq.'+userId},wake)
     .subscribe(status=>{if(status==='SUBSCRIBED')wake();});
   };
-  const stop=mountFrolf(root,{userId,liveBoard,asyncBoard,subscribe,scorecard:hasScorecard?setSlot:undefined,request:session({id:run,userId,send,asyncBoard,liveBoard}),
+  const onAbandoned=()=>{if(frame.isConnected)navigate('/arcade/frolf',{replace:true});};
+  const stop=mountFrolf(root,{userId,liveBoard,asyncBoard,subscribe,scorecard:hasScorecard?setSlot:undefined,
+   abandon:asyncBoard||liveBoard?undefined:async(revision:number)=>{
+    if(await abandon(run,revision))onAbandoned();
+   },
+   request:session({id:run,userId,send,asyncBoard,liveBoard,onAbandoned}),
    home:asyncBoard?.exit??(()=>navigate('/arcade/frolf')),remount:()=>reset(n=>n+1)});
   return ()=>{stop();root.replaceChildren();if(channel)void supabase.removeChannel(channel);};
  },[id,userId,asyncBoard,liveBoard,navigate,generation,hasScorecard]);

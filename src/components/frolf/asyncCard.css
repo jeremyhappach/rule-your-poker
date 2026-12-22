@@ -25,9 +25,13 @@
 .frolf-card th:first-child{width:20%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;padding-inline:2px}
 .frolf-card thead{background:#245749;color:#fff8e4}
 .frolf-card th[aria-current]{background:#ffda72;color:#153c31}
-.frolf-card .fc-player td{font:italic 700 15px/20px 'Segoe Print',cursive;color:#344861}
+.frolf-card .fc-player td{font:normal 750 17px/22px ui-rounded,'Trebuchet MS',system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#243644}
+.frolf-card .fc-player :is(span,i):has(svg){font-size:0;vertical-align:middle}
+.frolf-card .fc-player svg{display:block;width:14px;height:20px;margin:auto;stroke:currentColor;stroke-width:2.45;stroke-linecap:round;stroke-linejoin:round;fill:none}
+@keyframes fc-pencil{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:no-preference){.frolf-card .fc-player [data-pencil=true] path{stroke-dasharray:1;animation:fc-pencil .46s ease-in-out both}}
 .frolf-card .fc-player span{display:inline-block;min-width:18px}
 .frolf-card .fc-bird{outline:1px solid;border-radius:50%}
-.frolf-card .fc-player i{opacity:.55}
+.frolf-card .fc-player i{display:inline-block;font-style:normal;color:#465760}
 .frolf-card .fc-sealed{color:#996208}
 .frolf-card a.fc-watch{display:block;text-align:center;padding:12px 4px;border-radius:8px;margin-top:9px;background:#184c40;color:#f6ffbd;font-size:14px;font-weight:750;text-decoration:none}

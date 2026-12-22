@@ -1,4 +1,5 @@
 import {ledgestone,timber,main} from '../../lib/frolf/rounds.mjs'
+import {discConfig} from '../../lib/frolf/identity.mjs'
 import {lengths} from '../../lib/hillCountry/rounds.mjs'
 const signed=n=>n>0?'+'+n:n===0?'E':String(n)
 const sum=(holes,key)=>holes.reduce((s,h)=>s+h[key],0)
@@ -9,9 +10,32 @@ const node=(parent,tag,text,cls)=>{
   parent.append(item)
   return item
 }
+// Fixed, upright strokes keep the score legible even where the browser
+// substitutes a script font. Longer scores use the full numeric text.
+const numbers=[
+  'M7 2C0 2 0 20 7 20S14 2 7 2Z','M3 6L8 2V20M4 20H12',
+  'M2 6C3 0 12 1 12 7C12 11 5 15 2 20H12','M2 4C10 -1 16 6 7 10C16 11 12 25 2 18',
+  'M9 2L1 14H13M10 3V20','M12 2H3L2 10C14 5 15 24 2 19',
+  'M11 2C1 3 -2 21 7 20C14 20 14 8 6 10L2 12','M2 3H12Q6 12 5 20',
+  'M7 10C0 7 2 2 7 2S14 7 7 10C-1 14 1 20 7 20S15 14 7 10Z','M12 9C10 15 0 13 2 6C4 -1 13 1 12 9Q11 17 4 20'
+]
+export const pencilPath=value=>numbers[value]
+function mark(cell,value,kind,write){
+  const score=node(cell,'b',value,kind)
+  if(!pencilPath(value))return
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+  const path=document.createElementNS(svg.namespaceURI,'path')
+  svg.setAttribute('aria-hidden','true')
+  svg.setAttribute('viewBox','0 0 14 22')
+  path.setAttribute('pathLength','1')
+  path.setAttribute('d',pencilPath(value))
+  svg.append(path)
+  score.append(svg)
+  if(write)score.classList.add('pencil')
+}
 export function paper(parent,{scores=[],config,totals,index,score,done}){
   const box=node(parent,'section',undefined,'paper')
-  const title=config.course===main.key?'Bradley Park · Main':'Bradley Park · Ledgestone ’25'
+  const title=config.course===main.key?'Bradley Park · Main':'Bradley Park Lower · Ledgestone ’25'
   node(box,'h3',title)
   const all=config.holes
   node(box,'p',all.length+' holes · '+sum(all,'feet').toLocaleString('en-US')+' ft · Par '+sum(all,'par'))
@@ -27,8 +51,8 @@ export function paper(parent,{scores=[],config,totals,index,score,done}){
         const k=start+i,cell=row.insertCell()
         if(k===index)cell.className='today'
         if(key!=='score')cell.textContent=hole[key]
-        else if(k<scores.length)node(cell,'b',scores[k],scores[k]<hole.par?'bird':'')
-        else if(k===index&&!done&&score)node(cell,'b',score,'partial')
+        else if(k<scores.length)mark(cell,scores[k],scores[k]<hole.par?'bird':'',k===scores.length-1)
+        else if(k===index&&!done&&score)mark(cell,score,'partial',true)
       }
     }
   }
@@ -58,30 +82,108 @@ function illustration(parent){
     <g transform="translate(108 21)" stroke="#284432" stroke-width="2.5"><path d="M0 0V66"/><path d="M-17 6L-7 33H7L17 6M-9 6L-4 33H4L9 6" stroke-width="1.6"/><path d="M-20 30H20L16 41H-16Z" fill="#ffab25"/><path d="M-20 0H20V8H-20Z" fill="#ffcf4c"/></g>
   </svg>`
 }
+function sunset(parent){
+  const art=node(parent,'div',undefined,'park-illustration')
+  art.setAttribute('aria-hidden','true')
+  art.innerHTML=`<svg viewBox="0 0 180 104" preserveAspectRatio="xMidYMid slice">
+    <path fill="#ed9467" d="M0 0h180v104H0z"/><circle fill="#fff0b8" cx="112" cy="40" r="26"/>
+    <path fill="#b96961" d="M0 41Q63 28 92 48T180 33V104H0Z"/>
+    <path fill="#623f55" d="M0 56Q32 44 78 60T180 42V104H0Z"/>
+    <path fill="#d59652" d="M0 62Q92 84 180 56V104H0Z"/>
+    <path fill="#32394c" d="M0 84L38 74Q126 76 180 61V104H0ZM34 0L6 71H62ZM60 20L40 76H82ZM159 2L134 71H180Z"/>
+    <path d="M78 43Q108 13 146 21" fill="none" stroke="#fff2be" stroke-width="2" stroke-dasharray="5 4"/>
+    <ellipse cx="138" cy="21" rx="13" ry="3" fill="#ffec96"/>
+  </svg>`
+}
+
+const catalog=[
+  {name:'Bradley Park Lower',detail:'18 holes · Par 55',description:'Peoria, IL · Ledgestone 2025 · 5,402 ft',art:illustration,config:discConfig,layout:ledgestone},
+  {name:'McNaughten',detail:'Coming Soon',art:sunset}
+]
+// Render the same compact chooser in Arcade's shadow root and both match editors.
+export function coursePicker(parent,initial,onChange,arcade=false){
+  const box=node(parent,'div',undefined,'frolf-select')
+  node(box,'style',`
+    .frolf-select{display:grid;gap:8px;width:100%;min-width:0;color:#fff9e8;text-align:left}
+    .frolf-select .fo-list{display:grid;gap:7px}
+    .frolf-select .fo-list .fo-title{font:800 18px/1.5 system-ui}
+    .frolf-select .fo-list button.fo-course[type=button]{display:grid;grid-template-columns:28% minmax(0,1fr) auto;align-items:center;gap:9px;overflow:hidden;padding:0 10px 0 0;margin:0;border-radius:12px;border:1px solid #487568;background:#153f36;color:#fff9e8;text-align:left;min-height:60px;width:100%;line-height:1.2}
+    .frolf-select .fo-course:disabled{cursor:default;opacity:.8}
+    .frolf-select .park-illustration{align-self:stretch;position:relative}
+    .frolf-select .park-illustration svg{position:absolute;inset:0;width:100%;height:100%;stroke:none}
+    .frolf-select .fo-course b{font-size:14px;display:block}
+    .frolf-select .fo-course small{display:block;margin:3px 0 0;font:600 12px/1.2 system-ui;color:#cce6da}
+    .frolf-select .fo-course strong{font-size:12px;color:#d5f760}
+    .frolf-select .fo-heading{font:700 13px/1.4 system-ui;color:#deefdc}
+    .frolf-select .fo-row{display:flex;gap:5px}
+    .frolf-select .fo-row button.fo-option{margin:0;display:flex;flex:1;justify-content:center;align-items:center;padding:0 4px;min-height:41px;color:#fff9e8;background:#183d36;border-radius:9px;font:700 14px system-ui;border:1px solid #477264}
+    .frolf-select .fo-row button.fo-option[aria-pressed=true]{background:#d5f760;color:#17332d}
+  `)
+  const list=node(box,'div',undefined,'fo-list')
+  let choice=initial?catalog.find(c=>c.config?.().course===initial.course):null
+  let config=initial
+  function paint(){
+    list.replaceChildren()
+    if(!choice)node(list,'div','Choose a course','fo-title')
+    for(const entry of catalog){
+      if(choice&&entry!==choice)continue
+      const btn=node(list,'button',undefined,'fo-course')
+      btn.type='button'
+      entry.art(btn)
+      const copy=node(btn,'div')
+      node(copy,'b',entry.name)
+      node(copy,'small',entry.detail)
+      btn.disabled=!entry.config
+      if(btn.disabled)continue
+      node(btn,'strong',choice?'Change':'Play ›')
+      btn.onclick=()=>{
+        choice=choice?null:entry
+        config=choice?entry.config(arcade?18:9):null
+        paint()
+        onChange(config)
+      }
+    }
+    if(!choice)return
+    node(list,'div',choice.description,'fo-heading')
+    function options(title,key,values){
+      node(list,'div',title,'fo-heading')
+      const row=node(list,'div',undefined,'fo-row')
+      row.setAttribute('role','group')
+      row.setAttribute('aria-label',title)
+      for(const [value,label] of values){
+        const btn=node(row,'button',label,'fo-option')
+        btn.type='button'
+        btn.setAttribute('aria-pressed',String(config[key]===value))
+        btn.onclick=()=>{
+          config={...config,[key]:value}
+          paint()
+          onChange(config)
+        }
+      }
+    }
+    options('Holes','rounds',[...(arcade?[[1,'1']]:[]),...lengths.map(n=>[n,n])])
+    if(config.rounds===1){
+      const select=node(list,'select')
+      select.setAttribute('aria-label','Practice hole')
+      for(const h of choice.layout.holes)select.add(new Option('Hole '+h.number,h.number))
+      select.value=config.number??1
+      select.onchange=()=>{config={...config,number:+select.value};onChange(config)}
+    }else options('Start on','side',[['front','Front'],['back','Back']])
+  }
+  paint()
+}
 export function courses(parent,card,start){
-  const park=node(parent,'article',undefined,'park-card')
-  illustration(park)
-  node(park,'h3','Bradley Park')
-  node(park,'p','Peoria, IL · Ledgestone 2025 · Par 55 · 5,402 ft')
-  const row=node(park,'div',undefined,'round-options')
-  function select(name,list){
-    const label=node(row,'label',name)
-    const input=node(label,'select')
-    for(const [v,title] of list)input.add(new Option(title,v))
-    return input
-  }
-  const rounds=select('Round',[...lengths.map(n=>[n,n+' holes']),[1,'Single hole']])
-  rounds.value='18'
-  const side=select('Start',[[0,'Front · 1'],[1,'Back · 10']])
-  const number=select('Practice',ledgestone.holes.map(h=>[h.number,'Hole '+h.number]))
-  rounds.onchange=()=>{
-    side.parentNode.hidden=rounds.value==='1'
-    number.parentNode.hidden=rounds.value!=='1'
-  }
-  rounds.onchange()
-  node(park,'button','Play Bradley Park','primary').onclick=()=>start({
-    course:ledgestone.key,rounds:+rounds.value,side:rounds.value!=='1'&&side.value==='1'?'back':'front',
-    number:rounds.value==='1'?+number.value:undefined,wind:0})
+  const picker=node(parent,'div')
+  const play=node(parent,'button','Play','primary')
+  play.hidden=true
+  coursePicker(picker,null,config=>{
+    play.hidden=!config
+    if(!config)return
+    const entry=catalog.find(c=>c.config?.().course===config.course)
+    play.textContent='Play '+entry.name
+    play.onclick=()=>start({course:entry.layout.key,rounds:config.rounds,
+      side:config.rounds===1?'front':config.side,number:config.rounds===1?(config.number??1):undefined,wind:0})
+  },true)
   const practice=node(parent,'button','Timber Hollow')
   node(practice,'span','Practice · 285 ft')
   practice.onclick=()=>start({course:timber.key,rounds:1,wind:0})

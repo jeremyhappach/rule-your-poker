@@ -66,7 +66,7 @@ export function LinksTable(props:Props){
  },[v,presented,view?.paused,ready,announcements,sessionEnded,userId]);
  const disc=view?.h.hash===BRADLEY;
  const panel=activeTab==='chat'?<MobileChatPanel messages={chat.allMessages} onSend={chat.sendMessage} isSending={chat.isSending} currentUserId={userId}/>:
-  activeTab==='history'&&view?<div>{[...view.prior??[],view.me.score].map((score,i)=><p key={i}>Hole {1+((i+(view.h.round?.side==='back'?9:0))%18)} · You {score} · Opponent {view.peerScores?.[i]??view.other.score}</p>)}</div>:disc?<section><h3>P-Town Frolf</h3><p>Drag to aim. Tap the disc, flight or hand to change your line. Tap once to start, once for power and again in teal to release. Use a single power tap for putts.</p><p>Lowest total wins. Road and creek OB cost one stroke. Two consecutive missed turns pick up the disc for at least eight strokes.</p></section>:<LinksRules/>;
+  activeTab==='history'&&view?<div>{[...view.prior??[],view.me.score].map((score,i)=><p key={i}>Hole {1+((i+(view.h.round?.side==='back'?9:0))%18)} · You {score} · Opponent {view.peerScores?.[i]??view.other.score}</p>)}</div>:disc?<section><h3>P-Town Frolf</h3><p>Drag to aim. Tap the disc, flight or hand to change your line. Tap once to start, once for power and again in teal to release. Use a single power tap for putts.</p><p>Lowest total wins. Road and creek OB cost one stroke. Leaving the table keeps the match and stake active. Only the host can pause. A missed turn costs one stroke. Two consecutive missed turns pick up the disc for at least eight strokes.</p></section>:<LinksRules/>;
  const scores=v&&<div style={{display:'flex',justifyContent:'space-around',gap:8,fontSize:13}}>
   {v.players.map(p=><Balance player={p} key={p.id}/>)}
  </div>;
