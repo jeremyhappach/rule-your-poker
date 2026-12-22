@@ -211,6 +211,31 @@ export function puttRead(h,p){
   return {hill,side,rise,along,lateral}
 }
 
+// In close approach views the landing marker can be far beyond the pin.
+// Anchor the grid to the green itself, independent of the lie and club.
+export function closeApproach(h,b){
+  return !!h.round&&b.ground!=='green'&&dist(b.p,h.pin)<=30.001
+}
+export function approachGrid(c,h,screen,pixel=1){
+  const outline=new Path2D()
+  h.green.forEach((p,i)=>i?outline.lineTo(...screen(p)):outline.moveTo(...screen(p)))
+  outline.closePath()
+  const radius=Math.max(...h.green.map(p=>dist(p,h.pin)))
+  const [x,y]=screen(h.pin)
+  const scale=dist([x,y],screen([h.pin[0]+1,h.pin[1]]))
+  const step=Math.max(radius/18,Math.min(radius/4,24*pixel/Math.max(1,scale)))
+  const extent=Math.ceil(radius/step)
+  const clip=ctx=>{
+    ctx.clip(outline)
+    ctx.beginPath()
+    ctx.rect(0,0,ctx.canvas.width,ctx.canvas.height)
+    ctx.moveTo(x+7*pixel,y)
+    ctx.arc(x,y,7*pixel,0,Math.PI*2)
+    ctx.clip('evenodd')
+  }
+  return greenGrid(c,h,{p:h.pin},screen,{step,across:extent,behind:extent,ahead:extent,pixel,clip})
+}
+
 // Project a square lattice in course yards. Sample the effective gradient at
 // each cell center so the dots can change direction across a shelf or ridge.
 export function greenGrid(c,h,b,screen,{step,across,behind,ahead,pixel=1,clip}){

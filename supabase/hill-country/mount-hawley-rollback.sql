@@ -1,6 +1,8 @@
 begin;
 set local lock_timeout='1500ms';
 set local statement_timeout='25s';
+-- Insert the candidate here for preflight. The activation below rolls back too.
+update private.links_admission set terrain_flight=true where singleton;
 savepoint links_live;
 -- Run only inside BEGIN / ROLLBACK. Synthetic users, seats and terminal lie.
 create or replace function pg_temp.links_login(who uuid) returns void language plpgsql as $$
@@ -67,7 +69,11 @@ begin
   select * into strict rec from private.hill_matches where id=d;
   perform pg_temp.links_assert(rec.session_id=gid and rec.stake=stake and rec.state->'users'=jsonb_build_array(a,b)
     and rec.state#>'{cards,0,ball,p}'=rec.state#>'{h,tee,at}' and rec.state#>>'{h,number}'='10'
-    and rec.state#>'{h,round}'='{"rounds":3,"side":"back"}'::jsonb and private.hill_shared(gid) and private.links_financial_visible(gid)
+    and (rec.state#>'{h,round}')-'flight'='{"rounds":3,"side":"back"}'::jsonb
+    and rec.state#>>'{h,round,flight,version}'='terrain/2'
+    and rec.state#>'{h,round,flight}'=v#>'{dealer_game,config,rules,flight}'
+    and rec.recovery#>'{0,state,h,round,flight}'=rec.state#>'{h,round,flight}'
+    and private.hill_shared(gid) and private.links_financial_visible(gid)
     and (select sum(chips)=0 from public.players where game_id=gid),'binding and no starting chips');
   failed:=false;
   begin perform public.hill_country_match(outsider,'read',d);exception when no_data_found or insufficient_privilege then failed:=true;end;
@@ -92,7 +98,8 @@ begin
   else
    for ordinal in 1..3 loop
    select * into strict rec from private.hill_matches where id=d;
-   perform pg_temp.links_assert((rec.state#>>'{h,number}')::int=9+ordinal,'back start');
+   perform pg_temp.links_assert((rec.state#>>'{h,number}')::int=9+ordinal
+     and rec.state#>'{h,round,flight}'=(select config#>'{rules,flight}' from public.dealer_games where id=d),'back start and weather');
    -- Terminal shot from a synthetic final lie. Score is recomputed from the
    -- appended logs. Separate service tests earn the shots using the real reducer.
    s:=rec.state||'{"turn":1,"cards":[{"score":1,"done":true,"shots":[{"seq":1,"score":1,"holed":true,"penalty":0}]},{"score":1,"done":false,"attempt":{"key":"test"},"shots":[{"seq":1,"score":1,"penalty":0}]}]}'::jsonb;
@@ -173,13 +180,19 @@ begin
  s:=jsonb_build_object('id',rid,'mode','arcade','h',op->'hole','phase','play','users',jsonb_build_array(u),
    'cards',jsonb_build_array(op#>'{initial,cards,0}'),'created',floor(extract(epoch from clock_timestamp())*1000),'expires',null,'receipts','{}'::jsonb);
  outrow:=public.arcade_hill_country(u,'create',rid,v,null,s,null);
- perform pg_temp.links_assert(public.arcade_hill_country(u,'create',rid,v,null,s,null)->'state'=s,'Arcade duplicate create');
+ perform pg_temp.links_assert(not (op#>'{hole,round}' ? 'flight')
+   and outrow#>>'{state,h,round,flight,version}'='terrain/2'
+   and outrow#>>'{state,h,round,flight,seed}' is not null
+   and outrow#>'{state,h,round,flight}'<>private.links_new_flight()->'flight'
+   and outrow->'state' #- '{h,round,flight}'=s
+   and public.arcade_hill_country(u,'create',rid,v,null,s,null)->'state'=outrow->'state','Arcade duplicate create');
  rejected:=false;
  begin perform public.arcade_hill_country(stranger,'read',rid,v,null,null,null);
  exception when no_data_found or insufficient_privilege then rejected:=true;end;
  perform pg_temp.links_assert(rejected,'Arcade ownership');
  for ordinal in 1..3 loop
   s:=outrow->'state';rev:=(outrow->>'revision')::bigint;
+  perform pg_temp.links_assert(ordinal=1 or s#>'{h,round,flight}'=s#>'{history,0,h,round,flight}','Arcade weather continuity');
   perform pg_temp.links_assert((s#>>'{h,number}')::int=9+ordinal and not exists(select from private.hill_arcade_scores where run_id=rid),'Arcade sequence');
   ms:=(outrow->>'now')::bigint;
   next_state:=jsonb_set(s,'{cards,0,attempt}',jsonb_build_object('key',gen_random_uuid(),'due',ms+3000,'at',ms,'club',0,'aim',0));
@@ -256,7 +269,7 @@ begin
  s:=jsonb_set(s,'{attempts}',(s->'attempts')||jsonb_build_array(jsonb_build_object(
   'actor',person,'round',s->'round','score',strokes,'at',ms,'board',jsonb_build_object('card',card,
   'h',jsonb_build_object('hash',r#>>'{config,course}','rules',r#>>'{config,version}',
-    'number',9+(s->>'round')::int,'teeIndex',1,'round','{"rounds":3,"side":"back"}'::jsonb)))));
+    'number',9+(s->>'round')::int,'teeIndex',1,'round','{"rounds":3,"side":"back"}'::jsonb||private.links_saved_flight(r->'config'))))));
  fp:=coalesce(original,jsonb_build_object('child',child,'revision',r->'revision','segment',r->'segment','intent',jsonb_build_object('type','finish','attempt',request)));
  rev:=(fp->>'revision')::bigint;
  response:=public.delayed_sealed_commit(child,person,rev,s,'action',ms,true,request,fp);
@@ -297,6 +310,8 @@ begin
   mixed:=case when scenario=6 then games||'[{"game":"run21","stake":3}]'::jsonb else games end;
   m:=pg_temp.links_new(mixed,'accept');
   select id into strict d from private.delayed_children where match_id=m and ordinal=1;
+  perform pg_temp.links_ok((select config#>>'{flight,version}'='terrain/2' and config#>>'{flight,seed}' is not null
+   and private.links_round(config-'flight',true)=config-'flight' from private.delayed_children where id=d),'new and historical rules');
   req:=gen_random_uuid();
   rejected:=false;
   begin perform public.delayed_sealed_load(d,outsider);
@@ -314,6 +329,8 @@ begin
      perform pg_temp.links_user(viewer);
      select id into strict e from private.delayed_current_review_events where child_id=d and round=ordinal and actor<>viewer and kind='attempt';
      perform pg_temp.links_ok(public.delayed_review_begin(e)#>>'{board,h,number}'=(9+ordinal)::text,'back nine replay');
+     perform pg_temp.links_ok(public.delayed_review_begin(e)#>'{board,h,round,flight}'=
+       (select config->'flight' from private.delayed_children where id=d),'paired replay weather');
      perform public.delayed_review_checkpoint(e,320);
      perform pg_temp.links_ok(public.delayed_review_begin(e)->>'elapsed'='320','paired checkpoint');
      perform public.delayed_review_ack(e);
@@ -400,4 +417,4 @@ end $proof$;
 drop trigger links_failure on public.session_player_snapshots;
 rollback to savepoint links_async;
 rollback;
-select 'PASS' as live_async_arcade, to_regprocedure('private.mh18_opening(integer,jsonb,integer)') is not null as installed, (select count(*) from public.profiles where username like 'Links proof %') as proof_users;
+select 'PASS' as live_async_arcade, to_regprocedure('private.links_new_flight()') is not null as installed, (select count(*) from public.profiles where username like 'Links proof %') as proof_users;

@@ -76,6 +76,12 @@ button:active{filter:brightness(1.23)}
 .lock:before{content:"";position:absolute;top:-3px;left:50%;transform:translateX(-50%);width:12px;height:6px;border-radius:2px;background:inherit;box-shadow:0 0 0 2px #100d27}
 .needle{position:absolute;height:calc(100% + 12px);top:-6px;transform:translateX(-50%);border-radius:3px;box-shadow:0 0 8px #fff5d5,0 0 2px #081826;background:#fff;width:4px}
 .gold{font:700 19px/1 Georgia,serif;border-radius:30px;width:100%;min-height:54px;color:#241807;letter-spacing:.025em;background:linear-gradient(170deg,#fff1aa,#ffca57 50%,#d09026);box-shadow:inset 0 0 0 1px #ffe297,inset 0 2px 5px #fffcda}
+.shot-actions{display:flex;gap:3%}
+#hvScout{flex:0 0 30%;background:#14374a;color:var(--iv);border:1px solid #67969d;border-radius:30px;font-weight:700}
+#hvScout[aria-pressed=true]{flex:1;background:#ffe196;color:#102232;border-color:#ffefbe;font-size:17px;min-height:54px}
+#hvScout[aria-pressed=true]+#hvTap{display:none}
+.game:has(#hvScout[aria-pressed=true]) .bag{opacity:.7}
+.scene.swinging + .controls #hvScout{display:none}
 #hvTap{touch-action:none;font-size:22px;text-transform:uppercase}
 .photo{position:relative;margin:0 -4.82%;height:min(30cqh,235px);min-height:100px;overflow:hidden;isolation:isolate;display:grid;align-content:end;gap:4px;padding:0 5% 18px}
 .photo img{position:absolute;width:100%;inset:auto 0;top:0;transform:translateY(-15%);z-index:-2}
@@ -153,6 +159,7 @@ button:disabled{cursor:default}
 @container phone (height < 730px){
  .controls{padding-block:6px;gap:6px}
  .gold{min-height:46px}
+ #hvScout[aria-pressed=true]{min-height:46px}
  .meter{height:18px}
  .game{grid-template-rows:30px minmax(0,1fr) auto}
  .photo{height:24cqh}

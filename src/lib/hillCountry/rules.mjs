@@ -16,6 +16,7 @@ export const clubs = [
 const longBag=[0,1,8,9,10,11,12,2,13,3,14,15,4,16,17]
 export const putter=k=>k>=5&&k<=7
 export const graduated=h=>h?.shotModel==='contact/1'
+const terrainFlight=h=>h?.round?.flight?.version==='terrain/2'
 export const tealCenter=12
 export const lies = {
   tee:['Tee',100,100,9], fairway:['Fairway',95,100,8],
@@ -172,8 +173,9 @@ export function contact(b,k,T,powerTap,accuracyTap,h) {
     const power=selected*min/100
     return {error,bend:0,power,length:clubs[k][1]*power*.15,duff:true}
   }
-  const bend=distance<1e-8?0:clubs[k][2]*error/width
   const accuracyDistance=Math.min(1,distance/width)
+  const gain=terrainFlight(h)&&!putter(k)?1+.20*accuracyDistance**2:1
+  const bend=distance<1e-8?0:clubs[k][2]*error/width*gain
   const multiplier=max-accuracyDistance*(max-min)
   const power=selected*multiplier/100
   return {error,bend,power,length:clubs[k][1]*power,duff:false,multiplier}
@@ -185,6 +187,33 @@ export function puttResistance(b,ground){
   const lie=ground===b.ground?potential(b)/100:1
   return lie*(ground==='sand'?.10:ground==='rough'?.32:ground==='tee'?.74:.81)
 }
+// f=1 is the nominal level-ground carry. Continue below launch height
+// for downhill shots. Wind and bend displace the sampled terrain as well
+// as the ball. The trace stores height above the ground at that point.
+function trajectory(h,b,k,aim,length,bend=0,duff=false){
+  const origin=elevation(h,b.p)
+  const high=length*(duff?.055:.074+clubs[k][4]*.00435)
+  const position=f=>{
+    const p=move(b.p,aim+bend*f,length*f)
+    return [p[0]+h.wind[0]*length*.005*f,p[1]+h.wind[1]*length*.005*f]
+  }
+  const clearance=f=>4*high*f*(1-f)-(elevation(h,position(f))-origin)
+  // Bracket first contact on the one-yard survey, including rising ground
+  // before the nominal target. Grid samples are bounded beyond its edges.
+  const steps=Math.max(16,Math.ceil(length))
+  let i=1
+  // The signed survey spans less than 64 yards vertically. Beyond this
+  // time even the bottom of the survey is above the falling ball.
+  const limit=Math.ceil(steps*(1+Math.sqrt(16/high)))
+  while(i<limit&&clearance(i/steps)>0)i++
+  let low=(i-1)/steps,highTime=i/steps
+  for(let j=0;j<18;j++){
+    const mid=(low+highTime)/2
+    if(clearance(mid)>0)low=mid
+    else highTime=mid
+  }
+  return {position,clearance,landing:highTime}
+}
 export function project(h,b,k,angle,length=clubs[k][1]*(putter(k)&&h.round?1:potential(b)/100)) {
   if(putter(k)){
     if(!h.round||b.ground==='green')return move(b.p,angle,length/3)
@@ -195,6 +224,10 @@ export function project(h,b,k,angle,length=clubs[k][1]*(putter(k)&&h.round?1:pot
       p=move(p,angle,length/240*puttResistance(b,ground))
     }
     return p
+  }
+  if(terrainFlight(h)){
+    const path=trajectory(h,b,k,angle,length)
+    return path.position(path.landing)
   }
   const rise=elevation(h,move(b.p,angle,length))-elevation(h,b.p)
   return move(b.p,angle,Math.max(length*.7,length-rise)).map((v,i)=>v+h.wind[i]*length*.005)
@@ -213,11 +246,14 @@ export function strike(h,b,{club:k,aim,powerTap,accuracyTap},random) {
   if(contactMs)trace.push([0,...start,0])
   mark()
   if(!putt) {
-    const end=project(h,b,k,dir,length)
-    const high=length*(modern?(duff?.055:.074+clubs[k][4]*.00435):[.115,.14,.19,.22,.29][k]), flight=Math.round(550+length*5.5)
+    const path=terrainFlight(h)?trajectory(h,b,k,aim,length,bend,duff):null
+    const end=path?null:project(h,b,k,dir,length)
+    const high=length*(modern?(duff?.055:.074+clubs[k][4]*.00435):[.115,.14,.19,.22,.29][k])
+    const flight=Math.round(550+length*5.5*(path?.landing??1))
     for(let i=1;i<=48;i++){
-      const f=i/48,z=4*high*f*(1-f)
-      p=point(start,end,f)
+      const f=i/48,at=f*(path?.landing??1)
+      const z=path?(i===48?0:Math.max(.01,path.clearance(at))):4*high*f*(1-f)
+      p=path?path.position(at):point(start,end,f)
       t=contactMs+Math.round(f*flight)
       if(h.trees.some(tree=>dist(tree,p)<tree[2]&&z<tree[3])){
         hitTree=true; mark(z);t+=250;mark();break

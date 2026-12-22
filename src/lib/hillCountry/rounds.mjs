@@ -1,4 +1,5 @@
 import {BRADLEY} from '../frolf/identity.mjs'
+import {bearing} from './rules.mjs'
 export const MOUNT='02072c3e6f8bdd66a1167808f1b10976631b01ef8b8389291164adf601858361'
 export const tees=['Black','White','Gold','Red']
 export const lengths=[3,6,9,18]
@@ -15,13 +16,48 @@ export function configuration(tee=1,rounds=9,side='front'){
   if(!Number.isInteger(tee)||!tees[tee])throw Error('Invalid tee')
   return {version:'ptown-golf/1',course:MOUNT,tee,pin:0,rounds,side}
 }
+// Each survey's +Y axis follows the whole hole. Its compass observation
+// follows only the first route segment, which can differ on doglegs.
+export function localWind(scene,mph,heading){
+  const northOffset=scene.compass-bearing(scene.route[0],scene.route[1])
+  const a=(heading-northOffset)*Math.PI/180
+  return [Math.sin(a)*mph,Math.cos(a)*mph]
+}
+
+// One prevailing breeze per round. Smooth neighboring samples so a change
+// of hole can shift the breeze without drawing a completely new weather system.
+export function roundWind(flight,ordinal){
+  if(flight?.version!=='terrain/2'||!/^([\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12})$/i.test(flight.seed))
+    throw Error('Invalid flight settings')
+  let state=0
+  for(const c of flight.seed)state=(Math.imul(31,state)+c.charCodeAt(0))>>>0
+  function sample(){
+    state=(Math.imul(1664525,state)+1013904223)>>>0
+    return state/4294967296
+  }
+  const base=3+6*(sample()+sample()),direction=360*sample()
+  let speed=0,shift=0
+  for(let i=0;i<=ordinal;i++){
+    speed=speed*.55+4*(sample()-.5)
+    shift=shift*.55+42*(sample()-.5)
+  }
+  return {mph:Math.max(1,Math.round(base+speed)),heading:(direction+shift+360)%360}
+}
 export function roundCard(course,tee,number,settings){
   const {rounds,side}=settings
   const item=course.holes[number-1]
-  if(!order(settings).includes(number)||course.hash!==MOUNT||!item?.tees[tee])throw Error('Unknown round')
+  const ordinal=order(settings).indexOf(number)
+  if(ordinal<0||course.hash!==MOUNT||!item?.tees[tee])throw Error('Unknown round')
+  const round={rounds,side}
+  let wind=course.wind
+  if(Object.hasOwn(settings,'flight')){
+    const {mph,heading}=roundWind(settings.flight,ordinal)
+    wind=localWind(item.scene,mph,heading)
+    round.flight=settings.flight
+  }
   return {...item,course:course.name,courseId:course.id,hash:course.hash,theme:course.theme,
-    version:course.version,rules:course.rules,accuracy:'return/2',surveyed:true,round:{rounds,side},
-    tee:item.tees[tee],pin:item.pins[0],wind:course.wind,meterMs:course.meterMs,scorecard:course.sources.scorecard.holes}
+    version:course.version,rules:course.rules,accuracy:'return/2',surveyed:true,round,
+    tee:item.tees[tee],pin:item.pins[0],wind,meterMs:course.meterMs,scorecard:course.sources.scorecard.holes}
 }
 export function totals(h,prior=[],score=0){
   const sequence=h.round?order(h.round):h.scorecard.map(c=>c.number)

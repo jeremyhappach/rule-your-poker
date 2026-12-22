@@ -1,6 +1,6 @@
 import {dist,bearing,putter} from '../../lib/hillCountry/rules.mjs'
 
-import {landingMark,target,greenGrid,greenHeight,puttGuide} from './contours.mjs'
+import {landingMark,target,greenGrid,greenHeight,puttGuide,closeApproach,approachGrid} from './contours.mjs'
 import {trackShot,mix,ease} from './tracking.mjs'
 import {landscape} from './landscape.mjs'
 import {golfer,putterHead} from './swing.mjs'
@@ -244,7 +244,8 @@ export function playerCamera(canvas,h,b,assets,animated=false,scene){
   const {g,c,w,H,reset}=layer(canvas)
   if(scene){
     const {x,y,size,screen}=scene.view(g,w,H,h,b)
-    return shotView({c,w,H,reset,h,b,animated,x,y,size,screen,scene})
+    const dots=!animated&&closeApproach(h,b)?approachGrid(g,h,screen):null
+    return shotView({c,w,H,reset,h,b,animated,x,y,size,screen,scene,dots})
   }
   const wide=w/H>1.12,tee=b.ground==='tee',src=wide?assets.wide:assets.tee
   const remain=dist(b.p,h.pin),close=clamp(1-remain/300,0,1)
@@ -327,21 +328,27 @@ export function playerCamera(canvas,h,b,assets,animated=false,scene){
   return shotView({c,w,H,reset,h,b,animated,x,y,size,screen,turfMask})
 }
 
-function shotView({c,w,H,reset,h,b,animated,x,y,size,screen,turfMask,scene}){
+function shotView({c,w,H,reset,h,b,animated,x,y,size,screen,turfMask,scene,dots}){
   let patch
   return {aim(k,a){
     reset()
     const p=target(h,b,k,a),[u,v]=screen(p)
     c.save()
     if(turfMask)c.clip(turfMask,'evenodd')
-    if(putter(k))puttGuide(c,[x,y-6],[u,v],{ballR:3})
+    let flow=dots?time=>dots(time,c):undefined
+    if(putter(k))flow=puttGuide(c,[x,y-6],[u,v],{ballR:3,flow})
     else guide(c,x,y-6,u,v,clamp(H/184,2,3.4))
     landingMark(c,u,v,Math.min(w,H)*.042,.36)
     c.restore()
-    if(scene){
+    function address(){
       golfer(c,x,y,size,{club:k,contactMs:675},0)
       scene.ball(c,x,y-3,Math.max(3.4,size*6))
     }
+    if(scene){
+      address()
+      if(flow)return time=>{flow(time);address()}
+    }
+    return flow
   },frame(e,t){
     const dt=t-(e.contactMs??0)
     const {p,height,close,approach,drop,landing,flight,i}=trackShot(e,t)

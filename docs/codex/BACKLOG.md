@@ -2,9 +2,9 @@
 
 Jeremy reported seeing only his own row after finishing a hole. Both players now appear on the scorecard with progress, revealed totals and a replay action. See [phone smoke steps](CURRENT_RELEASE.md).
 
-# Queued · Wind repeats between holes · December 22, 2026
+# Queued · Bradley Park wind repeats between holes · December 22, 2026
 
-During phone smoke Jeremy reported the wind always reads 6 mph on a diagonal. Check the readout and actual flight across holes and fresh rounds in Mount Hawley and Bradley Park. The 6 mph reading matches Links. Frolf also uses a fixed breeze. Preserve identical conditions for all players, resumed shots and replays when varying the wind.
+Jeremy reported a fixed diagonal breeze during phone smoke. The 6 mph Mount Hawley report is covered by the [Links release](CURRENT_RELEASE.md), pending phone smoke. Bradley Park still uses a fixed breeze. Check Frolf's readout and actual flight across holes and fresh rounds. Preserve identical conditions for all players, resumed throws and replays.
 
 ## Implemented, phone smoke pending — P-Town Links putting line visibility — December 21, 2026
 

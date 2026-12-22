@@ -40,6 +40,8 @@ const family=(value:unknown)=>typeof value==='string'?value.replace(/\/\d+$/,'')
 // ordered awards, course choices and other nested rules are significant.
 function effectiveRules(game:string,rules:Rules,realMoney:boolean):Rules{
  const result={...rules};
+ // Weather is drawn on each new offer, never copied into Run It Back.
+ if(game==='hill-country'&&rules.course===MOUNT&&record(rules.flight)&&rules.flight.version==='terrain/2')delete result.flight;
  if('version' in result)result.version=family(result.version);
  if(game==='run21'&&'preset' in result)result.preset=family(result.preset);
  if(game==='chucky-showdown'||game==='crib-lab'){

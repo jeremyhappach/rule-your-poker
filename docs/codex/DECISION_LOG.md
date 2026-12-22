@@ -1,3 +1,7 @@
+# December 22, 2026 · Mount Hawley round conditions
+
+PostgreSQL draws one weather seed and freezes the terrain/2 flight profile at admission. The seed follows the compact round reference through continuation, timeouts and sealed review. It is excluded from leaderboard grouping and Run It Back requests. The shared reducer resolves geographic wind into each hole's local axes and uses a single trajectory for preview and play. A missing profile preserves historical behavior.
+
 # December 21, 2026 · Freeze the survey and sport at admission
 
 [Bradley Park](FROLF_BRADLEY.md) uses the verified tournament selection and its own disc rules on the existing Links match transport. Golf and disc golf can each retain one active solo round. Single holes do not post competitive scores.

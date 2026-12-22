@@ -8,8 +8,19 @@ import {hawley} from '../hillCountry/import.mjs';
 import {swing} from '../../dev/hill-country/mount-hawley/strokes.mjs';
 import {discConfig} from '../../src/lib/frolf/identity.mjs';
 import {MOUNT_HAWLEY} from '../../src/lib/hillCountry/front';
+import {reviewConfiguration} from '../../src/lib/delayed/runback';
+
+it('offers a new draw for Run It Back without forwarding the saved wind seed',()=>{
+ const rules=configuration(2,6,'back');
+ const game='hill-country';
+ const config={...rules,flight:{version:'terrain/2',seed:randomUUID()}};
+ const result=reviewConfiguration({key:'test',game,config,stake:'5'},
+  {games:[{id:game,rules}],enabled:true,fake_money_only:true,max_children:1},false);
+ expect(result).toEqual({issue:null,rules});
+});
 
 const variants=[discConfig(18,'front'),discConfig(3,'back'),{course:MOUNT_HAWLEY,pin:0,tee:1,rounds:9,version:hawley.rules},
+ {...configuration(1,18,'back'),flight:{version:'terrain/2',seed:'83fb1da3-32ce-44be-b863-f9ac29269fff'}},
  ...['front','back'].flatMap(side=>[3,6,9,18].map(length=>configuration(2,length,side)))];
 it.each(variants)('scores each sealed attempt once, hiding the missed swing for %j',{timeout:30000},async config=>{
  const sequence=config.course===MOUNT_HAWLEY?[1,2,3,4,5,6,7,8,9]:order(config);

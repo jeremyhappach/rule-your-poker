@@ -1,7 +1,7 @@
 import {dist,bearing,project,putter} from '../../lib/hillCountry/rules.mjs'
 
 import {landscape} from './landscape.mjs'
-import {contours,landingMark,target,puttGuide} from './contours.mjs'
+import {contours,landingMark,target,puttGuide,closeApproach,approachGrid} from './contours.mjs'
 
 const cache=new WeakMap()
 // Frame the actual shot in the same bearing as the course map. Reserve
@@ -111,7 +111,8 @@ export function map(canvas,h,ball,overview=false,club,focus=null,scene,plan) {
       const p=target(h,ball,k,a)
       const [u,v]=trans(p)
       const detail=!longClub||scale*zoom>=10*d
-      const flow=focus&&detail?contours(c,h,ball,k,a,longClub?h.pin:p,trans,{scale,pixel:d,zoom}):null
+      const flow=closeApproach(h,ball)?approachGrid(c,h,trans,d):
+        focus&&detail?contours(c,h,ball,k,a,longClub?h.pin:p,trans,{scale,pixel:d,zoom}):null
       if(putter(k)){
         ballAt(ball.p)
         return puttGuide(c,trans(ball.p),[u,v],{

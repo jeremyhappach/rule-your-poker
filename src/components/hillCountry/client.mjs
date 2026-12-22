@@ -35,6 +35,7 @@ const uuid=()=> '10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(+c^c
 const saved=host?.storage??localStorage
 let secret=hosted?undefined:saved.golfSecret,game=null,screen='',ticket=0,busy=false,animation,shot,film,clockOffset=0
 let k=0,angle=0,camera='player',beforeZoom='player',courseMap,alertTimer,selected,stream
+let setup
 if(sound)preloadSounds()
 let announcement
 const stopVoice=()=>announcement?.abort()
@@ -489,6 +490,7 @@ function rangeText(h,b){
   return b.ground==='green'?(yards*3).toFixed(1)+' FT':Math.round(yards)+' YD'
 }
 function round(v){
+  setup=null
   dismiss();resetZoom();screen='round';show(panel,false);show(q('Replay'),false);show(q('Game'),true)
   q('Back').style.visibility='visible';q('Plan').style.visibility='visible'
   const b=v.me.ball??v.other?.shots.at(-1)?.after??v.me.shots.at(-1).before
@@ -552,20 +554,25 @@ function draw(){
     if(!btn.disabled&&!shot)say('Tap',single?'Putt':'Swing')
   }
   const landing=camera==='landing'||camera==='shot',aerial=camera==='map',wide=magnification<1
-  const exploring=!!h.round&&camera!=='player'
+  const surveyView=!!h.round&&camera!=='player'
   const canvas=q('Map')
   say('Plan',camera==='player'&&!wide?'Map':'Player View')
   q('Plan').setAttribute('aria-label',camera==='player'&&!wide?'Bird’s-eye view':'Return to player')
   canvas.setAttribute('aria-label',wide?'Wider shot view':landing?'Projected landing area':aerial?'Bird’s-eye view':b.ground==='green'?'Putting green':'Behind player')
   show(q('Zoom'),true)
-  show(q('Explore'),exploring&&!btn.disabled&&!shot)
-  if(exploring)say('Scale',Math.round(magnification*100)+'%')
+  show(q('Explore'),surveyView&&!btn.disabled&&!shot)
+  if(surveyView)say('Scale',Math.round(magnification*100)+'%')
+  show(q('Scout'),!!h.round&&!btn.disabled&&!shot)
+  say('Scout',setup?'Exit Explore':'Explore')
+  q('Scout').setAttribute('aria-pressed',String(!!setup))
+  show(q('Arrows'),!setup&&!btn.disabled&&!shot)
+  for(const el of [bag,q('Pick'),q('Prev'),q('Next')])el.disabled=!!setup||btn.disabled||!!shot
   q('Less').disabled=magnification<=minSurveyZoom
   q('More').disabled=magnification>=maxSurveyZoom
-  const leave=landing||(!exploring&&magnification>1)
+  const leave=landing||(!surveyView&&magnification>1)
   q('Zoom').classList.toggle('out',leave)
-  say('ZoomText',exploring?'Back':'Zoom out')
-  q('Zoom').setAttribute('aria-label',leave?(exploring?'Exit zoom':'Zoom out'):'Zoom to landing area')
+  say('ZoomText',surveyView?'Back':'Zoom out')
+  q('Zoom').setAttribute('aria-label',leave?(surveyView?'Exit zoom':'Zoom out'):'Zoom to landing area')
   show(q('Target'),!single)
   root.querySelector('.meter').setAttribute('aria-label',single?'Putt power':'Swing meter with teal accuracy window')
   if(!single){
@@ -619,7 +626,7 @@ function setControls(lock){
   btn.disabled=lock
 }
 function aim(a){
-  if(shot||btn.disabled||screen!=='round')return
+  if(setup||shot||btn.disabled||screen!=='round')return
   const center=bearing(game.display.p,game.h.pin)
   angle=Math.max(center-90,Math.min(center+90,a))
   if(camera==='landing'||camera==='shot'||magnification<1)draw()
@@ -639,10 +646,11 @@ function toggleZoom(){
   if(magnification>1&&camera!=='landing')return setCamera(camera)
   setCamera(camera==='landing'?beforeZoom:'landing')
 }
-const {reset:resetZoom,step:zoomStep}=courseGestures(scene,q('Map'),{
+const {reset:resetZoom,step:zoomStep,restore:restoreZoom}=courseGestures(scene,q('Map'),{
   enabled:()=>screen==='round'&&!btn.disabled&&!shot&&!busy,
   survey:()=>!!game?.h?.round,
-  pan:()=>!!game?.h?.round&&camera!=='player',
+  pan:()=>!!setup,
+  club:step=>cycleClub(step),
   detail(view,reset){
     const {scale}=view
     surveyCamera=view
@@ -697,8 +705,25 @@ q('Close').onclick=closeBag
 q('Chooser').onclick=e=>{if(e.target===q('Chooser'))closeBag()}
 q('Chooser').onkeydown=e=>{if(e.key==='Escape'){closeBag();q('Pick').focus()}}
 bag.onchange=()=>{k=Number(bag.value);say('Pick',bag.selectedOptions[0].textContent);resetZoom();draw()}
-for(const [name,step] of [['Next',1],['Prev',-1]])q(name).onclick=()=>{
+function cycleClub(step){
+  if(setup||shot||busy||btn.disabled||screen!=='round')return
   bag.selectedIndex=(bag.selectedIndex+step+bag.length)%bag.length;bag.onchange()
+}
+for(const [name,step] of [['Next',1],['Prev',-1]])q(name).onclick=()=>cycleClub(step)
+q('Scout').onclick=()=>{
+  if(!game?.h?.round||screen!=='round'||shot||busy||btn.disabled)return
+  if(setup){
+    const saved=setup
+    setup=null
+    camera=saved.camera
+    beforeZoom=saved.beforeZoom
+    restoreZoom(saved.view)
+  }else{
+    setup={camera,beforeZoom,view:surveyCamera}
+    if(camera==='player'){resetZoom();camera='map'}
+    else restoreZoom(surveyCamera)
+  }
+  draw()
 }
 q('Zoom').onclick=toggleZoom
 q('Less').onclick=()=>zoomStep(1/1.5)
@@ -752,7 +777,7 @@ function tick(){
   animation=requestAnimationFrame(tick)
 }
 function tap(e,where='Button'){
-  if(screen!=='round'||busy||btn.disabled||!q('Chooser').hidden)return
+  if(setup||screen!=='round'||busy||btn.disabled||!q('Chooser').hidden)return
   const at=e.timeStamp>0&&Math.abs(e.timeStamp-performance.now())<60000?e.timeStamp:performance.now()
   const T=game.h.meterMs
   if(!shot){

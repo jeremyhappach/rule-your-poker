@@ -20,7 +20,7 @@ export function surveyView(start,from,to,w,h){
   return {scale,x:offset('x',w),y:offset('y',h)}
 }
 
-export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,detail,signal,survey,pan,canvasZoom=false}){
+export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,club,detail,signal,survey,pan,canvasZoom=false}){
   const points=new Map()
   let drag,pinch,tap,frame,view,native,exitLanding=false
   const reset=()=>{
@@ -33,6 +33,12 @@ export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,det
     canvas.style.transform=''
   }
   reset()
+  // Restore the pre-gesture heading when a tentative swipe becomes a
+  // pinch, including WebKit's single-pointer gesture fallback.
+  function cancelSwipe(){
+    if(drag?.moved&&!drag.pan&&(!club||!survey()||drag.axis==='aim'))aim(drag.angle)
+    drag=tap=null
+  }
   function update(next){
     view=next
     cancelAnimationFrame(frame)
@@ -61,7 +67,8 @@ export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,det
     if(event==='gestureend'||!enabled()||(!canvasZoom&&!survey())||pinch){native=null;return}
     if(event==='gesturestart'){
       native={scale:1}
-      drag=tap=null
+      if(club&&survey())cancelSwipe()
+      else drag=tap=null
     }else if(native&&e.scale>0){
       step(e.scale/native.scale)
       native.scale=e.scale
@@ -72,10 +79,11 @@ export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,det
     const p={x:e.clientX,y:e.clientY}
     points.set(e.pointerId,p)
     scene.setPointerCapture(e.pointerId)
-    if(points.size===1)drag={...p,angle:angle(),at:e.timeStamp,pan:pan()}
+    if(points.size===1&&!native)drag={...p,angle:angle(),at:e.timeStamp,pan:pan()}
+    else if(points.size===1)return
     else{
-      if(drag?.moved&&!drag.pan)aim(drag.angle)
-      tap=drag=native=null
+      cancelSwipe()
+      native=null
       pinch={from:pair(),view,baseDistance:view.scale===1?pair().distance:0}
     }
   })
@@ -108,7 +116,15 @@ export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,det
       if(!drag.moved)return
       if(drag.pan){
         update(surveyView(view,{...start,distance:1},{...point,distance:1},scene.clientWidth,scene.clientHeight))
-      }else aim(drag.angle+42*(e.clientX-drag.x)/(view.scale*scene.clientWidth))
+      }else{
+        const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+        if(club&&survey()&&!drag.axis){
+          if(Math.abs(dx)>Math.abs(dy)*1.2)drag.axis='aim'
+          else if(Math.abs(dy)>Math.abs(dx)*1.2)drag.axis='club'
+          else return
+        }
+        if(drag.axis!=='club')aim(drag.angle+42*dx/(view.scale*scene.clientWidth))
+      }
     }
   })
   function release(e){
@@ -116,12 +132,21 @@ export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,det
     if(pinch&&survey()&&points.size===1){
       // A finger left on the screen may continue panning. It must never
       // count as an aiming swipe or one half of a double tap.
-      drag={...points.values().next().value,moved:true,pan:true}
+      drag=pan()&&e.type==='pointerup'?{...points.values().next().value,moved:true,pan:true}:null
       pinch=tap=null
       return
     }
+    if(club&&survey()&&e.type!=='pointerup')cancelSwipe()
     const single=drag
     drag=pinch=null
+    if(single?.axis==='club'){
+      // Commit once, on lift. A second contact or cancellation cannot
+      // change the bag, even when the first finger moved a long way.
+      tap=null
+      const dy=e.clientY-single.y
+      if(enabled()&&e.type==='pointerup'&&Math.abs(dy)>=28)club(dy<0?1:-1)
+      return
+    }
     if(exitLanding&&!points.size){
       exitLanding=false
       if(e.type==='pointerup'&&zoomed())toggle()
@@ -140,5 +165,9 @@ export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,det
   }
   for(const event of ['pointerup','pointercancel','lostpointercapture'])on(event,release)
   signal.addEventListener('abort',reset,{once:true})
-  return {reset,step}
+  return {reset,step,restore(saved){
+    reset()
+    view=saved
+    detail(view,true)
+  }}
 }

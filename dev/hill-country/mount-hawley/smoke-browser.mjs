@@ -11,21 +11,34 @@ import {foregroundShot} from '../../../src/components/hillCountry/tracking.mjs'
 
 const browser=await chromium.launch({channel:'msedge',headless:true})
 const dir='src/components/hillCountry/',study='dev/hill-country/mount-hawley/'
-const user=randomUUID(),game=randomUUID(),settings=configuration(1,18)
+const user=randomUUID(),game=randomUUID(),settings={...configuration(1,18),
+  flight:{version:'terrain/2',seed:'83fb1da3-32ce-44be-b863-f9ac29269fff'}}
 const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
 page.setDefaultTimeout(13000)
 const errors=[]
 page.on('pageerror',error=>{errors.push(error.message);console.error(error.message)})
 const capture=name=>page.screenshot(process.env.HILL_CAPTURES?{path:join(process.env.HILL_CAPTURES,name+'.png')}:{})
-let number=1,puttFeet=0,approachYards=20
+let number=1,puttFeet=0,approachYards=20,mode='live'
+await page.addInitScript(()=>{
+  const stroke=CanvasRenderingContext2D.prototype.stroke
+  const marker=document.createElement('canvas').getContext('2d')
+  marker.strokeStyle='#eeffddbc'
+  window.grids=0
+  CanvasRenderingContext2D.prototype.stroke=function(...args){
+    if(args[0] instanceof Path2D&&this.strokeStyle===marker.strokeStyle)window.grids++
+    return stroke.apply(this,args)
+  }
+})
 await page.exposeFunction('read',cmd=>{
+  if(cmd.op==='lobby'&&mode==='arcade')return {now:Date.now(),courses:[{hash:mount.hash}],
+    games:[{id:game,phase:'play',mode,name:mount.name}]}
   assert.equal(cmd.op,'read')
   const h=roundCard(mount,1,number,settings)
   const ball=puttFeet?rest(h,[h.pin[0],h.pin[1]-puttFeet/3],()=>0):
-    number===1?rest(h,approachYards===30?[-6.6785,298.8108]:[-2.5476,307.9186],()=>0):rest(h,h.tee.at,()=>0,true)
+    number===1?rest(h,approachYards===12?[6,314]:approachYards===30?[-6.6785,298.8108]:[-2.5476,307.9186],()=>0):rest(h,h.tee.at,()=>0,true)
   if(puttFeet)assert.equal(ball.ground,'green')
-  else if(number===1)assert(Math.abs(dist(ball.p,h.pin)-approachYards)<.01&&ball.ground==='fairway')
-  return {h,id:game,revision:number,table:{id:game,hostUserId:user},mode:'live',phase:'play',mine:true,
+  else if(number===1)assert(Math.abs(dist(ball.p,h.pin)-approachYards)<.01&&ball.ground===(approachYards===12?'rough':'fairway'))
+  return {h,id:game,revision:number,table:{id:game,hostUserId:user},mode,phase:'play',mine:true,
     now:Date.now(),turnDue:Date.now()+35000,events:[],prior:Array.from({length:number-1},(_,i)=>i?4:5),
     me:{score:number===1?2:0,shots:[],ball},other:{score:0,shots:[]},peerScores:[...Array(number-1).fill(4),0]}
 })
@@ -37,7 +50,10 @@ await page.route('**/*',route=>{
         import {mountGolf} from '/src/components/hillCountry/client.mjs'
         import {surveyScene} from '/scene.mjs'
         document.body.id='hillview'
-        mountGolf(document.body,{matches:true,userId:'${user}',liveBoard:{id:'${game}',snapshot:v=>window.latest=v},
+        const mode='${mode}'
+        mountGolf(document.body,{matches:mode!=='arcade',mode,userId:'${user}',
+          asyncBoard:mode==='async'?{childId:'${game}'}:undefined,
+          liveBoard:mode==='live'?{id:'${game}',snapshot:v=>window.latest=v}:undefined,
           storage:localStorage,request:window.read,subscribe:f=>window.wake=f,surveyArt:()=>surveyScene(),
           images:{tee:'/tee.avif',green:'/green.avif',wide:'/wide.avif'}})
       </script>`)})
@@ -92,10 +108,10 @@ const scale=async()=>parseInt(await q('Scale').innerText())
 const waitScale=value=>page.waitForFunction(expected=>document.getElementById('hvScale').textContent===expected+'%',value)
 const heading=()=>q('Compass').evaluate(el=>el.style.transform)
 const pixels=()=>q('Map').evaluate(c=>c.toDataURL())
-const drag=async(exploring=true)=>{
+const drag=async(exploring=true,dx=36,dy=0)=>{
   const box=await q('Scene').boundingBox()
   const before=await pixels(),aim=await heading(),zoom=await scale()
-  const finger=d=>[{x:box.x+box.width/2+d,y:box.y+box.height/2-d,id:0}]
+  const finger=d=>[{x:box.x+box.width/2+d*dx/36,y:box.y+box.height/2+d*dy/36,id:0}]
   await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:finger(0)})
   for(const d of [18,36])await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:finger(d)})
   await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
@@ -107,6 +123,28 @@ const drag=async(exploring=true)=>{
   }
   assert.equal(await heading(),aim)
   assert.equal(await scale(),zoom)
+}
+async function gridAfter(action){
+  const before=await page.evaluate(()=>window.grids)
+  await action()
+  await page.waitForFunction(n=>window.grids>n,before)
+}
+async function swipe(dy,second=false,horizontal=false){
+  const box=await q('Scene').boundingBox()
+  const x=box.x+box.width/2,y=box.y+box.height/2
+  const finger=(d,id=0)=>horizontal?{x:x+d,y:y+id*68,id}:{x:x+id*68,y:y+d,id}
+  const send=(type,...touchPoints)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints})
+  await send('touchStart',finger(0))
+  await send('touchMove',finger(dy/2))
+  await send('touchMove',finger(dy))
+  if(second){
+    await send('touchStart',finger(dy),finger(dy,1))
+    await send('touchMove',finger(dy-32),finger(dy+32,1))
+    await send('touchEnd',finger(dy-32))
+    await send('touchMove',finger(0))
+  }
+  await send('touchEnd')
+  await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
 }
 try{
   puttFeet=30
@@ -139,6 +177,18 @@ try{
   await q('Club').selectOption('17',{force:true})
   await tapView('Zoom','Projected landing area')
   await page.emulateMedia({reducedMotion:'reduce'})
+  approachYards=12
+  await page.reload()
+  await q('Tap').waitFor()
+  await gridAfter(()=>q('Club').selectOption('6',{force:true}))
+  await capture('fringe-putt')
+  await gridAfter(()=>q('Scout').tap())
+  await capture('fringe-explore')
+  await gridAfter(()=>q('Scout').tap())
+  await gridAfter(()=>q('Club').selectOption('17',{force:true}))
+  await capture('fringe-chip')
+  await gridAfter(()=>q('Zoom').tap())
+  console.log('PASS off-green putt and chip grid in player, Explore and landing views')
   approachYards=30
   await page.reload()
   await q('Tap').waitFor()
@@ -152,13 +202,16 @@ try{
     const wide=await capture('wide-'+width)
     await tapView('Plan','Behind player')
     await tapView('Zoom','Projected landing area')
+    await q('Scout').tap()
+    assert.equal(await q('Scout').innerText(),'Exit Explore')
+    assert(await q('Tap').isHidden()&&await q('Pick').isDisabled())
     await capture('wedge-'+width)
     const start=await pixels()
     await q('More').tap()
     await waitScale(150)
     await q('Less').tap()
     await waitScale(100)
-    await drag()
+    for(const [x,y] of [[36,0],[0,42],[-36,0],[0,-42]])await drag(true,x,y)
     await q('Reset').tap()
     assert(start===await pixels(),'reset must restore the original framing')
     await pinch(38,76)
@@ -173,6 +226,9 @@ try{
     assert.equal(await view(),'Projected landing area')
     const restored=await capture('restored-'+width)
     assert(!wide.equals(restored),'pinching back in must visibly change the view')
+    await q('Scout').tap()
+    await waitScale(100)
+    assert.equal(await pixels(),start,'Explore exit restores the saved framing')
     await tapView('Zoom','Behind player')
     assert.equal(await q('Club').inputValue(),'17')
     console.log('PASS 30-yard wedge framing, drag, controls, reset and pinch reversal',width,height)
@@ -209,9 +265,29 @@ try{
   assert.equal(await q('Club').inputValue(),'14')
   await capture('par-three-9')
   await drag(false)
+  const savedHeading=await heading()
+  await swipe(-65)
+  assert.equal(await q('Club').inputValue(),'15')
+  await swipe(65)
+  assert.equal(await q('Club').inputValue(),'14')
+  assert.equal(await heading(),savedHeading)
+  await swipe(-70,true)
+  assert.equal(await q('Club').inputValue(),'14')
+  assert.equal(await heading(),savedHeading)
+  await drag(false,-42,4)
+  const savedScale=await scale(),priorAim=await heading()
+  await q('Scout').tap()
+  await pinch(38,68)
+  await drag(true,0,-48)
+  await q('Scout').tap()
+  await q('Tap').waitFor()
+  assert.equal(await scale(),savedScale)
+  assert.equal(await heading(),priorAim)
+  assert.equal(await q('Club').inputValue(),'14')
+  await tapView('Plan','Behind player')
   await q('Club').selectOption('0',{force:true})
   await tapView('Zoom','Projected landing area')
-  await drag()
+  await drag(false)
   // Exercise the WebKit fallback independently of Chromium's pointer pair.
   const gesture=(type,scale)=>q('Scene').evaluate((el,{type,scale})=>{
     el.dispatchEvent(Object.assign(new Event(type,{cancelable:true}),{scale}))
@@ -224,6 +300,30 @@ try{
   await gesture('gestureend',.5)
   assert.equal(await q('Club').inputValue(),'0')
   console.log('PASS White 9, manual Driver, player swipe aim and synthetic WebKit gestures')
+  const speed=await q('Speed').innerText()
+  for(mode of ['async','arcade']){
+    await page.reload()
+    if(mode==='arcade')await page.getByText('Resume round',{exact:true}).tap()
+    await q('Tap').waitFor()
+    assert.equal(await q('Speed').innerText(),speed)
+    const initial=await heading()
+    await swipe(54,true,true)
+    assert.equal(await heading(),initial)
+    assert.equal(await q('Club').inputValue(),'14')
+    await swipe(-54)
+    assert.equal(await q('Club').inputValue(),'15')
+    await drag(false)
+    const adjusted=await heading()
+    await q('Scout').tap()
+    await q('Tap').waitFor({state:'hidden'})
+    await drag(true,0,36)
+    await pinch(38,60)
+    await q('Scout').tap()
+    await q('Tap').waitFor()
+    assert.equal(await heading(),adjusted)
+    assert.equal(await q('Club').inputValue(),'15')
+    console.log('PASS',mode,'saved board, aim to pinch, club swipe and Explore restore')
+  }
   const h=roundCard(mount,1,1,settings)
   const b=rest(h,h.tee.at,()=>0,true)
   const shot=foregroundShot(strike(h,b,{club:0,aim:0,powerTap:h.meterMs,accuracyTap:1.88*h.meterMs},()=>0),true)

@@ -1,3 +1,13 @@
+# P-Town Links · Wind, Explore and terrain flight · December 22, 2026 · phone smoke pending
+
+New Mount Hawley rounds use one prevailing wind with small changes between holes. Both players share the same geographic direction and speed on each hole. The arrow follows aim. Full-power centered previews and airborne shots find first contact on the survey. Small timing misses stay close to the original line. Bend rises by 5% halfway to either edge and 20% at the edge. Existing rounds and invitations keep their saved rules and replays.
+
+Explore pans with one finger. Exit Explore restores the shot view. Outside Explore, swipe sideways to aim and up or down to step through the bag. Pinch in either mode. Off the green within 30 yards of the pin, look for the slope grid over the green with a putter or wedge. The Live turn clock continues during Explore.
+
+[Flight checks](../../dev/hill-country/terrain-flight.test.mjs) include all 270 hole and club combinations, paired boards, resumed shots, historical saves and unchanged putters. [Touch checks](../../dev/hill-country/mount-hawley/smoke-browser.mjs) cover mobile browser layouts, gesture transitions and a 12-yard fringe lie. Run the [rollback proof](../../supabase/hill-country/mount-hawley-rollback.sql) before and after installing the migration. [Enable new admissions](../../supabase/hill-country/activate-terrain-flight.sql) only once the matching production build is ready.
+
+On iPhone, reopen the app and compare a saved round with a fresh round, especially Holes 3 and 4. Try a pinch after starting a swipe, explore at a custom zoom, and check aim and club on exit. Check contours while putting and chipping from the fringe, then compare wind on both devices in Live and Async after a reconnect.
+
 # P-Town Frolf · Courses and shot progression · December 22, 2026 · phone smoke pending
 
 Arcade, Async and Live share the course picker. Bradley Park Lower uses the existing Ledgestone 2025 data and rules. McNaughten is disabled. Forehand and Backhand preferences are stored per player on the device. The scorecard draws upright digits. Putts have no suggested power marker. The three-second landing and Next shot share one action. Live rereads the saved turn and hole-outs retain scorecard progression.

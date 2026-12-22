@@ -1,3 +1,7 @@
+## P-Town Links · Mount Hawley conditions
+
+[Admission and recovery](../../supabase/migrations/20261222225414_links_terrain_flight.sql) freeze the flight version and seed. [Round cards](../../src/lib/hillCountry/rounds.mjs) resolve geographic wind and [shot rules](../../src/lib/hillCountry/rules.mjs) own preview and flight. [Links controls](../../src/components/hillCountry/client.mjs) opt into directional gestures and [green contours](../../src/components/hillCountry/contours.mjs) use the projected survey.
+
 # P-Town Frolf · December 21, 2026
 
 [Game and release owners](FROLF_BRADLEY.md) include `server/frolf/competition.mjs`, `src/lib/frolf`, `src/components/frolf` and `supabase/hill-country/frolf-rollback.sql`.
