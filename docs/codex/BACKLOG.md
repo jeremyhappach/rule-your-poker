@@ -1,3 +1,7 @@
+# Queued · P-Town Frolf Async opponent scores · December 22, 2026
+
+During Bradley Park phone testing Jeremy reported that finishing an Async hole shows only his row on the scorecard. He cannot tell what his opponent is doing. Reproduce after finishing a hole, before and after watching or skipping the opponent replay, and after reopening the match. Show both players on the card, the opponent’s available hole scores and totals, and a clear status while waiting or when a replay is ready. Keep unviewed results sealed, including totals that would reveal them.
+
 # Queued · Wind repeats between holes · December 22, 2026
 
 During phone smoke Jeremy reported the wind always reads 6 mph on a diagonal. Check the readout and actual flight across holes and fresh rounds in Mount Hawley and Bradley Park. The 6 mph reading matches Links. Frolf also uses a fixed breeze. Preserve identical conditions for all players, resumed shots and replays when varying the wind.
