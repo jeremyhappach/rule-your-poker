@@ -1,4 +1,7 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useRef,useState,type RefObject} from 'react';
+import {ChevronLeft,RotateCcw,Volume2,VolumeX} from 'lucide-react';
+import {ArcadeAbandonButton} from '../arcade/ArcadeAbandonButton';
+import './frolfHeader.css';
 import {createPortal} from 'react-dom';
 import type {Home} from '@/lib/delayed/client';
 import {AsyncScorecard} from './AsyncScorecard';
@@ -17,14 +20,16 @@ import layout from './index.html?raw';
 import css from './play.css?inline';
 
 type Params={userId:string;home?:Home;id?:string;asyncBoard?:AsyncBoard;liveBoard?:LiveBoard};
+type Toolbar={tools:RefObject<HTMLElement>;exit:RefObject<HTMLButtonElement>};
 type Run={id:string;phase:string;revision:number;name:string;settings?:{rounds:number;side:string;number?:number}};
 const solo=<T,>(body:Record<string,unknown>)=>arcadeRequest<T>({...body,game:'hill-country',frolf:true});
 const styles=css.replace(/:root/g,':host').replace(/\bbody\b/g,'.surface')+
  '.surface{padding:0;grid-template-rows:minmax(0,1fr)}.lobby{align-content:start;padding:16px;width:min(100%,440px);height:100%;overflow:auto}.lobby h2{padding:12px 0}.lobby button{width:100%;margin-block:5px}.lobby summary{padding:16px 0}.lobby small{display:block;color:var(--quiet);margin-top:14px}';
 const markup=layout.split('<body>')[1].split('<script')[0];
 
-async function abandon(id:string,revision:number){
+async function abandon(id:string,revision:number,onConfirm?:()=>void){
  if(!window.confirm('Abandon this Arcade round? Your progress will be discarded. No score will be posted. This cannot be undone.'))return false;
+ onConfirm?.();
  const saved=await solo<Run>({op:'abandon',id,revision});
  if(saved.id!==id||saved.phase!=='abandoned')throw Error('Round changed');
  return true;
@@ -91,7 +96,7 @@ function lobby(el:HTMLElement,open:(id:string)=>void,notice=''){
  }).catch(error);
 }
 
-export function FrolfSurface({userId,id,asyncBoard,liveBoard,home}:Params){
+export function FrolfSurface({userId,id,asyncBoard,liveBoard,home,toolbar}:Params&{toolbar?:Toolbar}){
  const [slot,setSlot]=useState<HTMLElement|null>(null);
  const child=home?.lineup.find(c=>c.id===asyncBoard?.childId);
  const hasScorecard=!!child;
@@ -109,6 +114,14 @@ export function FrolfSurface({userId,id,asyncBoard,liveBoard,home}:Params){
    return ()=>root.replaceChildren();
   }
   frame.innerHTML=markup;
+  // Hosted play has one title in the shell. Live keeps its host pause control.
+  if(toolbar){
+   frame.querySelector('header')!.remove();
+   frame.querySelector('main')!.style.gridTemplateRows='minmax(0,1fr) auto';
+  }else if(liveBoard){
+   frame.querySelector('header h1')!.remove();
+   frame.querySelector<HTMLElement>('#audioBtn')!.style.marginLeft='auto';
+  }
   // Finish retries belong to the session, after reading the saved attempt.
   const send=asyncBoard?.request??((body:Record<string,unknown>)=>arcadeRequest(
    {...body,game:'hill-country',...(liveBoard?{multiplayer:true}:{frolf:true})},
@@ -121,24 +134,37 @@ export function FrolfSurface({userId,id,asyncBoard,liveBoard,home}:Params){
   };
   const onAbandoned=()=>{if(frame.isConnected)navigate('/arcade/frolf',{replace:true});};
   const stop=mountFrolf(root,{userId,liveBoard,asyncBoard,subscribe,scorecard:hasScorecard?setSlot:undefined,
-   abandon:asyncBoard||liveBoard?undefined:async(revision:number)=>{
-    if(await abandon(run,revision))onAbandoned();
+   tools:toolbar?.tools.current,exit:toolbar?.exit.current,
+   abandon:asyncBoard||liveBoard?undefined:async(revision:number,onConfirm:()=>void)=>{
+    if(await abandon(run,revision,onConfirm))onAbandoned();
    },
    request:session({id:run,userId,send,asyncBoard,liveBoard,onAbandoned}),
    home:asyncBoard?.exit??(()=>navigate('/arcade/frolf')),remount:()=>reset(n=>n+1)});
   return ()=>{stop();root.replaceChildren();if(channel)void supabase.removeChannel(channel);};
- },[id,userId,asyncBoard,liveBoard,navigate,generation,hasScorecard]);
+ },[id,userId,asyncBoard,liveBoard,navigate,generation,hasScorecard,toolbar]);
  return <><div ref={target} style={{position:'absolute',inset:0,overflow:'hidden'}}/>
   {slot&&home&&child&&createPortal(<AsyncScorecard {...{home,child,userId}}/>,slot)}
  </>;
 }
 
 export default function FrolfArcade(props:Params){
- return <main className="arcade-run links-shell" data-shell-presentation-mode="fullscreen">
-  <style>{'.links-shell .fullscreen-game-actions{display:none}.links-shell .fullscreen-game{padding:0;gap:0}.links-shell .fullscreen-game-toolbar{padding:4px 12px;min-height:44px}.links-shell .fullscreen-game-toolbar a{color:#ffdb8e;padding:10px}'}</style>
-  <FullscreenGameShell title="P-Town Frolf" description={props.asyncBoard?'Async':'Arcade'} activeTab="cards" gameplay={false} setActiveTab={()=>{}}
-    navigation={props.asyncBoard?<Link to={'/delayed/'+props.asyncBoard.matchId}>Match home</Link>:<Link to="/arcade">Arcade</Link>} panel={null} announcement={<></>}>
-   <FrolfSurface {...props}/>
+ const tools=useRef<HTMLElement>(null),exit=useRef<HTMLButtonElement>(null);
+ const toolbar=useRef({tools,exit}).current;
+ const {id,asyncBoard}=props;
+ const back=asyncBoard?'/delayed/'+asyncBoard.matchId:id?'/arcade/frolf':'/arcade';
+ const label=asyncBoard?'Match home':id?'Back to courses':'Back to games';
+ return <main className="arcade-run frolf-shell" data-shell-presentation-mode="fullscreen">
+  <FullscreenGameShell title="P-Town Frolf" description="" activeTab="cards" gameplay={false} setActiveTab={()=>{}}
+   navigation={<>
+    <Link className="frolf-back" to={back} aria-label={label} title={label}><ChevronLeft size={24}/></Link>
+    {(id||asyncBoard)&&<nav ref={tools} aria-label="Frolf controls">
+     <button type="button" id="audioBtn" aria-label="Sound" aria-pressed="true"><Volume2 size={20}/><VolumeX size={20}/></button>
+     <button type="button" id="replays" aria-label="Flights and scorecard" disabled><RotateCcw size={17}/>Flights</button>
+    </nav>}
+   </>}
+   endControl={id&&!asyncBoard&&<ArcadeAbandonButton ref={exit} hidden disabled/>}
+   panel={null} announcement={<></>}>
+   <FrolfSurface {...props} toolbar={toolbar}/>
   </FullscreenGameShell>
  </main>;
 }

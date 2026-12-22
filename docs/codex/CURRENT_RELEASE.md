@@ -1,3 +1,9 @@
+# P-Town Frolf · Compact header and Abandon · December 22, 2026 · phone smoke pending
+
+Frolf uses one game title. The Arcade header has a back arrow, sound, Flights and the standard Abandon button for unfinished rounds. Back from play returns to the course lobby and preserves the round. Abandon still requires confirmation and the saved revision. The button stays disabled while a throw is being recorded. Multiplayer leaves and completed cards retain their existing rules.
+
+Run `node dev/frolf/arcade-proof.mjs --memory` for the phone-sized browser check. On iPhone, start a disposable round and check the single toolbar in portrait and landscape. Cancel Abandon, take a shot, return to courses and resume. Confirm Abandon and check that reloading no longer offers Resume.
+
 # P-Town Links · Wind, Explore and terrain flight · December 22, 2026 · phone smoke pending
 
 New Mount Hawley rounds use one prevailing wind with small changes between holes. Both players share the same geographic direction and speed on each hole. The arrow follows aim. Full-power centered previews and airborne shots find first contact on the survey. Small timing misses stay close to the original line. Bend rises by 5% halfway to either edge and 20% at the edge. Existing rounds and invitations keep their saved rules and replays.

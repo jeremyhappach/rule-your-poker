@@ -12,7 +12,8 @@ import {sound} from './sound.mjs'
 
 const preferredHands=new Map()
 export function mountFrolf(root,host){
-const $=id=>root.getElementById(id)
+const $=id=>root.getElementById(id)??host?.tools?.querySelector('#'+id)
+const exit=host?.exit
 const dialog=root.querySelector('dialog')
 const audio=sound($('audioBtn'))
 const angleName=n=>n<0?'Hyzer':n>0?'Anhyzer':'Straight'
@@ -214,6 +215,10 @@ function setMode(next){
   $('scout').hidden=$('scoutHint').hidden=!exploring
   $('tour').hidden=next!=='tour'
   $('replays').disabled=!['result','plan'].includes(next)
+  if(exit){
+    exit.hidden=card?.v.phase!=='play'||card.totals.complete
+    exit.disabled=exit.hidden||!['tour','plan','explore','result'].includes(next)
+  }
   $('flight').hidden=true
   $('controls').classList.toggle('locked',next!=='plan')
   $('controls').hidden=!planning&&!['meter','saving','tour'].includes(next)
@@ -790,7 +795,25 @@ function club(){
     submit({op:'new',id:card.id,index:card.index,score:card.score,...args})
   })
 }
-button('club',club)
+if($('club'))button('club',club)
+if(exit)exit.onclick=async()=>{
+  if(leaving||exit.disabled||exit.hidden||dialog.open)return
+  try{
+    await host.abandon(card.v.revision,()=>{
+      // Only confirmation stops the preview, landing timer and pending reads.
+      leaving=true
+      generation++
+      clearTimeout(alarm)
+      cancelAnimationFrame(raf)
+      setMode('pending')
+      message('Abandoning round…','')
+    })
+  }catch(error){
+    if(registry.signal.aborted)return
+    leaving=false
+    failure(error)
+  }
+}
 function scorecard(){
   if(!host?.scorecard)return paper($('sheet'),card)
   const slot=document.createElement('div')
@@ -847,18 +870,6 @@ function flights(){
     b.onclick=()=>{dialog.close();play(shot,demo?'demo':'replay')}
   }
   if(!host?.liveBoard)add('button',host?.asyncBoard?'Match home':'Courses').onclick=club
-  if(host?.abandon&&card.v.phase==='play'&&!card.totals.complete){
-    const stop=add('button','Abandon round')
-    stop.onclick=async()=>{
-      if(stop.disabled)return
-      stop.disabled=true
-      try{await host.abandon(card.v.revision)}
-      catch{
-        add('p','Couldn’t confirm abandonment. Close Flights to reload your saved round.')
-        dirty=true
-      }finally{stop.disabled=false}
-    }
-  }
   if(host?.asyncBoard)add('p','Match home saves your place. The 48-hour hole deadline still applies. Missing it costs one stake if your opponent finishes. If neither finishes, the game is a draw.')
   if(host?.liveBoard)add('p','Leaving the table keeps your stake in play. The clock runs unless the host pauses. Each missed turn costs a stroke. Two in a row end your hole at eight strokes or more.')
   if(card.data)scorecard()
@@ -889,7 +900,7 @@ function flights(){
 button('close',()=>dialog.close())
 button('replays',flights)
 if(host){
-  $('club').hidden=!!host.liveBoard||!!host.asyncBoard
+  if($('club'))$('club').hidden=!!host.liveBoard||!!host.asyncBoard
   host.subscribe(wake)
   window.addEventListener('online',wake,{signal:registry.signal})
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()},{signal:registry.signal})
@@ -898,6 +909,12 @@ if(host){
 }
 void submit({op:'read',invite})
 return ()=>{
+  if(exit){exit.onclick=null;exit.hidden=true;exit.disabled=true}
+  if(host?.tools){
+    $('audioBtn').onclick=null
+    $('replays').onclick=null
+    $('replays').disabled=true
+  }
   leaving=true
   clearInterval(ticker)
   clearTimeout(landingTimer)

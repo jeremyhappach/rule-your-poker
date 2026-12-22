@@ -1,0 +1,41 @@
+.frolf-shell .fullscreen-game {padding:0;gap:0}
+.frolf-shell .fullscreen-game-actions,.frolf-shell .fullscreen-game-heading>span:empty {display:none}
+.frolf-shell .fullscreen-game-toolbar {
+  container:frolf-header / inline-size;
+  padding:3px 8px 3px 2px;
+  background:#182630;
+  color:#fff4db;
+  border-bottom:1px solid #42605c;
+  font:600 15px/1.1 system-ui,sans-serif;
+}
+.frolf-shell .fullscreen-game-toolbar,.frolf-shell .arcade-toolbar-main {
+  align-items:center;
+  flex-wrap:nowrap;
+  gap:4px;
+}
+.frolf-shell .fullscreen-game-heading {flex:1}
+.frolf-shell .fullscreen-game-heading strong {font-weight:800;letter-spacing:-.03em}
+.frolf-shell .frolf-back,.frolf-shell .fullscreen-game-toolbar button {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:44px;
+  min-height:44px;
+  gap:5px;
+  padding:0 7px;
+  box-sizing:border-box;
+  font:600 12px/1 system-ui,sans-serif;
+  color:inherit;
+}
+.frolf-shell .frolf-back {order:-1;color:#ffdb8e}
+.frolf-shell .fullscreen-game-toolbar nav {gap:2px}
+.frolf-shell .fullscreen-game-toolbar #audioBtn {padding:0;border:none;background:none}
+.frolf-shell #audioBtn[aria-pressed=true] svg:last-child,
+.frolf-shell #audioBtn[aria-pressed=false] svg:first-child,
+.frolf-shell .fullscreen-game-toolbar button[hidden] {display:none}
+.frolf-shell .fullscreen-game-toolbar .arcade-abandon {border-color:#d6b67a80;background:#152b26;color:#f5ead4}
+.frolf-shell .fullscreen-game-toolbar button:disabled {opacity:.5}
+@container frolf-header (width < 360px) {
+  .frolf-shell #replays svg {display:none}
+  .frolf-shell .fullscreen-game-heading {font-size:14px}
+}
