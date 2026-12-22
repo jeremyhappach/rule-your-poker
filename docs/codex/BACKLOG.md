@@ -1,3 +1,7 @@
+# Queued · Wind repeats between holes · December 22, 2026
+
+During phone smoke Jeremy reported the wind always reads 6 mph on a diagonal. Check the readout and actual flight across holes and fresh rounds in Mount Hawley and Bradley Park. The 6 mph reading matches Links. Frolf also uses a fixed breeze. Preserve identical conditions for all players, resumed shots and replays when varying the wind.
+
 ## Implemented, phone smoke pending — P-Town Links putting line visibility — December 21, 2026
 
 Jeremy reported during Mount Hawley production phone smoke that the dashed
