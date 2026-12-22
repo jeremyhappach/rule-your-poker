@@ -1,3 +1,9 @@
+# P-Town Links · Tee clubs and shot exploration · December 21, 2026 · phone smoke pending
+
+Tee shots start with the closest listed carry to the selected tee yardage. Driver stays available manually on par 3s. Mount Hawley now supports one-finger panning in Map and zoom, two-way pinch across 100%, and visible −, Reset and + controls. Player View keeps swipe aiming. Shot calculations and replay data are unchanged.
+
+On a phone, check the White tee on Hole 9 for an 8 Iron. From 30 yards, select Lob Wedge, tap zoom, pan, pinch out past 100%, then reset. Check that the ball, flag and projected landing area are visible together and that the club and aim stay put. See the [touch checks](../../dev/hill-country/mount-hawley/smoke-browser.mjs).
+
 # P-Town Frolf · Arcade entry · December 21, 2026 · phone smoke pending
 
 Frolf now has a P-Town Originals tile in the normal Arcade ordering and rules panels. Selecting a course, resuming, or opening a finished scorecard uses `/arcade/frolf/run/:runId`. The former link omitted the run segment. The updated [browser check](../../dev/frolf/arcade-proof.mjs) uses the real Arcade page and verifies a mobile throw, direct reload and resume from the course selector. On a phone, open Arcade, tap P-Town Frolf and choose Resume if a previous launch already saved a round.

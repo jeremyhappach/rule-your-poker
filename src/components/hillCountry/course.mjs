@@ -48,24 +48,31 @@ export function map(canvas,h,ball,overview=false,club,focus=null,scene,plan) {
   }
   let scale=baseScale,trans=base
   const longClub=plan&&!putter(club)&&dist(ball.p,plan.end)>dist(ball.p,h.pin)*1.2
-  if(plan&&(plan.scale<1||focus&&longClub)){
+  if(plan&&(plan.fit||focus&&longClub)){
     const points=[ball.p,h.pin,plan.end]
-    if(overview)points.push(h.tee.at)
-    const immediate=!focus||longClub
-    const frame=shotFrame(points,az,w,H,horizontal&&immediate)
-    const blend=immediate?1:Math.min(1,(1-plan.scale)*2)
-    const ratio=immediate?Math.sqrt(plan.scale):Math.min(1,plan.scale*2)
-    scale=baseScale*(1-blend)+frame.scale*ratio*blend
+    const frame=shotFrame(points,az,w,H,horizontal)
+    scale=frame.scale
+    trans=frame.trans
+  }
+  if(plan){
+    // Transform world coordinates, never the clipped image of the previous
+    // frame. The flag, ball, grid, labels and terrain all use this projection.
+    const projectBase=trans,{x,y,scale:factor}=plan.view
+    // Leave room for the ball above the controls on short screens. Apply
+    // this to the starting frame only, so the user's pan stays unrestricted.
+    const ballY=projectBase(ball.p)[1],limit=(plan.controlsTop-12)*d
+    const fit=limit>H*.2&&ballY>limit&&ballY<=H?(limit-H*.12)/(ballY-H*.12):1
+    scale*=fit*factor
     trans=p=>{
-      const end=frame.trans(p,ratio)
-      return blend===1?end:base(p).map((v,i)=>v+(end[i]-v)*blend)
+      const [u,v]=projectBase(p)
+      return [(u*fit+w*.5*(1-fit))*factor+x*d,(v*fit+H*.12*(1-fit))*factor+y*d]
     }
   }
   const pi=Math.PI
   const a=trans([0,0]),xx=trans([1,0]),yy=trans([0,1])
   const matrix=[xx[0]-a[0],xx[1]-a[1],yy[0]-a[0],yy[1]-a[1]]
-  const tag=[h.hash,h.number,h.practice,w,H,...matrix.map(v=>v.toFixed(5))].join(':')
   const pad=focus?Math.ceil(Math.max(w,H)*.24):0
+  const tag=[h.hash,h.number,h.practice,w,H,pad,...matrix.map(v=>v.toFixed(5))].join(':')
   let entry=cache.get(canvas)
   if(!entry||tag!==entry.tag||Math.abs(a[0]-entry.x)>pad||Math.abs(a[1]-entry.y)>pad){
     const plate=document.createElement('canvas')
@@ -113,7 +120,7 @@ export function map(canvas,h,ball,overview=false,club,focus=null,scene,plan) {
       }
       line([ball.p,p],true)
       landingMark(c,u,v,Math.min(w,H)*.032/zoom,1)
-      if(longClub&&(focus||plan.scale<1)&&Math.hypot(u-x,v-y)>40*d){
+      if(longClub&&(focus||plan.view.scale<1)&&Math.hypot(u-x,v-y)>40*d){
         c.save()
         c.font='600 '+11*d+'px system-ui'
         c.textAlign='center';c.textBaseline='middle'

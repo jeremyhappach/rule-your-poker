@@ -8,7 +8,7 @@ import {map} from './course.mjs'
 
 import {target,windRead,puttRead} from './contours.mjs'
 import {playImpact,preloadSounds,holeOut,scoreName} from './impact.mjs'
-import {courseGestures} from './gestures.mjs'
+import {courseGestures,minSurveyZoom,maxSurveyZoom} from './gestures.mjs'
 import {shotSummary,sampleShotClock,meterFrame,powerOffset,foregroundShot} from './tracking.mjs'
 
 export function mountGolf(root,host=null,sound=host?.sound){
@@ -551,14 +551,21 @@ function draw(){
     show(q('Read'),b.ground==='green')
     if(!btn.disabled&&!shot)say('Tap',single?'Putt':'Swing')
   }
-  const landing=camera==='landing',aerial=camera==='map',wide=magnification<1
+  const landing=camera==='landing'||camera==='shot',aerial=camera==='map',wide=magnification<1
+  const exploring=!!h.round&&camera!=='player'
   const canvas=q('Map')
   say('Plan',camera==='player'&&!wide?'Map':'Player View')
   q('Plan').setAttribute('aria-label',camera==='player'&&!wide?'Bird’s-eye view':'Return to player')
   canvas.setAttribute('aria-label',wide?'Wider shot view':landing?'Projected landing area':aerial?'Bird’s-eye view':b.ground==='green'?'Putting green':'Behind player')
   show(q('Zoom'),true)
-  q('Zoom').classList.toggle('out',!wide&&(landing||magnification>1))
-  q('Zoom').setAttribute('aria-label',wide?'Zoom in':landing||magnification>1?'Zoom out':'Zoom to landing area')
+  show(q('Explore'),exploring&&!btn.disabled&&!shot)
+  if(exploring)say('Scale',Math.round(magnification*100)+'%')
+  q('Less').disabled=magnification<=minSurveyZoom
+  q('More').disabled=magnification>=maxSurveyZoom
+  const leave=landing||(!exploring&&magnification>1)
+  q('Zoom').classList.toggle('out',leave)
+  say('ZoomText',exploring?'Back':'Zoom out')
+  q('Zoom').setAttribute('aria-label',leave?(exploring?'Exit zoom':'Zoom out'):'Zoom to landing area')
   show(q('Target'),!single)
   root.querySelector('.meter').setAttribute('aria-label',single?'Putt power':'Swing meter with teal accuracy window')
   if(!single){
@@ -570,7 +577,7 @@ function draw(){
   }else{
     const end=target(h,b,k,angle)
     courseMap=map(canvas,h,b,aerial&&!putter(k),k,landing?end:null,(h.frontNine||h.surveyed)?courseArt:study?.scene,
-      h.round?{end,scale:Math.min(1,magnification)}:null)
+      h.round?{end,view:surveyCamera,fit:camera==='shot',controlsTop:q('Explore').offsetTop}:null)
   }
   drawAim()
 }
@@ -615,37 +622,42 @@ function aim(a){
   if(shot||btn.disabled||screen!=='round')return
   const center=bearing(game.display.p,game.h.pin)
   angle=Math.max(center-90,Math.min(center+90,a))
-  if(camera==='landing'||magnification<1)draw()
+  if(camera==='landing'||camera==='shot'||magnification<1)draw()
   else drawAim()
 }
 q('L').onclick=()=>aim(angle-.5);q('R').onclick=()=>aim(angle+.5)
 const scene=q('Scene')
 function setCamera(next){
   if(shot||btn.disabled||screen!=='round')return
-  if(next==='landing'&&camera!=='landing')beforeZoom=camera
+  if(next==='landing')beforeZoom=camera
   resetZoom();camera=next;draw()
 }
-let magnification=1
+let magnification=1,surveyCamera
 function toggleZoom(){
-  if(magnification<1)return setCamera(camera)
-  if(magnification>1&&camera!=='landing')return resetZoom()
+  if(camera==='shot')return setCamera('player')
+  if(game?.h?.round)return setCamera(camera==='landing'?beforeZoom:'landing')
+  if(magnification>1&&camera!=='landing')return setCamera(camera)
   setCamera(camera==='landing'?beforeZoom:'landing')
 }
-const resetZoom=courseGestures(scene,q('Map'),{
+const {reset:resetZoom,step:zoomStep}=courseGestures(scene,q('Map'),{
   enabled:()=>screen==='round'&&!btn.disabled&&!shot&&!busy,
-  minimum:()=>game?.h?.round?0.35:1,
-  detail(scale,reset){
-    const wasWide=magnification<1
+  survey:()=>!!game?.h?.round,
+  pan:()=>!!game?.h?.round&&camera!=='player',
+  detail(view,reset){
+    const {scale}=view
+    surveyCamera=view
     magnification=scale
-    const out=scale>=1&&(camera==='landing'||scale>1)
-    q('Zoom').classList.toggle('out',out)
-    q('Zoom').setAttribute('aria-label',out?'Zoom out':'Zoom to landing area')
-    const rounded=Math.max(1,Math.round(scale*2)/2)
-    if((scale<1||wasWide)&&!reset&&screen==='round'&&!shot){
-      detailScale=rounded
+    if(reset){detailScale=1;return}
+    if(game?.h?.round){
+      if(screen!=='round'||shot)return
+      if(camera==='player')camera='shot'
       draw()
       return
     }
+    const out=camera==='landing'||scale>1
+    q('Zoom').classList.toggle('out',out)
+    q('Zoom').setAttribute('aria-label',out?'Zoom out':'Zoom to landing area')
+    const rounded=Math.max(1,Math.round(scale*2)/2)
     if(detailScale===rounded)return
     detailScale=rounded
     if(camera==='landing'&&screen==='round'&&!shot)drawAim()
@@ -689,6 +701,12 @@ for(const [name,step] of [['Next',1],['Prev',-1]])q(name).onclick=()=>{
   bag.selectedIndex=(bag.selectedIndex+step+bag.length)%bag.length;bag.onchange()
 }
 q('Zoom').onclick=toggleZoom
+q('Less').onclick=()=>zoomStep(1/1.5)
+q('More').onclick=()=>zoomStep(1.5)
+q('Reset').onclick=()=>{
+  if(shot||btn.disabled||screen!=='round')return
+  resetZoom();draw()
+}
 q('Plan').onclick=()=>setCamera(camera==='player'&&magnification>=1?'map':'player')
 const resize=new ResizeObserver(()=>{if(screen==='round'){resetZoom();draw()}if(film)film.index=-1})
 resize.observe(q('Phone'))

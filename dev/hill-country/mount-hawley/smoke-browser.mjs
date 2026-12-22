@@ -16,20 +16,18 @@ const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,
 page.setDefaultTimeout(13000)
 const errors=[]
 page.on('pageerror',error=>{errors.push(error.message);console.error(error.message)})
-const capture=async name=>{
-  if(process.env.HILL_CAPTURES)await page.screenshot({path:join(process.env.HILL_CAPTURES,name+'.png')})
-}
-let number=1,puttFeet=0
+const capture=name=>page.screenshot(process.env.HILL_CAPTURES?{path:join(process.env.HILL_CAPTURES,name+'.png')}:{})
+let number=1,puttFeet=0,approachYards=20
 await page.exposeFunction('read',cmd=>{
   assert.equal(cmd.op,'read')
   const h=roundCard(mount,1,number,settings)
   const ball=puttFeet?rest(h,[h.pin[0],h.pin[1]-puttFeet/3],()=>0):
-    number===1?rest(h,[-2.5476,307.9186],()=>0):rest(h,h.tee.at,()=>0,true)
+    number===1?rest(h,approachYards===30?[-6.6785,298.8108]:[-2.5476,307.9186],()=>0):rest(h,h.tee.at,()=>0,true)
   if(puttFeet)assert.equal(ball.ground,'green')
-  else if(number===1)assert(Math.abs(dist(ball.p,h.pin)-20)<.01&&ball.ground==='fairway')
+  else if(number===1)assert(Math.abs(dist(ball.p,h.pin)-approachYards)<.01&&ball.ground==='fairway')
   return {h,id:game,revision:number,table:{id:game,hostUserId:user},mode:'live',phase:'play',mine:true,
-    now:Date.now(),turnDue:Date.now()+35000,events:[],prior:[5,4].slice(0,number-1),
-    me:{score:number===1?2:0,shots:[],ball},other:{score:0,shots:[]},peerScores:[4,4,0].slice(0,number)}
+    now:Date.now(),turnDue:Date.now()+35000,events:[],prior:Array.from({length:number-1},(_,i)=>i?4:5),
+    me:{score:number===1?2:0,shots:[],ball},other:{score:0,shots:[]},peerScores:[...Array(number-1).fill(4),0]}
 })
 await page.route('**/*',route=>{
   const path=new URL(route.request().url()).pathname
@@ -51,6 +49,10 @@ await page.route('**/*',route=>{
 })
 const q=id=>page.locator('#hv'+id)
 const view=()=>q('Map').getAttribute('aria-label')
+const tapView=async(id,expected)=>{
+  await q(id).tap()
+  await page.waitForFunction(label=>document.getElementById('hvMap').getAttribute('aria-label')===label,expected)
+}
 // Sample the actual aim canvas in both halves of this 30-foot putt, including
 // the distant rows of the grid. A few isolated slope dots cannot pass.
 async function checkGuide(){
@@ -86,6 +88,26 @@ const pinch=async (a,b)=>{
   await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
   await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
 }
+const scale=async()=>parseInt(await q('Scale').innerText())
+const waitScale=value=>page.waitForFunction(expected=>document.getElementById('hvScale').textContent===expected+'%',value)
+const heading=()=>q('Compass').evaluate(el=>el.style.transform)
+const pixels=()=>q('Map').evaluate(c=>c.toDataURL())
+const drag=async(exploring=true)=>{
+  const box=await q('Scene').boundingBox()
+  const before=await pixels(),aim=await heading(),zoom=await scale()
+  const finger=d=>[{x:box.x+box.width/2+d,y:box.y+box.height/2-d,id:0}]
+  await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:finger(0)})
+  for(const d of [18,36])await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:finger(d)})
+  await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+  await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+  assert(before!==await pixels(),'one finger must change the view')
+  if(!exploring){
+    assert.notEqual(await heading(),aim)
+    return
+  }
+  assert.equal(await heading(),aim)
+  assert.equal(await scale(),zoom)
+}
 try{
   puttFeet=30
   for(const [width,height] of [[390,844],[844,390]]){
@@ -98,12 +120,11 @@ try{
     await q('R').evaluate(button=>{for(let i=0;i<12;i++)button.click()})
     await checkGuide()
     await capture('putt-break-'+width)
-    await q('Zoom').tap()
+    await tapView('Zoom','Projected landing area')
     await checkGuide()
     await capture('putt-zoom-'+width)
-    await q('Plan').tap()
-    await q('Plan').tap()
-    assert.equal(await view(),'Bird’s-eye view')
+    await tapView('Plan','Putting green')
+    await tapView('Plan','Bird’s-eye view')
     await checkGuide()
     await capture('putt-map-'+width)
     console.log('PASS straight and angled putt contrast through the grid, zoom and map',width,height)
@@ -116,27 +137,47 @@ try{
   assert.match(await q('Stroke').innerText(),/^Stroke 3/)
   assert.equal(await q('Distance').innerText(),'20 YD')
   await q('Club').selectOption('17',{force:true})
+  await tapView('Zoom','Projected landing area')
+  await page.emulateMedia({reducedMotion:'reduce'})
+  approachYards=30
+  await page.reload()
+  await q('Tap').waitFor()
+  assert.equal(await q('Distance').innerText(),'30 YD')
+  await q('Club').selectOption('17',{force:true})
   for(const [width,height] of [[390,844],[844,390]]){
     await page.setViewportSize({width,height})
     await page.waitForFunction(()=>document.getElementById('hvMap').width===document.getElementById('hvMap').clientWidth)
     await pinch(80,37)
     assert.equal(await view(),'Wider shot view')
-    await capture('wide-'+width)
-    await q('Plan').tap()
-    assert.equal(await view(),'Behind player')
-    await q('Zoom').tap()
-    assert.equal(await view(),'Projected landing area')
+    const wide=await capture('wide-'+width)
+    await tapView('Plan','Behind player')
+    await tapView('Zoom','Projected landing area')
     await capture('wedge-'+width)
+    const start=await pixels()
+    await q('More').tap()
+    await waitScale(150)
+    await q('Less').tap()
+    await waitScale(100)
+    await drag()
+    await q('Reset').tap()
+    assert(start===await pixels(),'reset must restore the original framing')
     await pinch(38,76)
+    assert(await scale()>170)
+    await drag()
+    await capture('explore-pan-'+width)
     await pinch(90,24)
     assert.equal(await view(),'Wider shot view')
+    assert(await scale()<80)
+    await drag()
     await pinch(40,90)
     assert.equal(await view(),'Projected landing area')
-    await q('Zoom').tap()
-    assert.equal(await view(),'Behind player')
+    const restored=await capture('restored-'+width)
+    assert(!wide.equals(restored),'pinching back in must visibly change the view')
+    await tapView('Zoom','Behind player')
     assert.equal(await q('Club').inputValue(),'17')
-    console.log('PASS wedge framing and pinch reversal',width,height)
+    console.log('PASS 30-yard wedge framing, drag, controls, reset and pinch reversal',width,height)
   }
+  await page.emulateMedia({reducedMotion:'no-preference'})
   number=2
   await page.evaluate(()=>window.wake())
   const ok=page.getByRole('button',{name:'OK',exact:true})
@@ -162,6 +203,27 @@ try{
   const elapsed=Date.now()-start
   assert(elapsed>=4800&&elapsed<6500,'card hold '+elapsed)
   console.log('PASS OK, relative score, duplicate refresh, timed scorecard',elapsed)
+  number=9
+  await page.reload()
+  await q('Tap').waitFor()
+  assert.equal(await q('Club').inputValue(),'14')
+  await capture('par-three-9')
+  await drag(false)
+  await q('Club').selectOption('0',{force:true})
+  await tapView('Zoom','Projected landing area')
+  await drag()
+  // Exercise the WebKit fallback independently of Chromium's pointer pair.
+  const gesture=(type,scale)=>q('Scene').evaluate((el,{type,scale})=>{
+    el.dispatchEvent(Object.assign(new Event(type,{cancelable:true}),{scale}))
+  },{type,scale})
+  await gesture('gesturestart',1)
+  await gesture('gesturechange',2)
+  await waitScale(200)
+  await gesture('gesturechange',.5)
+  await waitScale(50)
+  await gesture('gestureend',.5)
+  assert.equal(await q('Club').inputValue(),'0')
+  console.log('PASS White 9, manual Driver, player swipe aim and synthetic WebKit gestures')
   const h=roundCard(mount,1,1,settings)
   const b=rest(h,h.tee.at,()=>0,true)
   const shot=foregroundShot(strike(h,b,{club:0,aim:0,powerTap:h.meterMs,accuracyTap:1.88*h.meterMs},()=>0),true)

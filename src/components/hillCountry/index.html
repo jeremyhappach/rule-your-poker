@@ -14,8 +14,13 @@
     <div hidden><img id="hvTall" alt=""><img id="hvWide" alt=""><img id="hvGreen" alt=""></div>
     <canvas id="hvMap" class="map" aria-label="Hole 1 with the projected landing area"></canvas>
     <button type="button" class="cursor-interaction zoom" id="hvZoom" aria-label="Zoom to landing area" hidden>
-     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L21 21 M7 10h6"/><path class="plus" d="M10 7v6"/></svg><span>Zoom out</span>
+     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L21 21 M7 10h6"/><path class="plus" d="M10 7v6"/></svg><span id="hvZoomText">Zoom out</span>
     </button>
+    <div class="explore" id="hvExplore" role="group" aria-label="Explore the shot" hidden>
+     <button type="button" id="hvLess" aria-label="Zoom out">−</button>
+     <button type="button" id="hvReset" aria-label="Reset shot view">Reset<small id="hvScale">100%</small></button>
+     <button type="button" id="hvMore" aria-label="Zoom in">+</button>
+    </div>
     <div id="hvLie" class="lie"><canvas id="hvThumb" aria-hidden="true" width="300" height="240"></canvas><span><span id="hvName">Tee</span><b id="hvMul">100%</b></span></div>
     <div id="hvStroke" class="stroke">Stroke 1</div>
     <div id="hvArrows" class="arrows"><button type="button" id="hvL" class="cursor-interaction" aria-label="Aim left">‹</button><button type="button" id="hvR" class="cursor-interaction" aria-label="Aim right">›</button></div>

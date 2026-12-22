@@ -74,7 +74,15 @@ export function band(b,k,h) {
 export const potential=b=>b.range?.[1]??b.mul
 export function recommend(h,b) {
   const bag=legal(b), d=dist(b.p,h.pin)
-  if(b.ground==='tee')return 0
+  if(b.ground==='tee'){
+    // Match the yardage printed for this tee. Keep Driver available for a
+    // manual choice on a par 3 and prefer the shorter club on an exact tie.
+    const yards=h.tee?.yards??d
+    return bag.filter(k=>!putter(k)&&(h.par!==3||k!==0)).reduce((best,k)=>{
+      const gap=Math.abs(clubs[k][1]-yards)-Math.abs(clubs[best][1]-yards)
+      return gap<0||gap===0&&clubs[k][1]<clubs[best][1]?k:best
+    })
+  }
   if(h.round&&b.ground==='fairway'&&d<12)return d<7?5:6
   if(b.ground==='green')return bag.find(k=>clubs[k][1]+.001>=d*(powerOnly(h,k)?3:3.1))??7
   const suitable=b.range?bag.filter(i=>b.ground==='sand'?clubs[i][6]==='Wedge':b.ground!=='rough'||clubs[i][6]!=='Wood')

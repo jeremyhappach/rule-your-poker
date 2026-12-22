@@ -27,6 +27,7 @@ for(const file of ['client','selection','card','art','camera','contours','course
   files.set('/src/components/hillCountry/'+file+'.mjs',here(dir+file+'.mjs'))
 }
 files.set('/src/lib/hillCountry/rounds.mjs',here('../../../src/lib/hillCountry/rounds.mjs'))
+files.set('/src/lib/frolf/identity.mjs',here('../../../src/lib/frolf/identity.mjs'))
 files.set('/play.css',here(dir+'play.css'))
 files.set('/src/lib/hillCountry/rules.mjs',here('../../../src/lib/hillCountry/rules.mjs'))
 files.set('/preview-audio.mjs',here('../preview-audio.mjs'))

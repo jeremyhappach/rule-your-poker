@@ -330,9 +330,13 @@ export async function surveyScene(skyImage='/prairie-sky.png',treeImage='/canopy
   function map(g,h){
     const {surface,left,bottom,width,height,grass}=texture(h)
     const pattern=g.createPattern(grass,'repeat')
-    pattern.setTransform(new DOMMatrix().scale(.27))
+    // Cover the whole visible plate even at the widest survey zoom.
+    g.save()
+    pattern.setTransform(g.getTransform().scale(.27))
+    g.resetTransform()
     g.fillStyle=pattern
-    g.fillRect(-1000,-1000,2000,2000)
+    g.fillRect(0,0,g.canvas.width,g.canvas.height)
+    g.restore()
     g.drawImage(surface,left,bottom,width,height)
     h.scene.crowns.forEach(([x,y,r],i)=>g.drawImage(leaves(i),x-r,y-r,r*2,r*2))
     for(const t of h.tees){

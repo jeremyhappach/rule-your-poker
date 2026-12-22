@@ -9,19 +9,43 @@ export function pinchView(start,from,to,w,h,min=1){
   return {scale,x:bound(to.x-(from.x-start.x)*ratio,w),y:bound(to.y-(from.y-start.y)*ratio,h)}
 }
 
-export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,detail,signal,minimum=()=>1}){
+// The surveyed camera can reveal terrain outside the original frame. Use
+// one continuous coordinate system on both sides of 1x. Keep a portion of
+// the original shot in reach even after repeated drags at either limit.
+export const minSurveyZoom=.2,maxSurveyZoom=5
+export function surveyView(start,from,to,w,h){
+  const scale=Math.max(minSurveyZoom,Math.min(maxSurveyZoom,start.scale*to.distance/from.distance))
+  const ratio=scale/start.scale
+  const offset=(axis,size)=>Math.max(size*(.18-scale),Math.min(size*.82,to[axis]-(from[axis]-start[axis])*ratio))
+  return {scale,x:offset('x',w),y:offset('y',h)}
+}
+
+export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,detail,signal,survey,pan}){
   const points=new Map()
-  let drag,pinch,tap,frame,view,exitLanding=false
+  let drag,pinch,tap,frame,view,native,exitLanding=false
   const reset=()=>{
     points.clear()
-    drag=pinch=tap=null
+    drag=pinch=tap=native=null
     exitLanding=false
     cancelAnimationFrame(frame)
     view={scale:1,x:0,y:0}
-    detail?.(1,true)
+    detail?.(view,true)
     canvas.style.transform=''
   }
   reset()
+  function update(next){
+    view=next
+    cancelAnimationFrame(frame)
+    frame=requestAnimationFrame(()=>{
+      canvas.style.transform=survey()||view.scale<=1?'':'translate3d('+view.x+'px,'+view.y+'px,0) scale('+view.scale+')'
+      detail(view,false)
+    })
+  }
+  function step(factor){
+    if(!enabled()||!survey())return
+    const w=scene.clientWidth,h=scene.clientHeight,at={x:w/2,y:h/2,distance:1}
+    update(surveyView(view,at,{...at,distance:factor},w,h))
+  }
   const pair=()=>{
     const [a,b]=points.values()
     const rect=scene.getBoundingClientRect()
@@ -29,33 +53,45 @@ export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,det
       distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}
   }
   const on=(event,handler)=>scene.addEventListener(event,handler,{signal,passive:false})
-  // WebKit also dispatches native gesture events in standalone mode.
+  // Some WebKit builds supply gesture scale without a second pointer.
+  // A real pointer pair always wins so its movement isn't applied twice.
   for(const event of ['gesturestart','gesturechange','gestureend'])on(event,e=>{
     if(e.cancelable)e.preventDefault()
+    if(event==='gestureend'||!enabled()||!survey()||pinch){native=null;return}
+    if(event==='gesturestart'){
+      native={scale:1}
+      drag=tap=null
+    }else if(native&&e.scale>0){
+      step(e.scale/native.scale)
+      native.scale=e.scale
+    }
   })
   on('pointerdown',e=>{
     if(!enabled()||e.target.closest('button')||e.button!==0||points.size>=2)return
     const p={x:e.clientX,y:e.clientY}
     points.set(e.pointerId,p)
     scene.setPointerCapture(e.pointerId)
-    if(points.size===1)drag={...p,angle:angle(),at:e.timeStamp}
+    if(points.size===1)drag={...p,angle:angle(),at:e.timeStamp,pan:pan()}
     else{
-      if(drag?.moved)aim(drag.angle)
-      tap=drag=null
+      if(drag?.moved&&!drag.pan)aim(drag.angle)
+      tap=drag=native=null
       pinch={from:pair(),view,baseDistance:view.scale===1?pair().distance:0}
     }
   })
   on('pointermove',e=>{
     if(!points.has(e.pointerId)||!enabled())return
-    points.set(e.pointerId,{x:e.clientX,y:e.clientY})
+    const previous=points.get(e.pointerId)
+    const point={x:e.clientX,y:e.clientY}
+    points.set(e.pointerId,point)
     if(pinch){
       const current=pair()
       // Rebase at both limits. Reversing direction must work immediately,
       // even after the fingers continue spreading at maximum magnification.
-      const min=minimum()
-      view=pinchView(pinch.view,pinch.from,current,scene.clientWidth,scene.clientHeight,min)
-      if(min===1&&view.scale<=1.015&&current.distance<pinch.from.distance)view={scale:1,x:0,y:0}
-      if(min===1&&view.scale===1){
+      const world=survey()
+      const transform=world?surveyView:pinchView
+      view=transform(pinch.view,pinch.from,current,scene.clientWidth,scene.clientHeight)
+      if(!world&&view.scale<=1.015&&current.distance<pinch.from.distance)view={scale:1,x:0,y:0}
+      if(!world&&view.scale===1){
         pinch.baseDistance=Math.max(pinch.baseDistance,current.distance)
         exitLanding=zoomed()&&current.distance<pinch.baseDistance*.83
       }else{
@@ -64,18 +100,25 @@ export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,det
       }
       pinch.view=view
       pinch.from=current
-      cancelAnimationFrame(frame)
-      frame=requestAnimationFrame(()=>{
-        canvas.style.transform=view.scale<=1?'':'translate3d('+view.x+'px,'+view.y+'px,0) scale('+view.scale+')'
-        detail?.(view.scale)
-      })
+      update(view)
     }else if(drag){
+      const start=drag.moved?previous:drag
       if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>7)drag.moved=true
-      if(drag.moved)aim(drag.angle+42*(e.clientX-drag.x)/(view.scale*scene.clientWidth))
+      if(!drag.moved)return
+      if(drag.pan){
+        update(surveyView(view,{...start,distance:1},{...point,distance:1},scene.clientWidth,scene.clientHeight))
+      }else aim(drag.angle+42*(e.clientX-drag.x)/(view.scale*scene.clientWidth))
     }
   })
   function release(e){
     if(!points.delete(e.pointerId))return
+    if(pinch&&survey()&&points.size===1){
+      // A finger left on the screen may continue panning. It must never
+      // count as an aiming swipe or one half of a double tap.
+      drag={...points.values().next().value,moved:true,pan:true}
+      pinch=tap=null
+      return
+    }
     const single=drag
     drag=pinch=null
     if(exitLanding&&!points.size){
@@ -96,5 +139,5 @@ export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,det
   }
   for(const event of ['pointerup','pointercancel','lostpointercapture'])on(event,release)
   signal.addEventListener('abort',reset,{once:true})
-  return reset
+  return {reset,step}
 }

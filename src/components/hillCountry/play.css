@@ -141,6 +141,12 @@ button:disabled{cursor:default}
 .lie{max-width:45%}
 #hvTap{font-size:20px}
 .arrows{bottom:4%}
+.explore{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);display:flex;align-items:center;color:var(--au);border:1px solid #dcba74;border-radius:24px;background:#081927f5;box-shadow:0 2px 6px #00172545}
+.explore button{padding:0 10px;font-size:23px;line-height:1}
+.explore button:disabled{opacity:.45}
+.explore #hvReset{position:relative;font:650 14px system-ui;color:var(--iv)}
+.explore #hvScale{display:block;color:var(--au);font-size:11px;font-variant-numeric:tabular-nums}
+.explore #hvReset:before{content:"";position:absolute;inset:24% 0;border-inline:1px solid #ffe7b050}
 .controls.busy .meter,.controls.busy .bag{visibility:hidden}
 .controls.busy #hvTap{font-size:16px}
 #panel .sub{margin-top:12px;text-align:center;font-size:13px;color:var(--mut)}

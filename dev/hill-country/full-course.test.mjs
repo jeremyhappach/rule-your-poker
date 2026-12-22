@@ -8,8 +8,8 @@ import {practiceNine} from './mount-hawley/round.mjs'
 import {asyncHole,swing} from './mount-hawley/strokes.mjs'
 import {opening} from './opening.mjs'
 import {MOUNT,configuration,order,totals} from '../../src/lib/hillCountry/rounds.mjs'
-import {legal,puttResistance,powerOnly,rest,dist,project,strike} from '../../src/lib/hillCountry/rules.mjs'
-import {pinchView} from '../../src/components/hillCountry/gestures.mjs'
+import {clubs,legal,putter,recommend,puttResistance,powerOnly,rest,dist,project,strike} from '../../src/lib/hillCountry/rules.mjs'
+import {pinchView,surveyView} from '../../src/components/hillCountry/gestures.mjs'
 import {shotFrame} from '../../src/components/hillCountry/course.mjs'
 import {foregroundShot,trackShot} from '../../src/components/hillCountry/tracking.mjs'
 
@@ -105,6 +105,39 @@ test('putters have one power tap and lose speed through longer grass and sand',(
  assert(resistance[0]>resistance[1]&&resistance[1]>resistance[2]&&resistance[2]>resistance[3])
  assert(dist(b.p,project(h,b,5,0,10))<dist(b.p,project(h,b,5,0,20)))
 })
+test('all 72 tee defaults match the nearest listed yardage and leave manual choices available',()=>{
+ const parThrees=[]
+ for(let i=0;i<18;i++)for(let tee=0;tee<4;tee++){
+   const h=freeze(mount,tee,0,i,configuration(tee,18))
+   const b=rest(h,h.tee.at,()=>0,true),k=recommend(h,b)
+   const allowed=legal(b,h)
+   const yards=mount.sources.scorecard.holes[i].yards[h.tee.name.toLowerCase()]
+   assert.equal(h.tee.yards,yards)
+   assert(allowed.includes(k)&&!putter(k))
+   const gap=n=>Math.abs(clubs[n][1]-yards)
+   for(const n of allowed)if(!putter(n)&&!(h.par===3&&n===0))assert(gap(k)<=gap(n))
+   if(h.par===3){
+     assert(k!==0&&allowed.includes(0))
+     if(tee===1)parThrees.push([h.number,clubs[k][0]])
+   }
+ }
+ assert.deepEqual(parThrees,[[7,'7 Wood'],[9,'8 Iron'],[11,'9 Iron'],[13,'7 Iron'],[17,'7 Iron']])
+})
+
+test('the survey keeps the focal point through 1x and can pan at any scale',()=>{
+ const initial={scale:1,x:0,y:0},a={x:158,y:208,distance:100}
+ const step=(v,b,c)=>surveyView(v,b,c,390,580)
+ const up=step(initial,a,{...a,distance:300})
+ const down=step(up,{...a,distance:300},{...a,distance:60})
+ assert(Math.abs(down.scale-.6)<1e-9)
+ for(const v of [initial,up,down]){
+   assert(Math.abs(a.x*v.scale+v.x-a.x)<1e-8&&Math.abs(a.y*v.scale+v.y-a.y)<1e-8)
+   const moved=step(v,a,{...a,x:a.x+40,y:a.y-45})
+   assert.equal(moved.x,v.x+40)
+   assert.equal(moved.y,v.y-45)
+ }
+})
+
 test('reversing at either zoom limit responds without a dead zone',()=>{
  let v={scale:1,x:0,y:0}
  for(const [a,b,k] of [[20,160,4],[160,240,4],[240,180,3],[180,30,1],[30,15,1],[15,30,2]]){
