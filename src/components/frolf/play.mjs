@@ -23,7 +23,7 @@ const wrap=a=>((a+540)%360)-180
 const invite=location.hash.slice(1)
 let field=fieldFor(),{pin,par}=field
 let card,render,mode='loading',disc,style='backhand',angle=0,aim,map=false,scale=1,meter,preview,raf
-let previousView,scout,previewPower
+let previousView,scout,previewPower,visitedTee
 const putting=()=>isPutt(card.lie,disc,field)
 const heading=()=>bearing(card.lie,pin)
 const canPlan=()=>mode==='plan'&&!dialog.open
@@ -85,6 +85,7 @@ function plan(){
   $('goal').hidden=!putt&&predicted===1
   $('goal').style.left=pct(predicted)
   $('needle').style.left='0%'
+  $('powerLock').hidden=true
   $('fill').style.width='0%'
   $('action').textContent=putt?'Start putt':'Start throw'
   const hit=preview.events.find(e=>e.kind==='tree')
@@ -195,16 +196,20 @@ function refreshWind(wind,a){
   $('arrow').style.visibility=read.mph?'visible':'hidden'
 }
 function setMode(next){
+  if(mode==='tour')cancelAnimationFrame(raf)
   mode=next
   const planning=next==='plan'
   const exploring=next==='explore'
   for(const id of ['aim','tools','explore'])$(id).hidden=!planning
   $('scene').classList.toggle('scouting',exploring)
   $('scout').hidden=$('scoutHint').hidden=!exploring
+  $('tour').hidden=next!=='tour'
   $('replays').disabled=!['result','plan'].includes(next)
-  $('flight').hidden=next!=='film'
+  $('flight').hidden=true
   $('controls').classList.toggle('locked',next!=='plan')
-  $('controls').hidden=!planning&&next!=='meter'
+  $('controls').hidden=!planning&&!['meter','saving','tour'].includes(next)
+  $('action').disabled=next==='saving'||next==='tour'
+  $('controls').setAttribute('aria-busy',String(next==='saving'))
   $('result').hidden=exploring||!$('controls').hidden
   for(const el of root.querySelectorAll('#controls button:not(.primary)'))el.disabled=!planning
 }
@@ -219,6 +224,52 @@ function fresh(){
   setMode('plan')
   plan()
 }
+
+// The preview is local to this viewer and tee. Mark it on entry so closing
+// the app during the camera move also counts as having seen this hole.
+function previewTee(){
+  const v=card.v
+  if(visitedTee||card.done||card.shots.length||card.attempt||card.review||
+     v?.other?.shots?.length||v?.events?.length||v?.table?.settlement||v?.table?.finished||
+     v&&v.phase!=='play')return false
+  visitedTee=true
+  const key=['frolf-tees',host?.userId,v?.mode??'practice'].join(':')
+  const teeId=[card.id,field.course,card.index,field.number].join('/')
+  try{
+    const seen=JSON.parse(localStorage.getItem(key)??'[]')
+    if(seen.includes(teeId))return false
+    localStorage.setItem(key,JSON.stringify([...seen.slice(-63),teeId]))
+  }catch{/* Saved throws and attempts still suppress replay without storage. */}
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return false
+  fresh()
+  cancelAnimationFrame(raf)
+  setMode('tour')
+  const rise=Math.round(3*(field.height(...pin)-field.height(...field.tee)))
+  $('elevation').textContent=(rise===0?'Level finish':Math.abs(rise)+' ft '+(rise>0?'uphill':'downhill'))+
+    (field.roads?.length||field.water?.length?' · Red dashes mark OB':'')
+  // Compare real preview trajectories on both sides of the fairway.
+  const routes=['backhand','forehand'].map(hand=>{
+    const candidates=[0,-7,7,-14,14].map(offset=>simulate(card.lie,card.wind,
+      {disc,style:hand,angle:0,aim:aim+offset,power:1},undefined,field))
+    return candidates.filter(s=>!s.penalty).sort((a,b)=>a.remaining-b.remaining)[0]
+  }).filter(Boolean)
+  const started=performance.now()
+  function frame(now){
+    if(mode!=='tour')return
+    const progress=clamp((now-started)/4800,0,1)
+    if(progress===1)return endTour()
+    render(preview,0,false,true,null,{progress,routes})
+    raf=requestAnimationFrame(frame)
+  }
+  raf=requestAnimationFrame(frame)
+  return true
+}
+function endTour(){
+  if(mode!=='tour')return
+  if(host)ready()
+  else fresh()
+}
+button('skip',endTour)
 
 // Keep the meter outside the dialog. Choosing an option only updates the
 // existing plan, never the live attempt or the saved card.
@@ -282,9 +333,23 @@ function message(heading,copy){
   title.textContent=heading;p.textContent=copy
   $('result').append(title,p)
 }
+function resumeButton(label,action){
+  const resume=document.createElement('button')
+  resume.className='primary'
+  resume.textContent=label
+  resume.onclick=action
+  $('result').append(resume)
+}
 function failure(err,cmd){
+  meter=null
+  cancelAnimationFrame(raf)
   setMode('failed')
-  message('Play paused',err.message)
+  if(host&&!card?.review){
+    message('Couldn’t sync the round','Resume to check your saved throw and score.')
+    resumeButton('Resume',()=>submit({op:'read'}))
+    return
+  }
+  message('Couldn’t continue',err.message)
   const row=document.createElement('div')
   row.className='row'
   if(cmd?.op==='throw'){
@@ -297,10 +362,10 @@ function failure(err,cmd){
   reload.textContent='Reload card';reload.onclick=()=>location.reload()
   row.append(reload);$('result').append(row)
 }
-let alarm,dirty=false,attempt,shownEvent,reviewIndex=0,offset=0,leaving=false
+let alarm,dirty=false,shownEvent,reviewIndex=0,offset=0,leaving=false
 function wake(){
   if(registry.signal.aborted||leaving||card?.review)return
-  if(['pending','meter','film','loading'].includes(mode)){dirty=true;return}
+  if(['pending','meter','saving','film','loading'].includes(mode)){dirty=true;return}
   if(mode==='explore'||dialog.open){
     if(!host?.liveBoard){dirty=true;return}
     if(dialog.open)dialog.close()
@@ -323,8 +388,18 @@ function waitForTurn(title,detail){
 }
 function ready(){
   const v=card.v
-  if(v.paused)return waitForTurn('Paused','Waiting for the host')
-  if(v.me.attempt)return waitForTurn('Throw started','Waiting for the meter to close')
+  if(v.paused){
+    const owner=host.liveBoard&&v.table.hostUserId===host.userId
+    waitForTurn('Match paused',owner?'You paused the table.':'Waiting for the host to resume.')
+    if(owner)resumeButton('Resume play',club)
+    return
+  }
+  if(v.me.attempt){
+    waitForTurn('Throw in progress','Checking the saved release')
+    resumeButton('Resume',()=>submit({op:'read'}))
+    return
+  }
+  if(previewTee())return
   if(host.liveBoard){
     if(v.table.finished||v.table.settlement||v.phase==='complete'&&card.totals.complete){
       waitForTurn('Round complete',card.totals.strokes+' strokes')
@@ -390,7 +465,7 @@ function present(data,cmd){
   if(!host){
     if(cmd.op==='throw'&&card.shots.length===cmd.seq)play(card.shots.at(-1),'live')
     else if(card.done)settled(card.shots.at(-1))
-    else fresh()
+    else if(!previewTee())fresh()
     return
   }
   if(card.review)return reviewNext()
@@ -401,34 +476,38 @@ function present(data,cmd){
     const tick=()=>{label.textContent='Par '+par+' · '+(v.paused?'Paused':v.phase==='complete'?'Complete':(v.mine?'Your turn':'Opponent')+' · '+Math.max(0,Math.ceil((target-performance.now())/1000))+'s')}
     tick()
     if(!v.paused&&v.phase==='play')ticker=setInterval(tick,500)
-    $('club').hidden=v.table.hostUserId!==host.userId||!!v.me.attempt||!!v.table.finished
-    $('club').textContent=v.paused?'▶':'Ⅱ'
-    $('club').ariaLabel=v.paused?'Resume':'Pause'
+    $('club').hidden=v.table.hostUserId!==host.userId||v.paused||!!v.me.attempt||!!v.table.finished
+    $('club').textContent='Ⅱ'
+    $('club').ariaLabel='Pause'
   }
   schedule(v)
-  if(cmd.op==='begin'&&v.me.attempt?.key===cmd.body.key){
-    attempt=cmd.body.key
-    startMeter()
-    return
+  if(cmd.op==='begin'){
+    if(!v.paused&&v.me.attempt?.key===cmd.body.key&&v.me.attempt.due>v.now)return cmd.body.key
+    meter=null
+    cancelAnimationFrame(raf)
   }
   const latest=v.events?.at(-1)
   const event=latest&&[latest.mine,latest.seq,latest.at].join('/')
   const unseen=event&&event!==shownEvent
   shownEvent=event
-  if(cmd.op==='throw'&&card.shots.length===cmd.seq&&!card.shots.at(-1).whiff)return play(card.shots.at(-1),'live')
+  if(v.paused)return ready()
+  const expected=cmd.op==='throw'?cmd.seq:cmd.recovered
+  if(card.shots.length===expected&&!card.shots.at(-1).whiff)return play(card.shots.at(-1),'live')
   if(unseen&&!latest.mine&&(old||v.now-latest.at<1000)){
     const shot=v.other.shots[latest.seq-1]
     if(shot&&!shot.whiff)return play(shot,'peer')
   }
   if(cmd.op==='sync'&&old&&old.v.revision===v.revision&&old.v.paused===v.paused&&
-     ['plan','result'].includes(mode)&&!old.attempt&&!card.attempt&&old.shots.length===card.shots.length)return
+     ['plan','result','tour'].includes(mode)&&!old.attempt&&!card.attempt&&old.shots.length===card.shots.length)return
   ready()
+  if(cmd.op==='begin'&&mode==='plan'&&card.shots.length===cmd.seq)
+    $('hint').textContent='Throw didn’t start · Try again'
 }
 async function submit(cmd){
   const silent=cmd.op==='sync'
-  if(!silent){
+  if(!silent&&cmd.op!=='begin'&&cmd.op!=='throw'){
     setMode('pending')
-    message(cmd.op==='throw'?'Saving throw…':cmd.op==='begin'?'Ready…':'Loading card…','')
+    message('Loading card…','')
   }
   const ticket=++generation
   dirty=false
@@ -436,24 +515,37 @@ async function submit(cmd){
     const data=await (host?host.request(cmd):request(cmd))
     if(registry.signal.aborted||ticket!==generation)return
     if(!host&&card&&(card.id!==data.id||card.index!==data.index)){location.reload();return}
-    present(data,cmd)
+    return present(data,cmd)
   }catch(err){if(!registry.signal.aborted&&ticket===generation)failure(err,cmd)}
 }
 let generation=0,ticker
 function startMeter(){
   setMode('meter')
   meter={start:performance.now(),putt:putting(),frames:[0]}
+  // Start on contact like Links. The server may be starting the same
+  // attempt while power is selected; finish still waits for its exact key.
+  if(host)meter.begin=submit({op:'begin',seq:card.shots.length,input:{club:{disc,style,angle},aim}})
   $('action').textContent=meter.putt?'Release putt':'Lock power'
   $('hint').textContent=meter.putt?'Tap at the marker':'Tap for power, then tap in teal'
   raf=requestAnimationFrame(meterFrameAt)
+}
+async function finishMeter(input){
+  const current=meter
+  meter=null
+  cancelAnimationFrame(raf)
+  setMode('saving')
+  const attempt=await current.begin
+  if(registry.signal.aborted||host&&!attempt)return
+  if(!input)return submit({op:'read'})
+  return submit({op:'throw',attempt,id:card.id,key:requestKey(),index:card.index,seq:card.shots.length+1,input})
 }
 function meterFrameAt(now){
   if(!meter)return
   const t=now-meter.start
   const limit=meter.putt?passMs:endMs
   if(t>limit){
+    if(host){void finishMeter();return}
     meter=null
-    if(host){void submit({op:'read'});return}
     setMode('plan');plan()
     $('hint').textContent='No release · Try again'
     return
@@ -472,8 +564,7 @@ function tap(stamp){
     $('dock').style.setProperty('--locked',$('dock').getBoundingClientRect().height+'px')
     zoomReset();map=false
     cancelAnimationFrame(raf);render(preview,0,false,true)
-    if(host)void submit({op:'begin',seq:card.shots.length,input:{club:{disc,style,angle},aim}})
-    else startMeter()
+    startMeter()
     return
   }
   if(!meter||mode!=='meter')return
@@ -486,14 +577,15 @@ function tap(stamp){
     $('percent').textContent=pct(locked)
     $('fill').style.width=pct(locked)
     if(!meter.putt){
+      $('powerLock').style.left=100*locked+'%'
+      $('powerLock').hidden=false
       $('action').textContent='Release'
       $('hint').textContent='Tap in teal on the way back'
       return
     }
   }else if(t<=passMs||t<=meter.powerMs)return
   const input={disc,style,angle,aim,powerMs:meter.powerMs,...(meter.putt?{}:{releaseMs:t})}
-  meter=null;cancelAnimationFrame(raf)
-  submit({op:'throw',attempt,id:card.id,key:requestKey(),index:card.index,seq:card.shots.length+1,input})
+  void finishMeter(input)
 }
 $('controls').addEventListener('pointerdown',e=>{
   if(e.button!==0||mode!=='meter'&&!e.target.closest('#meter,#action'))return
@@ -571,7 +663,8 @@ function play(shot,kind){
       const cue=cues[cursor++]
       if(kind!=='demo'||cue.kind!=='caught')audio.play(cue.kind,shot.score??shot.seq,par)
     }
-    $('flight').textContent=cursor<1?'Ready':cursor===1?'In flight':eventName[cues[cursor-1].kind]
+    $('flight').hidden=cursor<1
+    $('flight').textContent=cursor<1?'':cursor===1?'In flight':eventName[cues[cursor-1].kind]
     render(shot,ms,fromMap,false)
     ribbon(ms)
     previous=ms
@@ -643,7 +736,7 @@ function openSheet(title){
 }
 function club(){
   if(host?.liveBoard){
-    if(card&&!['meter','pending','film'].includes(mode))void host.liveBoard.pause(card.v).then(wake).catch(failure)
+    if(card&&!['meter','saving','pending','film'].includes(mode))void host.liveBoard.pause(card.v).then(wake).catch(failure)
     return
   }
   if(host){dialog.close();host.home();return}

@@ -1,3 +1,11 @@
+# P-Town Frolf · Throw recovery and hole previews · December 22, 2026 · phone smoke pending
+
+On Bradley Park Hole 6, the Arcade finish read reached the server before expiry, but the save crossed the deadline. PostgreSQL rejected it as `golf:stale`. The server recorded a missed release. The old Retry button resubmitted the closed attempt. Frolf now starts the meter on the first tap, waits for the matching begin receipt before submitting the release and reads the saved card after a failure. Resume checks again after an interruption. A retry requires the same active attempt, hole and shot sequence and retains the original request and Async revision. Only the Live host can resume an intentional table pause. Existing scores and deadlines are unchanged.
+
+Each new tee gets a skippable preview of the terrain, basket, projected lines and marked OB. The preview respects reduced motion. Golf and Frolf keep an outlined pink power marker during accuracy. Run [recovery](../../dev/frolf/recovery-browser.mjs), [18-hole touch checks](../../dev/frolf/gesture-proof.mjs) and [Links swings](../../dev/hill-country/links-browser.mjs) with Node.
+
+On iPhone, skip a new hole and let the next preview finish. Check the marker during accuracy in both games. Interrupt a release, reconnect and check the saved score and next lie. Refresh mid-hole and confirm no preview repeats. In Live, confirm only the host can resume a paused table.
+
 # Quintzee · Async bonus Start · December 22, 2026 · phone smoke pending
 
 Play Bonus Round and the lobby’s Start Round 3 now open an unstarted Quintzee board. Tap Start on the board to roll the first dice and begin the gameplay clock. Optional Play and Skip, existing rolls, scoring, deadlines and settlement keep their previous behavior.

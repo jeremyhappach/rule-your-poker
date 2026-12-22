@@ -235,6 +235,13 @@ try{
    await until(1450)
    const missed=kind==='missed power'
    assert.equal(await el('Lock').isVisible(),!missed)
+   if(!missed){
+     const lock=await el('Lock').boundingBox()
+     assert.ok(lock.width>=6&&lock.height>(await page.locator('.meter').boundingBox()).height)
+     if(kind==='meter')await capture('locked-power')
+     await until(1900)
+     assert.deepEqual(await el('Lock').boundingBox(),lock)
+   }
    assert.equal(await el('Tap').innerText(),missed?'POWER':'ACCURACY')
    assert.deepEqual(actions,['begin'])
    await until(2256)

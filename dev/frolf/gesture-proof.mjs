@@ -91,7 +91,15 @@ async function gestures(){
   await pressed('zoom',true)
 }
 async function ready(n){
-  await page.locator('#action:visible,#result h2:text("Play paused")').first().waitFor()
+  await page.locator('#action:visible,#result h2:text("Couldn’t sync")').first().waitFor()
+  if(!game.cards[0].shots.length){
+    await at('skip').waitFor()
+    assert.ok((await at('skip').boundingBox()).height>=44)
+    if(n===1)await page.clock.fastForward(5000)
+    else await tap('skip')
+    await page.locator('#action:enabled').waitFor()
+  }
+  assert.equal(await at('skip').isVisible(),false)
   assert.ok(await at('action').isVisible(),await at('result').textContent())
   assert.equal(Number(await page.locator('.hole').innerText()),n)
   for(const id of ['game','discChoice','flightChoice','handChoice','zoom','switch'])await at(id).waitFor()
@@ -99,13 +107,18 @@ async function ready(n){
   assert.deepEqual(errors,[])
 }
 async function throwDisc(){
+  const top=(await at('meter').boundingBox()).y
   await tap('action')
   await page.getByText('Lock power',{exact:true}).waitFor()
   await pressed('zoom',false)
   await page.waitForTimeout(370)
   await tap('action')
   await page.getByText('Release',{exact:true}).waitFor()
+  const mark=await at('powerLock').boundingBox()
+  assert.ok(mark.width>=6)
+  assert.equal((await at('meter').boundingBox()).y,top)
   await page.waitForTimeout(950)
+  assert.deepEqual(await at('powerLock').boundingBox(),mark)
   await tap('action')
   await at('flight').waitFor()
   if(game.h.number!==4)await page.clock.fastForward(16000)

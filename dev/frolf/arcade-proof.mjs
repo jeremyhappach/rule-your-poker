@@ -73,6 +73,7 @@ try{
  await page.getByText('Play Bradley Park').tap()
  const run=lobby+'/run/'+(await (await created).json()).id
  await page.waitForURL(run,{timeout:3500})
+ await at('skip').tap()
  await at('action').waitFor()
  assert.match(await at('distance').innerText(),/274/)
  await at('explore').tap()
@@ -100,6 +101,7 @@ try{
  const remaining=await at('distance').innerText()
  await page.reload()
  await at('action').waitFor()
+ assert.equal(await at('skip').isVisible(),false)
  assert.equal(await at('distance').innerText(),remaining)
  await at('club').tap()
  await page.waitForURL(lobby)

@@ -1,0 +1,203 @@
+// Run with node dev/frolf/recovery-browser.mjs. Local reducer and browser,
+// no credentials. Move the server clock independently of the phone.
+import assert from 'node:assert/strict'
+import {randomUUID as uuid} from 'node:crypto'
+import {readFileSync} from 'node:fs'
+import {chromium,devices} from '@playwright/test'
+import {bradley} from '../../server/frolf/competition.mjs'
+import {apply,create,due,recover,view} from '../../server/hillCountry/game.mjs'
+import {hillArcade} from '../../server/hillCountry/arcade.mjs'
+import {linksStep} from '../../server/hillCountry/async.mjs'
+import {discConfig} from '../../src/lib/frolf/identity.mjs'
+
+const user=uuid(),errors=[]
+const browser=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader']})
+const page=await browser.newPage({...devices['iPhone 13'],deviceScaleFactor:1})
+const at=id=>page.locator('#'+id)
+const tap=id=>at(id).tap()
+const text=s=>page.getByText(s,{exact:true})
+page.on('pageerror',e=>errors.push(e.message))
+page.setDefaultTimeout(12000)
+let game,board,revision,now,scenario,commands,offline,beginReply
+const card=()=>board?.card??game.cards[0]
+const config=discConfig(9)
+function open(mode,fault){
+  scenario=fault;commands=[];now=Date.now();revision=0;offline=false
+  game=create(uuid(),user,mode,bradley,0,0,now,mode==='arcade'?5:0,
+    mode==='arcade'?{rounds:1,side:'front'}:config)
+  if(mode==='live')apply(game,uuid(),{id:game.id,key:uuid(),op:'accept',join:game.invite},now)
+  board=mode==='async'?linksStep(null,config,game.id,user,{type:'start'},now,now+86400000):null
+}
+async function rpc(_,p){
+  if(p.p_action==='commit'){
+    // The finish read succeeds just inside the deadline. The revision is
+    // expired by the time the database can apply the second round trip.
+    if(scenario==='stale'&&card().attempt){
+      now=due(game)+249
+      assert.ok(recover(game,now))
+      revision++
+    }
+    if(revision!==p.p_revision)throw Error('golf:stale')
+    game=structuredClone(p.p_state)
+    revision++
+  }
+  if(p.p_action==='read'&&card().shots.at(-1)?.whiff)now=card().ready
+  return structuredClone({state:game,revision,now})
+}
+async function send(cmd){
+  commands.push(cmd)
+  if(offline)throw Error('offline')
+  const {op,id,...args}=cmd
+  if(op==='finish'){
+    if(scenario==='offline'){offline=true;scenario='back';throw Error('offline')}
+    if(scenario==='retry'){scenario='back';throw Error('undelivered')}
+    now=scenario==='stale'?due(game)-70:card().attempt.at+Math.ceil(cmd.accuracyTap??cmd.powerTap)
+  }
+  let result
+  if(game.mode==='arcade')result=await hillArcade(rpc,user,{...cmd,frolf:true})
+  else if(board){
+    if(op!=='read'){
+      const {revision:rev,segment,...intent}=args
+      assert.equal(rev,revision)
+      assert.equal(segment,1)
+      board=linksStep(board,config,id,user,{type:op,...intent},now,now+86400000)
+      revision++
+    }
+    result={id,now,mode:'async',phase:'play',h:board.h,me:board.card,revision,prior:[]}
+  }else{
+    if(op!=='read'){
+      assert.ok(apply(game,user,cmd,now))
+      revision++
+    }
+    result={...view(game,user),now,revision,prior:[],table:{id,hostUserId:user}}
+  }
+  if(op==='finish'){
+    now=card().ready
+    if(scenario==='lost')throw Error('lost response')
+  }
+  return result
+}
+const bootstrap=()=>`
+import {mountFrolf} from './play.mjs'
+import {session} from './session.mjs'
+let revision
+const send=async cmd=>{
+  const r=await fetch('/command',{method:'POST',body:JSON.stringify(cmd)})
+  if(!r.ok)throw Error('Unavailable')
+  const v=await r.json()
+  revision=v.revision
+  return v
+}
+const host={userId:'${user}',id:'${game.id}',send,subscribe(){}}
+if('${game.mode}'==='async')host.asyncBoard={stamp:()=>({revision,segment:1})}
+if('${game.mode}'==='live')host.liveBoard={snapshot(){},pause:v=>send({id:host.id,key:crypto.randomUUID(),op:v.paused?'resume':'pause'})}
+mountFrolf(document,{...host,request:session(host)})`
+const url='http://127.0.0.1:4257/'
+async function enter(mode,scenario){
+  open(mode,scenario)
+  await page.goto(url)
+  await tap('skip')
+  await at('explore').waitFor()
+}
+async function release(){
+  const start=await at('meter').boundingBox()
+  await tap('action')
+  await text('Lock power').waitFor()
+  await page.clock.fastForward(520)
+  await tap('action')
+  await text('Release').waitFor()
+  if(beginReply){beginReply();beginReply=null}
+  await page.clock.fastForward(930)
+  assert.equal((await at('meter').boundingBox()).y,start.y)
+  assert.ok(await at('powerLock').isVisible())
+  await tap('action')
+}
+async function landing(mode){
+  await at('flight').waitFor()
+  await page.clock.fastForward(15000)
+  if(mode==='live')await text('Opponent’s turn').waitFor()
+  else{
+    await tap('next')
+    await at('explore').waitFor()
+    assert.equal(await at('count').innerText(),String(card().score+1))
+  }
+  assert.equal(card().shots.length,1)
+  assert.ok(!card().shots[0].whiff)
+  assert.equal(card().attempt,null)
+}
+try{
+  await page.clock.install()
+  await page.route('**/*',async route=>{
+    const req=route.request(),url=new URL(req.url()),path=url.pathname.slice(1)
+    if(url.hostname!=='127.0.0.1')return route.abort()
+    if(path==='command'){
+      const cmd=req.postDataJSON()
+      let json
+      try{json=await send(cmd)}
+      catch(e){
+        if(!['offline','undelivered','lost response','golf:stale'].includes(e.message))errors.push(e.message)
+        return route.fulfill({status:e.message==='golf:stale'?409:503,json:{}})
+      }
+      if(cmd.op==='begin'&&scenario==='stale')await new Promise(resolve=>{beginReply=resolve})
+      return route.fulfill({json})
+    }
+    if(path==='api/arcade')return route.fulfill({json:bradley.holes})
+    if(path==='src/components/frolf/private.mjs')return route.fulfill({contentType:'text/javascript',body:bootstrap()})
+    if(!path)return route.fulfill({contentType:'text/html',body:readFileSync('src/components/frolf/index.html')})
+    if(/^src\/(components|lib)\/(frolf|hillCountry)\/[A-Za-z]+\.(css|mjs)$/.test(path))
+      return route.fulfill({contentType:path.endsWith('css')?'text/css':'text/javascript',body:readFileSync(path)})
+    return route.abort()
+  })
+  await enter('arcade','stale')
+  await page.reload()
+  await at('explore').waitFor()
+  assert.equal(await at('skip').isVisible(),false)
+  await release()
+  await text('Missed release · +1 stroke').waitFor()
+  assert.deepEqual(commands.map(c=>c.op),['read','read','begin','finish','read'])
+  assert.equal(card().score,1)
+  assert.equal(card().attempt,null)
+  assert.deepEqual(card().ball.p,[0,0])
+  assert.equal(await at('count').innerText(),'2')
+  console.log('PASS slow begin, stale finish, one saved miss, no replay, next throw')
+  await enter('async','retry')
+  await release()
+  await landing('async')
+  const tries=commands.filter(c=>c.op==='finish')
+  assert.equal(tries.length,2)
+  assert.deepEqual(tries[0],tries[1])
+  assert.deepEqual(commands.map(c=>c.op),['read','begin','finish','read','finish'])
+  console.log('PASS active Async attempt retried only after confirmation')
+  for(const mode of ['arcade','async','live']){
+    await enter(mode,'lost')
+    if(mode==='live'){
+      await tap('club')
+      await text('Match paused').waitFor()
+      await text('Resume play').tap()
+      await at('explore').waitFor()
+      assert.equal(game.pausedAt,undefined)
+    }
+    await release()
+    await landing(mode)
+    assert.equal(commands.filter(c=>c.op==='finish').length,1)
+    await page.reload()
+    await (mode==='live'?text('Opponent’s turn'):at('explore')).waitFor()
+    assert.equal(await at('skip').isVisible(),false)
+    console.log('PASS',mode,'lost reply, playback, progression, refresh')
+    await enter(mode,'offline')
+    await release()
+    await text('Resume').waitFor()
+    assert.ok(card().attempt)
+    offline=false
+    if(mode==='arcade')await text('Resume').tap()
+    if(mode==='async')await page.reload()
+    if(mode==='live')await page.evaluate(()=>window.dispatchEvent(new Event('online')))
+    await landing(mode)
+    const finishes=commands.filter(c=>c.op==='finish')
+    assert.equal(finishes.length,2)
+    assert.deepEqual(finishes[0],finishes[1])
+    assert.equal(await page.evaluate(()=>Object.keys(sessionStorage).some(k=>k.startsWith('frolf-finish:'))),false)
+    console.log('PASS',mode,'interruption, same attempt, exactly one throw')
+  }
+  assert.deepEqual(errors,[])
+}finally{await browser.close()}

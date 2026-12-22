@@ -56,6 +56,10 @@
       <button id="zoom" aria-label="Toggle zoom">2×</button>
     </div>
     <div id="flight" hidden></div>
+    <div id="tour" hidden>
+      <div><strong>Hole preview</strong><span id="elevation"></span></div>
+      <button id="skip" type="button">Skip <span aria-hidden="true">›</span></button>
+    </div>
     <div id="aim">
       <button id="left" aria-label="Aim left">‹</button>
       <button id="reset" aria-label="Center on basket"><svg><use href="#cross"/></svg><b id="degrees"></b></button>
@@ -78,7 +82,7 @@
         </button>
       </div>
       <div id="meter" aria-label="Power and accuracy meter">
-        <div class="bar"><div id="fill"></div><span id="sweet"></span><i id="goal"></i><b id="needle"></b></div>
+        <div class="bar"><div id="fill"></div><span id="sweet"></span><i id="goal"></i><i id="powerLock" hidden></i><b id="needle"></b></div>
         <div class="ticks"><span id="hint"></span><span id="percent"></span></div>
       </div>
       <button id="action" class="primary"></button>

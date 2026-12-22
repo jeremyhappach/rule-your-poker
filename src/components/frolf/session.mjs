@@ -14,8 +14,27 @@ async function park(){
 }
 
 // Keep the command key and Async revision pinned through lost replies.
-export function session({id,send,asyncBoard,liveBoard}){
+export function session({id,userId,send,asyncBoard,liveBoard}){
   let latest
+  // Only retain the exact unconfirmed finish, never a local score or lie.
+  const slot=['frolf-finish',userId,asyncBoard?'async':liveBoard?'live':'arcade',id].join(':')
+  let pending
+  try{pending=JSON.parse(sessionStorage.getItem(slot))}catch{/* Storage can be disabled. */}
+  function remember(value){
+    pending=value
+    try{
+      if(value)sessionStorage.setItem(slot,JSON.stringify(value))
+      else sessionStorage.removeItem(slot)
+    }catch{/* In-memory recovery still works. */}
+  }
+  function accept(v){
+    if(v.phase==='closed'&&asyncBoard)asyncBoard.exit()
+    if(v.id!==id||v.phase==='closed'||liveBoard&&v.table?.id!==id)throw Error('Match unavailable')
+    if(latest&&(v.revision<latest.revision||v.prior?.length<latest.prior?.length))return latest
+    if(v.h.rules!==version||![BRADLEY,TIMBER].includes(v.h.hash))throw Error('Unknown course revision')
+    latest=v
+    return v
+  }
   async function command(cmd){
     const {op,input}=cmd
     const hole=asyncBoard?{}:{hole:latest?.h.number}
@@ -23,12 +42,36 @@ export function session({id,send,asyncBoard,liveBoard}){
       op==='throw'?{op:'finish',attempt:cmd.attempt,powerTap:input.powerMs,
         ...(input.releaseMs===undefined?{}:{accuracyTap:input.releaseMs})}:null
     cmd.body??=fields?{id,...hole,...fields,key:crypto.randomUUID(),...asyncBoard?.stamp()}:{op:'read',id}
-    const v=await send(cmd.body)
-    if(v.phase==='closed'&&asyncBoard)asyncBoard.exit()
-    if(v.id!==id||v.phase==='closed'||liveBoard&&v.table?.id!==id)throw Error('Match unavailable')
-    if(latest&&(v.revision<latest.revision||v.prior?.length<latest.prior?.length))return latest
-    if(v.h.rules!==version||![BRADLEY,TIMBER].includes(v.h.hash))throw Error('Unknown course revision')
-    latest=v
+    if(op==='throw')remember({body:cmd.body,seq:cmd.seq,hash:latest.h.hash,hole:latest.h.number})
+    const saved=pending
+    const read=()=>send({op:'read',id})
+    let reply
+    try{reply=await send(cmd.body)}
+    catch(error){
+      if(!fields)throw error
+      // A lost reply, a rejected commit and a timeout look alike to the
+      // transport. The saved attempt and shot sequence distinguish them.
+      reply=await read()
+    }
+    let v=accept(reply)
+    if(!saved||saved!==pending||v.review==='opened')return v
+    const {body,seq,hash,hole:number}=pending
+    const here=()=>body?.id===id&&body.op==='finish'&&hash===v.h.hash&&number===v.h.number
+    const active=()=>here()&&v.phase==='play'&&!v.me.done&&v.me.shots.length===seq-1&&
+      v.me.attempt?.key===body.attempt&&v.me.attempt?.due>v.now
+    const stamp=asyncBoard?.stamp()
+    if(active()&&!v.paused&&(!liveBoard||v.mine)&&
+       (!asyncBoard||stamp?.revision===body.revision&&stamp?.segment===body.segment)){
+      // One bounded retry, using the original key, taps and Async revision.
+      // A concurrent finish/expiry wins; read once more on rejection.
+      try{reply=await send(body)}catch{reply=await read()}
+      v=accept(reply)
+    }
+    if(saved===pending&&!active()){
+      if(here()&&v.me.shots.length===seq&&!v.me.attempt&&!v.me.shots.at(-1)?.whiff)
+        cmd.recovered=seq
+      remember(null)
+    }
     return v
   }
   return async cmd=>{

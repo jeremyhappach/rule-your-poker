@@ -37,6 +37,7 @@ try{
     await page.screenshot({path:out+name+'.png',scale:'css'})
   }
   await page.goto(url)
+  await tap('skip')
   await page.waitForSelector('#action')
   for(const [width,height] of [[320,568],[375,667],[430,932],[390,844]]){
     await page.setViewportSize({width,height})

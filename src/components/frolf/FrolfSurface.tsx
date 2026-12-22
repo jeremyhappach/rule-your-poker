@@ -81,14 +81,17 @@ export function FrolfSurface({userId,id,asyncBoard,liveBoard,home}:Params){
    return ()=>root.replaceChildren();
   }
   frame.innerHTML=markup;
-  const send=asyncBoard?.request??(liveBoard?(body:Record<string,unknown>)=>arcadeRequest({...body,game:'hill-country',multiplayer:true}):solo);
+  // Finish retries belong to the session, after reading the saved attempt.
+  const send=asyncBoard?.request??((body:Record<string,unknown>)=>arcadeRequest(
+   {...body,game:'hill-country',...(liveBoard?{multiplayer:true}:{frolf:true})},
+   {retryTransport:body.op==='read'}));
   let channel:ReturnType<typeof supabase.channel>|undefined;
   const subscribe=(wake:()=>void)=>{
    if(liveBoard)channel=supabase.channel('frolf-'+run+'-'+userId)
     .on('postgres_changes',{event:'*',schema:'public',table:'hill_match_signal',filter:'user_id=eq.'+userId},wake)
     .subscribe(status=>{if(status==='SUBSCRIBED')wake();});
   };
-  const stop=mountFrolf(root,{userId,liveBoard,asyncBoard,subscribe,scorecard:hasScorecard?setSlot:undefined,request:session({id:run,send,asyncBoard,liveBoard}),
+  const stop=mountFrolf(root,{userId,liveBoard,asyncBoard,subscribe,scorecard:hasScorecard?setSlot:undefined,request:session({id:run,userId,send,asyncBoard,liveBoard}),
    home:asyncBoard?.exit??(()=>navigate('/arcade/frolf')),remount:()=>reset(n=>n+1)});
   return ()=>{stop();root.replaceChildren();if(channel)void supabase.removeChannel(channel);};
  },[id,userId,asyncBoard,liveBoard,navigate,generation,hasScorecard]);

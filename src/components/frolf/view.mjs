@@ -36,13 +36,29 @@ export function flightRoute(shot){
     }
   }
 }
-export function camera(shot,ms,w,h,map,scout,field=timberField){
+export function camera(shot,ms,w,h,map,scout,field=timberField,tour){
   const {height,pin}=field,target=basketPoint(field)
   const {before,aim,contactMs,trace,putting}=shot
   const dir=[...unit(aim),0],right=cross(dir,up),base=[...before,height(...before)]
-  const f=Math.max(h*.985,w*.57)
+  const f=Math.max(h*.985,w*.57)*(tour?mix(.73,1,ease(tour.progress/.43)):1)
   let eye,forward,ortho=0
-  if(scout){
+  if(tour){
+    // A rising approach along the actual survey, a close pass at the
+    // chains, then a pullback that meets the ordinary player camera.
+    const t=tour.progress,out=ease(t/.52),back=ease((t-.55)/.45)
+    const glide=out*(1-back),drop=ease((t-.77)/.23)
+    const length=dist(before,pin)
+    const side=6*Math.sin(t*Math.PI*2)
+    const track=lerp(base,target,glide)
+    const x=track[0]+side,y=track[1]-mix(15,7,glide)
+    const lift=mix(14,5,glide)+Math.sin(glide*Math.PI)*clamp(length*.21,13,25)
+    const high=[x,y,height(x,y)+lift]
+    const start=add(base,add(mul(dir,-4.65),[0,0,1.63]))
+    const look=mix(10,0,glide)+10*Math.sin(glide*Math.PI)
+    const focus=[track[0],track[1]+look,height(track[0],track[1]+look)+1]
+    eye=lerp(high,start,drop)
+    forward=norm(lerp(norm(sub(focus,high)),norm(add(dir,[0,0,-.093])),drop))
+  }else if(scout){
     const p=sample(trace,ms)
     const focus=scout.stop==='basket'?add(target,[0,0,1]):p.slice(0,3)
     const ground=height(...focus)
@@ -80,7 +96,7 @@ export function camera(shot,ms,w,h,map,scout,field=timberField){
     forward=norm(lerp(add(dir,[0,0,pitch]),norm(sub(now,eye)),lift))
   }
   const r=map&&!scout?[1,0,0]:norm(cross(forward,up)),topAxis=cross(r,forward)
-  return {eye,forward,right:r,topAxis,cutaway:scout?Math.max(0,.77*dist(eye,scout.stop==='basket'?target:sample(trace,ms))):0,lens:[2*f/w,2*f/h],ortho,
+  return {eye,forward,right:r,topAxis,cutaway:tour?12:scout?Math.max(0,.77*dist(eye,scout.stop==='basket'?target:sample(trace,ms))):0,lens:[2*f/w,2*f/h],ortho,
     project(p){
       const delta=sub(p,eye),z=ortho||dot(delta,forward)
       if(z<=.12)return
@@ -119,12 +135,26 @@ function tag(c,w,h,p,text,fill,ink,occupied){
 function ring(c,x,y,r,color){
   c.beginPath();c.arc(x,y,r,0,tau);c.strokeStyle=color;c.lineWidth=2;c.stroke()
 }
+function beacon(c,cam,target,marker,w,h){
+  const side=dot(sub(target,cam.eye),cam.right)<0?-1:1
+  const edge=!marker||marker[0]<16||marker[0]>w-16
+  const x=edge?(side===1?w-18:18):marker[0]
+  const y=clamp(marker?.[1]??h/2,Math.min(h*.42,84),Math.max(h*.55,h-72))
+  c.save()
+  c.translate(x,y)
+  if(edge)c.rotate(-side*Math.PI/2)
+  c.beginPath()
+  c.moveTo(0,0);c.lineTo(-9,-13);c.lineTo(9,-13);c.closePath()
+  c.strokeStyle='#102723';c.lineWidth=5;c.stroke()
+  c.fillStyle='#ffdd42';c.fill()
+  c.restore()
+}
 export function createView(canvas,overlay,field=timberField,signal){
   const {height,pin}=field,target=basketPoint(field)
   const course=woods(field)
   let render=display(canvas,course)
   const c=overlay.getContext('2d')
-  const chrome=canvas.closest('#scene')?.querySelectorAll('.hud,#tools,#aim,#explore,#scoutHint')??[]
+  const chrome=canvas.closest('#scene')?.querySelectorAll('.hud,#tools,#aim,#explore,#scoutHint,#tour')??[]
   let w,h,ratio,last
   function resize(){
     w=canvas.clientWidth;h=canvas.clientHeight;ratio=Math.min(2,window.devicePixelRatio)
@@ -142,11 +172,11 @@ export function createView(canvas,overlay,field=timberField,signal){
     canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext()
   },{once:true})
   resize()
-  function paint(shot,ms,map,plan,scout){
-    last=[shot,ms,map,plan,scout]
+  function paint(shot,ms,map,plan,scout,tour){
+    last=[shot,ms,map,plan,scout,tour]
     if(!w||!h)return
     canvas.style.background=map&&!scout?'#335e43':''
-    const cam=camera(shot,ms,w,h,map,scout,field)
+    const cam=camera(shot,ms,w,h,map,scout,field,tour)
     const body=mesh(),{before,style,aim,angle,disc,trace,events,contactMs,putting}=shot
     const chains=events.find(e=>e.kind==='chains')
     drawBasket(body,chains?ms-chains.ms:-1,target)
@@ -161,10 +191,22 @@ export function createView(canvas,overlay,field=timberField,signal){
     c.clearRect(0,0,w,h);c.lineCap='round';c.lineJoin='round'
     const marker=cam.project(add(target,[0,0,2.04]))
     const tags=[]
-    if(map&&field.roads){
-      for(const line of field.roads)path(c,cam,line.map(([x,y])=>[x,y,height(x,y)]),'#fc7664',2,[5,3])
+    if((map||tour)&&field.roads){
+      for(const line of [...field.roads,...field.water]){
+        const points=line.map(([x,y])=>[x,y,height(x,y)+.12])
+        path(c,cam,points,'#4a1921',4,[8,5])
+        path(c,cam,points,'#ff6660',2.5,[8,5])
+      }
     }
-    if(plan||map){
+    if(tour){
+      for(const route of tour.routes){
+        const pts=route.trace.map(q=>q.slice(1,4))
+        path(c,cam,pts,'#052e2cc9',5)
+        path(c,cam,pts,route.style==='forehand'?'#f5fc87':'#70ffe1',3,[8,5])
+      }
+      const tee=cam.project([...field.tee,height(...field.tee)+.2])
+      if(tee)tags.push([tee,'Tee','#f6fff7','#0b2623'])
+    }else if(plan||map){
       const pts=trace.filter(q=>!putting||q[0]<=(chains?.ms??Infinity)).map(q=>q.slice(1,4))
       const end=putting&&!map?null:cam.project(pts.at(-1))
       const start=cam.project([...before,height(...before)+.04])
@@ -197,12 +239,13 @@ export function createView(canvas,overlay,field=timberField,signal){
         if(map){c.fillStyle=col;c.fill()}
       }
     }
+    if(!map&&!scout&&(!shot.holed||ms<contactMs))beacon(c,cam,target,marker,w,h)
     if(marker&&(plan||map)&&(!putting||map||scout)&&(!scout||scout.stop==='basket')){
       if(map)ring(c,marker[0],marker[1],5,'#ffcb35')
-      tags.unshift([marker,'⚑ '+feet(dist(before,pin))+' ft','#ffcf50','#1f2d1c'])
+      tags.unshift([marker,'Basket · '+feet(dist(before,pin))+' ft','#ffcf50','#1f2d1c'])
     }
     const sign=cam.project([-1.83,.33,.965])
-    if(plan){
+    if(plan&&!tour){
       const hit=events.find(e=>e.kind==='tree')
       if(hit){
         const xy=cam.project(sample(trace,hit.ms).slice(0,3))
