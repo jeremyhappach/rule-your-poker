@@ -36,7 +36,8 @@ it('shows every approved banner in the compact grid and accounts for every game 
     }
   }
   expect(screen.getByRole('link',{name:/P-Town Frolf/}).getAttribute('href')).toBe('/arcade/frolf');
-  expect(missing.sort()).toEqual(['charlies-challenge','five-alive']);
+  expect(missing.sort()).toEqual(['charlies-challenge','five-alive','frolf']);
+  expect(container.querySelector('[href="/arcade/frolf"] svg.arcade-banner-art')).toBeTruthy();
   expect(container.querySelector('[href="/arcade/five-alive"] .five-alive-logo')).toBeTruthy();
   expect(container.querySelector('[href="/arcade/charlies-challenge"] img')?.getAttribute('src')).toBe('/charlies-challenge/Turtle_Hero_Lineup.jpg');
 });
@@ -62,10 +63,10 @@ it('removes the cancelled Yahtzee placeholder while retaining every existing Arc
  const {container}=render(<MemoryRouter><ArcadeSwitchboard userId="fixture"/></MemoryRouter>);
  const links=await screen.findAllByRole('link',{name:/ leaderboard$/});
  expect(links.map(link=>link.getAttribute('href')).sort()).toEqual([
-  'hill-country','horses-blitz','357-drop','crib-lab','chucky-showdown','charlies-challenge','five-alive','quintzee','boxdrop','eleven-up','mega-card-golf','royal-flash','run21','take-two','tri-towers','trip-flip','river-city-run','ship-cap-voyage',
+  'frolf','hill-country','horses-blitz','357-drop','crib-lab','chucky-showdown','charlies-challenge','five-alive','quintzee','boxdrop','eleven-up','mega-card-golf','royal-flash','run21','take-two','tri-towers','trip-flip','river-city-run','ship-cap-voyage',
  ].map(id=>'/arcade/'+id).sort());
- expect(container.querySelectorAll('.midnight-arcade-tile')).toHaveLength(18);
- expect(within(screen.getByRole('region',{name:'P-Town Originals'})).getAllByRole('link').map(link=>link.getAttribute('href'))).toEqual(['horses-blitz','357-drop','crib-lab','chucky-showdown','charlies-challenge','five-alive','hill-country','river-city-run','ship-cap-voyage'].map(id=>'/arcade/'+id));
+ expect(container.querySelectorAll('.midnight-arcade-tile')).toHaveLength(19);
+ expect(within(screen.getByRole('region',{name:'P-Town Originals'})).getAllByRole('link').map(link=>link.getAttribute('href'))).toEqual(['horses-blitz','357-drop','crib-lab','chucky-showdown','charlies-challenge','five-alive','frolf','hill-country','river-city-run','ship-cap-voyage'].map(id=>'/arcade/'+id));
  expect(within(screen.getByRole('region',{name:'Other Games'})).getAllByRole('link').map(link=>link.getAttribute('href'))).toEqual(['run21','tri-towers','eleven-up','boxdrop','trip-flip','take-two','royal-flash','mega-card-golf','quintzee'].map(id=>'/arcade/'+id));
  expect(screen.getAllByRole('region').map(region=>region.getAttribute('aria-labelledby'))).toEqual(['arcade-section-originals','arcade-section-other']);
  expect(screen.queryByText('Yahtzee')).toBeNull();

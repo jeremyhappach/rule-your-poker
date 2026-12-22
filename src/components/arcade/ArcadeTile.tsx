@@ -1,5 +1,6 @@
 import {useEffect, useState, type ComponentProps} from 'react';
 import {Link} from 'react-router-dom';
+import {FrolfMark} from '@/components/frolf/FrolfMark';
 import {FiveAliveLogo} from '@/components/fiveAlive/FiveAliveLogo';
 import {APPROVED_TILE_ARTWORK, bannerImage, hasNewerTileArtwork} from '@/lib/arcade/tileArtwork';
 import {downloadArtwork, type ArcadeGame, type Artwork} from '@/lib/arcade/artwork';
@@ -29,6 +30,7 @@ function useArtworkOverride(artwork?:Artwork) {
 
 // These releases have game artwork but no approved wide banner yet.
 function GameMark({game, name}:{game:ArcadeGame; name:string}) {
+  if(game==='frolf')return <FrolfMark/>;
   return <div className="arcade-game-mark">
     {game === 'five-alive' ? <FiveAliveLogo/> : <>
       <span>{name}</span>

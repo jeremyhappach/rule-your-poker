@@ -71,7 +71,7 @@ export function FrolfSurface({userId,id,asyncBoard,liveBoard}:Params){
   const run=asyncBoard?.childId??liveBoard?.id??id;
   if(!run){
    frame.innerHTML='<section class="lobby" id="sheet"></section>';
-   lobby(frame.firstElementChild as HTMLElement,r=>navigate('/arcade/frolf/'+r));
+   lobby(frame.firstElementChild as HTMLElement,runId=>navigate('/arcade/frolf/run/'+runId));
    return ()=>root.replaceChildren();
   }
   frame.innerHTML=markup;

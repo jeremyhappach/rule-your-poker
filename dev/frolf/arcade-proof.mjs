@@ -17,13 +17,19 @@ const rpc=async(name,args)=>{
  return (await db.query('select public.arcade_hill_country($1,$2,$3,$4,$5,$6,$7) v',
   ['p_actor','p_action','p_run','p_version','p_revision','p_state','p_expiry'].map(k=>args[k]))).rows[0].v
 }
+const fixtures={
+ '@/hooks/useAuthGuard':"export const useAuthGuard=()=>({isReady:true,user:{id:'fixture'}})",
+ '@/lib/arcade/lobbyLayoutClient':"export const loadLobbyLayout=async()=>({revision:1,layout:{originals:[],other:[]}})",
+ '@/lib/arcade/artwork':"export * from '/src/lib/arcade/artwork.ts';export const loadArtwork=async()=>[]",
+ '@/lib/arcade/client':"export async function arcadeRequest(body){const r=await fetch('/fixture',{method:'POST',body:JSON.stringify(body)});if(!r.ok)throw Error('Request rejected');return r.json()}"
+}
 const app=await createServer({configFile:false,appType:'custom',server:{host:'127.0.0.1',port:4236,strictPort:true},
- esbuild:{jsx:'automatic'},resolve:{alias:{'@/lib/arcade/client':'fixture:client','@':resolve('src')}},
- plugins:[{name:'frolf-test',enforce:'pre',resolveId(source){if(source==='fixture:client')return '\0client'},
- load(id){if(id==='\0client')return "export async function arcadeRequest(body){const r=await fetch('/fixture',{method:'POST',body:JSON.stringify(body)});if(!r.ok)throw Error('Request rejected');return r.json()}"},
+ esbuild:{jsx:'automatic'},resolve:{alias:{...Object.fromEntries(Object.keys(fixtures).map(k=>[k,'fixture:'+k])),'@':resolve('src')}},
+ plugins:[{name:'frolf-test',enforce:'pre',resolveId(source){if(source.startsWith('fixture:'))return '\0'+source.slice(8)},
+ load(id){if(id.startsWith('\0'))return fixtures[id.slice(1)]},
  configureServer(server){
   server.middlewares.use(async(req,res,next)=>{
-   if(req.url==='/'){
+   if(req.url==='/arcade'||req.url==='/arcade/frolf'||req.url.startsWith('/arcade/frolf/run/')){
     res.setHeader('Content-Type','text/html')
     return res.end('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}*{box-sizing:border-box}</style><div id="root"></div><script type="module" src="/dev/frolf/arcade-entry.jsx"></script>')
    }
@@ -56,8 +62,17 @@ try{
  page.on('pageerror',e=>console.log('runtime',e.message))
  page.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,120))})
  const at=id=>page.locator('#'+id)
- await page.goto('http://127.0.0.1:4236/')
+ const lobby='http://127.0.0.1:4236/arcade/frolf'
+ await page.goto('http://127.0.0.1:4236/arcade')
+ const tile=page.getByRole('link',{name:'P-Town Frolf leaderboard'})
+ await tile.waitFor()
+ if(process.env.FROLF_TILE_CAPTURE)await tile.locator('..').screenshot({path:process.env.FROLF_TILE_CAPTURE})
+ await tile.tap()
+ await page.waitForURL(lobby)
+ const created=page.waitForResponse(r=>r.url().endsWith('/fixture')&&r.request().postDataJSON().op==='create')
  await page.getByText('Play Bradley Park').tap()
+ const run=lobby+'/run/'+(await (await created).json()).id
+ await page.waitForURL(run,{timeout:3500})
  await at('action').waitFor()
  assert.match(await at('distance').innerText(),/274/)
  await at('explore').tap()
@@ -84,11 +99,16 @@ try{
  await at('next').tap()
  const remaining=await at('distance').innerText()
  await page.reload()
+ await at('action').waitFor()
+ assert.equal(await at('distance').innerText(),remaining)
+ await at('club').tap()
+ await page.waitForURL(lobby)
  await page.getByText(/Resume ·/).tap()
+ await page.waitForURL(run)
  await at('action').waitFor()
  assert.equal(await at('distance').innerText(),remaining)
  assert.equal(await at('count').innerText(),'2')
- console.log('PASS portrait, landscape, explore, throw, resume',remaining)
+ console.log('PASS Arcade tile, start, portrait, landscape, explore, throw, reload, resume',remaining)
 }finally{
  await browser.close()
  await app.close()

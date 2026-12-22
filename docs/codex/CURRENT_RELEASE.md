@@ -1,3 +1,7 @@
+# P-Town Frolf · Arcade entry · December 21, 2026 · phone smoke pending
+
+Frolf now has a P-Town Originals tile in the normal Arcade ordering and rules panels. Selecting a course, resuming, or opening a finished scorecard uses `/arcade/frolf/run/:runId`. The former link omitted the run segment. The updated [browser check](../../dev/frolf/arcade-proof.mjs) uses the real Arcade page and verifies a mobile throw, direct reload and resume from the course selector. On a phone, open Arcade, tap P-Town Frolf and choose Resume if a previous launch already saved a round.
+
 # P-Town Links · Putting line · December 21, 2026 · phone smoke pending
 
 Mount Hawley phone smoke showed that the old pale dots blended into the slope grid. The putting guide now uses bright yellow dashes on a dark navy outline that stays visible above the animated slope dots. It uses the same aim target and preserves putt power, break, scoring and playback. [Browser check](../../dev/hill-country/mount-hawley/smoke-browser.mjs) covers the near and far portions of a 30-foot Hole 1 putt. On a phone, aim to either side of the cup and compare Player View, zoom and Map.

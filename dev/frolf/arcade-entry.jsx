@@ -1,11 +1,12 @@
 import {createRoot} from 'react-dom/client'
-import {MemoryRouter,Routes,Route,useParams} from 'react-router-dom'
-import FrolfArcade from '@/components/frolf/FrolfSurface'
-import '@/lib/arcade/arcade.css'
-function Surface(){
- const {id}=useParams()
- return <FrolfArcade userId="fixture" id={id}/>
-}
+import {BrowserRouter,Routes,Route} from 'react-router-dom'
+import {ArcadeSwitchboard} from '@/components/arcade/ArcadeSwitchboard'
+import Arcade from '@/pages/Arcade'
+
 createRoot(document.getElementById('root')).render(
- <MemoryRouter><Routes><Route path="/" element={<Surface/>}/><Route path="/arcade/frolf/:id?" element={<Surface/>}/></Routes></MemoryRouter>
+ <BrowserRouter><Routes>
+  <Route path="/arcade" element={<ArcadeSwitchboard userId="fixture" embedded/>}/>
+  <Route path="/arcade/:game" element={<Arcade/>}/>
+  <Route path="/arcade/:game/run/:runId" element={<Arcade/>}/>
+ </Routes></BrowserRouter>
 )
