@@ -20,7 +20,7 @@ export function surveyView(start,from,to,w,h){
   return {scale,x:offset('x',w),y:offset('y',h)}
 }
 
-export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,detail,signal,survey,pan}){
+export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,detail,signal,survey,pan,canvasZoom=false}){
   const points=new Map()
   let drag,pinch,tap,frame,view,native,exitLanding=false
   const reset=()=>{
@@ -42,9 +42,10 @@ export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,det
     })
   }
   function step(factor){
-    if(!enabled()||!survey())return
+    if(!enabled()||(!canvasZoom&&!survey()))return
     const w=scene.clientWidth,h=scene.clientHeight,at={x:w/2,y:h/2,distance:1}
-    update(surveyView(view,at,{...at,distance:factor},w,h))
+    const transform=survey()?surveyView:pinchView
+    update(transform(view,at,{...at,distance:factor},w,h))
   }
   const pair=()=>{
     const [a,b]=points.values()
@@ -57,7 +58,7 @@ export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,det
   // A real pointer pair always wins so its movement isn't applied twice.
   for(const event of ['gesturestart','gesturechange','gestureend'])on(event,e=>{
     if(e.cancelable)e.preventDefault()
-    if(event==='gestureend'||!enabled()||!survey()||pinch){native=null;return}
+    if(event==='gestureend'||!enabled()||(!canvasZoom&&!survey())||pinch){native=null;return}
     if(event==='gesturestart'){
       native={scale:1}
       drag=tap=null

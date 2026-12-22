@@ -70,7 +70,7 @@ try{
   const before=await angle()
   await tap('switch');await snap('overhead')
   await tap('zoom')
-  assert.match(await page.locator('#stage').getAttribute('style'),/scale\(2\)/)
+  await page.waitForFunction(()=>document.getElementById('stage').style.transform.includes('scale(2)'))
   await tap('zoom')
   const input=await page.context().newCDPSession(page)
   const touch=(type,points)=>input.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(([x,y],id)=>({x,y,id}))})

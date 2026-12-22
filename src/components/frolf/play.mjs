@@ -32,11 +32,13 @@ const registry=new AbortController()
 window.addEventListener('pagehide',event=>{
   if(!host&&!event.persisted)registry.abort()
 },{signal:registry.signal})
-const zoomReset=courseGestures($('scene'),$('stage'),{
+const {reset:zoomReset,step:zoomStep}=courseGestures($('scene'),$('stage'),{
   enabled:canPlan,zoomed:()=>true,toggle:viewSwitch,angle:()=>aim,
-  aim:n=>{aim=wrap(n);plan()},detail:n=>{
-    scale=n;$('zoom').textContent=n>1?'1×':'2×'
-    $('zoom').setAttribute('aria-pressed',String(n>1))
+  // Frolf zooms the canvas. One-finger drags still aim the throw.
+  survey:()=>false,pan:()=>false,canvasZoom:true,
+  aim:n=>{aim=wrap(n);plan()},detail:view=>{
+    scale=view.scale;$('zoom').textContent=scale>1?'1×':'2×'
+    $('zoom').setAttribute('aria-pressed',String(scale>1))
   },signal:registry.signal
 })
 function viewSwitch(){
@@ -47,9 +49,7 @@ button('switch',viewSwitch)
 button('zoom',()=>{
   if(!canPlan())return
   if(scale>1){zoomReset();return}
-  // Apply a centered inspection zoom to the course, leaving the HUD fixed.
-  $('stage').style.transform='translate3d(-50%,-50%,0) scale(2)'
-  scale=2;$('zoom').textContent='1×';$('zoom').setAttribute('aria-pressed','true')
+  zoomStep(2)
 })
 // Touch browsers can suppress a click immediately after an aiming drag.
 for(const [id,delta] of [['left',-.5],['right',.5],['reset',0]]){

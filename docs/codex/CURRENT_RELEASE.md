@@ -1,3 +1,9 @@
+# P-Town Frolf · Camera startup · December 22, 2026 · iPhone smoke pending
+
+The previous public bundle raised `L is not a function` on Bradley Park Hole 4. Frolf called the Links gesture controller object during camera reset. The play screen now uses its reset and zoom methods, reads the numeric scale, and retains swipe aiming. The controller shares one zoom level across the button, pinch and WebKit gestures. Saved rounds, rules and wind are unchanged.
+
+Run `node dev/frolf/gesture-proof.mjs` for the 18-hole Arcade screen and Hole 4 in Async and Live. On iPhone, fully reopen the installed app, resume Bradley Park, check the scene, pinch both ways, double-tap, throw and use Replay and Flights.
+
 # P-Town Links · Tee clubs and shot exploration · December 21, 2026 · phone smoke pending
 
 Tee shots start with the closest listed carry to the selected tee yardage. Driver stays available manually on par 3s. Mount Hawley now supports one-finger panning in Map and zoom, two-way pinch across 100%, and visible −, Reset and + controls. Player View keeps swipe aiming. Shot calculations and replay data are unchanged.

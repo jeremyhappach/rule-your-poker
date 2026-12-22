@@ -1,0 +1,182 @@
+// Run with node dev/frolf/gesture-proof.mjs. Serve the real play screen and
+// session adapter locally. Keep test cards, clocks and commands in memory.
+import assert from 'node:assert/strict'
+import {randomUUID} from 'node:crypto'
+import {readFileSync} from 'node:fs'
+import {chromium,devices} from '@playwright/test'
+import {apply,create,view} from '../../server/hillCountry/game.mjs'
+import {bradley} from '../../server/frolf/competition.mjs'
+import {throwPair} from './competition.mjs'
+
+const user=randomUUID()
+let now=Date.now(),game,prior=[],revision=0
+function open(mode,index){
+  game=create(index&&mode==='arcade'?game.id:randomUUID(),user,mode,bradley,0,0,now,index,
+    {rounds:mode==='arcade'?18:1,side:'front'})
+  if(mode!=='arcade')apply(game,randomUUID(),{id:game.id,key:randomUUID(),op:'accept',join:game.invite},now)
+}
+function command(cmd){
+  if(cmd.op!=='read'){
+    if(cmd.op==='finish')now+=Math.ceil(cmd.accuracyTap??cmd.powerTap)
+    assert.ok(apply(game,user,cmd,now))
+    now=Math.max(now,game.cards[0].ready??0)
+    revision++
+  }
+  return {...view(game,user),now,revision,prior,table:{id:game.id,hostUserId:user}}
+}
+// Finish the remaining lies through the rules engine to exercise the real
+// scorecard transition without needing to aim a full round in the browser.
+function finishHole(){
+  const c=game.cards[0]
+  while(!c.done){
+    assert.ok(c.shots.length<20)
+    for(const {type:op,...args} of throwPair(game.h,c)){
+      command({id:game.id,hole:game.h.number,op,...args,...op==='finish'?{attempt:c.attempt.key}:{}})
+    }
+  }
+}
+
+const bootstrap=()=>`
+import {mountFrolf} from './play.mjs'
+import {session} from './session.mjs'
+const send=async cmd=>(await fetch('/command',{method:'POST',body:JSON.stringify(cmd)})).json()
+const host={id:'${game.id}',userId:'${user}',send,subscribe(){},home(){},remount(){location.reload()}}
+if('${game.mode}'==='async')host.asyncBoard={stamp:()=>({})}
+if('${game.mode}'==='live')host.liveBoard={snapshot(){}}
+mountFrolf(document,{...host,request:session(host)})`
+const browser=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader']})
+const page=await browser.newPage({...devices['iPhone 13'],deviceScaleFactor:1})
+const errors=[]
+page.on('pageerror',e=>errors.push(e.message))
+page.setDefaultTimeout(9000)
+const at=id=>page.locator('#'+id)
+const tap=id=>at(id).tap()
+const pressed=(id,value)=>page.waitForFunction(([id,value])=>
+  document.getElementById(id).getAttribute('aria-pressed')===String(value),[id,value])
+const input=await page.context().newCDPSession(page)
+const touch=(type,xs)=>input.send('Input.dispatchTouchEvent',{type,touchPoints:xs.map((x,id)=>({x,y:255,id}))})
+async function gestures(){
+  await tap('zoom')
+  await pressed('zoom',true)
+  assert.match(await at('stage').getAttribute('style'),/scale\(2\)/)
+  // Begin a pinch at button zoom. Both input methods must share one scale.
+  await touch('touchStart',[130,260])
+  await touch('touchMove',[97,293])
+  await page.waitForFunction(()=>document.getElementById('stage').style.transform.includes('scale(3'))
+  await touch('touchMove',[165,225])
+  await touch('touchEnd',[])
+  await pressed('zoom',false)
+  assert.equal(await at('stage').evaluate(el=>el.style.transform),'')
+  assert.equal(await at('switch').getAttribute('aria-pressed'),'false')
+  await page.touchscreen.tap(190,255)
+  await page.touchscreen.tap(190,255)
+  await pressed('switch',true)
+  await tap('switch')
+  await pressed('switch',false)
+  // WebKit fallback when the second touch does not become a pointer.
+  await at('scene').evaluate(scene=>{
+    for(const [name,scale] of [['gesturestart',1],['gesturechange',2],['gestureend',2]]){
+      scene.dispatchEvent(Object.assign(new Event(name,{cancelable:true}),{scale}))
+    }
+  })
+  await pressed('zoom',true)
+  await tap('zoom')
+  await pressed('zoom',false)
+  await touch('touchStart',[120])
+  await touch('touchMove',[175])
+  await touch('touchEnd',[])
+  assert.notEqual(parseFloat(await at('degrees').textContent()),0)
+  await tap('reset')
+  await tap('zoom')
+  await pressed('zoom',true)
+}
+async function ready(n){
+  await page.locator('#action:visible,#result h2:text("Play paused")').first().waitFor()
+  assert.ok(await at('action').isVisible(),await at('result').textContent())
+  assert.equal(Number(await page.locator('.hole').innerText()),n)
+  for(const id of ['game','discChoice','flightChoice','handChoice','zoom','switch'])await at(id).waitFor()
+  await page.waitForFunction(()=>window.drawn)
+  assert.deepEqual(errors,[])
+}
+async function throwDisc(){
+  await tap('action')
+  await page.getByText('Lock power',{exact:true}).waitFor()
+  await pressed('zoom',false)
+  await page.waitForTimeout(370)
+  await tap('action')
+  await page.getByText('Release',{exact:true}).waitFor()
+  await page.waitForTimeout(950)
+  await tap('action')
+  await at('flight').waitFor()
+  if(game.h.number!==4)await page.clock.fastForward(16000)
+  assert.equal(game.cards[0].shots.length,1)
+}
+async function replay(){
+  await at('flight').waitFor()
+  await page.clock.fastForward(16000)
+  await page.getByText('Replay overhead',{exact:true}).waitFor()
+  await page.getByText('Back to card',{exact:true}).tap()
+}
+try{
+  await page.clock.install()
+  await page.addInitScript(()=>{
+    const proto=WebGL2RenderingContext.prototype
+    const draw=proto.drawArrays
+    proto.drawArrays=function(...args){
+      draw.apply(this,args)
+      if(this.canvas.id==='game'&&args[2]>0&&!this.isContextLost())window.drawn=true
+    }
+  })
+  await page.route('**/*',route=>{
+    const req=route.request(),url=new URL(req.url()),path=url.pathname.slice(1)
+    if(url.hostname!=='127.0.0.1')return route.abort()
+    if(path==='command')return route.fulfill({json:command(req.postDataJSON())})
+    if(path==='api/arcade')return route.fulfill({json:bradley.holes})
+    if(path==='src/components/frolf/private.mjs')return route.fulfill({contentType:'text/javascript',body:bootstrap()})
+    if(!path)return route.fulfill({contentType:'text/html',body:readFileSync('src/components/frolf/index.html')})
+    if(/^src\/(components|lib)\/(frolf|hillCountry)\/[A-Za-z]+\.(css|mjs)$/.test(path))
+      return route.fulfill({contentType:path.endsWith('css')?'text/css':'text/javascript',body:readFileSync(path)})
+    return route.abort()
+  })
+  const url='http://127.0.0.1:4257/'
+  open('arcade',0)
+  await page.goto(url)
+  for(let n=1;n<=18;n++){
+    await ready(n)
+    await gestures()
+    await throwDisc()
+    await at('watch').waitFor({timeout:18000})
+    await tap('watch')
+    await replay()
+    await page.reload()
+    await ready(n)
+    assert.equal(Number(await at('count').innerText()),game.cards[0].score+1)
+    await tap('replays')
+    await page.locator('#sheet button:has(span)').first().tap()
+    await replay()
+    finishHole()
+    await page.reload()
+    await tap('next')
+    assert.equal(await at('title').innerText(),n===18?'Round complete':'Scorecard')
+    console.log('PASS Arcade hole',n,'render, gestures, throw, replay, resume, Flights, scorecard')
+    if(n===18)break
+    prior.push(game.cards[0].score)
+    open('arcade',n)
+    await page.locator('#sheet button.primary').tap()
+  }
+  prior=[]
+  for(const mode of ['async','live']){
+    open(mode,3)
+    await page.goto(url)
+    await ready(4)
+    await gestures()
+    await throwDisc()
+    if(mode==='live')await page.getByText('Opponent’s turn',{exact:true}).waitFor({timeout:18000})
+    else await at('watch').waitFor({timeout:18000})
+    console.log('PASS',mode,'hole 4 render, gestures, throw')
+  }
+  assert.deepEqual(errors,[])
+}catch(e){
+  console.error(game.mode,game.h.number,errors,await at('result').textContent())
+  throw e
+}finally{await browser.close()}
