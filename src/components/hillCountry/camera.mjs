@@ -1,4 +1,4 @@
-import {dist,bearing} from '../../lib/hillCountry/rules.mjs'
+import {dist,bearing,putter} from '../../lib/hillCountry/rules.mjs'
 
 import {landingMark,target,greenGrid,greenHeight} from './contours.mjs'
 import {trackShot,mix,ease} from './tracking.mjs'
@@ -223,7 +223,7 @@ function landingPlate(h,origin,face,w,H,carry,paint=landscape){
   }
   paint(g,h)
   const [x,y]=project(h.pin)
-  return (ctx,p,u,v,zoom)=>{
+  function draw(ctx,p,u,v,zoom){
     const [dx,dy]=project(p)
     ctx.save();ctx.translate(u,v);ctx.scale(zoom,zoom);ctx.translate(-dx,-dy)
     ctx.drawImage(plate,-w,-H)
@@ -235,6 +235,7 @@ function landingPlate(h,origin,face,w,H,carry,paint=landscape){
     ctx.fillStyle='#d32522';ctx.fill()
     ctx.restore()
   }
+  return {draw,project}
 }
 
 export function playerCamera(canvas,h,b,assets,animated=false,scene){
@@ -341,11 +342,23 @@ function shotView({c,w,H,reset,h,b,animated,x,y,size,screen,turfMask,scene}){
     }
   },frame(e,t){
     const dt=t-(e.contactMs??0)
-    const {p,height,close,approach,drop,landing,i}=trackShot(e,t)
+    const {p,height,close,approach,drop,landing,flight,i}=trackShot(e,t)
     const [sx,sy]=screen(p)
-    const u=mix(sx,w*.5,close),v=mix(sy,H*.61,close)
-    const clearance=Math.max(1,Math.min(v-H*.09,H*.33))
-    const lift=clearance*Math.tanh(height*mix(H*.011,Math.min(w,H)/34,close)/clearance)
+    let u=mix(sx,w*.5,close),v=mix(sy,H*.61,close)
+    const full=h.round&&!e.duff&&!e.hitTree&&!e.whiff&&!putter(e.club)
+    const groundZoom=1+.58*approach+(full ? .76*ease((flight-.78)/.22) : 0)
+    if(approach>0){
+      patch??=landingPlate(h,landing,bearing(b.p,landing),w,H,dist(b.p,landing),scene?.map)
+      if(full&&flight>=1){
+        // Let the ball move across the turf after landing. Ease back into
+        // tracking on long rolls, keeping the same projected ground point.
+        const [dx,dy]=patch.project(p)
+        u+=w*.29*Math.tanh(dx*groundZoom/(w*.29))
+        v+=H*.31*Math.tanh(dy*groundZoom/(H*.31))
+      }
+    }
+    const clearance=Math.max(1,Math.min(v-H*.09,H*(full ? .46 : .33)))
+    const lift=clearance*Math.tanh(height*mix(H*.011,Math.min(w,H)/34,close)*(full?1.65:1)/clearance)
     // Keep one projected ball throughout the move from the tee to the landing patch.
     const zoom=1+close*1.8
     if(approach<1){
@@ -356,9 +369,8 @@ function shotView({c,w,H,reset,h,b,animated,x,y,size,screen,turfMask,scene}){
       c.restore()
     }
     if(approach>0){
-      patch??=landingPlate(h,landing,bearing(b.p,landing),w,H,dist(b.p,landing),scene?.map)
       c.save();c.globalAlpha=approach
-      patch(c,p,u,v,1+.58*approach);c.restore()
+      patch.draw(c,p,u,v,groundZoom);c.restore()
     }
     if((e.whiff&&!e.contactMs)||drop>=1)return
     // Draw the marker once, above both views. The trail fades into the

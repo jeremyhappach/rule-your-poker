@@ -23,7 +23,19 @@ export function powerOffset(h,k,t){
 
 // Only the local foreground presentation may hold a failed strike. The saved
 // zero-travel timeout, shot duration and multiplayer replay offsets stay intact.
-export function foregroundShot(e){
+export function foregroundShot(e,fullFlight=false){
+  // Stretch the local movie only. Never rewrite saved samples, contact,
+  // turn eligibility, opponent playback or a checkpoint's time coordinate.
+  if(fullFlight&&!e.whiff&&!e.duff&&!putter(e.club)&&e.contactMs){
+    const start=e.contactMs
+    const land=e.trace.find(q=>q[0]>start&&q[3]===0)?.[0]
+    if(land>start){
+      const end=e.trace.at(-1)[0]
+      const rollEnd=e.penalty?Math.max(land,e.trace.at(-3)[0]):end
+      const retime=t=>t+Math.round(.65*Math.max(0,Math.min(t,land)-start)+.75*Math.max(0,Math.min(t,rollEnd)-land))
+      return {...e,ms:retime(e.ms),trace:e.trace.map(([t,...xyz])=>[retime(t),...xyz])}
+    }
+  }
   if(e.holed)return e
   if(e.whiff&&e.before.ground!=='green')return {...e,contactMs:610,ms:1860}
   if(e.duff)return {...e,ms:Math.max(e.ms,(e.contactMs??0)+1250)}
@@ -47,7 +59,7 @@ export function trackShot(e,t){
     :ease((flight-.3)/.62)
   const drop=e.holed?ease((t-trace.at(-1)[0])/175):0
   const approach=e.whiff||putter(e.club)?0:ease((flight-.54)/.38)
-  return {p,height,close,approach,drop,landing:landing.slice(1,3),i}
+  return {p,height,close,approach,drop,landing:landing.slice(1,3),flight,i}
 }
 
 // A long first paint can span the complete shot. Sample each pending visual

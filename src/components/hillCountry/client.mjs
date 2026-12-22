@@ -20,6 +20,12 @@ const lifecycle=new AbortController()
 const options={signal:lifecycle.signal}
 const images=host?.images??{tee:'/tee.png',wide:'/wide.png',green:'/green.png'}
 let disposed=false,attemptWake,localSwing
+let betweenHoles
+function clearCard(){
+  if(!betweenHoles)return
+  clearTimeout(betweenHoles.timer)
+  betweenHoles=null
+}
 let pendingWake=false,peers=[]
 const say=(k,text)=>q(k).textContent=text
 const show=(el,visible)=>el.hidden=!visible
@@ -105,6 +111,7 @@ async function send(cmd) {
   }
 }
 function panelView(title){
+  clearCard()
   q('Title').classList.remove('round-label')
   closeBag();dismiss();resetZoom();stopFlow()
   if(host?.matches){q('Back').textContent='‹';q('Back').setAttribute('aria-label','P-Town Links lobby')}
@@ -323,14 +330,36 @@ function render(v){
     if(game&&v.revision<game.revision)return
     host.liveBoard.snapshot(v)
   }
-  if(v.h?.round&&game?.id===v.id&&game.h?.round&&v.prior?.length>game.prior?.length&&
-     !host?.practice&&!host?.asyncBoard&&v.phase==='play'&&!v.paused&&!v.me.shots.length&&!v.other?.shots?.length){
+  const opening=v.h?.round&&v.phase==='play'&&!v.paused&&!v.me.attempt&&!v.me.shots.length&&!v.other?.shots?.length
+  // Duplicate wakes must neither dismiss nor restart the card. A changed
+  // table, pause or actual play supersedes this presentation immediately.
+  if(betweenHoles){
+    if(opening&&v.id===game.id&&v.h.number===game.h.number&&v.prior.length===game.prior.length){
+      game=v
+      return
+    }
+    clearCard()
+  }
+  if(opening&&game?.id===v.id&&game.h?.round&&v.prior?.length>game.prior?.length&&
+     !host?.practice&&!host?.asyncBoard){
     const prior=game.h
+    clearTimeout(attemptWake)
+    ticket++
     game=v
     panelView('Hole '+prior.number+' complete')
     const slip=paper(panel,prior,v.prior,v.peerScores?.slice(0,-1))
-    const shift=slip.animate([{opacity:1,offset:0},{opacity:1,offset:.93},{opacity:0}],{duration:1250})
-    shift.finished.then(()=>{if(game===v&&screen==='panel'&&!disposed)render(v)}).catch(()=>{})
+    const advance=()=>{
+      if(betweenHoles?.advance!==advance||disposed||screen!=='panel')return
+      clearCard()
+      render(game)
+    }
+    betweenHoles={advance,timer:setTimeout(advance,5000)}
+    add('button','OK','gold card-ok',slip.querySelector('header')).onclick=advance
+    // Prepare the approved next hole under the card, after the pencil
+    // animation. No extra request, command or change to the Live clock.
+    Promise.allSettled(slip.getAnimations({subtree:true}).map(a=>a.finished)).then(()=>{
+      if(!disposed&&betweenHoles?.advance===advance)courseArt?.prepare?.(v.h)
+    }).catch(()=>{}) // Optional prepaint. The regular tee view can still load on demand.
     return
   }
   clearTimeout(attemptWake)
@@ -359,7 +388,7 @@ function render(v){
   // after contact. Present this swing once, without rewinding reconnects.
   const fresh=localSwing&&localSwing.id===v.id&&e?.seq===localSwing.seq&&(!last||last.mine)
   if(fresh||localSwing?.id!==v.id)localSwing=null
-  if(fresh)return playback([foregroundShot(e)],0,false,'Your shot')
+  if(fresh)return playback([foregroundShot(e,!!v.h.round)],0,false,'Your shot')
   if(e&&now()-at<e.ms)return playback([e],Math.max(0,now()-at),false,last&&!last.mine?'Opponent':'Your shot')
   if(host?.asyncBoard&&v.phase==='play'&&v.me.done){
     if(v.h.round){
@@ -473,13 +502,9 @@ function round(v){
   game.display=ball
   q('Title').classList.toggle('round-label',!!(h.round||h.frontNine))
   if(h.round||h.frontNine){
-    const {strokes,delta,completed}=totals(h,v.prior,v.me.score)
+    const {delta}=totals(h,v.prior)
     const rel=delta===0?'E':(delta>0?'+':'')+delta
-    const opp=v.peerScores?' · Opp '+v.peerScores.reduce((a,b)=>a+b,0):''
-    say('Title','Strokes: '+strokes+(completed.length?' · '+rel+' thru '+completed.length:''))
-    const context=document.createElement('small')
-    context.textContent='Mt. Hawley · '+(h.round?.rounds??9)+' holes'+opp
-    q('Title').prepend(context)
+    say('Title','Mt. Hawley · '+rel)
   }else say('Title',v.mode==='live'?'You  '+v.me.score+'   ·   '+v.other.score+'  Opponent':v.mode==='arcade'?h.course:'Async · '+h.course)
   q('Game').querySelector('.hdr span').textContent=h.number+' · PAR '+h.par
   say('Distance',rangeText(h,ball))
@@ -525,24 +550,26 @@ function draw(){
     show(q('Read'),b.ground==='green')
     if(!btn.disabled&&!shot)say('Tap',single?'Putt':'Swing')
   }
-  const landing=camera==='landing',aerial=camera==='map'
+  const landing=camera==='landing',aerial=camera==='map',wide=magnification<1
   const canvas=q('Map')
-  say('Plan',camera==='player'?'Map':'Player View')
-  q('Plan').setAttribute('aria-label',camera==='player'?'Bird’s-eye view':'Return to player')
-  canvas.setAttribute('aria-label',landing?'Projected landing area':aerial?'Bird’s-eye view':b.ground==='green'?'Putting green':'Behind player')
+  say('Plan',camera==='player'&&!wide?'Map':'Player View')
+  q('Plan').setAttribute('aria-label',camera==='player'&&!wide?'Bird’s-eye view':'Return to player')
+  canvas.setAttribute('aria-label',wide?'Wider shot view':landing?'Projected landing area':aerial?'Bird’s-eye view':b.ground==='green'?'Putting green':'Behind player')
   show(q('Zoom'),true)
-  q('Zoom').classList.toggle('out',landing)
-  q('Zoom').setAttribute('aria-label',landing?'Zoom out':'Zoom to landing area')
+  q('Zoom').classList.toggle('out',!wide&&(landing||magnification>1))
+  q('Zoom').setAttribute('aria-label',wide?'Zoom in':landing||magnification>1?'Zoom out':'Zoom to landing area')
   show(q('Target'),!single)
   root.querySelector('.meter').setAttribute('aria-label',single?'Putt power':'Swing meter with teal accuracy window')
   if(!single){
     const width=band(b,k,h)
     q('Target').style.left=(tealCenter-width)+'%';q('Target').style.width=2*width+'%'
   }
-  if(camera==='player'&&readyArt()){
+  if(camera==='player'&&!wide&&readyArt()){
     courseMap=playerCamera(canvas,h,b,atlas,false,(h.frontNine||h.surveyed)?courseArt:study?.scene)
   }else{
-    courseMap=map(canvas,h,b,aerial&&!putter(k),k,landing?target(h,b,k,angle):null,(h.frontNine||h.surveyed)?courseArt:study?.scene)
+    const end=target(h,b,k,angle)
+    courseMap=map(canvas,h,b,aerial&&!putter(k),k,landing?end:null,(h.frontNine||h.surveyed)?courseArt:study?.scene,
+      h.round?{end,scale:Math.min(1,magnification)}:null)
   }
   drawAim()
 }
@@ -587,26 +614,37 @@ function aim(a){
   if(shot||btn.disabled||screen!=='round')return
   const center=bearing(game.display.p,game.h.pin)
   angle=Math.max(center-90,Math.min(center+90,a))
-  if(camera==='landing')draw()
+  if(camera==='landing'||magnification<1)draw()
   else drawAim()
 }
 q('L').onclick=()=>aim(angle-.5);q('R').onclick=()=>aim(angle+.5)
 const scene=q('Scene')
 function setCamera(next){
   if(shot||btn.disabled||screen!=='round')return
-  if(next==='landing')beforeZoom=camera
+  if(next==='landing'&&camera!=='landing')beforeZoom=camera
   resetZoom();camera=next;draw()
 }
 let magnification=1
-const toggleZoom=()=>magnification>1&&camera!=='landing'?resetZoom():setCamera(camera==='landing'?beforeZoom:'landing')
+function toggleZoom(){
+  if(magnification<1)return setCamera(camera)
+  if(magnification>1&&camera!=='landing')return resetZoom()
+  setCamera(camera==='landing'?beforeZoom:'landing')
+}
 const resetZoom=courseGestures(scene,q('Map'),{
   enabled:()=>screen==='round'&&!btn.disabled&&!shot&&!busy,
-  detail(scale){
+  minimum:()=>game?.h?.round?0.35:1,
+  detail(scale,reset){
+    const wasWide=magnification<1
     magnification=scale
-    const out=camera==='landing'||scale>1
+    const out=scale>=1&&(camera==='landing'||scale>1)
     q('Zoom').classList.toggle('out',out)
     q('Zoom').setAttribute('aria-label',out?'Zoom out':'Zoom to landing area')
-    const rounded=Math.round(scale*2)/2
+    const rounded=Math.max(1,Math.round(scale*2)/2)
+    if((scale<1||wasWide)&&!reset&&screen==='round'&&!shot){
+      detailScale=rounded
+      draw()
+      return
+    }
     if(detailScale===rounded)return
     detailScale=rounded
     if(camera==='landing'&&screen==='round'&&!shot)drawAim()
@@ -650,7 +688,7 @@ for(const [name,step] of [['Next',1],['Prev',-1]])q(name).onclick=()=>{
   bag.selectedIndex=(bag.selectedIndex+step+bag.length)%bag.length;bag.onchange()
 }
 q('Zoom').onclick=toggleZoom
-q('Plan').onclick=()=>setCamera(camera==='player'?'map':'player')
+q('Plan').onclick=()=>setCamera(camera==='player'&&magnification>=1?'map':'player')
 const resize=new ResizeObserver(()=>{if(screen==='round'){resetZoom();draw()}if(film)film.index=-1})
 resize.observe(q('Phone'))
 function move(x,w){
@@ -830,12 +868,13 @@ function animate(){
     if(!f.cup){
       f.cup=true
       say('Score',scoreName(e.score,game.h.par));show(q('Score'),true)
+      f.scoreEnd=ts+1500
       if(audible&&previous<=cup&&sound.enabled()){
         stopVoice()
         announcement=new AbortController()
         try{holeOut(sound,id,e,game.h.par,announcement.signal)}catch{/* Muted or unavailable. */}
-        // Keep the cup on screen for the approved fanfare. Server timing is unchanged.
-        f.scoreEnd=ts+3600
+        // Leave time for the cup and score tone, even on a fast tap.
+        f.scoreEnd=ts+2600
       }
     }
     if(f.scoreEnd&&t>=cup+175)f.resultUntil=f.scoreEnd
@@ -1004,7 +1043,7 @@ async function boot(){
 act(boot)
 return ()=>{
   if(host?.asyncBoard)checkpoint()
-  dismiss();stopFlow();stopVoice();unsubscribe?.()
+  clearCard();dismiss();stopFlow();stopVoice();unsubscribe?.()
   disposed=true;ticket++;film=null;shot=null;stream?.abort();stream=null
   resize.disconnect();lifecycle.abort();cancelAnimationFrame(animation)
   clearInterval(clockTimer);clearTimeout(attemptWake);clearTimeout(alertTimer)

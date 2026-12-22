@@ -467,5 +467,5 @@ export async function surveyScene(skyImage='/prairie-sky.png',treeImage='/canopy
     view(strip.getContext('2d'),w,H,h,b,true)
     g.drawImage(strip,0,0,w,skyHeight,0,0,w,skyHeight)
   }
-  return {view,sky,map,ball,putting,poster:image.src}
+  return {view,sky,map,ball,putting,poster:image.src,prepare:texture}
 }

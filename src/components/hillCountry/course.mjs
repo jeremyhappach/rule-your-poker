@@ -4,8 +4,29 @@ import {landscape} from './landscape.mjs'
 import {contours,landingMark,target} from './contours.mjs'
 
 const cache=new WeakMap()
+// Frame the actual shot in the same bearing as the course map. Reserve
+// clear space above and on both sides for the flag and phone controls.
+export function shotFrame(points,az,w,H,horizontal){
+  const co=Math.cos(az),si=Math.sin(az)
+  const local=([x,y])=>{
+    const across=x*co-y*si,along=x*si+y*co
+    return horizontal?[along,across]:[across,-along]
+  }
+  const projected=points.map(local)
+  const range=i=>{
+    const values=projected.map(p=>p[i])
+    return [Math.min(...values),Math.max(...values)]
+  }
+  const [left,right]=range(0),[top,bottom]=range(1)
+  const scale=Math.min(w*.62/Math.max(.9,right-left),H*.59/Math.max(.9,bottom-top))
+  const trans=(point,ratio=1)=>{
+    const [x,y]=local(point)
+    return [w*.49+(x-(left+right)/2)*scale*ratio,H*.56+(y-(top+bottom)/2)*scale*ratio]
+  }
+  return {scale,trans}
+}
 // The same transform projects authored polygons, saved traces and the current target.
-export function map(canvas,h,ball,overview=false,club,focus=null,scene) {
+export function map(canvas,h,ball,overview=false,club,focus=null,scene,plan) {
   const d=Math.min(2,devicePixelRatio||1), w=canvas.width=Math.round(canvas.clientWidth*d), H=canvas.height=Math.round(canvas.clientHeight*d)
   const surface=document.createElement('canvas')
   surface.width=w;surface.height=H
@@ -16,14 +37,29 @@ export function map(canvas,h,ball,overview=false,club,focus=null,scene) {
   const span=Math.max(green?2.6:overview&&!scene?410:55,dist(from,h.pin),landing*1.05)
   const horizontal=w/H>1.25&&!green
   const spanAtFocus=!focus?0:green?Math.max(1.6,dist(ball.p,focus)*1.35):Math.max(22,dist(ball.p,focus)*.32)
-  const scale=focus?Math.min(w,H)/spanAtFocus:(horizontal?w:H)*.70/span
-  const lateral=overview&&!focus&&!scene?Math.min(scale*1.7,(horizontal?H:w)/143):scale
+  const baseScale=focus?Math.min(w,H)/spanAtFocus:(horizontal?w:H)*.70/span
+  const lateral=overview&&!focus&&!scene?Math.min(baseScale*1.7,(horizontal?H:w)/143):baseScale
   const az=bearing(from,h.pin)*Math.PI/180,co=Math.cos(az),si=Math.sin(az)
   const origin=focus&&green?[(from[0]+focus[0])/2,(from[1]+focus[1])/2]:focus??from
-  const trans=([x,y])=>{
-    const dx=x-origin[0],dy=y-origin[1],u=(dx*co-dy*si)*lateral,v=(dx*si+dy*co)*scale
+  const base=([x,y])=>{
+    const dx=x-origin[0],dy=y-origin[1],u=(dx*co-dy*si)*lateral,v=(dx*si+dy*co)*baseScale
     if(focus)return [w*.5+u,H*.5-v]
     return horizontal?[w*.14+v,H*.5+u]:[w*.5+u,H*.85-v]
+  }
+  let scale=baseScale,trans=base
+  const longClub=plan&&!putter(club)&&dist(ball.p,plan.end)>dist(ball.p,h.pin)*1.2
+  if(plan&&(plan.scale<1||focus&&longClub)){
+    const points=[ball.p,h.pin,plan.end]
+    if(overview)points.push(h.tee.at)
+    const immediate=!focus||longClub
+    const frame=shotFrame(points,az,w,H,horizontal&&immediate)
+    const blend=immediate?1:Math.min(1,(1-plan.scale)*2)
+    const ratio=immediate?Math.sqrt(plan.scale):Math.min(1,plan.scale*2)
+    scale=baseScale*(1-blend)+frame.scale*ratio*blend
+    trans=p=>{
+      const end=frame.trans(p,ratio)
+      return blend===1?end:base(p).map((v,i)=>v+(end[i]-v)*blend)
+    }
   }
   const pi=Math.PI
   const a=trans([0,0]),xx=trans([1,0]),yy=trans([0,1])
@@ -66,9 +102,27 @@ export function map(canvas,h,ball,overview=false,club,focus=null,scene) {
       reset()
       const p=target(h,ball,k,a)
       const [u,v]=trans(p)
-      const flow=focus?contours(c,h,ball,k,a,p,trans,{scale,pixel:d,zoom}):null
+      const detail=!longClub||scale*zoom>=10*d
+      const flow=focus&&detail?contours(c,h,ball,k,a,longClub?h.pin:p,trans,{scale,pixel:d,zoom}):null
       line([ball.p,p],true)
       if(!putter(k))landingMark(c,u,v,Math.min(w,H)*.032/zoom,1)
+      if(longClub&&(focus||plan.scale<1)&&Math.hypot(u-x,v-y)>40*d){
+        c.save()
+        c.font='600 '+11*d+'px system-ui'
+        c.textAlign='center';c.textBaseline='middle'
+        function tag(px,py,text,color,below){
+          const width=c.measureText(text).width+14*d
+          const cx=below?px:px+(px>w*.56?-1:1)*(width/2+16*d)
+          const cy=below?py+25*d:py
+          c.fillStyle='#091e2de8'
+          c.beginPath();c.roundRect(cx-width/2,cy-10*d,width,20*d,9*d);c.fill()
+          c.fillStyle=color;c.fillText(text,cx,cy)
+        }
+        const across=Math.abs(x-u)>Math.abs(y-v)
+        tag(u,v,'Full '+Math.round(dist(ball.p,p))+' yd','#ffe39e',across)
+        tag(x,y,'Pin '+Math.round(dist(ball.p,h.pin))+' yd','#ffffff',across)
+        c.restore()
+      }
       ballAt(ball.p)
       return flow
     },
