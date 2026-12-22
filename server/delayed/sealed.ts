@@ -1,3 +1,4 @@
+import {BRADLEY} from '../../src/lib/frolf/identity.mjs';
 import {drop357State} from '../drop357Fast.js';
 import {transition,project,gameplayDue,type Child,type Rpc,type Intent} from './adapter.js';
 import {triFastEnvelope} from './triFast.js';
@@ -53,6 +54,14 @@ export async function recoverSealed(rpc:Rpc,row:Child){
 }
 export async function sealedOperation(rpc:Rpc,userId:string,body:Record<string,any>,loaded?:Row){
  const value=await sealedOperationCore(rpc,userId,body,loaded);
+ // A scorecard read uses the same viewer-specific projection as a turn.
+ // Do not download a round of flight traces or start another hole.
+ if(body.op==='state'&&body.scorecard===true&&value.game==='hill-country'&&(value.config as {course?:string}).course===BRADLEY){
+  const {id,matchId,game,config,revision,reviewRevision,round,terminal,held,holeResults,pendingResults}=value;
+  const current=(value.board as {card?:{score:number;done:boolean}}|null)?.card;
+  return {id,matchId,game,config,revision,reviewRevision,round,terminal,held,holeResults,pendingResults,
+   partial:!terminal&&current&&!current.done?current.score:0};
+ }
  if(value.game==='357-drop'){
   const fast=await drop357State(rpc,userId,'async',body.childId,value.board);
   if(fast)return {...value,verifiedRounds:fast.verifiedRounds,board:fast.fastRound?{...value.board as object,fastRound:fast.fastRound}:value.board};

@@ -1,0 +1,33 @@
+.async-winner-overlay:has(>.frolf-card){container-type:size;display:grid;grid-template-columns:minmax(0,440px);grid-auto-columns:minmax(0,280px);grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:10px;padding:10px}
+.async-winner-overlay>.frolf-card{overflow:auto;max-height:100%;min-height:0;margin:0;align-self:end}
+.async-winner-overlay:has(>.frolf-card) .async-round-actions{gap:8px;max-width:100%}
+@container (min-aspect-ratio:6/5) and (min-width:510px){
+ .async-winner-overlay:has(>.frolf-card) .async-round-actions{grid-column:2;grid-row:1;width:100%}
+ .async-winner-overlay>.frolf-card{align-self:center}
+}
+.frolf-match-card .frolf-card,.frolf-card{
+ display:block;box-sizing:border-box;container-type:inline-size;width:100%;max-width:440px;min-width:0;
+ margin:8px auto;padding:12px 10px;border-radius:10px;background:#fff8e4;color:#173e35;
+ box-shadow:0 3px 8px #001a1845;text-align:left;font:600 14px/1.3 system-ui,sans-serif;
+ letter-spacing:normal;text-transform:none;text-shadow:none;font-variant-numeric:tabular-nums;
+}
+.frolf-card .fc-heading,.frolf-card .fc-line{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.frolf-card .fc-heading{font-weight:850;color:#26594a;border-bottom:2px solid #26594a;padding-bottom:6px}
+.frolf-card .fc-heading span:last-child{font-size:12px}
+.frolf-card .fc-line{padding:7px 0;border-bottom:1px solid #cbd0bb}
+.frolf-card .fc-line>div:first-child{min-width:0}
+.frolf-card .fc-name{font-weight:800;overflow-wrap:anywhere}
+.frolf-card .fc-total{text-align:right;font-size:20px;line-height:1.1;font-weight:850;flex-shrink:0}
+.frolf-card .fc-meta,.frolf-card .fc-note{font-size:11px;line-height:1.35;font-weight:600;color:#486354;margin-top:2px}
+.frolf-card .fc-note{margin-top:7px}
+.frolf-card table{width:100%;table-layout:fixed;border-collapse:collapse;margin:9px 0 0;font:600 clamp(10px,3.35cqi,13px)/1.3 system-ui,sans-serif;color:#294e40}
+.frolf-card th,.frolf-card td{padding:4px 0;text-align:center;border:1px solid #bdc5b1}
+.frolf-card th:first-child{width:20%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;padding-inline:2px}
+.frolf-card thead{background:#245749;color:#fff8e4}
+.frolf-card th[aria-current]{background:#ffda72;color:#153c31}
+.frolf-card .fc-player td{font:italic 700 15px/20px 'Segoe Print',cursive;color:#344861}
+.frolf-card .fc-player span{display:inline-block;min-width:18px}
+.frolf-card .fc-bird{outline:1px solid;border-radius:50%}
+.frolf-card .fc-player i{opacity:.55}
+.frolf-card .fc-sealed{color:#996208}
+.frolf-card a.fc-watch{display:block;text-align:center;padding:12px 4px;border-radius:8px;margin-top:9px;background:#184c40;color:#f6ffbd;font-size:14px;font-weight:750;text-decoration:none}

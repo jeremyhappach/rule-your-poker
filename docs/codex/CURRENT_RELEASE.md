@@ -1,3 +1,9 @@
+# P-Town Frolf · Async scorecard · December 22, 2026 · phone smoke pending
+
+Open Scorecard at hole-out or on Match Home, or use Flights during a hole. Both rows follow the selected Bradley Park starting side. The server returns the viewer's own scores and acknowledged opponent holes. A dot marks a sealed result. Totals and par use disclosed holes only. Watching or skipping a replay updates the card before the next tee. The card reads existing match state without issuing a start or an acknowledgment.
+
+In phone smoke, finish first and check the opponent's hole. When both players finish, open the opponent replay, skip it, and compare the new score with the card after reopening. Repeat with full playback. Check an 18-hole back start across 18 to 1. No database or settlement changes.
+
 # P-Town Frolf · Camera startup · December 22, 2026 · iPhone smoke pending
 
 The previous public bundle raised `L is not a function` on Bradley Park Hole 4. Frolf called the Links gesture controller object during camera reset. The play screen now uses its reset and zoom methods, reads the numeric scale, and retains swipe aiming. The controller shares one zoom level across the button, pinch and WebKit gestures. Saved rounds, rules and wind are unchanged.

@@ -1,6 +1,6 @@
-# Queued · P-Town Frolf Async opponent scores · December 22, 2026
+## Implemented · P-Town Frolf Async opponent scores · December 22, 2026
 
-During Bradley Park phone testing Jeremy reported that finishing an Async hole shows only his row on the scorecard. He cannot tell what his opponent is doing. Reproduce after finishing a hole, before and after watching or skipping the opponent replay, and after reopening the match. Show both players on the card, the opponent’s available hole scores and totals, and a clear status while waiting or when a replay is ready. Keep unviewed results sealed, including totals that would reveal them.
+Jeremy reported seeing only his own row after finishing a hole. Both players now appear on the scorecard with progress, revealed totals and a replay action. See [phone smoke steps](CURRENT_RELEASE.md).
 
 # Queued · Wind repeats between holes · December 22, 2026
 

@@ -1,6 +1,6 @@
 import {useMemo,useRef} from 'react';
 import {useNavigate} from 'react-router-dom';
-import {delayedRequest,delayedRpc} from '@/lib/delayed/client';
+import {delayedRequest,delayedRpc,type Home} from '@/lib/delayed/client';
 import {SEALED_POLICY} from '@/lib/delayed/sealedRounds';
 import type {ReviewEvent} from '@/lib/delayed/reviews';
 import {Board,type AsyncBoard} from './GolfArcade';
@@ -16,7 +16,7 @@ async function survey(h:any){
 }
 
 type Identity={userId:string;matchId:string;childId:string};
-type Props=Identity&{disc?:boolean;event?:ReviewEvent;offset?:number;onDone?:(skipped:boolean)=>Promise<void>};
+type Props=Identity&{disc?:boolean;home?:Home;event?:ReviewEvent;offset?:number;onDone?:(skipped:boolean)=>Promise<void>};
 type Card={h:unknown;card:{done:boolean}};
 type Snapshot={
  id:string;matchId:string;game:string;revision:number;segment:number;serverAt:number;terminal:boolean;
@@ -66,12 +66,12 @@ export function linksHost({userId,matchId,childId,event,offset}:Props,leave:()=>
  };
 }
 
-export default function AsyncLinks({disc,userId,matchId,childId,event,offset,onDone}:Props){
+export default function AsyncLinks({disc,home,userId,matchId,childId,event,offset,onDone}:Props){
  const navigate=useNavigate(),finish=useRef(onDone);
  finish.current=onDone;
  const asyncBoard=useMemo(()=>linksHost({userId,matchId,childId,event,offset},
   ()=>navigate('/delayed/'+matchId,{replace:true}),
   async skipped=>{await finish.current?.(skipped);}),[userId,matchId,childId,event,offset,navigate]);
- if(disc||(event?.board?.h as {hash?:string})?.hash===BRADLEY)return <FrolfArcade {...{userId,asyncBoard}}/>;
+ if(disc||(event?.board?.h as {hash?:string})?.hash===BRADLEY)return <FrolfArcade {...{userId,asyncBoard,home}}/>;
  return <Board userId={userId} matches mode="async" practice={false} canPractice={false} asyncBoard={asyncBoard}/>;
 }

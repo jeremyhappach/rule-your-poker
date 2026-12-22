@@ -621,14 +621,14 @@ function settled(shot){
     [[feet(shot.travel)+' ft','Thrown'],[feet(shot.remaining)+' ft','Remaining']]
   $('result').innerHTML='<h2>'+title+'</h2><div class="score">'+stats.map(([v,k])=>'<div>'+v+'<small>'+k+'</small></div>').join('')+
     '</div><div class="row"><button id="watch">Replay</button><button class="primary" id="next">'+
-    (card.done?(host?.asyncBoard?'Match home':card.data?'Scorecard':host?'Courses':'Play again'):isPutt(card.lie,'putter',field)?'Line up putt':'Next throw')+'</button></div>'
+    (card.done?(host?.asyncBoard&&!host.scorecard?'Match home':card.data?'Scorecard':host?'Courses':'Play again'):isPutt(card.lie,'putter',field)?'Line up putt':'Next throw')+'</button></div>'
   if(card.done){
     const rest=document.createElement('p')
     rest.textContent=feet(shot.travel)+' ft '+(shot.putting?'putt':'throw')+' · 0 ft remaining'
     $('result').querySelector('.score').after(rest)
   }
   button('watch',()=>play(shot,'replay'))
-  button('next',()=>card.done&&host?.asyncBoard?host.asyncBoard.exit():card.done&&host&&!card.data?host.home():card.done&&card.data?showCard():card.done?restart(windOptions.findIndex(w=>w.join()===card.wind.join())):fresh())
+  button('next',()=>card.done&&host?.asyncBoard&&!host.scorecard?host.asyncBoard.exit():card.done&&host&&!card.data?host.home():card.done&&card.data?showCard():card.done?restart(windOptions.findIndex(w=>w.join()===card.wind.join())):fresh())
 }
 function restart(wind){
   dialog.close()
@@ -655,9 +655,23 @@ function club(){
   })
 }
 button('club',club)
+function scorecard(){
+  if(!host?.scorecard)return paper($('sheet'),card)
+  const slot=document.createElement('div')
+  $('sheet').append(slot)
+  host.scorecard(slot)
+}
 function showCard(){
-  openSheet(card.totals.complete?'Round complete':'Scorecard')
-  paper($('sheet'),card)
+  openSheet(!host?.asyncBoard&&card.totals.complete?'Round complete':'Scorecard')
+  scorecard()
+  if(host?.asyncBoard){
+    const home=document.createElement('button')
+    home.className='primary'
+    home.textContent='Match home'
+    home.onclick=club
+    $('sheet').append(home)
+    return
+  }
   if(card.totals.complete&&card.v?.board&&card.config.rounds>1){
     const list=document.createElement('section')
     const heading=document.createElement('h3')
@@ -697,7 +711,7 @@ function flights(){
     b.onclick=()=>{dialog.close();play(shot,demo?'demo':'replay')}
   }
   if(!host?.liveBoard)add('button',host?.asyncBoard?'Match home':'Courses').onclick=club
-  if(card.data)paper(sheet,card)
+  if(card.data)scorecard()
   else {
   add('h3','Example flights')
   add('p','Watch either line through the trees. Examples leave your score untouched.')
@@ -729,7 +743,7 @@ if(host){
   host.subscribe(wake)
   window.addEventListener('online',wake,{signal:registry.signal})
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()},{signal:registry.signal})
-  dialog.addEventListener('close',()=>{if(dirty&&mode!=='pending')wake()})
+  dialog.addEventListener('close',()=>{host.scorecard?.(null);if(dirty&&mode!=='pending')wake()})
   $('return').addEventListener('click',()=>{if(dirty)wake()})
 }
 void submit({op:'read',invite})

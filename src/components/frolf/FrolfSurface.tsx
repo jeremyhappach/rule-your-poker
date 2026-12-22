@@ -1,4 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
+import {createPortal} from 'react-dom';
+import type {Home} from '@/lib/delayed/client';
+import {AsyncScorecard} from './AsyncScorecard';
 import {Link,useNavigate} from 'react-router-dom';
 import {FullscreenGameShell} from '@/lib/canonicalShell/FullscreenGameShell';
 import {arcadeRequest} from '@/lib/arcade/client';
@@ -13,7 +16,7 @@ import {ledgestone} from '@/lib/frolf/rounds.mjs';
 import layout from './index.html?raw';
 import css from './play.css?inline';
 
-type Params={userId:string;id?:string;asyncBoard?:AsyncBoard;liveBoard?:LiveBoard};
+type Params={userId:string;home?:Home;id?:string;asyncBoard?:AsyncBoard;liveBoard?:LiveBoard};
 type Run={id:string;phase:string;name:string;settings?:{rounds:number;side:string;number?:number}};
 const solo=<T,>(body:Record<string,unknown>)=>arcadeRequest<T>({...body,game:'hill-country',frolf:true});
 const styles=css.replace(/:root/g,':host').replace(/\bbody\b/g,'.surface')+
@@ -60,7 +63,10 @@ function lobby(el:HTMLElement,open:(id:string)=>void){
  }).catch(error);
 }
 
-export function FrolfSurface({userId,id,asyncBoard,liveBoard}:Params){
+export function FrolfSurface({userId,id,asyncBoard,liveBoard,home}:Params){
+ const [slot,setSlot]=useState<HTMLElement|null>(null);
+ const child=home?.lineup.find(c=>c.id===asyncBoard?.childId);
+ const hasScorecard=!!child;
  const target=useRef<HTMLDivElement>(null),navigate=useNavigate();
  const [generation,reset]=useState(0);
  useEffect(()=>{
@@ -82,11 +88,13 @@ export function FrolfSurface({userId,id,asyncBoard,liveBoard}:Params){
     .on('postgres_changes',{event:'*',schema:'public',table:'hill_match_signal',filter:'user_id=eq.'+userId},wake)
     .subscribe(status=>{if(status==='SUBSCRIBED')wake();});
   };
-  const stop=mountFrolf(root,{userId,liveBoard,asyncBoard,subscribe,request:session({id:run,send,asyncBoard,liveBoard}),
+  const stop=mountFrolf(root,{userId,liveBoard,asyncBoard,subscribe,scorecard:hasScorecard?setSlot:undefined,request:session({id:run,send,asyncBoard,liveBoard}),
    home:asyncBoard?.exit??(()=>navigate('/arcade/frolf')),remount:()=>reset(n=>n+1)});
   return ()=>{stop();root.replaceChildren();if(channel)void supabase.removeChannel(channel);};
- },[id,userId,asyncBoard,liveBoard,navigate,generation]);
- return <div ref={target} style={{position:'absolute',inset:0,overflow:'hidden'}}/>;
+ },[id,userId,asyncBoard,liveBoard,navigate,generation,hasScorecard]);
+ return <><div ref={target} style={{position:'absolute',inset:0,overflow:'hidden'}}/>
+  {slot&&home&&child&&createPortal(<AsyncScorecard {...{home,child,userId}}/>,slot)}
+ </>;
 }
 
 export default function FrolfArcade(props:Params){

@@ -1,3 +1,4 @@
+import {BRADLEY} from '../../src/lib/frolf/identity.mjs';
 import {sealHole,replaySteps} from '../megaCardGolf/fast.js';
 import {emptyBoard,startBoardClock,presentBoardCard,boardActionError,moveBoardCard,type BoardAction} from '../../src/lib/run21/board.js';
 import {scoreBoard} from '../../src/lib/run21/rules.js';
@@ -178,7 +179,7 @@ export async function project(row:Child,viewer:string,rpc:Rpc,prepared?:{visible
   fastDeck:row.game_type==='run21'&&row.run21_mode==='friendly_fast'&&viewer===row.actor&&s.board&&!s.board.result&&!row.held?structuredClone(s.deck?.cards):undefined,
   ...(row.game_type==='tri-towers'?{triMode:row.tri_mode??'server_enforced' as const}:{}),fast:undefined as import('../../src/lib/triTowers/fastCrypto.js').FastEnvelope|undefined,
   actor:row.actor,round:s.round,board,totals,pendingResults,reviewRevision:row.reviewed?.length??0,terminal:row.terminal,...(row.sealed?{bonusAvailable:row.bonusAvailable===true}:{}),held:!!row.held,expiresAt:row.expires_at,serverAt:Number(row.server_at),
-  holeResults:s.game==='mega-card-golf'?s.attempts.filter(a=>disclosed(a.actor,a)).map(a=>({actor:a.actor,hole:a.round,score:a.score,at:a.at})):[],
+  holeResults:s.game==='mega-card-golf'||(s.game==='hill-country'&&row.sealed&&(row.config as {course?:string}).course===BRADLEY)?s.attempts.filter(a=>disclosed(a.actor,a)).map(a=>({actor:a.actor,hole:a.round,score:a.score,at:a.at})):[],
   ownResults:await Promise.all(s.attempts.filter(a=>a.actor===viewer).map(async (a,index)=>({round:a.round,score:a.score,at:a.at,result:s.game==='mega-card-golf'?completedHole(a.board as MegaRun):a.board.result,
    board:prepared?prepared.ownBoards[index]:s.game==='mega-card-golf'?projectPlayerHole(a.board as MegaRun,Number(row.server_at)):s.game==='run21'?a.board:await sqlBoard({...s,board:a.board},'visible',row.config,row.server_at,rpc)}))),
   winner:row.terminal&&s.game!=='hill-country'?row.outcome?.winner??null:null,

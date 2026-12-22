@@ -1,3 +1,5 @@
+import {AsyncScorecard} from '@/components/frolf/AsyncScorecard';
+import {BRADLEY} from '@/lib/frolf/identity.mjs';
 import {holeNumber} from '@/lib/hillCountry/rounds.mjs';
 import {lazy,Suspense} from 'react';
 import {prepareReview,prepareFinaleArt,prepareAsyncTransition,prepareLobbyReturn,preparedTransition,type PreparedReviews} from '@/lib/delayed/preparedTransition';
@@ -287,6 +289,7 @@ export function ChildResults({childId,matchId,userId}:Identity){
  // An unfinished child with no review or continuation is a lobby return, never a tie.
  if(state.orderedReviews&&!child.terminal&&!event&&!child.playable&&!child.bonusAvailable&&!state.bonusAvailable)return <Navigate replace to={returnToLobbyPath(home)}/>;
  if(state.orderedReviews&&!finalReviewAvailable(child)&&child.playable)return <AsyncTurnStage matchId={matchId}>
+  {child.game==='hill-country'&&child.config.course===BRADLEY&&<AsyncScorecard {...{home,child,userId}}/>}
   <div className="async-round-actions">
    <Link className="delayed-primary async-round-action" to={'/delayed/'+matchId+'/play/'+childId+'?round='+child.round}>{child.game==='hill-country'?'Play hole '+holeNumber(child.config,child.round):'Play Round '+child.round}</Link>
    <button type="button" className="delayed-secondary async-round-action" onClick={()=>navigate(returnToLobbyPath(home))}>Back to Lobby</button>
