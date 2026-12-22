@@ -35,6 +35,7 @@ it('shows every approved banner in the compact grid and accounts for every game 
       expect(statSync('public'+path).size,path).toBeGreaterThan(0);
     }
   }
+  expect(screen.queryByRole('link',{name:/P-Town Frolf/})).toBeNull();
   expect(missing.sort()).toEqual(['charlies-challenge','five-alive']);
   expect(container.querySelector('[href="/arcade/five-alive"] .five-alive-logo')).toBeTruthy();
   expect(container.querySelector('[href="/arcade/charlies-challenge"] img')?.getAttribute('src')).toBe('/charlies-challenge/Turtle_Hero_Lineup.jpg');
@@ -49,8 +50,11 @@ it('places P-Town Links in the normal grid with its embedded info icon',async()=
 it('offers the isolated solo preview only when configured for development',async()=>{
   const uri='http://127.0.0.1:4198/arcade/hill-country#gate=test';
   vi.stubEnv('VITE_HILL_COUNTRY_PLAYTEST',uri);
+  const frolf='http://127.0.0.1:4219/arcade/frolf#test';
+  vi.stubEnv('VITE_FROLF_PLAYTEST',frolf);
   try{
     render(<MemoryRouter><ArcadeSwitchboard userId="test" embedded/></MemoryRouter>);
+    expect((await screen.findByRole('link',{name:/P-Town Frolf/})).getAttribute('href')).toBe(frolf);
     expect((await screen.findByRole('link',{name:/Hill Country Golf/})).getAttribute('href')).toBe(uri);
   }finally{vi.unstubAllEnvs();}
 });

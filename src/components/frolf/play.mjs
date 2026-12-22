@@ -1,0 +1,578 @@
+import {courses,paper} from './scorecard.mjs'
+import {fieldFor} from '../../lib/frolf/field.mjs'
+import {bag,dist,bearing,feet,clamp,windOptions,tee,version} from '../../lib/frolf/course.mjs'
+import {isPutt,aimPower,simulate} from '../../lib/frolf/flight.mjs'
+import {examples,resolveThrow,passMs,position,strength,endMs} from '../../lib/frolf/throws.mjs'
+import {courseGestures} from '../hillCountry/gestures.mjs'
+import {meterFrame,sampleShotClock} from '../hillCountry/tracking.mjs'
+import {windRead} from '../hillCountry/contours.mjs'
+import {scoreName} from '../hillCountry/impact.mjs'
+import {createView,flightRoute,sample} from './view.mjs'
+import {sound} from './sound.mjs'
+
+const $=id=>document.getElementById(id)
+const dialog=document.querySelector('dialog')
+const audio=sound($('audioBtn'))
+const angleName=n=>n<0?'Hyzer':n>0?'Anhyzer':'Straight'
+const label=d=>bag.find(b=>b.id===d).name
+const handName=s=>s==='backhand'?'Backhand':'Forehand'
+const requestKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')
+const pct=p=>Math.round(p*100)+'%'
+const wrap=a=>((a+540)%360)-180
+const invite=location.hash.slice(1)
+let field=fieldFor(),{pin,par}=field
+let card,render,mode='loading',disc,style='backhand',angle=0,aim,map=false,scale=1,meter,preview,raf
+let previousView,scout,previewPower
+const putting=()=>isPutt(card.lie,disc,field)
+const heading=()=>bearing(card.lie,pin)
+const canPlan=()=>mode==='plan'&&!dialog.open
+const button=(id,fn)=>{$(id).onclick=fn}
+const registry=new AbortController()
+window.addEventListener('pagehide',event=>{
+  if(!event.persisted)registry.abort()
+})
+const zoomReset=courseGestures($('scene'),$('stage'),{
+  enabled:canPlan,zoomed:()=>true,toggle:viewSwitch,angle:()=>aim,
+  aim:n=>{aim=wrap(n);plan()},detail:n=>{
+    scale=n;$('zoom').textContent=n>1?'1×':'2×'
+    $('zoom').setAttribute('aria-pressed',String(n>1))
+  },signal:registry.signal
+})
+function viewSwitch(){
+  if(!canPlan())return
+  zoomReset();map=!map;plan()
+}
+button('switch',viewSwitch)
+button('zoom',()=>{
+  if(!canPlan())return
+  if(scale>1){zoomReset();return}
+  // Apply a centered inspection zoom to the course, leaving the HUD fixed.
+  $('stage').style.transform='translate3d(-50%,-50%,0) scale(2)'
+  scale=2;$('zoom').textContent='1×';$('zoom').setAttribute('aria-pressed','true')
+})
+// Touch browsers can suppress a click immediately after an aiming drag.
+for(const [id,delta] of [['left',-.5],['right',.5],['reset',0]]){
+  const adjust=()=>{aim=delta?wrap(aim+delta):heading();plan()}
+  $(id).onpointerdown=e=>{if(e.button===0){e.preventDefault();adjust()}}
+  button(id,e=>{if(e.detail===0)adjust()})
+}
+function readDistance(yards){
+  const value=feet(yards)+' ft to basket'
+  if($('distance').textContent!==value)$('distance').textContent=value
+}
+function projection(power){
+  return simulate(card.lie,card.wind,{disc,style,angle,aim,power},undefined,field)
+}
+function showBank(icon,value){
+  icon.querySelector('use').setAttribute('href',value?'#bankIcon':'#flightIcon')
+  const bank=style==='backhand'?value:-value
+  icon.style.transform=bank<0?'scaleX(-1)':''
+}
+function plan(){
+  if(mode!=='plan')return
+  const putt=putting(),predicted=putt?aimPower(card.lie,field):previewPower
+  preview=projection(predicted)
+  readDistance(dist(card.lie,pin))
+  const d=bag.find(b=>b.id===disc)
+  $('discChoice').style.setProperty('--disc',d.color)
+  $('discChoice').querySelector('b').textContent=d.name.replace(' driver','')
+  $('flightChoice').querySelector('b').textContent=angleName(angle)
+  showBank($('flightChoice').querySelector('svg'),angle)
+  $('handChoice').querySelector('b').textContent=handName(style)
+  $('flightChoice').hidden=$('handChoice').hidden=putt
+  $('sweet').hidden=putt
+  $('goal').hidden=!putt&&predicted===1
+  $('goal').style.left=pct(predicted)
+  $('needle').style.left='0%'
+  $('fill').style.width='0%'
+  $('action').textContent=putt?'Start putt':'Start throw'
+  const hit=preview.events.find(e=>e.kind==='tree')
+  $('hint').textContent=putt?'Stop at the white marker':hit?'Tree at '+feet(dist(card.lie,hit.p))+' ft':'Drag to aim · Pinch to zoom'
+  $('percent').textContent=putt?'Target '+pct(predicted):pct(predicted)+' power · '+feet(preview.travel)+' ft'
+  $('switch').setAttribute('aria-pressed',String(map))
+  $('degrees').textContent=Number(wrap(aim-heading()).toFixed(1))+'°'
+  refreshWind(card.wind,aim)
+  cancelAnimationFrame(raf)
+  raf=requestAnimationFrame(()=>render(preview,0,map,true))
+}
+// Explore only reads the current lie and projected trace. Keep the plan's
+// aim, view, and pinch transform intact. Use a separate camera for scouting.
+function paintScout(){
+  const {route,stop,progress}=scout
+  $('along').value=Math.round(progress*1000)
+  for(const id of Object.keys(route.stops))$(id).setAttribute('aria-pressed',String(id===stop))
+  const ms=route.time(progress)
+  cancelAnimationFrame(raf)
+  raf=requestAnimationFrame(()=>render(scout.shot,ms,false,true,scout))
+}
+function goTo(stop){
+  scout.stop=stop
+  scout.progress=scout.route.stops[stop]
+  paintScout()
+}
+function setPreview(shot){
+  const route=flightRoute(shot)
+  scout.shot=shot
+  scout.route=route
+  const {hit}=route
+  $('tree').hidden=!hit
+  $('tree').textContent=hit?'Tree · '+feet(dist(shot.before,hit.p))+' ft':''
+  $('scoutDisc').textContent=label(shot.disc)
+  $('scoutCarry').textContent=feet(shot.travel)+' ft projected'
+  $('power').value=Math.max(1,Math.round(shot.power*100))
+  $('powerValue').textContent=pct(shot.power)
+  if(scout.stop==='tree'&&!hit)scout.stop=null
+  if(scout.stop)goTo(scout.stop)
+  else paintScout()
+}
+button('explore',()=>{
+  if(!canPlan())return
+  setMode('explore')
+  scout={progress:.42,yaw:-24,zoom:1,stop:preview.events.some(e=>e.kind==='tree')?'tree':null}
+  setPreview(preview)
+})
+for(const id of ['lie','tree','landing','basket'])button(id,()=>goTo(id))
+$('along').oninput=()=>{
+  scout.progress=Number($('along').value)/1000
+  scout.stop=null
+  paintScout()
+}
+$('power').oninput=()=>setPreview(projection(Number($('power').value)/100))
+function returnToThrow(){
+  if(mode!=='explore')return
+  if(!putting())previewPower=scout.shot.power
+  cancelAnimationFrame(raf)
+  pointers.clear()
+  scout=null
+  setMode('plan')
+  plan()
+}
+button('return',returnToThrow)
+window.addEventListener('keydown',e=>{if(e.key==='Escape')returnToThrow()})
+
+const pointers=new Map()
+const scene=$('scene')
+const separation=()=>{
+  const [a,b]=pointers.values()
+  return Math.max(1,Math.hypot(b.x-a.x,b.y-a.y))
+}
+scene.addEventListener('pointerdown',e=>{
+  if(!scout||e.button!==0||pointers.size===2)return
+  scene.setPointerCapture(e.pointerId)
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY})
+})
+scene.addEventListener('pointermove',e=>{
+  const last=pointers.get(e.pointerId)
+  if(!scout||!last)return
+  const gap=pointers.size===2?separation():0
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY})
+  if(gap)scout.zoom=clamp(scout.zoom*separation()/gap,.5,3.5)
+  else{
+    const dx=e.clientX-last.x,dy=e.clientY-last.y
+    scout.yaw=wrap(scout.yaw-210*dx/scene.clientWidth)
+    if(Math.abs(dy)>Math.abs(dx)*.35){
+      scout.progress=clamp(scout.progress-dy/(scene.clientHeight*.72),0,1)
+      scout.stop=null
+    }
+  }
+  paintScout()
+})
+for(const name of ['pointercancel','pointerup','lostpointercapture']){
+  scene.addEventListener(name,e=>pointers.delete(e.pointerId))
+}
+scene.addEventListener('wheel',e=>{
+  if(!scout)return
+  e.preventDefault()
+  scout.zoom=clamp(scout.zoom*Math.exp(-e.deltaY*.002),.5,3.5)
+  paintScout()
+},{passive:false})
+
+function refreshWind(wind,a){
+  const read=windRead(wind,a)
+  $('mph').textContent=read.mph
+  $('arrow').style.transform='rotate('+read.angle+'deg)'
+  $('arrow').style.visibility=read.mph?'visible':'hidden'
+}
+function setMode(next){
+  mode=next
+  const planning=next==='plan'
+  const exploring=next==='explore'
+  for(const id of ['aim','tools','explore'])$(id).hidden=!planning
+  $('scene').classList.toggle('scouting',exploring)
+  $('scout').hidden=$('scoutHint').hidden=!exploring
+  $('replays').disabled=!['result','plan'].includes(next)
+  $('flight').hidden=next!=='film'
+  $('controls').classList.toggle('locked',next!=='plan')
+  $('controls').hidden=!planning&&next!=='meter'
+  $('result').hidden=exploring||!$('controls').hidden
+  for(const el of document.querySelectorAll('#controls button:not(.primary)'))el.disabled=!planning
+}
+function fresh(){
+  zoomReset();map=false
+  const remaining=dist(card.lie,pin)
+  disc=remaining<56?'putter':remaining<83?'mid':'fairway'
+  angle=0;aim=heading()+(card.score===0&&!card.data?-3:0)
+  $('countLabel').textContent='Throw'
+  $('count').textContent=card.score+1
+  previewPower=1
+  setMode('plan')
+  plan()
+}
+
+// Keep the meter outside the dialog. Choosing an option only updates the
+// existing plan, never the live attempt or the saved card.
+function pick(title,key,choices,current,select){
+  if(!canPlan())return
+  $('title').textContent=title
+  dialog.classList.add('picker')
+  const sheet=$('sheet')
+  sheet.replaceChildren()
+  for(const {value,name,icon,color,ratings} of choices){
+    const option=document.createElement('button')
+    option.dataset[key]=value
+    option.setAttribute('aria-pressed',String(value===current))
+    if(color)option.style.setProperty('--disc',color)
+    option.append(icon)
+    const text=document.createElement('b')
+    text.textContent=name
+    if(ratings){
+      const detail=document.createElement('small')
+      detail.textContent=ratings
+      text.append(detail)
+    }
+    option.append(text)
+    option.onclick=()=>{
+      dialog.close()
+      select(value)
+      plan()
+    }
+    sheet.append(option)
+  }
+  dialog.showModal()
+}
+button('discChoice',()=>pick('Choose a disc','disc',bag.map(d=>({
+  value:d.id,name:d.name,color:d.color,icon:$('discChoice').querySelector('.puck').cloneNode(true),
+  ratings:'Speed '+d.speed+' · Glide '+d.glide+' · Turn '+d.turn+' · Fade '+d.fade
+})),disc,value=>{disc=value}))
+button('flightChoice',()=>pick('Choose a flight','angle',[-18,0,18].map(value=>{
+  const icon=$('flightChoice').querySelector('svg').cloneNode(true)
+  showBank(icon,value)
+  return {value,name:angleName(value),icon}
+}),angle,value=>{angle=value}))
+button('handChoice',()=>pick('Choose a throw','style',['backhand','forehand'].map(value=>({
+  value,name:handName(value),icon:$('handChoice').querySelector('svg').cloneNode(true)
+})),style,value=>{style=value}))
+dialog.addEventListener('click',e=>{
+  if(e.target!==dialog||!dialog.classList.contains('picker'))return
+  const r=dialog.getBoundingClientRect()
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()
+})
+
+async function request(body){
+  const response=await fetch('/practice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+  if(!response.ok)throw Error(response.status===403?'Open the private playtest link again.':'Card changed. Reload to see the latest throw.')
+  const data=await response.json()
+  if(data.rules!==version)throw Error('This card uses another rules version.')
+  return data
+}
+function message(heading,copy){
+  $('result').replaceChildren()
+  const title=document.createElement('h2'),p=document.createElement('p')
+  title.textContent=heading;p.textContent=copy
+  $('result').append(title,p)
+}
+function failure(err,cmd){
+  setMode('failed')
+  message('Play paused',err.message)
+  const row=document.createElement('div')
+  row.className='row'
+  if(cmd?.op==='throw'){
+    const retry=document.createElement('button')
+    retry.textContent='Retry throw'
+    retry.onclick=()=>submit(cmd)
+    row.append(retry)
+  }
+  const reload=document.createElement('button')
+  reload.textContent='Reload card';reload.onclick=()=>location.reload()
+  row.append(reload);$('result').append(row)
+}
+async function submit(cmd){
+  setMode('pending')
+  message(cmd.op==='throw'?'Saving throw…':'Loading card…','')
+  try{
+    const data=await request(cmd)
+    if(card&&(card.id!==data.id||card.index!==data.index)){location.reload();return}
+    card=data
+    if(!render){
+      field=fieldFor(card.data)
+      pin=field.pin;par=field.par
+      document.querySelector('.hole').textContent=String(field.number).padStart(2,'0')
+      document.querySelector('.course small').textContent=(card.data?'Bradley Park':'Timber Hollow')+' · Par '+par
+      render=createView($('game'),$('guide'),field)
+    }
+    if(cmd.op==='throw'&&card.shots.length===cmd.seq)play(card.shots.at(-1),'live')
+    else if(card.done)settled(card.shots.at(-1))
+    else fresh()
+  }catch(err){failure(err,cmd)}
+}
+
+function meterFrameAt(now){
+  if(!meter)return
+  const t=now-meter.start
+  const limit=meter.putt?passMs:endMs
+  if(t>limit){
+    meter=null
+    setMode('plan');plan()
+    $('hint').textContent='No release · Try again'
+    return
+  }
+  meter.frames.push(t)
+  $('needle').style.left=position(t)+'%'
+  if(!meter.powerMs){
+    $('fill').style.width=position(t)+'%'
+    $('percent').textContent=pct(position(t)/100)
+  }
+  raf=requestAnimationFrame(meterFrameAt)
+}
+function tap(stamp){
+  if(canPlan()){
+    audio.unlock()
+    $('dock').style.setProperty('--locked',$('dock').getBoundingClientRect().height+'px')
+    zoomReset();map=false
+    cancelAnimationFrame(raf);render(preview,0,false,true)
+    setMode('meter')
+    meter={start:performance.now(),putt:putting(),frames:[0]}
+    $('action').textContent=meter.putt?'Release putt':'Lock power'
+    $('hint').textContent=meter.putt?'Tap at the marker':'Tap for power, then tap in teal'
+    raf=requestAnimationFrame(meterFrameAt)
+    return
+  }
+  if(!meter||mode!=='meter')return
+  const t=meterFrame(meter.frames,stamp-meter.start)
+  if(!(t>0))return
+  if(!meter.powerMs){
+    const locked=strength(t,meter.putt)
+    if(!locked)return
+    meter.powerMs=t
+    $('percent').textContent=pct(locked)
+    $('fill').style.width=pct(locked)
+    if(!meter.putt){
+      $('action').textContent='Release'
+      $('hint').textContent='Tap in teal on the way back'
+      return
+    }
+  }else if(t<=passMs||t<=meter.powerMs)return
+  const input={disc,style,angle,aim,powerMs:meter.powerMs,...(meter.putt?{}:{releaseMs:t})}
+  meter=null;cancelAnimationFrame(raf)
+  submit({op:'throw',id:card.id,key:requestKey(),index:card.index,seq:card.shots.length+1,input})
+}
+$('controls').addEventListener('pointerdown',e=>{
+  if(e.button!==0||mode!=='meter'&&!e.target.closest('#meter,#action'))return
+  e.preventDefault();tap(e.timeStamp)
+})
+$('action').onclick=e=>{if(e.detail===0)tap(performance.now())}
+
+const eventName={road:'Road OB +1',creek:'Creek OB +1',path:'Path OB +1',tree:'Tree kick',skip:'Skip',slide:'Slide',roll:'Roll',metal:'Rim',chains:'Chains',caught:'In the basket',edge:'Practice boundary'}
+// A compact overhead trace keeps the early turn and late fade visible
+// even when the chase camera is directly in line with the flying disc.
+function trackingPanel(shot){
+  const panel=document.createElement('div')
+  panel.className='telemetry'
+  panel.innerHTML='<canvas width="720" height="120"></canvas><div class="ticks"><b></b><b></b></div>'
+  $('result').append(panel)
+  const c=panel.querySelector('canvas').getContext('2d')
+  const [thrown,left]=panel.querySelectorAll('b')
+  const a=bearing(shot.before,pin)*Math.PI/180
+  function point(p){
+    const x=p[0]-shot.before[0],y=p[1]-shot.before[1]
+    return [y*Math.cos(a)+x*Math.sin(a),x*Math.cos(a)-y*Math.sin(a)]
+  }
+  const points=shot.trace.map(q=>point(q.slice(1)))
+  const stop=dist(shot.before,pin)
+  const length=Math.max(stop,...points.map(p=>p[0]),1)
+  const min=Math.min(0,...points.map(p=>p[0]))
+  const spread=Math.max((length-min)*.085,...points.map(p=>Math.abs(p[1])))
+  const screen=([x,y])=>[24+672*(x-min)/(length-min),60+y*46/spread]
+  const col=bag.find(d=>d.id===shot.disc).color
+  const line=(path,color,width)=>{
+    c.strokeStyle=color;c.lineWidth=width;c.beginPath()
+    for(const p of path)c.lineTo(...screen(p))
+    c.stroke()
+  }
+  return ms=>{
+    const p=ms>=shot.trace.at(-1)[0]?shot.after:sample(shot.trace,ms)
+    c.clearRect(0,0,720,120)
+    c.setLineDash([6,8]);line([[0,0],[stop,0]],'#8bb5a3',2);c.setLineDash([])
+    const end=screen([stop,0])
+    c.beginPath();c.arc(...end,11,0,Math.PI*2);c.strokeStyle='#ffcb46';c.lineWidth=4;c.stroke()
+    const n=shot.trace.findIndex(q=>q[0]>ms)
+    line([...points.slice(0,n<0?points.length:n),point(p)],col,5)
+    c.beginPath();c.arc(...screen(point(p)),8,0,Math.PI*2);c.fillStyle=col;c.fill()
+    thrown.textContent=feet(dist(p,shot.before))+' ft thrown'
+    left.textContent=feet(dist(p,pin))+' ft left'
+    readDistance(dist(p,pin))
+  }
+}
+function play(shot,kind){
+  audio.unlock()
+  if(mode==='plan')$('dock').style.setProperty('--locked',$('dock').getBoundingClientRect().height+'px')
+  previousView={mode,map}
+  zoomReset()
+  setMode('film')
+  cancelAnimationFrame(raf)
+  const demo=kind==='demo'
+  $('countLabel').textContent=demo?'Demo':kind==='live'?'Throw':'Replay'
+  $('count').textContent=shot.seq??'–'
+  refreshWind(shot.wind,shot.aim)
+  const name=shot.putting?'Putt':label(shot.disc)+' · '+angleName(shot.angle)
+  message(name,handName(shot.style)+' · '+pct(shot.power)+' power')
+  const ribbon=trackingPanel(shot)
+  if(kind!=='live'){
+    const stop=document.createElement('button')
+    stop.textContent='Back to card';stop.onclick=restore
+    $('result').append(stop)
+  }
+  const cues=[{kind:'release',ms:shot.contactMs},...shot.events]
+  let start,previous=-1,cursor=0
+  const fromMap=kind!=='live'&&map
+  function animate(now){
+    if(start===undefined)start=now
+    const ms=sampleShotClock(shot,previous,now-start)
+    while(cursor<cues.length&&cues[cursor].ms<=ms){
+      const cue=cues[cursor++]
+      if(kind!=='demo'||cue.kind!=='caught')audio.play(cue.kind,shot.score??shot.seq,par)
+    }
+    $('flight').textContent=cursor<1?'Ready':cursor===1?'In flight':eventName[cues[cursor-1].kind]
+    render(shot,ms,fromMap,false)
+    ribbon(ms)
+    previous=ms
+    if(ms<shot.ms)raf=requestAnimationFrame(animate)
+    else if(kind==='live')settled(shot)
+    else{
+      $('flight').textContent=feet(shot.travel)+' ft thrown · '+feet(shot.remaining)+' ft left'
+      const again=document.createElement('button')
+      again.className='primary'
+      again.textContent=fromMap?'Replay behind player':'Replay overhead'
+      again.onclick=()=>{
+        const old=previousView
+        map=!fromMap;play(shot,kind);previousView=old
+      }
+      const row=document.createElement('div')
+      row.className='row'
+      row.append($('result').lastElementChild,again)
+      $('result').append(row)
+    }
+  }
+  raf=requestAnimationFrame(animate)
+}
+function restore(){
+  cancelAnimationFrame(raf)
+  map=previousView.map
+  if(previousView.mode==='result')settled(card.shots.at(-1))
+  else{
+    setMode('plan')
+    $('countLabel').textContent='Throw';$('count').textContent=card.score+1
+    plan()
+  }
+}
+function settled(shot){
+  setMode('result')
+  readDistance(shot.remaining)
+  render(shot,shot.ms,false,false)
+  refreshWind(shot.wind,shot.aim)
+  $('countLabel').textContent='Strokes'
+  $('count').textContent=card.score
+  const title=card.done?scoreName(card.score,par):shot.events.map(e=>eventName[e.kind]).join(' · ')
+  const stats=card.done?[[field.number,'Hole'],[par,'Par'],[card.score,'Strokes']]:
+    [[feet(shot.travel)+' ft','Thrown'],[feet(shot.remaining)+' ft','Remaining']]
+  $('result').innerHTML='<h2>'+title+'</h2><div class="score">'+stats.map(([v,k])=>'<div>'+v+'<small>'+k+'</small></div>').join('')+
+    '</div><div class="row"><button id="watch">Replay</button><button class="primary" id="next">'+
+    (card.done?(card.data?'Scorecard':'Play again'):isPutt(card.lie,'putter',field)?'Line up putt':'Next throw')+'</button></div>'
+  if(card.done){
+    const rest=document.createElement('p')
+    rest.textContent=feet(shot.travel)+' ft '+(shot.putting?'putt':'throw')+' · 0 ft remaining'
+    $('result').querySelector('.score').after(rest)
+  }
+  button('watch',()=>play(shot,'replay'))
+  button('next',()=>card.done&&card.data?showCard():card.done?restart(windOptions.findIndex(w=>w.join()===card.wind.join())):fresh())
+}
+function restart(wind){
+  dialog.close()
+  submit({op:'new',id:card.id,score:card.score,wind})
+}
+function openSheet(title){
+  dialog.classList.remove('picker')
+  $('title').textContent=title
+  $('sheet').replaceChildren()
+  if(!dialog.open)dialog.showModal()
+  dialog.scrollTop=0
+}
+function club(){
+  if(!['plan','result'].includes(mode))return
+  openSheet('Courses')
+  courses($('sheet'),card,args=>{
+    dialog.close()
+    submit({op:'new',id:card.id,index:card.index,score:card.score,...args})
+  })
+}
+button('club',club)
+function showCard(){
+  openSheet(card.totals.complete?'Round complete':'Scorecard')
+  paper($('sheet'),card)
+  const next=document.createElement('button')
+  next.className='primary'
+  next.textContent=card.totals.complete?'Choose course':'Next · Hole '+card.config.holes[card.index+1].number
+  next.onclick=card.totals.complete?club:()=>{
+    dialog.close()
+    submit({op:'advance',id:card.id,index:card.index})
+  }
+  $('sheet').append(next)
+}
+function flights(){
+  if(!['plan','result'].includes(mode))return
+  dialog.classList.remove('picker')
+  $('title').textContent='Flights'
+  const sheet=$('sheet')
+  sheet.replaceChildren()
+  const add=(type,text)=>{
+    const el=document.createElement(type)
+    el.textContent=text;sheet.append(el);return el
+  }
+  function row(shot,demo){
+    const b=add('button',shot.putting?'Putt':label(shot.disc)+' · '+angleName(shot.angle))
+    const info=document.createElement('span')
+    info.textContent=(shot.style==='forehand'?'FH':'BH')+' · '+feet(shot.travel)+' ft  ▶'
+    b.append(info)
+    b.onclick=()=>{dialog.close();play(shot,demo?'demo':'replay')}
+  }
+  add('button','Courses').onclick=club
+  if(card.data)paper(sheet,card)
+  else {
+  add('h3','Example flights')
+  add('p','Watch either line through the trees. Examples leave your score untouched.')
+  for(const input of examples)row(resolveThrow(tee,windOptions[0],input),true)
+  }
+  add('h3','Your card · Par '+par+' · '+card.score+' '+(card.score===1?'stroke':'strokes'))
+  if(card.done)add('p',scoreName(card.score,par))
+  if(!card.score)add('p','Each throw will appear here for replay.')
+  for(const shot of card.shots)row(shot,false)
+  add('h3','How to play')
+  add('p','Drag or tap the arrows to aim. Double-tap the course for an overhead view. Explore lets you follow the dotted line and try different powers. The red marker predicts a tree hit. A white marker on the meter helps match the preview. Putts keep their recommended target. Tap to start, lock power, then release in teal. Inside 42 ft choose the putter and tap at the white marker.')
+  add('p','Right-handed throws. Hyzer banks toward the fade, anhyzer away. The wind arrow points where the air moves. Marked OB adds one stroke. Timber Hollow has no OB.')
+  if(card.data){dialog.showModal();return}
+  add('h3','Start a new card')
+  const select=add('select','')
+  select.setAttribute('aria-label','Wind for new card')
+  for(const [i,name] of ['Light breeze','Calm','From the right','Headwind','Tailwind'].entries()){
+    const option=new Option(name,i)
+    option.selected=windOptions[i].join()===card.wind.join()
+    select.add(option)
+  }
+  add('button','Restart at the tee').onclick=()=>restart(Number(select.value))
+  dialog.showModal()
+}
+button('close',()=>dialog.close())
+button('replays',flights)
+try{
+  await submit({op:'read',invite})
+}catch(err){failure(err)}

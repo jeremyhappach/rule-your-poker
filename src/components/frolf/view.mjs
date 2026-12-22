@@ -1,0 +1,236 @@
+import {add,sub,dot,norm,mul,cross,up,mesh,lerp,tau,display} from './mesh.mjs'
+import {timberField} from '../../lib/frolf/field.mjs'
+import {bag,unit,clamp,dist,feet} from '../../lib/frolf/course.mjs'
+import {woods,drawBasket,basketPoint} from './woods.mjs'
+import {discMesh,player} from './player.mjs'
+import {mix,ease} from '../hillCountry/tracking.mjs'
+
+export function sample(trace,ms){
+  const i=trace.findIndex(p=>p[0]>ms)
+  const a=trace[i<0?trace.length-1:Math.max(0,i-1)],b=trace[i]??a
+  return lerp(a,b,clamp((ms-a[0])/(b[0]-a[0]||1),0,1)).slice(1)
+}
+// Locate the camera along the simulated arc, including the path after a
+// deflection or skip. Travel is measured in world space, not replay time.
+export function flightRoute(shot){
+  const {trace,events}=shot
+  const lengths=[0]
+  for(let i=1;i<trace.length;i++){
+    const a=trace[i-1],b=trace[i]
+    lengths.push(lengths[i-1]+Math.hypot(b[1]-a[1],b[2]-a[2],b[3]-a[3]))
+  }
+  const total=lengths.at(-1)
+  const hit=events.find(e=>e.kind==='tree')
+  const landing=events.find(e=>['skip','slide','roll','edge','caught'].includes(e.kind))
+  function fraction(event){
+    if(!event||!total)return 1
+    const index=trace.findIndex(p=>p[0]>=event.ms)
+    return (lengths[index]??total)/total
+  }
+  return {
+    hit,stops:{lie:0,tree:fraction(hit),landing:fraction(landing),basket:1},
+    time(t){
+      const d=t*total,i=lengths.findIndex(n=>n>=d)
+      if(i<=0)return trace[i===0?0:trace.length-1][0]
+      return mix(trace[i-1][0],trace[i][0],(d-lengths[i-1])/(lengths[i]-lengths[i-1]))
+    }
+  }
+}
+export function camera(shot,ms,w,h,map,scout,field=timberField){
+  const {height,pin}=field,target=basketPoint(field)
+  const {before,aim,contactMs,trace,putting}=shot
+  const dir=[...unit(aim),0],right=cross(dir,up),base=[...before,height(...before)]
+  const f=Math.max(h*.985,w*.57)
+  let eye,forward,ortho=0
+  if(scout){
+    const p=sample(trace,ms)
+    const focus=scout.stop==='basket'?add(target,[0,0,1]):p.slice(0,3)
+    const ground=height(...focus)
+    // Look down the intended line from the side so the trunk, disc and
+    // ground are visible together. Orbit and zoom never change shot aim.
+    const look=[...unit(aim+scout.yaw),0]
+    const range=clamp(dist(before,pin)*.35,6,17)/scout.zoom
+    const center=[focus[0],focus[1],Math.max(ground+.65,focus[2]-.11*range)]
+    eye=add(add(center,mul(look,-range)),[0,0,.63*range])
+    eye[2]=Math.max(eye[2],height(...eye)+1.5)
+    forward=norm(sub(center,eye))
+  }else if(map){
+    const mid=lerp(base,target,.5)
+    // Frame both endpoints inside the HUD and aim controls.
+    forward=[0,0,-1]
+    const inset=Math.min(.33*h,96)
+    ortho=Math.max((dist(pin,before)+14)*f/(h-inset*1.72),Math.abs(mid[0])*2*f/w+38*f/w,52)
+    eye=[mid[0],mid[1]+.18*inset*ortho/f,100]
+  }else{
+    const fly=ms-contactMs
+    const now=sample(trace,ms).slice(0,3)
+    const lift=ease(fly/(putting?800:880))
+    const duration=trace.at(-1)[0]-contactMs
+    const land=ease((fly-duration*.5)/Math.max(1,duration*.5))
+    const distance=putting?3.65:4.65
+    const start=add(base,add(mul(dir,-distance),[0,0,putting?1.48:1.63]))
+    const back=putting?mix(3.9,2.6,land):mix(9,5.8,land)
+    const follow=add(add(now,mul(dir,-back)),add(mul(right,putting?.54:1.52),[0,0,putting?.64:mix(2.15,2.58,land)]))
+    follow[2]=Math.max(follow[2],height(...follow)+1.55)
+    // Keep the entire handoff in view, even on a long drive. Follow the
+    // recorded position immediately and blend the camera offset independently.
+    const travel=mul(sub(now,trace[0].slice(1,4)),ease(fly/450))
+    eye=lerp(add(start,travel),follow,lift)
+    const pitch=putting?-.155:-.093
+    forward=norm(lerp(add(dir,[0,0,pitch]),norm(sub(now,eye)),lift))
+  }
+  const r=map&&!scout?[1,0,0]:norm(cross(forward,up)),topAxis=cross(r,forward)
+  return {eye,forward,right:r,topAxis,cutaway:scout?Math.max(0,.77*dist(eye,scout.stop==='basket'?target:sample(trace,ms))):0,lens:[2*f/w,2*f/h],ortho,
+    project(p){
+      const delta=sub(p,eye),z=ortho||dot(delta,forward)
+      if(z<=.12)return
+      return [w*.5+f*dot(delta,r)/z,h*.5-f*dot(delta,topAxis)/z,f/z]
+    }}
+}
+function path(c,cam,points,col,width,dash=[]){
+  c.beginPath()
+  let drawing=false
+  for(const p of points){
+    const q=cam.project(p)
+    if(!q){drawing=false;continue}
+    if(drawing)c.lineTo(q[0],q[1])
+    else c.moveTo(q[0],q[1])
+    drawing=true
+  }
+  c.setLineDash(dash);c.strokeStyle=col;c.lineWidth=width;c.stroke();c.setLineDash([])
+}
+function tag(c,w,h,p,text,fill,ink,occupied){
+  if(!p||p[0]<-5||p[0]>w+5||p[1]<20||p[1]>h-20)return
+  c.font='800 12px system-ui'
+  const half=c.measureText(text).width/2+10
+  // Prefer the space immediately above the point. Near the horizon or
+  // inside a cluster of markers, try either side and then below instead.
+  const positions=[[0,-30],[half+21,-14],[-half-21,-14],[0,30],[0,-57]]
+  for(const [dx,dy] of positions){
+    const x=clamp(p[0]+dx,half+6,w-half-6),y=p[1]+dy
+    if(y<14||y>h-14||occupied.some(([u,v,a,b])=>Math.abs(x-u)<half+a+4&&Math.abs(y-v)<15+b))continue
+    occupied.push([x,y,half,11])
+    c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(x,y);c.lineWidth=1.5;c.strokeStyle=fill;c.stroke()
+    c.beginPath();c.roundRect(x-half,y-11,half*2,22,8);c.fillStyle=fill;c.fill()
+    c.fillStyle=ink;c.textAlign='center';c.textBaseline='middle';c.fillText(text,x,y)
+    break
+  }
+}
+function ring(c,x,y,r,color){
+  c.beginPath();c.arc(x,y,r,0,tau);c.strokeStyle=color;c.lineWidth=2;c.stroke()
+}
+export function createView(canvas,overlay,field=timberField){
+  const {height,pin}=field,target=basketPoint(field)
+  const course=woods(field)
+  let render=display(canvas,course)
+  const c=overlay.getContext('2d')
+  const chrome=canvas.closest('#scene')?.querySelectorAll('.hud,#tools,#aim,#explore,#scoutHint')??[]
+  let w,h,ratio,last
+  function resize(){
+    w=canvas.clientWidth;h=canvas.clientHeight;ratio=Math.min(2,window.devicePixelRatio)
+    for(const el of [canvas,overlay]){
+      el.width=Math.round(w*ratio);el.height=Math.round(h*ratio)
+    }
+    if(last)paint(...last)
+  }
+  canvas.addEventListener('webglcontextlost',e=>e.preventDefault())
+  canvas.addEventListener('webglcontextrestored',()=>{render=display(canvas,course);resize()})
+  new ResizeObserver(resize).observe(canvas)
+  resize()
+  function paint(shot,ms,map,plan,scout){
+    last=[shot,ms,map,plan,scout]
+    if(!w||!h)return
+    canvas.style.background=map&&!scout?'#335e43':''
+    const cam=camera(shot,ms,w,h,map,scout,field)
+    const body=mesh(),{before,style,aim,angle,disc,trace,events,contactMs,putting}=shot
+    const chains=events.find(e=>e.kind==='chains')
+    drawBasket(body,chains?ms-chains.ms:-1,target)
+    const phase=ms/contactMs
+    const hand=!scout&&phase<1.9&&player(body,before,aim,style,putting,phase,height)
+    const col=bag.find(d=>d.id===disc).color
+    const frame=sample(trace,ms),pos=ms<contactMs?hand:frame.slice(0,3)
+    const bank=ms<contactMs?(style==='forehand'?-angle:angle):frame[3]
+    discMesh(body,pos,bank,aim,col,ms)
+    render(cam,body,pos)
+    c.setTransform(ratio,0,0,ratio,0,0)
+    c.clearRect(0,0,w,h);c.lineCap='round';c.lineJoin='round'
+    const marker=cam.project(add(target,[0,0,2.04]))
+    const tags=[]
+    if(map&&field.roads){
+      for(const line of field.roads)path(c,cam,line.map(([x,y])=>[x,y,height(x,y)]),'#fc7664',2,[5,3])
+    }
+    if(plan||map){
+      const pts=trace.filter(q=>!putting||q[0]<=(chains?.ms??Infinity)).map(q=>q.slice(1,4))
+      const end=putting&&!map?null:cam.project(pts.at(-1))
+      const start=cam.project([...before,height(...before)+.04])
+      if(!map&&!putting){
+        // The flight line starts where the player will release.
+        const shadow=pts.map(([x,y])=>[x,y,height(x,y)+.035])
+        path(c,cam,shadow,'#1434297d',2,[2,5])
+      }
+      path(c,cam,pts,'#10352f93',4)
+      path(c,cam,pts,col,2.35,[6,4])
+      if(end){
+        const r=clamp(end[2]*(putting?.315:2.35),6,map?24:30)
+        c.beginPath();c.ellipse(end[0],end[1],r,map?r:r*.47,0,0,tau)
+        c.fillStyle=col+'65';c.fill();c.strokeStyle='#fff7d3';c.lineWidth=2;c.stroke()
+      }
+      if(map){
+        if(start)ring(c,start[0],start[1],6,'#fff')
+        if(end&&marker&&Math.hypot(end[0]-marker[0],end[1]-marker[1])>38)tags.push([end,shot.penalty?'OB +1':feet(shot.travel)+' ft',shot.penalty?'#ff957a':col,'#082921'])
+      }
+    }
+    if(!plan&&ms>=contactMs){
+      const pts=trace.filter(q=>q[0]>=ms-(map?10000:595)&&q[0]<ms).map(q=>q.slice(1,4))
+      pts.push(pos)
+      path(c,cam,pts,col+'aa',3)
+      const p=cam.project(pos)
+      if(p&&(!shot.holed||ms<trace.at(-1)[0])){
+        const sz=clamp(p[2]*.147,4,17)
+        ring(c,p[0],p[1],sz+2,'#102a2280')
+        ring(c,p[0],p[1],sz+1,'#fff9d7')
+        if(map){c.fillStyle=col;c.fill()}
+      }
+    }
+    if(marker&&(plan||map)&&(!putting||map||scout)&&(!scout||scout.stop==='basket')){
+      if(map)ring(c,marker[0],marker[1],5,'#ffcb35')
+      tags.unshift([marker,'⚑ '+feet(dist(before,pin))+' ft','#ffcf50','#1f2d1c'])
+    }
+    const sign=cam.project([-1.83,.33,.965])
+    if(plan){
+      const hit=events.find(e=>e.kind==='tree')
+      if(hit){
+        const xy=cam.project(sample(trace,hit.ms).slice(0,3))
+        if(xy){
+          const [x,y]=xy
+          c.beginPath();c.arc(x,y,9,0,tau);c.fillStyle='#ed4539';c.fill()
+          ring(c,x,y,9,'#fff')
+          c.beginPath();c.moveTo(x-3,y-3);c.lineTo(x+3,y+3)
+          c.moveTo(x-3,y+3);c.lineTo(x+3,y-3);c.stroke()
+          tags.unshift([xy,'Tree · '+feet(dist(before,hit.p))+' ft','#a42420','#fff'])
+        }
+      }
+      if(scout&&scout.stop!=='basket'){
+        const q=cam.project(pos)
+        if(q&&(!hit||Math.abs(hit.ms-ms)>30)){
+          ring(c,q[0],q[1],Math.max(7,q[2]*.16),'#19312d')
+          ring(c,q[0],q[1],Math.max(8,q[2]*.16+1),'#fffde4')
+        }
+      }
+    }
+    if(tags.length){
+      const occupied=tags.map(([[x,y]])=>[x,y,10,10])
+      for(const el of chrome){
+        if(el.hidden)continue
+        const a=el.offsetWidth/2,b=el.offsetHeight/2
+        occupied.push([el.id==='scoutHint'?w/2:el.offsetLeft+a,el.offsetTop+b,a,b])
+      }
+      for(const args of tags)tag(c,w,h,...args,occupied)
+    }
+    if(!map&&sign&&sign[2]>57&&phase<1){
+      c.textAlign='center';c.textBaseline='middle';c.font='900 '+Math.round(sign[2]*.22)+'px system-ui';c.fillStyle='#fff5ce'
+      c.fillText(String(field.number),sign[0],sign[1])
+    }
+  }
+  return paint
+}

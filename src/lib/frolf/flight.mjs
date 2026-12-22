@@ -1,0 +1,147 @@
+import {inside,check} from '../hillCountry/rules.mjs'
+import {bag,basket,discRadius,dist,clamp,unit,rad} from './course.mjs'
+
+import {timberField,finishLie} from './field.mjs'
+
+export const isPutt=(lie,disc,{pin}=timberField)=>disc==='putter'&&dist(lie,pin)<=14
+export const puttRange=(lie,{pin}=timberField)=>Math.max(3,dist(lie,pin)*1.38)
+export const aimPower=(lie,h=timberField)=>dist(lie,h.pin)/puttRange(lie,h)
+const round=n=>Math.round(n*10000)/10000
+const dot=(x,y,a,b)=>x*a+y*b
+// Continuous horizontal contact along each step, including low rim hits between frames.
+function near(x,y,dx,dy,p){
+  const f=clamp(dot(p[0]-x,p[1]-y,dx,dy)/(dx*dx+dy*dy||1),0,1)
+  return [Math.hypot(x+dx*f-p[0],y+dy*f-p[1]),f]
+}
+
+// A four-yard strip includes a full step plus trunk and disc radius at each edge.
+const strips=new WeakMap()
+function nearby(y,forest){
+  if(!strips.has(forest))strips.set(forest,new Map())
+  const rows=strips.get(forest)
+  const k=Math.floor(y/4)
+  if(!rows.has(k))rows.set(k,forest.filter(tree=>Math.abs(tree[1]-4*k-2)<3.3))
+  return rows.get(k)
+}
+
+export function simulate(lie,wind,{disc,style,angle,aim,power,error=0},forest,field=timberField){
+  const {height,pin,rough,slope,bounds}=field
+  forest??=field.trees
+  const d=bag.find(b=>b.id===disc)
+  check(d&&['backhand','forehand'].includes(style)&&[-18,0,18].includes(angle))
+  check([power,error,aim].every(Number.isFinite)&&power>0&&power<=1&&Math.abs(error)<=1&&Math.abs(aim)<=360)
+  const putting=isPutt(lie,disc,field),spin=style==='backhand'?1:-1
+  const contactMs=putting?445:740,trace=[],events=[]
+  const [ux,uy]=unit(aim+error*(putting?0:13))
+  const cross=dot(...wind,uy,-ux),head=-dot(...wind,ux,uy)
+  let [x,y]=lie,z=height(x,y)+(putting?1.14:1.34)
+  let t=0,bank=spin*angle,holed=false,grounded=false,bounced=false,rolling=false,treeHit=null
+  const at=()=>contactMs+Math.round(t*1000)
+  function mark(){
+    const frame=[at(),round(x),round(y),round(z),round(bank)]
+    if(trace.at(-1)?.[0]===frame[0])trace.pop()
+    trace.push(frame)
+  }
+  const event=kind=>{events.push({kind,ms:at(),p:[round(x),round(y)]});mark()}
+  const range=puttRange(lie,field)*power
+  const launch=(20+d.speed*1.32)*Math.pow(power,.79)*(style==='forehand'?.969:1)
+  const speed=putting?5.5+range*.54:launch
+  const targetTime=range/speed
+  const g=7.8
+  let vz=putting?(height(...pin)+1.14-z)/Math.max(.05,targetTime)+g*targetTime/2:1+power*2.75
+  let vx=ux*speed,vy=uy*speed
+  const dt=1/100
+  const rootZ=height(...pin)
+  mark()
+  for(let step=1;step<=1000;step++){
+    t=step*dt
+    const v=Math.hypot(vx,vy)||.001
+    const floor=height(x,y)
+    if(grounded){
+      const [gx,gy]=slope([x,y])
+      const drag=(rolling?2.5:6.3)*(rough(x,y)?1.8:1)
+      if(v<.15||v<drag*dt)break
+      vx-=dt*(vx*drag/v+gx*.104)
+      vy-=dt*(vy*drag/v+gy*.104)
+      bank*=rolling?1:.9
+    }else if(!putting&&!bounced){
+      // Airspeed relative to the disc's rating determines when turn gives way to fade.
+      const fast=clamp((v+.47*head)/(20+d.speed*1.32),0,1.3)
+      const turn=-d.turn*9*clamp((fast-.59)/.41,0,1.6)
+      const fade=d.fade*10.2*clamp((.76-fast)/.43,0,1)
+      bank=clamp(bank+dt*(spin*(turn-fade)-bank*.24+cross*.21),-72,72)
+      const side=Math.sin(bank*rad)*8.7
+      const drag=.225-.009*(d.glide-4)
+      const ax=side*vy/v-drag*vx+wind[0]*.16
+      const ay=-side*vx/v-drag*vy+wind[1]*.16
+      vx+=ax*dt
+      vy+=ay*dt
+      const lift=clamp(fast*1.45,0,1.08)*Math.cos(bank*rad)
+      vz-=dt*(4.45-(2.43+d.glide*.18)*lift)
+    }else if(putting&&!bounced){
+      vx+=wind[0]*.038*dt
+      vy+=wind[1]*.038*dt
+    }
+    const dx=vx*dt,dy=vy*dt
+    const gravity=putting||bounced?g:0
+    const dz=grounded?height(x+dx,y+dy)-floor:(vz-gravity*dt/2)*dt
+    vz-=gravity*dt
+    if(Math.abs(x-pin[0])<1&&Math.abs(y-pin[1])<1){
+      const [gap,f]=near(x,y,dx,dy,pin)
+      const h=z+f*dz-rootZ
+      if(gap<=basket.chains+.015&&h>=basket.rim+.018&&h<=basket.top&&v<21){
+        x+=f*dx;y+=f*dy;z+=f*dz
+        event('chains')
+        bank=spin*26;t+=.105
+        x=pin[0]+(x-pin[0])*.35;y=pin[1]+(y-pin[1])*.35;z=rootZ+1
+        mark()
+        t+=.22;bank=0;x=pin[0]-ux*.145;y=pin[1]-uy*.145;z=rootZ+basket.base+.03
+        event('caught');holed=true;break
+      }
+      if(!bounced&&((gap<basket.radius+discRadius&&h>=basket.base&&h<basket.rim+.018)||
+        (gap<.14&&h<basket.base)||(gap<.35&&h>=basket.top&&h<basket.top+.1))){
+        vx*=-.28;vy*=-.28;vz=.6;bounced=true;event('metal');continue
+      }
+    }
+    let hit=false
+    for(const tree of nearby(y,forest)){
+      const [a,b,r,high]=tree
+      if(Math.abs(a-x)>1.2||Math.abs(b-y)>1.2||tree===treeHit)continue
+      const R=r+discRadius
+      if(near(x,y,dx,dy,tree)[0]>R||z>height(a,b)+high)continue
+      const length=Math.hypot(x-a,y-b)||1
+      const nx=(x-a)/length,ny=(y-b)/length,normal=dot(vx,vy,nx,ny)
+      if(normal>=0)continue
+      treeHit=tree
+      x=a+nx*(R+.01);y=b+ny*(R+.01)
+      vx=(vx-1.52*normal*nx)*.48;vy=(vy-1.52*normal*ny)*.48
+      vz=Math.min(0,vz*.4);bank*=.6;bounced=true;hit=true;event('tree')
+      break
+    }
+    if(hit)continue
+    if(!inside(bounds,[x+dx,y+dy])){event('edge');break}
+    x+=dx;y+=dy;z+=dz
+    const land=height(x,y)
+    if(!grounded&&z<=land+.018){
+      z=land+.018
+      if(!bounced&&!putting&&v>7&&Math.abs(bank)>45){
+        grounded=rolling=true
+        bank=Math.sign(bank)*82
+        vx*=.61;vy*=.61;event('roll')
+      }else if(!bounced&&!putting&&!rough(x,y)&&v>9&&Math.abs(bank)<45&&d.speed>=7){
+        vz=Math.min(2.23,Math.abs(vz)*.41)
+        vx*=.57;vy*=.57;bank*=.55;bounced=true;event('skip')
+      }else{
+        grounded=true
+        const keep=putting?.19:bounced?.38:.46
+        vx*=keep;vy*=keep;event('slide')
+      }
+    }
+    if(grounded)z=land+(rolling?discRadius:.018)
+    if(step%5===0)mark()
+  }
+  if(!holed){bank=0;z=height(x,y)+.018;mark()}
+  const after=holed?pin:[round(x),round(y)]
+  return finishLie(field,{before:lie,after,wind,disc,style,angle,aim,power,error,putting,holed,trace,events,contactMs,
+    ms:at()+650,travel:round(dist(lie,after)),remaining:round(dist(after,pin))})
+}

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0c2924">
+  <title>P-Town Frolf</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/src/components/frolf/play.css">
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" class="symbols">
+  <symbol id="disc" viewBox="0 0 40 30">
+    <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.5">
+      <path d="M2 13h9m-6 5h6m-4 5h12"/>
+      <ellipse cx="24" cy="11" rx="14" ry="5" transform="rotate(-19 24 11)"/>
+      <path d="M10.8 15.5l1.7 4c2 5 28-4 25-9l-1-3"/>
+    </g>
+  </symbol>
+  <symbol id="flightIcon" viewBox="0 0 24 24">
+    <path d="M12 21V3m-6 6 6-6 6 6M6 21v-5m12 5v-5" stroke-width="2.25"/>
+  </symbol>
+  <symbol id="bankIcon" viewBox="0 0 24 24">
+    <path d="M4 21V17Q4 7 20 7M15 2l6 5-6 5" stroke-width="2.25"/>
+  </symbol>
+  <symbol id="handIcon" viewBox="0 0 24 24">
+    <path d="M7 12.5V5a1.6 1.6 0 0 1 3.2 0v5-7a1.6 1.6 0 0 1 3.2 0v7-5.6a1.6 1.6 0 0 1 3.2 0V11 7.6a1.6 1.6 0 0 1 3.2 0v7.2a7.1 7.1 0 0 1-7.1 7.2c-3.1 0-5.4-1.7-7-4.3l-3.2-5.4a1.7 1.7 0 0 1 2.8-1.9L7 12.5Z"/>
+  </symbol>
+  <symbol id="audio" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
+  <symbol id="reel" viewBox="0 0 24 24"><path d="M3 8a10 10 0 1 1 0 8M3 3v6h6"/><path d="m10 8 6 4-6 4z" fill="currentColor"/></symbol>
+  <symbol id="compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.4 5.6L8 16l2.4-5.6z"/></symbol>
+  <symbol id="wind" viewBox="0 0 24 24"><path d="m12 2 8 19-8-4-8 4z" fill="currentColor"/></symbol>
+  <symbol id="fold" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v6m0 8v6M2 12h6m8 0h6"/></symbol>
+</svg>
+<main>
+  <header>
+    <button id="club" aria-label="Courses"><svg class="brand"><use href="#disc"/></svg>⌄</button>
+    <h1>P-Town <em>Frolf</em></h1>
+    <button id="audioBtn" aria-label="Sound" aria-pressed="true"><svg><use href="#audio"/></svg></button>
+    <button id="replays" aria-label="Flights and scorecard"><svg><use href="#reel"/></svg> Flights</button>
+  </header>
+  <section id="scene" aria-label="Course. Drag to aim, pinch to zoom, double tap to switch views.">
+    <div id="stage">
+      <canvas id="game"></canvas>
+      <canvas id="guide"></canvas>
+    </div>
+    <div class="hud">
+      <b class="hole">01</b>
+      <div class="course"><small>Timber Hollow · Par 3</small><strong id="distance"></strong></div>
+      <div class="wind"><svg id="arrow"><use href="#wind"/></svg><b id="mph"></b><small>mph</small></div>
+      <div class="count"><small id="countLabel">Throw</small><strong id="count">1</strong></div>
+    </div>
+    <div id="tools">
+      <button id="switch" aria-label="Bird’s-eye view"><svg><use href="#fold"/></svg></button>
+      <button id="zoom" aria-label="Toggle zoom">2×</button>
+    </div>
+    <div id="flight" hidden></div>
+    <div id="aim">
+      <button id="left" aria-label="Aim left">‹</button>
+      <button id="reset" aria-label="Center on basket"><svg><use href="#cross"/></svg><b id="degrees"></b></button>
+      <button id="right" aria-label="Aim right">›</button>
+    </div>
+    <button id="explore" hidden><svg><use href="#compass"/></svg>Explore</button>
+    <div id="scoutHint" hidden>Swipe to travel · Drag sideways to orbit · Pinch to zoom</div>
+  </section>
+  <section id="dock">
+    <div id="controls" hidden>
+      <div id="setup" role="group" aria-label="Throw settings">
+        <button id="discChoice" aria-haspopup="dialog">
+          <span><i class="puck" aria-hidden="true"></i>Disc</span><b></b>
+        </button>
+        <button id="flightChoice" aria-haspopup="dialog">
+          <span><svg aria-hidden="true"><use href="#flightIcon"/></svg>Flight</span><b></b>
+        </button>
+        <button id="handChoice" aria-haspopup="dialog">
+          <span><svg aria-hidden="true"><use href="#handIcon"/></svg>Hand</span><b></b>
+        </button>
+      </div>
+      <div id="meter" aria-label="Power and accuracy meter">
+        <div class="bar"><div id="fill"></div><span id="sweet"></span><i id="goal"></i><b id="needle"></b></div>
+        <div class="ticks"><span id="hint"></span><span id="percent"></span></div>
+      </div>
+      <button id="action" class="primary"></button>
+    </div>
+    <div id="scout" hidden>
+      <div class="row"><strong id="scoutDisc"></strong><b id="scoutCarry"></b></div>
+      <div id="stops" role="group" aria-label="Explore the hole">
+        <button id="lie">Lie</button>
+        <button id="tree" hidden></button>
+        <button id="landing">Landing</button>
+        <button id="basket">Basket</button>
+      </div>
+      <label for="along">Flight path</label>
+      <input id="along" type="range" min="0" max="1000" step="1" value="0">
+      <label for="power">Preview power <output id="powerValue" for="power"></output></label>
+      <input id="power" type="range" min="1" max="100" value="100">
+      <button id="return" class="primary">Return to throw</button>
+    </div>
+    <div id="result" aria-live="polite"><h2>Opening course…</h2></div>
+  </section>
+</main>
+<dialog aria-labelledby="title">
+  <div class="row"><h2 id="title">Flights</h2><button id="close" aria-label="Close">×</button></div>
+  <div id="sheet"></div>
+</dialog>
+<script type="module" src="/src/components/frolf/play.mjs"></script>
+</body>
+</html>

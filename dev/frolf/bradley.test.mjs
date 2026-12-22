@@ -1,0 +1,76 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {randomUUID} from 'node:crypto'
+import {practiceStore} from '../../server/frolf/practice.mjs'
+import {fieldFor} from '../../src/lib/frolf/field.mjs'
+import {main,ledgestone,selection,total} from '../../src/lib/frolf/rounds.mjs'
+import {resolveThrow,centerMs} from '../../src/lib/frolf/throws.mjs'
+import {bearing,dist} from '../../src/lib/frolf/course.mjs'
+import {aimPower} from '../../src/lib/frolf/flight.mjs'
+
+test('separate layouts and wraparound scorecards',()=>{
+  for(const [layout,length] of [[main,5184],[ledgestone,5402]]){
+    for(const side of ['front','back'])for(const rounds of [3,6,9,18]){
+      const config=selection(layout,rounds,side)
+      assert.equal(config.holes[0].number,side==='front'?1:10)
+      if(rounds===18){
+        assert.equal(config.holes.reduce((s,h)=>s+h.feet,0),length)
+        assert.equal(total(config,Array(18).fill(3)).relative,-1)
+      }
+    }
+  }
+})
+test('play all 18 from 10, resume, replay and finish every basket',()=>{
+  const store=practiceStore()
+  const request=cmd=>store.request('player',cmd)
+  try{
+    let c=request({op:'read'})
+    c=request({op:'new',id:c.id,score:0,course:ledgestone.key,rounds:18,side:'back',wind:0})
+    for(let index=0;index<18;index++){
+      const field=fieldFor(c.data)
+      assert.equal(c.number,(index+9)%18+1)
+      assert.equal(field.hazard(field.pin),null)
+      for(let i=0;i<12&&!c.done;i++){
+        let best
+        const aim=bearing(c.lie,field.pin),range=dist(c.lie,field.pin)
+        for(const offset of [0,-4,4,-9,9,16,-16,29,-29,50,-50]){
+          for(const power of (range<=14?[aimPower(c.lie,field)]:[1,.85,.7,.55,.4,.28,.17])){
+            const input={disc:range>83?'distance':range>50?'mid':'putter',angle:0,aim:aim+offset,style:'backhand',powerMs:power*1200}
+            if(range>14)input.releaseMs=centerMs
+            const shot=resolveThrow(c.lie,c.wind,input,field)
+            const cost=shot.remaining+(shot.penalty?60:0)
+            if(!best||cost<best.cost)best={input,cost,shot}
+            if(shot.holed)break
+          }
+          if(best.shot.holed)break
+        }
+        const cmd={op:'throw',id:c.id,index,key:randomUUID().replaceAll('-',''),seq:i+1,input:best.input}
+        c=request(cmd)
+        assert.deepEqual(c.shots.at(-1).trace,best.shot.trace)
+        assert.equal(request(cmd).score,c.score)
+      }
+      assert.ok(c.done,'Hole '+c.number)
+      assert.equal(request({op:'read'}).score,c.score)
+      if(index<17)c=request({op:'advance',id:c.id,index})
+    }
+    assert.ok(c.totals.complete)
+    assert.equal(c.totals.par,55)
+  }finally{store.close()}
+})
+test('road and creek penalties on actual flights',()=>{
+  const data=JSON.parse(readFileSync(new URL('bradley/ledgestone-2025.json',import.meta.url)))
+  for(const [number,hazard] of [[5,'road'],[14,'creek']]){
+    const field=fieldFor(data[number-1])
+    let found=false
+    for(let aim=-80;aim<=80&&!found;aim+=3){
+      const shot=resolveThrow(field.tee,[0,0],{disc:'fairway',angle:0,style:'backhand',aim,powerMs:900,releaseMs:centerMs},field)
+      if(shot.hazard===hazard){
+        assert.equal(shot.penalty,1)
+        assert.equal(field.hazard(shot.after),null)
+        found=true
+      }
+    }
+    assert.ok(found,hazard)
+  }
+})

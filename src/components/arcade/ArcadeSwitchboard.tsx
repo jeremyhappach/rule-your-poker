@@ -22,6 +22,11 @@ export function ArcadeSwitchboard({userId,embedded=false}:{userId:string;embedde
  return <section className={embedded?"midnight-arcade":"arcade-page"}>{!embedded&&<><Link className="arcade-back" to="/"><ArrowLeft size={18}/>Main Lobby</Link>
   <header className="arcade-heading arcade-switchboard-heading"><Gamepad2 size={36} aria-hidden="true"/><h1>Arcade Mode</h1><div className="arcade-heading-actions"><GameplaySoundButton/><NotificationBell/></div></header>
   </>}<p className="sr-only"><Info size={22} aria-hidden="true"/><span>Click the info icon to view game rules</span></p>
+  {import.meta.env.DEV && import.meta.env.VITE_FROLF_PLAYTEST && (
+    <a className="kids-corner" href={import.meta.env.VITE_FROLF_PLAYTEST} referrerPolicy="no-referrer">
+      <strong>P-Town Frolf</strong><span>Timber Hollow · Par 3 →</span>
+    </a>
+  )}
   {import.meta.env.DEV && import.meta.env.VITE_HILL_COUNTRY_PLAYTEST && (
     <a className="kids-corner" href={import.meta.env.VITE_HILL_COUNTRY_PLAYTEST} referrerPolicy="no-referrer">
       <strong>Hill Country Golf</strong><span>Solo playtest · Par 4 →</span>
