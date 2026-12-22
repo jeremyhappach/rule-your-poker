@@ -1,3 +1,6 @@
+import {isDisc} from '../../src/lib/frolf/identity.mjs'
+import {version as discVersion} from '../../src/lib/frolf/course.mjs'
+import {beginDisc,throwDisc} from '../frolf/competition.mjs'
 import {randomInt,randomBytes,createHash} from 'node:crypto'
 import {check,legal,rest,strike,dist,version,powerOnly,swingDuration} from '../../src/lib/hillCountry/rules.mjs'
 import {freeze} from './import.mjs'
@@ -6,7 +9,8 @@ export const uid=s=>typeof s==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-
 export const digest=s=>createHash('sha256').update(s).digest('hex')
 export const token=()=>randomBytes(24).toString('hex')
 export function card(h) {
-  return {ball:rest(h,h.tee.at,randomInt,true),score:0,shots:[],miss:0,review:'sealed',offset:0,done:false,attempt:null}
+  const disc=isDisc(h.hash)
+  return {...(disc?{rules:discVersion}:{}),ball:disc?{p:h.tee.at}:rest(h,h.tee.at,randomInt,true),score:0,shots:[],miss:0,review:'sealed',offset:0,done:false,attempt:null}
 }
 export function create(id,user,mode,course,tee,pin,now,index=0,settings){
   check(uid(id)&&uid(user)&&['arcade','live','async'].includes(mode))
@@ -29,10 +33,12 @@ function commit(s,i,e,now){
   const c=s.cards[i]
   c.attempt=null
   c.miss=e.whiff?c.miss+1:0
-  c.score=Math.min(8,c.score+1+e.penalty)
-  c.ball=e.after
-  c.done=e.holed||c.score===8
-  if(s.mode==='live'&&c.miss===2){c.score=8;c.done=true;e.pickup=true}
+  const disc=isDisc(s.h.hash)
+  const strokes=c.score+1+e.penalty
+  c.score=disc?strokes:Math.min(8,strokes)
+  c.ball=disc&&!e.whiff?{p:e.after}:e.after
+  c.done=!!e.holed||!disc&&c.score===8
+  if(s.mode==='live'&&c.miss===2){c.score=Math.max(8,c.score);c.done=true;e.pickup=true}
   e.score=c.score;e.at=now;e.seq=c.shots.length+1
   c.shots.push(e)
   c.ready=now+e.ms
@@ -76,7 +82,8 @@ export function recover(s,now) {
   return changed
 }
 export function apply(s,user,r,now){
-  check(s.h.rules===version&&uid(user)&&uid(r.key)&&r.id===s.id)
+  const disc=isDisc(s.h.hash)
+  check(s.h.rules===(disc?discVersion:version)&&uid(user)&&uid(r.key)&&r.id===s.id)
   check(Object.keys(r).every(k=>['key','id','op','join','club','aim','seq','attempt','powerTap','accuracyTap','offset'].includes(k)||
     k==='hole'&&(s.mode==='live'&&s.h.frontNine||s.h.round&&s.mode!=='async')))
   const hash=digest(JSON.stringify([user,r]))
@@ -104,15 +111,21 @@ export function apply(s,user,r,now){
     check(s.mode!=='live'||(i===s.turn&&now<s.turnDue&&now>=(s.notBefore??0)),'Wait for your turn')
     check(now>=(c.ready??0)&&(!s.expires||now<s.expires),'Outside play window')
     if(s.mode==='arcade'&&s.h.round)check(now>=(s.notBefore??0),'Wait for the previous shot')
+    if(disc)c.attempt=beginDisc(s.h,c,r,now)
+    else{
     check(legal(c.ball,s.h).includes(r.club)&&Number.isFinite(r.aim)&&Math.abs(r.aim)<=360)
     c.attempt={key:r.key,at:now,club:r.club,aim:r.aim,due:now+swingDuration(s.h,r.club)+600}
+    }
   }else if(r.op==='finish'){
     const a=c?.attempt
     check(s.phase==='play'&&a&&a.key===r.attempt&&now<a.due,'Attempt unavailable')
+    if(disc)commit(s,i,throwDisc(s.h,c,a,r,now),now)
+    else{
     const lastTap=powerOnly(s.h,a.club)?r.powerTap:r.accuracyTap
     check(lastTap<=now-a.at+600,'Timing outside attempt')
     const e=strike(s.h,c.ball,{...a,powerTap:r.powerTap,accuracyTap:r.accuracyTap},randomInt)
     commit(s,i,e,now)
+    }
     if(s.phase==='play'&&s.closing)recoverClose(s)
   }else{
     check(c&&s.phase==='complete'&&s.mode==='async')
@@ -135,6 +148,7 @@ function recoverClose(s) {
 }
 const duration=c=>c.shots.reduce((sum,e)=>sum+e.ms,1)
 function playback(c){
+  if(c.rules===discVersion)return c.shots.map(({at,...event})=>event)
   return c.shots.map(({before,after,club,whiff,duff,penalty,hazard,trace,ms,holed,seq,score,pickup,hitTree,contactMs,stroke})=>
     ({before,after,club,whiff,duff,penalty,hazard,trace,ms,holed,seq,score,pickup,hitTree,contactMs,stroke}))
 }

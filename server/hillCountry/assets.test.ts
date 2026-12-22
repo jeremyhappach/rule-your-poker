@@ -30,7 +30,7 @@ it.each(Object.entries(linksAssets))('serves only the checked-in %s revision',as
   expect(res.headers['Content-Type']).toBe(asset.type);
   expect(res.headers['Cache-Control']).toContain('immutable');
   expect(res.body.equals(readFileSync(asset.path))).toBe(true);
-  const digest=name==='map'?mount.hash:createHash('sha256').update(res.body).digest('hex').slice(0,12);
+  const digest=name==='map'?mount.hash:name==='bradley'?createHash('sha256').update(JSON.stringify(JSON.parse(res.body.toString()))).digest('hex'):createHash('sha256').update(res.body).digest('hex').slice(0,12);
   expect(asset.key.endsWith('-'+digest)).toBe(true);
 });
 

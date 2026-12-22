@@ -119,7 +119,7 @@ function tag(c,w,h,p,text,fill,ink,occupied){
 function ring(c,x,y,r,color){
   c.beginPath();c.arc(x,y,r,0,tau);c.strokeStyle=color;c.lineWidth=2;c.stroke()
 }
-export function createView(canvas,overlay,field=timberField){
+export function createView(canvas,overlay,field=timberField,signal){
   const {height,pin}=field,target=basketPoint(field)
   const course=woods(field)
   let render=display(canvas,course)
@@ -135,7 +135,12 @@ export function createView(canvas,overlay,field=timberField){
   }
   canvas.addEventListener('webglcontextlost',e=>e.preventDefault())
   canvas.addEventListener('webglcontextrestored',()=>{render=display(canvas,course);resize()})
-  new ResizeObserver(resize).observe(canvas)
+  const observer=new ResizeObserver(resize)
+  observer.observe(canvas)
+  signal?.addEventListener('abort',()=>{
+    observer.disconnect()
+    canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext()
+  },{once:true})
   resize()
   function paint(shot,ms,map,plan,scout){
     last=[shot,ms,map,plan,scout]

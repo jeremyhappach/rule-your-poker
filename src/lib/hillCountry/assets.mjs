@@ -1,7 +1,9 @@
+import {BRADLEY} from '../frolf/identity.mjs'
 import {MOUNT} from './rounds.mjs'
 
 // Only public course files belong here. Cache keys are content revisions.
 export const linksAssets={
+  bradley:{key:'bradley-'+BRADLEY,path:'dev/frolf/bradley/ledgestone-2025.json',type:'application/json'},
   map:{key:'mount-'+MOUNT,path:'src/lib/hillCountry/mount-hawley-v5.json',type:'application/json'},
   sky:{key:'sky-02726c70a495',path:'dev/hill-country/mount-hawley/prairie-sky.png',type:'image/png'},
   trees:{key:'trees-30117c33f022',path:'dev/hill-country/mount-hawley/canopy.png',type:'image/png'},

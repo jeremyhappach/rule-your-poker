@@ -1,0 +1,41 @@
+import {readFileSync} from 'node:fs'
+import {check} from '../../src/lib/hillCountry/rules.mjs'
+import {version,bag,windOptions} from '../../src/lib/frolf/course.mjs'
+import {BRADLEY,TIMBER} from '../../src/lib/frolf/identity.mjs'
+import {fieldFor} from '../../src/lib/frolf/field.mjs'
+import {isPutt} from '../../src/lib/frolf/flight.mjs'
+import {resolveThrow,passMs,endMs} from '../../src/lib/frolf/throws.mjs'
+import {rules} from './round.mjs'
+
+const data=JSON.parse(readFileSync(new URL('../../dev/frolf/bradley/ledgestone-2025.json',import.meta.url)))
+rules(data)
+export const bradley={id:'bradley-ledgestone',version:2025,hash:BRADLEY,rules:version,name:'Bradley Park',holes:data}
+export const timberCourse={id:'timber-hollow',version:1,hash:TIMBER,rules:version,name:'Timber Hollow',holes:[null]}
+const fields=data.map(fieldFor)
+export function freezeDisc(c,tee,pin,index,settings){
+  const single=settings.rounds===1
+  check(tee===0&&pin===0&&Number.isInteger(index)&&index>=0&&index<c.holes.length)
+  check(c===bradley||c===timberCourse&&single)
+  const field=c===bradley?fields[index]:fieldFor()
+  const round={rounds:settings.rounds,side:settings.side,...(single?{number:index+1}:{})}
+  return {course:c.name,courseId:c.id,version:c.version,hash:c.hash,rules:version,
+    teeIndex:0,tee:{name:c.name,at:[0,0]},pin:field.pin,number:index+1,surveyed:true,round}
+}
+export const discField=h=>h.hash===TIMBER?fieldFor():fields[h.number-1]
+export function beginDisc(h,c,r,now){
+  const {disc,angle,style}=r.club??{}
+  check(Object.keys(r.club??{}).length===3&&bag.some(d=>d.id===disc)&&[-18,0,18].includes(angle)&&
+    ['forehand','backhand'].includes(style)&&Number.isFinite(r.aim)&&Math.abs(r.aim)<=360)
+  const putt=isPutt(c.ball.p,disc,discField(h))
+  return {key:r.key,at:now,club:{disc,angle,style},aim:r.aim,due:now+(putt?passMs:endMs)+600}
+}
+export function throwDisc(h,c,a,r,now){
+  const field=discField(h),putt=isPutt(c.ball.p,a.club.disc,field)
+  const tap=putt?r.powerTap:r.accuracyTap
+  check(tap<=now-a.at+600&&(!putt||r.accuracyTap==null))
+  const input={...a.club,aim:a.aim,powerMs:r.powerTap,...(putt?{}:{releaseMs:r.accuracyTap})}
+  const shot=resolveThrow(c.ball.p,windOptions[0],input,field)
+  // Store resolved frames. Never broadcast raw timing taps to an opponent.
+  const {input:ignored,...event}=shot
+  return {penalty:0,...event}
+}

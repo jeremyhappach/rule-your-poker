@@ -9,6 +9,8 @@ import {useMegaFinancial} from '@/components/megaCardGolf/useMegaFinancial';
 import {useGameChatContext} from '@/hooks/GameChatContext';
 import {MobileChatPanel} from '@/components/MobileChatPanel';
 import LinksRules from '@/components/rules/LinksRules';
+import {BRADLEY} from '@/lib/frolf/identity.mjs';
+import {FrolfSurface} from '../frolf/FrolfSurface';
 import {CourseSurface,type LiveBoard} from './GolfArcade';
 
 type Props={dealerGameId:string;userId:string;activeTab:ShellTabId;setActiveTab:(tab:ShellTabId)=>void;
@@ -16,7 +18,7 @@ type Props={dealerGameId:string;userId:string;activeTab:ShellTabId;setActiveTab:
 type Table=NonNullable<Parameters<typeof useMegaFinancial>[0]>&{
  winner:string|null;finished:boolean;stake:number;hostUserId:string;pauseVersion:number;
 };
-type Snapshot={h:{number:number;scorecard?:{number:number;par:number}[];round?:{side:string;rounds:number}};table:Table;paused:boolean;revision:number;me:{score:number};other:{score:number};prior?:number[];peerScores?:number[]};
+type Snapshot={h:{hash?:string;number:number;scorecard?:{number:number;par:number}[];round?:{side:string;rounds:number}};table:Table;paused:boolean;revision:number;me:{score:number};other:{score:number};prior?:number[];peerScores?:number[]};
 function Balance({player}:{player:Table['players'][number]}){
  const chips=usePresentationPlayerChipBalance(player.id,player.chips);
  return <span data-chip-center={player.seat} data-chip-reaction-target={player.seat}>{player.name} · {chips}</span>;
@@ -62,13 +64,14 @@ export function LinksTable(props:Props){
   callbacks.current.onTerminalComplete(['hill-country','winseq',sessionId,v.id,1,resultId,roundId].join('|'));
   callbacks.current.onTerminalActive(false);
  },[v,presented,view?.paused,ready,announcements,sessionEnded,userId]);
+ const disc=view?.h.hash===BRADLEY;
  const panel=activeTab==='chat'?<MobileChatPanel messages={chat.allMessages} onSend={chat.sendMessage} isSending={chat.isSending} currentUserId={userId}/>:
-  activeTab==='history'&&view?<div>{[...view.prior??[],view.me.score].map((score,i)=><p key={i}>Hole {1+((i+(view.h.round?.side==='back'?9:0))%18)} · You {score} · Opponent {view.peerScores?.[i]??view.other.score}</p>)}</div>:<LinksRules/>;
+  activeTab==='history'&&view?<div>{[...view.prior??[],view.me.score].map((score,i)=><p key={i}>Hole {1+((i+(view.h.round?.side==='back'?9:0))%18)} · You {score} · Opponent {view.peerScores?.[i]??view.other.score}</p>)}</div>:disc?<section><h3>P-Town Frolf</h3><p>Drag to aim. Tap the disc, flight or hand to change your line. Tap once to start, once for power and again in teal to release. Use a single power tap for putts.</p><p>Lowest total wins. Road and creek OB cost one stroke. Two consecutive missed turns pick up the disc for at least eight strokes.</p></section>:<LinksRules/>;
  const scores=v&&<div style={{display:'flex',justifyContent:'space-around',gap:8,fontSize:13}}>
   {v.players.map(p=><Balance player={p} key={p.id}/>)}
  </div>;
- return <FullscreenGameShell title="P-Town Links" description={v?v.stake+' play chips':''}
+ return <FullscreenGameShell title={disc?'P-Town Frolf':'P-Town Links'} description={v?v.stake+' play chips':''}
   activeTab={activeTab} setActiveTab={setActiveTab} panel={panel} scores={scores} sessionEnded={sessionEnded}>
-  {!sessionEnded&&<CourseSurface {...{userId,liveBoard}} matches mode="live" practice={false}/>}
+  {!sessionEnded&&(disc?<FrolfSurface {...{userId,liveBoard}}/>:<CourseSurface {...{userId,liveBoard}} matches mode="live" practice={false}/>)}
  </FullscreenGameShell>;
 }

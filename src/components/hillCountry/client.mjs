@@ -84,7 +84,7 @@ async function request(data,path='/rpc'){
   if(hosted){
     if(disposed||path!=='/rpc')throw Error('Closed')
     const j=await host.request(data)
-    if(!study&&(j.h?.frontNine||j.h?.surveyed)&&host.surveyArt)courseArt??=await host.surveyArt()
+    if(!study&&j.h?.rules!=='ptown-frolf/1'&&(j.h?.frontNine||j.h?.surveyed)&&host.surveyArt)courseArt??=await host.surveyArt()
     if(disposed)throw Error('Closed')
     clockOffset=j.now-Date.now()
     return j
@@ -329,6 +329,7 @@ function render(v){
     if(v.id!==host.liveBoard.id||v.table?.id!==v.id)throw Error('Wrong table')
     if(game&&v.revision<game.revision)return
     host.liveBoard.snapshot(v)
+    if(v.h.rules==='ptown-frolf/1')return
   }
   const opening=v.h?.round&&v.phase==='play'&&!v.paused&&!v.me.attempt&&!v.me.shots.length&&!v.other?.shots?.length
   // Duplicate wakes must neither dismiss nor restart the card. A changed

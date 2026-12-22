@@ -1,3 +1,4 @@
+import {BRADLEY} from '../../src/lib/frolf/identity.mjs'
 import {createHash} from 'node:crypto'
 import {check} from '../../src/lib/hillCountry/rules.mjs'
 import {settings,windOptions,version} from '../../src/lib/frolf/course.mjs'
@@ -9,7 +10,7 @@ import {resolveThrow} from '../../src/lib/frolf/throws.mjs'
 // preview, adjudication, replays and every participant's scorecard.
 export function rules(survey){
   const digest=createHash('sha256').update(JSON.stringify(survey)).digest('hex')
-  check(digest==='0504592c7e5982a869fd16e22611f7605e8acbb0265127a0acb4912c3e7fa530')
+  check(digest===BRADLEY)
   const holes=survey.map(fieldFor)
   function admit({course=timber.key,rounds=1,side='front',number,wind=0}){
     check(Number.isInteger(wind)&&windOptions[wind])

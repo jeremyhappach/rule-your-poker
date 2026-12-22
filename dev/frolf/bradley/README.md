@@ -1,6 +1,6 @@
 # Bradley Park · private course review
 
-This worktree is a local review only. The production Arcade, Live and Async entry points remain closed. No hosted migration or settlement proof has been run for Frolf. Keep the private practice server off public networks. To launch from this branch, set FROLF_PORT to an unused port and run `node dev/frolf/serve.mjs`. Open the printed link. Use the disc at top left or Flights → Courses. A new round replaces the active practice card. The invitation and device cookie last until the review server stops.
+The public game uses the selected Ledgestone 2025 layout. See [release qualification](../../../docs/codex/FROLF_BRADLEY.md). Keep the private practice server off public networks. To launch from this branch, set FROLF_PORT to an unused port and run `node dev/frolf/serve.mjs`. Open the printed link. Use the disc at top left or Flights → Courses. A new round replaces the active practice card. The invitation and device cookie last until the review server stops.
 
 ## Layout evidence
 

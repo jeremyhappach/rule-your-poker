@@ -6,9 +6,10 @@ import {hydrateBoard} from '../hillCountry/async.mjs';
 import {order,configuration} from '../../src/lib/hillCountry/rounds.mjs';
 import {hawley} from '../hillCountry/import.mjs';
 import {swing} from '../../dev/hill-country/mount-hawley/strokes.mjs';
+import {discConfig} from '../../src/lib/frolf/identity.mjs';
 import {MOUNT_HAWLEY} from '../../src/lib/hillCountry/front';
 
-const variants=[{course:MOUNT_HAWLEY,pin:0,tee:1,rounds:9,version:hawley.rules},
+const variants=[discConfig(18,'front'),discConfig(3,'back'),{course:MOUNT_HAWLEY,pin:0,tee:1,rounds:9,version:hawley.rules},
  ...['front','back'].flatMap(side=>[3,6,9,18].map(length=>configuration(2,length,side)))];
 it.each(variants)('scores each sealed attempt once, hiding the missed swing for %j',{timeout:30000},async config=>{
  const sequence=config.course===MOUNT_HAWLEY?[1,2,3,4,5,6,7,8,9]:order(config);
@@ -37,7 +38,7 @@ it.each(variants)('scores each sealed attempt once, hiding the missed swing for 
    expect((await project(row,user,noRpc)).board).not.toHaveProperty('timeout');
    row.server_at+=end.accuracyTap??end.powerTap;
    const result=await step({...end,attempt:start.key} as Intent);
-   row.server_at+=6000;
+   row.server_at+=21000;
    if(result.advanced)break;
   }
   const completed=row.state.attempts.at(-1)!;

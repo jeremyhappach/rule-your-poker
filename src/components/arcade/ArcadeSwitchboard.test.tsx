@@ -35,7 +35,7 @@ it('shows every approved banner in the compact grid and accounts for every game 
       expect(statSync('public'+path).size,path).toBeGreaterThan(0);
     }
   }
-  expect(screen.queryByRole('link',{name:/P-Town Frolf/})).toBeNull();
+  expect(screen.getByRole('link',{name:/P-Town Frolf/}).getAttribute('href')).toBe('/arcade/frolf');
   expect(missing.sort()).toEqual(['charlies-challenge','five-alive']);
   expect(container.querySelector('[href="/arcade/five-alive"] .five-alive-logo')).toBeTruthy();
   expect(container.querySelector('[href="/arcade/charlies-challenge"] img')?.getAttribute('src')).toBe('/charlies-challenge/Turtle_Hero_Lineup.jpg');

@@ -1,5 +1,6 @@
 import type {Home} from './client';
 import {SEALED_POLICY} from './sealedRounds';
+import {BRADLEY,discConfig} from '@/lib/frolf/identity.mjs';
 import {MOUNT,configuration,lengths} from '@/lib/hillCountry/rounds.mjs';
 import {competitionConfig,type MegaCompetitionConfig} from '@/lib/megaCardGolf/competition';
 import {MEGA_RULESET,MEGA_SEQUENTIAL_RULESET,MEGA_STAND_PAT_RULESET,type CourseConfig} from '@/lib/megaCardGolf/config';
@@ -89,7 +90,10 @@ export function reviewConfiguration(entry:InviteEntry,caps:Capabilities,realMone
  if(!record(supported.rules))return {issue:'Current rules are unavailable. Try again or remove this game.'};
  let rules:Rules=supported.rules;
  if(entry.game==='crib-lab'&&record(saved)&&typeof saved.sharedDeck==='boolean')rules={...rules,sharedDeck:saved.sharedDeck};
- if(entry.game==='hill-country'){
+ if(entry.game==='hill-country'&&record(saved)&&saved.course===BRADLEY){
+  if(realMoney||!lengths.includes(saved.rounds)||!['front','back'].includes(String(saved.side)))return {issue:'Choose a Bradley Park play-chip round.'};
+  rules=discConfig(Number(saved.rounds),String(saved.side));
+ }else if(entry.game==='hill-country'){
   if(!record(saved)||saved.course!==MOUNT||!lengths.includes(saved.rounds)||!['front','back'].includes(String(saved.side))||
     ![0,1,2,3].includes(Number(saved.tee))||saved.pin!==0)return {issue:'Choose a Mt. Hawley round for the new match.'};
   rules=configuration(Number(saved.tee),Number(saved.rounds),String(saved.side));

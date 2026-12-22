@@ -9,6 +9,10 @@ import {compactBoard} from '../../../server/hillCountry/async.mjs'
 import {order,configuration} from '../../../src/lib/hillCountry/rounds.mjs'
 import {hawley,mount,freeze,hill} from '../../../server/hillCountry/import.mjs'
 import {asyncHole,swing} from './strokes.mjs'
+import {bradley} from '../../../server/frolf/competition.mjs'
+import {discConfig} from '../../../src/lib/frolf/identity.mjs'
+const disc=process.env.LINKS_DISC==='1'
+const course=disc?bradley:mount,tee=disc?0:3
 const database=process.env.LINKS_TEST_DB
 assert.match(database,/^links_table_20261221_[0-9]+$/)
 const {default:pg}=await import(pathToFileURL(process.env.PTOWN_LOCAL_PG))
@@ -16,9 +20,9 @@ const db=new pg.Client({host:'127.0.0.1',port:15439,user:'tri_test',database})
 await db.connect()
 const q=async(s,v)=>(await db.query(s,v)).rows
 try{
- const migration=fs.readFileSync('supabase/migrations/20261221213037_links_mount_hawley_front.sql','utf8')
- const full=fs.readFileSync('supabase/migrations/20261221223645_links_mount_hawley_rounds.sql','utf8')
- const variants=['back','front'].flatMap(side=>[3,18,6,9].map(rounds=>configuration(3,rounds,side)))
+ const migration=fs.readFileSync('supabase/migrations/20261221213037_links_mount_hawley_front.sql','utf8').replaceAll('\r','')
+ const full=fs.readFileSync('supabase/migrations/20261221223645_links_mount_hawley_rounds.sql','utf8').replaceAll('\r','')
+ const variants=['back','front'].flatMap(side=>[3,18,6,9].map(rounds=>disc?discConfig(rounds,side):configuration(3,rounds,side)))
  for(const scenario of (process.argv.slice(2).length?process.argv.slice(2):['legacy','v4','idle','arcade','async','live']))
  for(const cfg of ['legacy','v4'].includes(scenario)?[configuration(3)]:variants){
   const {side,rounds}=cfg,sequence=order(cfg)
@@ -27,6 +31,7 @@ try{
   try{
    await q(migration)
    if(!['legacy','v4'].includes(scenario))await q(full)
+   if(disc)await q(fs.readFileSync('supabase/migrations/20261222015502_frolf_bradley_rounds.sql','utf8').replaceAll('\r',''))
    const [a,b]=[id(),id()]
    const sql=q,one=async(s,p)=>(await q(s,p))[0]
    const play=(client,user,cmd)=>hillMatch(async(name,args)=>{
@@ -40,11 +45,11 @@ try{
     await sql("insert into public.games(id,status,real_money,dealer_position,config_deadline,pot,is_paused,pending_session_end) values($1,'game_selection',false,4,clock_timestamp()+interval '10 minutes',0,false,false)",[g])
     await sql('insert into public.players(id,game_id,user_id,position,chips,is_bot) values($1,$3,$4,4,0,false),($2,$3,$5,2,0,false)',[x,y,g,a,b])
     await sql("select set_config('request.jwt.claim.sub',$1,false),set_config('request.jwt.claim.role','authenticated',false)",[a])
-    const {d}=await one(`select public.links_configure(id,$2,4,'hill-country',$3,config_deadline)#>>'{dealer_game,id}' d from public.games where id=$1`,[g,x,legacy?{ante_amount:13}:scenario==='v4'?{ante_amount:13,course:hawley.hash,tee:3,pin:0}:{ante_amount:13,course:mount.hash,tee:3,pin:0,side,rounds}])
+    const {d}=await one(`select public.links_configure(id,$2,4,'hill-country',$3,config_deadline)#>>'{dealer_game,id}' d from public.games where id=$1`,[g,x,legacy?{ante_amount:13}:scenario==='v4'?{ante_amount:13,course:hawley.hash,tee:3,pin:0}:{ante_amount:13,course:course.hash,tee,pin:0,side,rounds}])
     await sql("select set_config('request.jwt.claim.sub',$1,false)",[b])
     await sql("select public.submit_ante_decision($1,$2,$3,'ante_up')",[g,d,y])
     const va=await play(left,a,{id:d,op:'read'}),vb=await play(right,b,{id:d,op:'read'})
-    assert.deepEqual(va.h,legacy?JSON.parse(JSON.stringify(freeze(hill))):scenario==='v4'?freeze(hawley,3,0):freeze(mount,3,0,sequence[0]-1,cfg))
+    assert.deepEqual(va.h,legacy?JSON.parse(JSON.stringify(freeze(hill))):scenario==='v4'?freeze(hawley,3,0):freeze(course,tee,0,sequence[0]-1,cfg))
     assert.deepEqual(va.h,vb.h)
     assert.equal(va.table.stake,13)
     assert.deepEqual(va.table.players.map(p=>p.chips),[0,0])
@@ -68,7 +73,7 @@ try{
    if(['legacy','v4','idle'].includes(scenario)){
     const d=await setup(scenario==='legacy')
     if(scenario!=='idle'){await q(full);await q(full)}
-    const shot={op:'begin',id:d,key:id(),hole:sequence[0],seq:0,club:0,aim:0}
+    const shot={op:'begin',id:d,key:id(),hole:sequence[0],seq:0,club:disc?{disc:'mid',style:'backhand',angle:0}:0,aim:0}
     const v1=await play(db,a,shot)
     assert.equal(v1.me.attempt.key,shot.key)
     assert.equal((await play(db,a,shot)).revision,v1.revision)
@@ -89,7 +94,7 @@ try{
     for(let i=0;;i++){
      assert(i<=16*rounds)
      // Simulate time passing between inputs on this transaction's fresh test match.
-     await q("update private.hill_matches set state=private.links_shift(state,-5500,0) where id=$1 and state->>'phase'='play'",[d])
+     await q("update private.hill_matches set state=private.links_shift(state,$2,0) where id=$1 and state->>'phase'='play'",[d,disc?-21000:-5500])
      const v=await read()
      if(v.phase==='complete'){
       console.log('Live',v.prior,v.peerScores,v.result)
@@ -118,8 +123,8 @@ try{
      assert.equal(name,'arcade_hill_country')
      return (await one("select public.arcade_hill_country($1,$2,$3,$4,$5,$6,$7) v",
       ['p_actor','p_action','p_run','p_version','p_revision','p_state','p_expiry'].map(k=>args[k]))).v
-    },a,{id:run,...cmd})
-    let v=await action({op:'create',course:mount.hash,tee:3,pin:0,rounds,side,key:id(),mode:'arcade'})
+    },a,{id:run,...disc?{frolf:true}:{},...cmd})
+    let v=await action({op:'create',course:course.hash,tee,pin:0,rounds,side,key:id(),mode:'arcade'})
     let total=0
     assert.equal(v.h.number,sequence[0])
     for(let i=0;;i++){
@@ -155,10 +160,10 @@ try{
    }else{
     // Restore original projection definitions missing from the older local fixture.
     if(!(await one("select to_regprocedure('private.delayed_words_reveal_state(uuid,uuid)') is not null as present")).present){
-     const reveal=fs.readFileSync('supabase/migrations/20261124164546_async_completed_results_latest_turn.sql','utf8')
+     const reveal=fs.readFileSync('supabase/migrations/20261124164546_async_completed_results_latest_turn.sql','utf8').replaceAll('\r','')
      const first=reveal.indexOf('CREATE OR REPLACE FUNCTION private.delayed_words_reveal_state')
      await q(reveal.slice(first,reveal.indexOf('END$function$',first)+13))
-     const regular=fs.readFileSync('supabase/migrations/20261201235035_async_regular_results_and_bonus_flow.sql','utf8')
+     const regular=fs.readFileSync('supabase/migrations/20261201235035_async_regular_results_and_bonus_flow.sql','utf8').replaceAll('\r','')
      await q(regular.slice(regular.indexOf('CREATE OR REPLACE FUNCTION private.delayed_regular_rounds'),regular.indexOf('REVOKE ALL')))
     }
     await q("update private.delayed_words_health set last_tick=clock_timestamp(),enabled=true")

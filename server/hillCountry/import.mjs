@@ -1,3 +1,5 @@
+import {isDisc} from '../../src/lib/frolf/identity.mjs'
+import {bradley,timberCourse,freezeDisc} from '../frolf/competition.mjs'
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {check,version,inside,surface,dist} from '../../src/lib/hillCountry/rules.mjs'
@@ -59,6 +61,7 @@ function validatePackage(c,limit) {
   return {...c,hash:createHash('sha256').update(JSON.stringify(c)).digest('hex')}
 }
 export function freeze(c,tee=0,pin=0,index=0,settings={rounds:18,side:'front'}){
+  if(isDisc(c.hash))return freezeDisc(c,tee,pin,index,settings)
   const h=c.holes[index]
   check(h&&Number.isInteger(index),'Hole index')
   check(Number.isInteger(tee)&&h.tees[tee]&&Number.isInteger(pin)&&h.pins[pin])
@@ -74,7 +77,7 @@ export const hill=validate(JSON.parse(readFileSync(new URL('../../src/lib/hillCo
 export const hawley=validatePackage(JSON.parse(readFileSync(new URL('../../src/lib/hillCountry/mount-hawley-v4.json',import.meta.url))),4000000)
 export const mount=validatePackage(JSON.parse(readFileSync(new URL('../../src/lib/hillCountry/mount-hawley-v5.json',import.meta.url))),5000000)
 check(mount.hash===MOUNT,'Survey changed')
-export const courseByHash=hash=>[hill,hawley,mount].find(c=>c.hash===hash)
+export const courseByHash=hash=>[hill,hawley,mount,bradley,timberCourse].find(c=>c.hash===hash)
 
 // Live recovery plans repeat the active hole in each future state. Bind a
 // compact reference to the immutable survey instead of copying its DEM.

@@ -1,10 +1,12 @@
+import {BRADLEY,TIMBER,isDisc} from '../../src/lib/frolf/identity.mjs'
+import {bradley,timberCourse} from '../frolf/competition.mjs'
 import {apply,create,due,recover,uid,view} from './game.mjs'
 import {hill,mount,reference,resolveHole} from './import.mjs'
 import {order,configuration} from '../../src/lib/hillCountry/rounds.mjs'
 import {exercise} from './practice.mjs'
 
 const args={
-  access:[],lobby:[],read:['id'],create:['id','key','course','tee','pin','mode','rounds','side'],
+  access:[],lobby:[],read:['id'],create:['id','key','course','tee','pin','mode','rounds','side','number'],
   begin:['id','key','seq','club','aim','hole'],finish:['id','key','attempt','powerTap','accuracyTap','hole']
 }
 function requireValid(value){
@@ -20,12 +22,12 @@ export async function hillArcade(rpc,user,body,practiceKey){
   const op=body.op
   requireValid(uid(user)&&typeof op==='string'&&Object.hasOwn(args,op))
   const fields=args[op]
-  requireValid(Object.keys(body).every(k=>['op','game','presentationVersion',...fields].includes(k)))
+  requireValid(Object.keys(body).every(k=>['op','game','presentationVersion','frolf',...fields].includes(k)))
   if(fields.includes('id'))requireValid(uid(body.id))
   if(fields.includes('key'))requireValid(uid(body.key))
   // Only this authenticated service builds game state. The browser supplies tap offsets and intent.
   const call=(action,params={})=>rpc('arcade_hill_country',{
-    p_actor:user,p_action:action,p_run:body.id??null,p_version:hill.hash,
+    p_actor:user,p_action:action,p_run:body.id??null,p_version:body.frolf===true?BRADLEY:hill.hash,
     p_revision:null,p_state:null,p_expiry:null,...params
   })
   if(op==='access')return call(op)
@@ -36,13 +38,25 @@ export async function hillArcade(rpc,user,body,practiceKey){
   }
   let row
   if(op==='create'){
-    requireValid(body.course===mount.hash&&body.mode==='arcade'&&body.pin===0)
+    requireValid(body.mode==='arcade'&&body.pin===0)
+    if(body.frolf===true){
+      const {course,rounds,side,tee,number}=body
+      requireValid(isDisc(course)&&tee===0&&(course!==TIMBER||rounds===1))
+      const cfg={rounds,side}
+      const first=rounds===1?number:order(cfg)[0]
+      requireValid(Number.isInteger(first)&&first>=1&&first<=18&&(rounds!==1||side==='front'))
+      const s=create(body.id,user,'arcade',course===BRADLEY?bradley:timberCourse,0,0,Date.now(),first-1,cfg)
+      row=await call('create',{p_state:s,p_version:course})
+    }else{
+    requireValid(body.course===mount.hash)
     const config=configuration(body.tee,body.rounds,body.side)
     const s=create(body.id,user,'arcade',mount,config.tee,0,Date.now(),order(config)[0]-1,config)
     s.h=reference(s.h,config.tee)
     row=await call('create',{p_state:s,p_version:mount.hash})
+    }
   }else{
     row=await call('read')
+    requireValid(isDisc(row.state.h.hash)===(body.frolf===true))
     if(op!=='read'){
       const cmd={op}
       for(const k of fields)if(body[k]!==undefined)cmd[k]=body[k]

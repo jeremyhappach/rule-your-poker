@@ -1,3 +1,7 @@
+# Queued · Bradley Park Main placements · December 21, 2026
+
+Jeremy approved Ledgestone 2025 as the playable layout. Keep Main reference-only until current tee and basket coordinates are independently verifiable. Check active alternate placements, wooded lines and OB relief before adding Main. [Survey evidence](../../dev/frolf/bradley/README.md).
+
 ## Implemented, phone smoke pending — P-Town Links uphill and downhill putts — December 20, 2026
 
 During production iPhone play at Hill Country, Jeremy could not tell whether

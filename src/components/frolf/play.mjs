@@ -10,8 +10,9 @@ import {scoreName} from '../hillCountry/impact.mjs'
 import {createView,flightRoute,sample} from './view.mjs'
 import {sound} from './sound.mjs'
 
-const $=id=>document.getElementById(id)
-const dialog=document.querySelector('dialog')
+export function mountFrolf(root,host){
+const $=id=>root.getElementById(id)
+const dialog=root.querySelector('dialog')
 const audio=sound($('audioBtn'))
 const angleName=n=>n<0?'Hyzer':n>0?'Anhyzer':'Straight'
 const label=d=>bag.find(b=>b.id===d).name
@@ -29,8 +30,8 @@ const canPlan=()=>mode==='plan'&&!dialog.open
 const button=(id,fn)=>{$(id).onclick=fn}
 const registry=new AbortController()
 window.addEventListener('pagehide',event=>{
-  if(!event.persisted)registry.abort()
-})
+  if(!host&&!event.persisted)registry.abort()
+},{signal:registry.signal})
 const zoomReset=courseGestures($('scene'),$('stage'),{
   enabled:canPlan,zoomed:()=>true,toggle:viewSwitch,angle:()=>aim,
   aim:n=>{aim=wrap(n);plan()},detail:n=>{
@@ -148,7 +149,7 @@ function returnToThrow(){
   plan()
 }
 button('return',returnToThrow)
-window.addEventListener('keydown',e=>{if(e.key==='Escape')returnToThrow()})
+window.addEventListener('keydown',e=>{if(e.key==='Escape')returnToThrow()},{signal:registry.signal})
 
 const pointers=new Map()
 const scene=$('scene')
@@ -205,7 +206,7 @@ function setMode(next){
   $('controls').classList.toggle('locked',next!=='plan')
   $('controls').hidden=!planning&&next!=='meter'
   $('result').hidden=exploring||!$('controls').hidden
-  for(const el of document.querySelectorAll('#controls button:not(.primary)'))el.disabled=!planning
+  for(const el of root.querySelectorAll('#controls button:not(.primary)'))el.disabled=!planning
 }
 function fresh(){
   zoomReset();map=false
@@ -296,32 +297,163 @@ function failure(err,cmd){
   reload.textContent='Reload card';reload.onclick=()=>location.reload()
   row.append(reload);$('result').append(row)
 }
-async function submit(cmd){
-  setMode('pending')
-  message(cmd.op==='throw'?'Saving throw…':'Loading card…','')
-  try{
-    const data=await request(cmd)
-    if(card&&(card.id!==data.id||card.index!==data.index)){location.reload();return}
-    card=data
-    if(!render){
-      field=fieldFor(card.data)
-      pin=field.pin;par=field.par
-      document.querySelector('.hole').textContent=String(field.number).padStart(2,'0')
-      document.querySelector('.course small').textContent=(card.data?'Bradley Park':'Timber Hollow')+' · Par '+par
-      render=createView($('game'),$('guide'),field)
+let alarm,dirty=false,attempt,shownEvent,reviewIndex=0,offset=0,leaving=false
+function wake(){
+  if(registry.signal.aborted||leaving||card?.review)return
+  if(['pending','meter','film','loading'].includes(mode)){dirty=true;return}
+  if(mode==='explore'||dialog.open){
+    if(!host?.liveBoard){dirty=true;return}
+    if(dialog.open)dialog.close()
+    if(mode==='explore')returnToThrow()
+  }
+  submit({op:'sync'})
+}
+function schedule(v){
+  clearTimeout(alarm)
+  if(v.paused||card.review)return
+  const last=v.events?.at(-1)
+  const ending=last&&last.at+(last.mine?v.me:v.other).shots[last.seq-1].ms
+  const due=[v.me.attempt?.due,v.me.ready,v.turnDue,v.notBefore,ending].filter(n=>n>v.now)
+  if(due.length)alarm=setTimeout(wake,Math.min(...due)-v.now+50)
+}
+function waitForTurn(title,detail){
+  fresh()
+  setMode('waiting')
+  message(title,detail)
+}
+function ready(){
+  const v=card.v
+  if(v.paused)return waitForTurn('Paused','Waiting for the host')
+  if(v.me.attempt)return waitForTurn('Throw started','Waiting for the meter to close')
+  if(host.liveBoard){
+    if(v.table.finished||v.table.settlement||v.phase==='complete'&&card.totals.complete){
+      waitForTurn('Round complete',card.totals.strokes+' strokes')
+      host.liveBoard.presented()
+      return
     }
+    if(card.done||!v.mine||v.notBefore>v.now){
+      waitForTurn(card.done?'In the basket':'Opponent’s turn','You '+card.score+' · Opponent '+v.other.score)
+      if(card.done&&card.data)paper($('result'),card)
+      return
+    }
+  }
+  if(card.done){
+    const shot=card.shots.at(-1)
+    if(!shot?.whiff)return settled(shot)
+    return waitForTurn('Hole complete',card.score+' strokes')
+  }
+  if(v.me.ready>v.now)return waitForTurn('Throw recorded',card.score+' strokes')
+  fresh()
+  if(card.shots.at(-1)?.whiff)$('hint').textContent='Missed release · +1 stroke'
+}
+async function acknowledge(skipped){
+  if(leaving)return
+  leaving=true
+  cancelAnimationFrame(raf)
+  try{await host.asyncBoard.request({id:card.id,op:'viewed',skipped})}
+  catch(e){leaving=false;failure(e)}
+}
+function reviewNext(){
+  const shots=card.v.other.shots
+  while(reviewIndex<shots.length){
+    const shot=shots[reviewIndex++]
+    offset+=shot.ms
+    if(shot.whiff||offset<=card.v.offset)continue
+    play(shot,'review')
+    return
+  }
+  void acknowledge(false)
+}
+function present(data,cmd){
+  const old=card,v=data.v
+  host?.liveBoard?.snapshot(v)
+  if(old&&old.index!==data.index){
+    leaving=true
+    clearTimeout(alarm)
+    if(host.liveBoard&&old.data){
+      setMode('result')
+      message('Hole '+field.number+' complete','')
+      const slip=paper($('result'),{...old,score:data.scores[old.index],done:true,scores:data.scores,totals:data.totals})
+      const turn=slip.animate([{opacity:1,offset:0},{opacity:1,offset:.94},{opacity:0}],{duration:1800})
+      turn.finished.then(()=>{if(!registry.signal.aborted)host.remount()}).catch(()=>{})
+    }else host.remount()
+    return
+  }
+  card=data
+  if(!render){
+    field=fieldFor(card.data)
+    pin=field.pin;par=field.par
+    root.querySelector('.hole').textContent=String(field.number).padStart(2,'0')
+    root.querySelector('.course small').textContent=(card.data?'Bradley Park':'Timber Hollow')+' · Par '+par
+    render=createView($('game'),$('guide'),field,registry.signal)
+  }
+  if(!host){
     if(cmd.op==='throw'&&card.shots.length===cmd.seq)play(card.shots.at(-1),'live')
     else if(card.done)settled(card.shots.at(-1))
     else fresh()
-  }catch(err){failure(err,cmd)}
+    return
+  }
+  if(card.review)return reviewNext()
+  if(host.liveBoard){
+    clearInterval(ticker)
+    const label=root.querySelector('.course small')
+    const target=performance.now()+v.turnDue-v.now
+    const tick=()=>{label.textContent='Par '+par+' · '+(v.paused?'Paused':v.phase==='complete'?'Complete':(v.mine?'Your turn':'Opponent')+' · '+Math.max(0,Math.ceil((target-performance.now())/1000))+'s')}
+    tick()
+    if(!v.paused&&v.phase==='play')ticker=setInterval(tick,500)
+    $('club').hidden=v.table.hostUserId!==host.userId||!!v.me.attempt||!!v.table.finished
+    $('club').textContent=v.paused?'▶':'Ⅱ'
+    $('club').ariaLabel=v.paused?'Resume':'Pause'
+  }
+  schedule(v)
+  if(cmd.op==='begin'&&v.me.attempt?.key===cmd.body.key){
+    attempt=cmd.body.key
+    startMeter()
+    return
+  }
+  const latest=v.events?.at(-1)
+  const event=latest&&[latest.mine,latest.seq,latest.at].join('/')
+  const unseen=event&&event!==shownEvent
+  shownEvent=event
+  if(cmd.op==='throw'&&card.shots.length===cmd.seq&&!card.shots.at(-1).whiff)return play(card.shots.at(-1),'live')
+  if(unseen&&!latest.mine&&(old||v.now-latest.at<1000)){
+    const shot=v.other.shots[latest.seq-1]
+    if(shot&&!shot.whiff)return play(shot,'peer')
+  }
+  if(cmd.op==='sync'&&old&&old.v.revision===v.revision&&old.v.paused===v.paused&&
+     ['plan','result'].includes(mode)&&!old.attempt&&!card.attempt&&old.shots.length===card.shots.length)return
+  ready()
 }
-
+async function submit(cmd){
+  const silent=cmd.op==='sync'
+  if(!silent){
+    setMode('pending')
+    message(cmd.op==='throw'?'Saving throw…':cmd.op==='begin'?'Ready…':'Loading card…','')
+  }
+  const ticket=++generation
+  dirty=false
+  try{
+    const data=await (host?host.request(cmd):request(cmd))
+    if(registry.signal.aborted||ticket!==generation)return
+    if(!host&&card&&(card.id!==data.id||card.index!==data.index)){location.reload();return}
+    present(data,cmd)
+  }catch(err){if(!registry.signal.aborted&&ticket===generation)failure(err,cmd)}
+}
+let generation=0,ticker
+function startMeter(){
+  setMode('meter')
+  meter={start:performance.now(),putt:putting(),frames:[0]}
+  $('action').textContent=meter.putt?'Release putt':'Lock power'
+  $('hint').textContent=meter.putt?'Tap at the marker':'Tap for power, then tap in teal'
+  raf=requestAnimationFrame(meterFrameAt)
+}
 function meterFrameAt(now){
   if(!meter)return
   const t=now-meter.start
   const limit=meter.putt?passMs:endMs
   if(t>limit){
     meter=null
+    if(host){void submit({op:'read'});return}
     setMode('plan');plan()
     $('hint').textContent='No release · Try again'
     return
@@ -340,11 +472,8 @@ function tap(stamp){
     $('dock').style.setProperty('--locked',$('dock').getBoundingClientRect().height+'px')
     zoomReset();map=false
     cancelAnimationFrame(raf);render(preview,0,false,true)
-    setMode('meter')
-    meter={start:performance.now(),putt:putting(),frames:[0]}
-    $('action').textContent=meter.putt?'Release putt':'Lock power'
-    $('hint').textContent=meter.putt?'Tap at the marker':'Tap for power, then tap in teal'
-    raf=requestAnimationFrame(meterFrameAt)
+    if(host)void submit({op:'begin',seq:card.shots.length,input:{club:{disc,style,angle},aim}})
+    else startMeter()
     return
   }
   if(!meter||mode!=='meter')return
@@ -364,7 +493,7 @@ function tap(stamp){
   }else if(t<=passMs||t<=meter.powerMs)return
   const input={disc,style,angle,aim,powerMs:meter.powerMs,...(meter.putt?{}:{releaseMs:t})}
   meter=null;cancelAnimationFrame(raf)
-  submit({op:'throw',id:card.id,key:requestKey(),index:card.index,seq:card.shots.length+1,input})
+  submit({op:'throw',attempt,id:card.id,key:requestKey(),index:card.index,seq:card.shots.length+1,input})
 }
 $('controls').addEventListener('pointerdown',e=>{
   if(e.button!==0||mode!=='meter'&&!e.target.closest('#meter,#action'))return
@@ -427,9 +556,9 @@ function play(shot,kind){
   const name=shot.putting?'Putt':label(shot.disc)+' · '+angleName(shot.angle)
   message(name,handName(shot.style)+' · '+pct(shot.power)+' power')
   const ribbon=trackingPanel(shot)
-  if(kind!=='live'){
+  if(kind!=='live'&&kind!=='peer'){
     const stop=document.createElement('button')
-    stop.textContent='Back to card';stop.onclick=restore
+    stop.textContent=kind==='review'?'Skip replay':'Back to card';stop.onclick=kind==='review'?()=>acknowledge(true):restore
     $('result').append(stop)
   }
   const cues=[{kind:'release',ms:shot.contactMs},...shot.events]
@@ -447,6 +576,10 @@ function play(shot,kind){
     ribbon(ms)
     previous=ms
     if(ms<shot.ms)raf=requestAnimationFrame(animate)
+    else if(kind==='review'){
+      void host.asyncBoard.request({id:card.id,op:'checkpoint',offset}).catch(()=>{})
+      reviewNext()
+    }else if(host?.liveBoard&&['peer','live'].includes(kind))void submit({op:'read'})
     else if(kind==='live')settled(shot)
     else{
       $('flight').textContent=feet(shot.travel)+' ft thrown · '+feet(shot.remaining)+' ft left'
@@ -466,6 +599,7 @@ function play(shot,kind){
   raf=requestAnimationFrame(animate)
 }
 function restore(){
+  if(dirty&&host){cancelAnimationFrame(raf);void submit({op:'read'});return}
   cancelAnimationFrame(raf)
   map=previousView.map
   if(previousView.mode==='result')settled(card.shots.at(-1))
@@ -487,14 +621,14 @@ function settled(shot){
     [[feet(shot.travel)+' ft','Thrown'],[feet(shot.remaining)+' ft','Remaining']]
   $('result').innerHTML='<h2>'+title+'</h2><div class="score">'+stats.map(([v,k])=>'<div>'+v+'<small>'+k+'</small></div>').join('')+
     '</div><div class="row"><button id="watch">Replay</button><button class="primary" id="next">'+
-    (card.done?(card.data?'Scorecard':'Play again'):isPutt(card.lie,'putter',field)?'Line up putt':'Next throw')+'</button></div>'
+    (card.done?(host?.asyncBoard?'Match home':card.data?'Scorecard':host?'Courses':'Play again'):isPutt(card.lie,'putter',field)?'Line up putt':'Next throw')+'</button></div>'
   if(card.done){
     const rest=document.createElement('p')
     rest.textContent=feet(shot.travel)+' ft '+(shot.putting?'putt':'throw')+' · 0 ft remaining'
     $('result').querySelector('.score').after(rest)
   }
   button('watch',()=>play(shot,'replay'))
-  button('next',()=>card.done&&card.data?showCard():card.done?restart(windOptions.findIndex(w=>w.join()===card.wind.join())):fresh())
+  button('next',()=>card.done&&host?.asyncBoard?host.asyncBoard.exit():card.done&&host&&!card.data?host.home():card.done&&card.data?showCard():card.done?restart(windOptions.findIndex(w=>w.join()===card.wind.join())):fresh())
 }
 function restart(wind){
   dialog.close()
@@ -508,6 +642,11 @@ function openSheet(title){
   dialog.scrollTop=0
 }
 function club(){
+  if(host?.liveBoard){
+    if(card&&!['meter','pending','film'].includes(mode))void host.liveBoard.pause(card.v).then(wake).catch(failure)
+    return
+  }
+  if(host){dialog.close();host.home();return}
   if(!['plan','result'].includes(mode))return
   openSheet('Courses')
   courses($('sheet'),card,args=>{
@@ -519,6 +658,18 @@ button('club',club)
 function showCard(){
   openSheet(card.totals.complete?'Round complete':'Scorecard')
   paper($('sheet'),card)
+  if(card.totals.complete&&card.v?.board&&card.config.rounds>1){
+    const list=document.createElement('section')
+    const heading=document.createElement('h3')
+    heading.textContent='Leaderboard · 30 days'
+    list.append(heading)
+    for(const entry of card.v.board.flatMap(g=>g.entries??[])){
+      const line=document.createElement('p')
+      line.textContent='#'+entry.place+' · '+entry.score+' strokes'+(entry.current?' · This round':entry.mine?' · You':'')
+      list.append(line)
+    }
+    $('sheet').append(list)
+  }
   const next=document.createElement('button')
   next.className='primary'
   next.textContent=card.totals.complete?'Choose course':'Next · Hole '+card.config.holes[card.index+1].number
@@ -545,7 +696,7 @@ function flights(){
     b.append(info)
     b.onclick=()=>{dialog.close();play(shot,demo?'demo':'replay')}
   }
-  add('button','Courses').onclick=club
+  if(!host?.liveBoard)add('button',host?.asyncBoard?'Match home':'Courses').onclick=club
   if(card.data)paper(sheet,card)
   else {
   add('h3','Example flights')
@@ -555,11 +706,11 @@ function flights(){
   add('h3','Your card · Par '+par+' · '+card.score+' '+(card.score===1?'stroke':'strokes'))
   if(card.done)add('p',scoreName(card.score,par))
   if(!card.score)add('p','Each throw will appear here for replay.')
-  for(const shot of card.shots)row(shot,false)
+  for(const shot of card.shots)if(!shot.whiff)row(shot,false)
   add('h3','How to play')
   add('p','Drag or tap the arrows to aim. Double-tap the course for an overhead view. Explore lets you follow the dotted line and try different powers. The red marker predicts a tree hit. A white marker on the meter helps match the preview. Putts keep their recommended target. Tap to start, lock power, then release in teal. Inside 42 ft choose the putter and tap at the white marker.')
   add('p','Right-handed throws. Hyzer banks toward the fade, anhyzer away. The wind arrow points where the air moves. Marked OB adds one stroke. Timber Hollow has no OB.')
-  if(card.data){dialog.showModal();return}
+  if(card.data||host){dialog.showModal();return}
   add('h3','Start a new card')
   const select=add('select','')
   select.setAttribute('aria-label','Wind for new card')
@@ -573,6 +724,20 @@ function flights(){
 }
 button('close',()=>dialog.close())
 button('replays',flights)
-try{
-  await submit({op:'read',invite})
-}catch(err){failure(err)}
+if(host){
+  $('club').hidden=!!host.liveBoard||!!host.asyncBoard
+  host.subscribe(wake)
+  window.addEventListener('online',wake,{signal:registry.signal})
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()},{signal:registry.signal})
+  dialog.addEventListener('close',()=>{if(dirty&&mode!=='pending')wake()})
+  $('return').addEventListener('click',()=>{if(dirty)wake()})
+}
+void submit({op:'read',invite})
+return ()=>{
+  leaving=true
+  clearInterval(ticker)
+  clearTimeout(alarm)
+  cancelAnimationFrame(raf)
+  registry.abort()
+}
+}

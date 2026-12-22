@@ -1,7 +1,7 @@
 import {scoreClip} from '../hillCountry/impact.mjs'
 import {par as defaultPar,seed} from '../../lib/frolf/course.mjs'
 
-// Unranked guest playback. Only the foreground film can emit sound. No
+// Only the foreground film can emit sound. No
 // replay of prior receipts on refresh, reconnect or return from the sheet.
 export function sound(button){
   let ctx,master,enabled=localStorage.frolfSound!=='off'

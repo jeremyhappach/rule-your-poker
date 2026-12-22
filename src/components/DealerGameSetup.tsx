@@ -3,6 +3,8 @@ import {GameArtwork} from '@/components/midnight/GameArtwork';
 import {SettingRow,InlineSettingRow,AmountControl,ToggleRow} from '@/components/midnight/Settings';
 import type {ReactNode} from 'react';
 import {FARKLE_ENDGAME_LABELS,type FarkleEndgame} from '@/lib/farkle/types';
+import {BRADLEY,discConfig} from '@/lib/frolf/identity.mjs';
+import FrolfPicker from '@/components/frolf/FrolfPicker';
 import CoursePicker,{type RoundConfig} from './hillCountry/CoursePicker';
 import {useChessAccess,useBackgammonAccess,useLinksAccess} from '@/hooks/useChessAccess';
 import {useMegaCompetitionConfig} from '@/hooks/useMegaCompetitionConfig';
@@ -912,7 +914,7 @@ const DealerGameSetupInner = ({
     return ['hill-country','crib-lab','chucky-showdown'].includes(gameType) || gameType === 'canasta' || isDiceGame(gameType) || gameType === 'cribbage' || gameType === 'gin-rummy' || gameType === 'run21' || gameType === TRI_TOWERS.id || gameType === 'eleven-up' || gameType === 'royal-flash' || gameType === 'mega-card-golf' || gameType === 'six-card-golf' || gameType === 'race-poker' || gameType === 'battle-31' || gameType === 'quintzee' || gameType === 'backgammon' || gameType === 'chess' || gameType === 'ptown-words' || gameType === 'boxdrop' || gameType === 'trip-flip' || gameType === 'take-two';
   };
 
-  const handleGameSelect = async (gameType: string) => {
+  const handleGameSelect = async (gameType: string, frolf=false) => {
     setExpandedSetting(null);
     if (selectionReason(gameType)) return;
     const generation = ++selectionGeneration.current;
@@ -994,7 +996,7 @@ const DealerGameSetupInner = ({
         .single();
       if (generation !== selectionGeneration.current) return;
       
-      if (gameType === 'hill-country') setLinks(null);
+      if (gameType === 'hill-country') setLinks(frolf?discConfig() as RoundConfig:null);
       if (gameType === 'mega-card-golf' && megaCatalog) setMegaConfig(megaCatalog.defaults);
       if (gameType === 'ptown-words') {setWordsTimer(gameDefaults?.words_timer_enabled??true);setWordsSeconds(String(gameDefaults?.words_turn_seconds??300));}
       if (gameType === 'six-card-golf') setGolfHoles(golfHoleCount(gameDefaults?.golf_holes));
@@ -1214,7 +1216,7 @@ const DealerGameSetupInner = ({
           <CardContent className="p-3 space-y-3 sm:p-5">
             {heading('Choose a game','choose game type')}
 
-            <DealerGamePicker previousGame={previousGameType} roster={catalogRoster} access={catalogAccess} onSelect={handleGameSelect} harnesses={activeHarnessMap}/>
+            <DealerGamePicker previousGame={previousGameType} roster={catalogRoster} access={catalogAccess} onSelect={handleGameSelect} onDisc={()=>handleGameSelect('hill-country',true)} harnesses={activeHarnessMap}/>
 
             {/* Run Back option - only show on 2nd+ game of session */}
             {!isFirstHand && previousGameType && previousGameConfig && !!findGame(previousGameType) && isDiscovered(findGame(previousGameType)!, catalogAccess) && (
@@ -1306,7 +1308,7 @@ const DealerGameSetupInner = ({
       const isCribbage = selectedGameType === 'cribbage';
       const isGinRummy = selectedGameType === 'gin-rummy';
       
-      const gameDisplayName=findGame(selectedGameType)?.name??selectedGameType;
+      const gameDisplayName=selectedGameType==='hill-country'&&links?.course===BRADLEY?'P-Town Frolf':findGame(selectedGameType)?.name??selectedGameType;
       const stakeLabel=['horses','ship-captain-crew','yahtzee','cribbage','gin-rummy'].includes(selectedGameType)?'Ante':'Match Stake';
       const cribLabels:Record<string,string>={full:'Full',half:'Half (61 points)',super_quick:'Quick',sprint:'Sprint',custom:'Custom'};
 
@@ -1325,7 +1327,7 @@ const DealerGameSetupInner = ({
 
               <div className="midnight-setup-body min-h-0 flex-1">
                 <div className="midnight-settings">
-                {selectedGameType==='hill-country'&&<CoursePicker value={links} onChange={setLinks}/>}
+                {selectedGameType==='hill-country'&&(links?.course===BRADLEY?<FrolfPicker value={links} onChange={setLinks}/>:<CoursePicker value={links} onChange={setLinks}/>)}
                 {selectedGameType==='backgammon'&&<p>Stake per point · cube up to 4× · maximum loss ${12*Number(anteAmount||0)}</p>}
                 {inlineSetting(stakeLabel,amount(stakeLabel==='Ante'?'Ante ($)':'Match stake ($)',anteAmount,setAnteAmount))}
                 {selectedGameType==='mega-card-golf'&&megaCatalog&&megaConfig&&setting('Course',megaConfig.course.name,<MegaCompetitionSettings courses={megaCatalog.courses} value={megaConfig} onChange={setMegaConfig}/>)}

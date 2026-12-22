@@ -8,7 +8,11 @@ import {hillArcade} from '../../server/hillCountry/arcade.mjs'
 import {rest} from '../../src/lib/hillCountry/rules.mjs'
 import {compactBoard} from '../../server/hillCountry/async.mjs'
 import {asyncHole} from './mount-hawley/strokes.mjs'
-const config={tee:3,pin:0,rounds:3,side:'back',course:mount.hash}
+import {bradley,discField} from '../../server/frolf/competition.mjs'
+import {aimPower} from '../../src/lib/frolf/flight.mjs'
+const disc=process.env.LINKS_DISC==='1',course=disc?bradley:mount
+const config={tee:disc?0:3,pin:0,rounds:3,side:'back',course:course.hash}
+const club={disc:'putter',style:'backhand',angle:0}
 const {default:pg}=await import(pathToFileURL(process.env.PTOWN_LOCAL_PG))
 const database=process.env.LINKS_TEST_DB
 assert.match(database,/^links_table_20261221_[0-9]+$/)
@@ -33,7 +37,7 @@ async function setup(){
  await sql("select set_config('request.jwt.claim.sub',$1,false)",[b])
  await sql("select public.submit_ante_decision($1,$2,$3,'ante_up')",[g,d,y])
  const va=await play(left,a,{id:d,op:'read'}),vb=await play(right,b,{id:d,op:'read'})
- assert.deepEqual(va.h,freeze(mount,3,0,9,config))
+ assert.deepEqual(va.h,freeze(course,config.tee,0,9,config))
  assert.deepEqual(va.h,vb.h)
  assert.equal(va.table.stake,13)
  assert.deepEqual(va.table.players.map(p=>p.chips),[0,0])
@@ -62,13 +66,13 @@ try{
   first.score=1;first.done=true;first.shots=[{seq:1,score:1,holed:true,penalty:0,ms:1}]
   first.ready=Date.now()-100
   last.score=7;last.shots=Array.from({length:7},(_,i)=>({seq:i+1,score:i+1,penalty:0,ms:1}))
-  const h=freeze(mount,3,0,hole-1,config)
-  last.ball=rest(h,[h.pin[0],h.pin[1]-1],()=>0)
+  const h=freeze(course,config.tee,0,hole-1,config)
+  last.ball=disc?{p:[h.pin[0],h.pin[1]-1]}:rest(h,[h.pin[0],h.pin[1]-1],()=>0)
   state.turn=1;state.notBefore=Date.now()-100
   await sql("update private.hill_matches set state=$2 where id=$1",[d,state])
-  const begin={op:'begin',id:d,hole,key:id(),club:5,aim:0,seq:7}
+  const begin={op:'begin',id:d,hole,key:id(),club:disc?club:5,aim:0,seq:7}
   await play(left,b,begin)
-  const finish={id:d,hole,key:id(),op:'finish',attempt:begin.key,powerTap:155}
+  const finish={id:d,hole,key:id(),op:'finish',attempt:begin.key,powerTap:disc?aimPower(last.ball.p,discField(h))*1200:155}
   const copies=await Promise.all([left,right].map(c=>play(c,b,finish)))
   if(hole===12){
    assert(copies.every(v=>v.phase==='complete'&&v.me.shots.length===8&&v.table.financial.batch))
@@ -86,10 +90,10 @@ try{
  const arcade=(c,cmd)=>hillArcade(async(name,args)=>
    (await c.query("select public.arcade_hill_country($1,$2,$3,$4,$5,$6,$7) v",
     ['p_actor','p_action','p_run','p_version','p_revision','p_state','p_expiry'].map(k=>args[k]))).rows[0].v,
-    a,{id:run,...cmd})
+    a,{id:run,...disc?{frolf:true}:{},...cmd})
  const opened=await Promise.all([left,right].map(c=>arcade(c,{op:'create',mode:'arcade',key:id(),...config})))
  assert(opened.every(o=>o.id===run&&o.h.number===10))
- const start={op:'begin',hole:10,seq:0,club:0,key:id(),aim:0}
+ const start={op:'begin',hole:10,seq:0,club:disc?club:0,key:id(),aim:0}
  const races=await Promise.allSettled([left,right].map(c=>arcade(c,start)))
  assert(races.some(r=>r.status==='fulfilled'))
  const active=await arcade(db,{op:'read'})
@@ -101,7 +105,7 @@ try{
  await sql("update private.delayed_release set admission_enabled=true;update private.delayed_recovery_state set enabled=true;update private.delayed_sealed_release set enabled=true")
  const claim=user=>sql("select set_config('request.jwt.claim.sub',$1,false),set_config('request.jwt.claim.role','authenticated',false)",[user])
  await claim(a)
- const cfg={...config,version:mount.rules}
+ const cfg={...config,version:course.rules}
  const {mid}=await one("select public.delayed_create($1,$2,false,$3) mid",[id(),b,JSON.stringify([{game:'hill-country',stake:5,config:cfg}])])
  await claim(b)
  await sql("select public.delayed_respond(id,$2,offer_hash,'accept') from private.delayed_matches where id=$1",[mid,id()])

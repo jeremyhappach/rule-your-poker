@@ -1,3 +1,7 @@
+# P-Town Frolf · Bradley Park · December 21, 2026 · production smoke pending
+
+[Release qualification](FROLF_BRADLEY.md). Ledgestone 2025 is the first playable Bradley Park layout. Arcade includes Timber Hollow and single holes. Async and Live share the Links play-chip lifecycle. Main remains a reference card until its active placements can be verified.
+
 # P-Town Links · Mount Hawley phone follow-up · December 21, 2026 · repeat smoke pending
 
 Jeremy's production smoke on `53812511e` found a short scorecard hold, a spoken result, excess stroke counts, fast flight and a pinch limit that hid the pin on a short wedge. The between-hole card now holds for five seconds with OK to advance. A hole-out shows the result and plays the cup and score tone. The play screen keeps the stroke for this hole and the completed holes' score relative to par.

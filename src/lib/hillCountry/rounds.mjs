@@ -1,3 +1,4 @@
+import {BRADLEY} from '../frolf/identity.mjs'
 export const MOUNT='02072c3e6f8bdd66a1167808f1b10976631b01ef8b8389291164adf601858361'
 export const tees=['Black','White','Gold','Red']
 export const lengths=[3,6,9,18]
@@ -7,7 +8,7 @@ export function order({rounds,side}){
 }
 // Replays and receipts stay keyed by ordinal. Only the display label wraps.
 export function holeNumber(config,ordinal){
-  return config?.course===MOUNT?order(config)[Math.min(config.rounds,ordinal)-1]??ordinal:ordinal
+  return config?.course===MOUNT||config?.course===BRADLEY?order(config)[Math.min(config.rounds,ordinal)-1]??ordinal:ordinal
 }
 export function configuration(tee=1,rounds=9,side='front'){
   order({rounds,side})
