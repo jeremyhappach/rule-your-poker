@@ -1,15 +1,18 @@
 import {publicAssets} from './server/publicAssets.js';
+import {linksAssets} from './src/lib/hillCountry/assets.mjs';
 import {requestTrace} from './server/connectivity.js';
 import {next} from '@vercel/functions';
 import {PAGE_SESSION_COOKIE,readPageAccount,kidApiAllowed,isKidsPath} from './server/kidAccess.js';
 
 export const config={runtime:'nodejs',matcher:['/((?!assets/|charlies-challenge/|river-city-run/|icons/|sounds/|audio/|fonts/).*)']};
+const linksDownloads=new Set(Object.values<{key:string}>(linksAssets).map(asset=>'?linksAsset='+asset.key));
 const json=(status:number,error:string)=>Response.json({error,redirect:'/kids'},{status,headers:{'Cache-Control':'no-store'}});
 const redirect=(request:Request,path:string)=>new Response(null,{status:307,headers:{Location:new URL(path,request.url).href,'Cache-Control':'no-store'}});
 export default async function middleware(request:Request){
  const url=new URL(request.url),path=url.pathname;
  // Public, immutable application assets contain no account or financial state.
  if(publicAssets.has(path)||path==='/build-manifest.json')return next();
+ if(request.method==='GET'&&path==='/api/arcade'&&linksDownloads.has(url.search))return next();
  const api=path.startsWith('/api/')||path.startsWith('/__run21/')||path.startsWith('/__canasta/');
  // This endpoint verifies its own email tokens and session-sync bearer token.
  if(path==='/api/account-access')return next();

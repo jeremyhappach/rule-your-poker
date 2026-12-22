@@ -22,6 +22,8 @@ The PostgreSQL 17.10 local clone lacks some hosted triggers, an additional curso
 
 ## Public assets and smoke
 
+The production database installed both migrations together at version `20261222003936`. The rollback proof returned PASS, installed=true and zero proof users. All 72 tee and hole combinations matched v5. Back 18 wrapped to 1 and the v4 opening stayed available. The first production download check found that the account middleware required a bearer token even for artwork. The follow-up permits only exact GET URLs from the public file list and adds the credited geometry to the static file list. Account checks still apply to commands.
+
 The first build of `b6768c6e4` failed at 102.57 MB. The retry leaves the 95 MB cap in place. [The public file list](../../src/lib/hillCountry/assets.mjs) supplies cache keys for one course survey, two Mount Hawley illustrations and three original Hill Country scenes. The [Arcade GET handler](../../server/hillCountry/assets.mjs) only serves listed files. Keep the Vercel function includes and content keys in sync when adding revisions. Gameplay still uses authenticated POST. No score, action or personal data belongs in the public list.
 
 The local static build passed at 94,737,599 bytes. TypeScript, 85 course tests and 221 focused tests passed, including eight [download and authentication checks](../../server/hillCountry/assets.test.ts). Verify the production manifest, MIME types and content hashes after deployment.
