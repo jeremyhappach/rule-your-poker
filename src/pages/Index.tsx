@@ -77,6 +77,7 @@ import { GeometryLabDraftProvider } from "@/lib/geometryLab/GeometryLabDraftProv
 import { GeometryLabModalChrome } from "@/components/admin/GeometryLabModalChrome";
 import { accountAmountIsNegative, formatAccountAmount } from "@/lib/accountMoney";
 import { RecentLoginsDialog } from '@/components/RecentLoginsDialog';
+import { UsageAnalyticsDialog } from '@/components/admin/UsageAnalyticsDialog';
 import { invalidateTimerSettingsCache } from "@/hooks/useGlobalTimerSettings";
 
 const AsyncMatchList=lazy(()=>import('./Delayed').then(m=>({default:m.MatchList})));
@@ -127,6 +128,7 @@ const Index = ({lobbyMode='multiplayer'}:{lobbyMode?:LobbyMode}) => {
   const [savingTimerSettings, setSavingTimerSettings] = useState(false);
 
   const [showRecentLogins, setShowRecentLogins] = useState(false);
+  const [usageAdmin, setUsageAdmin] = useState<string | null>(null);
 
   // Sync loading state from auth guard
   useEffect(() => {
@@ -523,7 +525,7 @@ const Index = ({lobbyMode='multiplayer'}:{lobbyMode?:LobbyMode}) => {
             >
               <UserCircle className="w-4 h-4" />
             </Button>
-            <LobbyOnboarding installPromptTarget={installPromptTarget} onDefaults={isAdmin?()=>setShowLobbyDefaults(true):undefined} userId={user.id} ready={lobbyMode==='multiplayer'&&lobbyReady&&!maintenanceLoading&&!isMaintenanceMode} blocked={onboardingBlocked||showLobbyDefaults||showProfileDialog||showHistoryDialog||showRulesDialog||showBalanceDialog||showAdminPlayerList||showRecentLogins||!!selectedAdminPlayer} onRules={()=>setShowRulesDialog(true)} onHistory={()=>setShowHistoryDialog(true)} onLogin={()=>navigate('/auth')} onLogout={()=>void handleLogout()} onOpenSettings={()=>{setOpenNotifications(true);setShowProfileDialog(true);}}/>
+            <LobbyOnboarding installPromptTarget={installPromptTarget} onDefaults={isAdmin?()=>setShowLobbyDefaults(true):undefined} userId={user.id} ready={lobbyMode==='multiplayer'&&lobbyReady&&!maintenanceLoading&&!isMaintenanceMode} blocked={onboardingBlocked||showLobbyDefaults||showProfileDialog||showHistoryDialog||showRulesDialog||showBalanceDialog||showAdminPlayerList||showRecentLogins||usageAdmin===user.id||!!selectedAdminPlayer} onRules={()=>setShowRulesDialog(true)} onHistory={()=>setShowHistoryDialog(true)} onLogin={()=>navigate('/auth')} onLogout={()=>void handleLogout()} onOpenSettings={()=>{setOpenNotifications(true);setShowProfileDialog(true);}}/>
           </div>
         </div>
         <div ref={setInstallPromptTarget} className="empty:hidden" />
@@ -641,7 +643,10 @@ const Index = ({lobbyMode='multiplayer'}:{lobbyMode?:LobbyMode}) => {
                     <ConnectivityDiagnostics/>
                     <Run21Diagnostics/>
                     <TriTowersDiagnostics/>
-                    <Button variant="outline" onClick={() => setShowRecentLogins(true)}>Recent logins</Button>
+                    <div className="flex flex-wrap gap-2">
+                      <Button variant="outline" onClick={() => setShowRecentLogins(true)}>Recent logins</Button>
+                      {isAdmin && <Button variant="outline" onClick={() => setUsageAdmin(user.id)}>Usage Analytics</Button>}
+                    </div>
                     <ArcadeOrderingPanel />
                     {isAdmin && import.meta.env.DEV && import.meta.env.VITE_HILL_COUNTRY_PLAYTEST && <HillCountryImport />}
                     {/* Under Maintenance Toggle */}
@@ -1044,6 +1049,7 @@ const Index = ({lobbyMode='multiplayer'}:{lobbyMode?:LobbyMode}) => {
 
       {/* Admin Player List Dialog */}
       {isAdmin && <RecentLoginsDialog open={showRecentLogins} onOpenChange={setShowRecentLogins}/>}
+      {isAdmin && user && usageAdmin === user.id && <UsageAnalyticsDialog onClose={() => setUsageAdmin(null)}/>}
       {isAdmin && <AdminPlayerListDialog
         open={showAdminPlayerList}
         onOpenChange={setShowAdminPlayerList}

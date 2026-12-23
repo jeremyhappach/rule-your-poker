@@ -1,3 +1,25 @@
+# Admin Usage Analytics · December 23, 2026 · owner smoke pending
+
+Admin → Usage Analytics shows daily unique players, mode counts, distinct games
+and newest-first player starts in the viewer’s time zone. The default covers
+30 calendar days. An Async child counts as a game on its first player's day.
+Each participant appears on their own start day. An interrupted game stays in
+the report. The dashboard does not query completions or change result sealing.
+
+Production tracking began **2026-12-23 22:09:51 UTC**. The initial backfill
+found 4,765 dated starts across 11 players and 3,674 games. Arcade supplied
+2,499 starts since October 16 including Links and Frolf. Async supplied 637
+since October 29 from first-round clocks and Chess moves. Another 648 Async
+starts lacked a reliable time and remain excluded. Live supplied 1,629 since
+January 29 from round evidence. Earlier games without a reliable identity and
+result-only records are omitted. Dates are in 2026. All pre-cutover history is partial.
+
+Migration [admin_usage_starts](../../supabase/migrations/20261223220549_admin_usage_starts.sql)
+was installed as version 20261223220951. The [rollback proof](../../supabase/tests/admin_usage_starts_rollback.sql)
+passed before and after installation. For phone smoke, open the admin tab,
+compare Today with the same custom day, page through history and reopen after
+a new start. A reconnect must leave the counts unchanged.
+
 # River City Run, Bradley Park and Links · December 23, 2026 · phone smoke pending
 
 The Boat and War Drive keep their original clocks and scoring. The HUD drops the fixed-run label and countdown. The last hit shows GAME OVER. [Browser check](../../dev/river-city-run/hud-browser.mjs) covers both orientations.

@@ -719,6 +719,13 @@ App activity: `src/lib/appActivity.ts` is installed at the global auth boundary;
 `RecentLoginsDialog.tsx` uses admin-only `admin_recent_activity`. Server-stamped
 `record_app_activity` replaces the former lobby-only useLastSeenTracker.
 
+Admin → Usage Analytics opens `src/components/admin/UsageAnalyticsDialog.tsx`
+from `src/pages/Index.tsx`. The admin-checked `admin_usage_starts` RPC reads
+private player starts and returns daily totals and 50 detail rows per page.
+`20261223220549_admin_usage_starts.sql` captures Arcade receipts and Links/Frolf
+attempts, Async child commands and Live round admission. No client reports starts.
+`supabase/tests/admin_usage_starts_rollback.sql` exercises these sources and access controls.
+
 11 Up smoke integration: `supabase/eleven-up/smoke.sql` owns private shared score
 facts, the compatible Arcade/multiplayer result view and authenticated own-score
 history. `20261018161030_eleven_up_smoke_corrections.sql` installs it alongside
