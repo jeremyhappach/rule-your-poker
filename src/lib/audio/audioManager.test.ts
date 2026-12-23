@@ -172,6 +172,35 @@ it('profile failure stays silent and does not consume the event', async () => {
   h.manager.request(event()); await ready(); expect(h.starts()).toEqual([]); expect(sessionStorage.length).toBe(0);
 });
 
+it.each([true,false])('retries an unavailable profile once on overlapping returns and respects saved Sounds = %s',async enabled=>{
+  h.dispose();
+  h = audioHarness(vi.fn().mockResolvedValueOnce(null).mockResolvedValue(enabled));
+  await ready();
+  expect(h.manager.getSnapshot().enabled).toBeNull();
+  window.dispatchEvent(new Event('pageshow'));
+  window.dispatchEvent(new Event('online'));
+  h.manager.unlock(true);
+  await ready();
+  expect(h.preference).toHaveBeenCalledTimes(2);
+  expect(h.manager.getSnapshot().enabled).toBe(enabled);
+  h.manager.request(event('after'));
+  expect(h.starts().length).toBe(enabled ? 9 : 1); // The silent primer is not a sound.
+});
+
+it('retries on a gesture without rereading a saved mute or flooding failed requests',async()=>{
+  h.dispose();
+  h = audioHarness(async()=>{throw new Error('offline');});
+  await ready();
+  for(let i=0;i<5;i++){h.manager.unlock(true);await ready();}
+  expect(h.preference).toHaveBeenCalledTimes(2);
+  h.manager.setPreference('user',false);
+  window.dispatchEvent(new Event('online'));
+  h.manager.unlock(true);
+  await ready();
+  expect(h.preference).toHaveBeenCalledTimes(2);
+  expect(h.manager.getSnapshot().enabled).toBe(false);
+});
+
 it('suppresses duplicates across refresh (new manager) and keeps successful cues through component remounts', async () => {
   await ready(); const cancel = h.manager.request(event()); cancel(); h.manager.request(event());
   expect(h.starts()).toHaveLength(8);

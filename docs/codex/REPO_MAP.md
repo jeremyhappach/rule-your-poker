@@ -795,6 +795,11 @@ the existing `useTriIntentBuffer` to the delayed action/receipt transport.
 Application audio: `src/lib/audio/audioManager.ts` owns one current Web Audio
 context and observable Sounds preference. Native contexts are retired on mute,
 background/interruption and final gameplay exit; receipts survive replacement.
+The same manager owns failed-resume and frozen-clock recovery. Help → Audio
+diagnostics includes a bounded in-memory history from `audioTrace.ts`.
+Frolf uses its own local setting and graph in `src/components/frolf/sound.mjs`.
+The mount abort signal in `play.mjs` releases it before the next game.
+`dev/audio-reliability/return-browser.mjs` checks the handoff and recovery.
 `src/components/delayed/AsyncAudioScope.tsx` retains an existing gameplay lease
 across Async routes above release/lazy loading and result review, preserving the
 entry gesture's engine until auto-start. It releases on leaving Async and does

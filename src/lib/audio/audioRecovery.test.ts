@@ -132,6 +132,98 @@ it('explicit unmute retries even if the native session recovery event never arri
   manager.request(event('fresh')); expect(contexts[1].ctx.audible).toBe(2);
 });
 
+it.each(['reject', 'throw', 'still suspended', 'hang'])('repairs a failed resume (%s) without losing the current Run21 cue', async failure => {
+  manager.request(event('old'));
+  const old = contexts[0].ctx;
+  old.state = 'suspended';
+  old.dispatchEvent(new Event('statechange'));
+  let late: (() => void) | undefined;
+  old.resume.mockImplementation(() => {
+    if (failure === 'throw') throw new Error('broken device');
+    if (failure === 'reject') return Promise.reject(new Error('broken device'));
+    if (failure === 'hang') return new Promise<void>(resolve => { late = resolve; });
+    return Promise.resolve();
+  });
+  window.dispatchEvent(new Event('pageshow'));
+  window.dispatchEvent(new Event('focus'));
+  const startedAt = Date.now();
+  const action = {userId:'user', id:'run21-swoosh:fresh', startedAt, expiresAt:startedAt+250, cueAt:()=>cue};
+  manager.follow(action);
+  await settled();
+  manager.unlock(true);
+  manager.follow(action);
+  expect(old.resume).toHaveBeenCalledOnce();
+  expect(old.close).toHaveBeenCalledOnce();
+  expect(contexts).toHaveLength(2);
+  const fresh = contexts[1].ctx;
+  expect(fresh.audible).toBe(2); // primer plus one action
+  late?.();
+  old.dispatchEvent(new Event('statechange'));
+  await settled();
+  manager.request(event('old'));
+  manager.request(event('new'));
+  expect(fresh.audible).toBe(3);
+  expect(fresh.close).not.toHaveBeenCalled();
+});
+
+it('reconnects the next sound when a running device fails to create its output', () => {
+  manager.unlock();
+  const ctx = contexts[0].ctx;
+  ctx.createGain.mockImplementation(() => {throw new Error('broken output');});
+  expect(manager.present(event('lost'))).toBe(false);
+  expect(manager.present(event('next'))).toBe(true);
+  expect(ctx.close).toHaveBeenCalledOnce();
+  expect(contexts[1].ctx.audible).toBe(1);
+});
+
+it('distinguishes a frozen running clock from healthy playback after long inactivity', () => {
+  manager.unlock(true);
+  const old = contexts[0].ctx;
+  vi.advanceTimersByTime(45 * 60_000);
+  old.currentTime += 2700;
+  manager.unlock(true);
+  expect(contexts).toHaveLength(1);
+  old.silent = true;
+  vi.advanceTimersByTime(45 * 60_000);
+  manager.unlock(true);
+  manager.present(event('tri-card:after-idle'));
+  expect(old.close).toHaveBeenCalledOnce();
+  expect(contexts[1].ctx.audible).toBe(2);
+});
+
+it.each([5, 26])('keeps only a still-timely tap through async resume after %i ms', delay => {
+  manager.unlock();
+  const ctx = contexts[0].ctx;
+  ctx.state = 'suspended';
+  ctx.resume.mockImplementation(() => new Promise<void>(() => {}));
+  manager.unlock(true);
+  manager.present(event('quintzee-hold:tap'));
+  vi.advanceTimersByTime(delay);
+  ctx.state = 'running';
+  ctx.dispatchEvent(new Event('statechange'));
+  manager.present(event('quintzee-hold:tap'));
+  expect(ctx.audible).toBe(delay < 25 ? 1 : 0);
+});
+
+it('ignores an old resume rejection and never rebuilds after mute', async () => {
+  manager.unlock();
+  const old = contexts[0].ctx;
+  old.state = 'suspended';
+  let reject!: (error: Error) => void;
+  old.resume.mockImplementation(() => new Promise<void>((_,fail) => {reject=fail;}));
+  manager.unlock(true);
+  manager.present(event('tri-card:muted'));
+  manager.setPreference('user',false);
+  reject(new Error('late'));
+  await settled();
+  window.dispatchEvent(new Event('pageshow'));
+  manager.unlock(true);
+  expect(contexts).toHaveLength(1);
+  manager.setPreference('user',true);
+  manager.present(event('tri-card:muted'));
+  expect(contexts[1].ctx.audible).toBe(0);
+});
+
 it('a close failure cannot strand recovery or let the old graph keep playing', async () => {
   manager.request(event('old')); const old = contexts[0];
   old.ctx.close.mockRejectedValue(new Error('broken device'));

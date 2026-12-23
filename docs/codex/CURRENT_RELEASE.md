@@ -1,3 +1,26 @@
+# Gameplay audio after interruptions · December 23, 2026 · iPhone smoke pending
+
+The shared sound engine can now replace a context when resume fails or hangs,
+the output breaks, or the running audio clock stops advancing. A visible tap
+can recover a missed page return. Only current, unexpired sounds may start.
+Failed profile reads retry without overriding mute. Help → Audio diagnostics
+includes the last 40 local state changes and failures when starting a trace.
+Frolf closes its own output on exit and retains its separate sound setting.
+
+The production baseline could keep trying the same suspended context across
+taps. Today's two iPhone interruptions had no device trace, so their trigger
+is unconfirmed. Run [the native browser check](../../dev/audio-reliability/return-browser.mjs)
+with Node for the Frolf → Run21 handoff, TriTowers, page return, simulated
+screen lock, audio interruption, missing pageshow, closed context and mute.
+The native browser and Frolf recovery checks passed. After integration with
+Usage Analytics, the full build passed TypeScript, 5,172 app tests, 241 harness
+tests, 46 release checks and the bundle size limit. Four test workers kept
+the Run21 deck cases within the original five-second timeout.
+
+On the installed iPhone app try the same transition, switch apps, lock and
+unlock, take a call and return after inactivity. Check the first new move
+each time, no replay of old sounds, and silence when muted.
+
 # Admin Usage Analytics · December 23, 2026 · owner smoke pending
 
 Admin → Usage Analytics shows daily unique players, mode counts, distinct games

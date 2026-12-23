@@ -15,7 +15,7 @@ export function AudioDiagnostics({onClose}:{onClose:()=>void}){
  const copy=async()=>{const report=audioTrace.export();try{await navigator.clipboard.writeText(report);setMessage('Trace copied. Paste it into this support chat.');}catch{setText(report);setMessage('Select and copy the trace below.');}};
  return <Dialog open onOpenChange={open=>{if(!open)onClose();}}><DialogContent className="max-w-sm max-h-[90%] overflow-y-auto">
   <DialogHeader><DialogTitle>Audio diagnostics</DialogTitle><DialogDescription>Record a local sound trace to help investigate missing cues.</DialogDescription></DialogHeader>
-  <p className="text-sm">Start a trace, close this panel and play TriTowers. After a missing sound, return to Help → Audio diagnostics, stop and share the trace.</p>
+  <p className="text-sm">Start a trace to include recent audio state changes and playback failures. Play any game, then return to Help → Audio diagnostics to stop and share the trace.</p>
   <p className="text-sm text-muted-foreground">Stops after 20 minutes or 1,200 events. It stays on this device until you share it. No microphone recording, cards or passwords are collected.</p>
   <p role="status">{active?'Recording sound events':saved?'Trace saved on this device':'Tracing is off'}</p>
   <div className="flex flex-wrap gap-2">

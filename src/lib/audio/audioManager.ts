@@ -1,4 +1,5 @@
 import {audioTrace} from './audioTrace';
+const cueType = /^(run21-[a-z-]+|tri-[a-z-]+|quintzee-hold|palette|chess|hill|cribbage-[a-z-]+):/;
 export type TrackAudioNode = <T extends AudioNode>(node: T) => T;
 export interface AudioCue {
   durationMs: number;
@@ -58,7 +59,12 @@ export class AudioManager {
   private saving = false;
   private saveOwner: object | null = null;
   private snapshot: {userId: string | null; enabled: boolean | null; saving: boolean} = {userId: null, enabled: null, saving: false};
-  private resuming: AudioContext | null = null;
+  private resuming: { trusted: boolean } | null = null;
+  private clock: { at: number; time: number } | null = null;
+  private replaced = false; // One fallback per activation, even if the replacement is blocked.
+  private outputFailed = false;
+  private preferenceLoading = false;
+  private retryPreferenceOnTap = false;
   private pageAway = false;
   private sessionInterrupted = false;
   private contextSerial = 0;
@@ -66,10 +72,13 @@ export class AudioManager {
   constructor(private env: AudioEnvironment) {}
 
   private trace(event:string,id?:string,expiresAt?:number,fields:Record<string,string|number|boolean|null>={}) {
-    if (!audioTrace.enabled() || id && !/^(run21-bell:tri:|tri-clear:|tri-tower:|tri-card:|tri-count:)/.test(id)) return;
-    try {audioTrace.record(event,{...fields,cue:id,remainingMs:expiresAt===undefined?undefined:expiresAt-this.env.now(),
+    const transition = /^(context-|resume-|unlock-failed|preference-|foreground|schedule-failed|schedule-threw|schedule-not-ready)/.test(event);
+    if (!transition && !audioTrace.enabled()) return;
+    // Only report the type of sound. Event keys can contain account or game IDs.
+    const cue = id ? cueType.exec(id)?.[1] ?? 'other' : undefined;
+    try {audioTrace.record(event,{...fields,cue,remainingMs:expiresAt===undefined?undefined:expiresAt-this.env.now(),
       context:this.contextSerial,contextState:this.context?.state??'absent',audioTime:this.context?.currentTime??null,
-      enabled:this.enabled,hidden:this.env.document().hidden,pageAway:this.pageAway,interrupted:this.sessionInterrupted,owners:this.gameplayOwners.size});}catch{/* Diagnostics never affect playback. */}
+      enabled:this.enabled,hidden:this.env.document().hidden,pageAway:this.pageAway,interrupted:this.sessionInterrupted,owners:this.gameplayOwners.size},transition);}catch{/* Diagnostics never affect playback. */}
   }
 
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
@@ -126,21 +135,36 @@ export class AudioManager {
     const doc = this.env.document();
     // Touch/pointer release matters on Safari; capture runs before route-changing handlers.
     const gestures = ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'click', 'keydown'];
-    const gesture = (event: Event) => { if (event.isTrusted) this.unlock(true); };
+    const gesture = (event: Event) => {
+      if (!event.isTrusted || doc.hidden) return;
+      // A real tap on this visible document also proves a missed pageshow.
+      this.pageAway = false;
+      // Recheck the native session in wake. A live interruption still wins,
+      // but a missed return with an unavailable session API cannot latch forever.
+      if (this.sessionInterrupted && this.env.playbackSession?.interrupted?.() === undefined) {
+        this.sessionInterrupted = false;
+      }
+      const start = event.type === 'pointerdown' || event.type === 'keydown'
+        || (event.type === 'touchstart' && !doc.defaultView?.PointerEvent);
+      if (start) this.replaced = false;
+      this.wake(true, start || event.type === 'touchend' || event.type === 'pointerup');
+    };
     const leave = () => {
       this.pageAway = true;
       this.retireContext('page-away');
       this.updateSession();
     };
-    const foreground = () => {
+    const retryPreference = () => this.readPreference();
+    const foreground = (event?: Event) => {
       if (doc.hidden) return;
       this.pageAway = false;
-      this.trace('foreground');
-      this.unlock();
+      this.trace('foreground',undefined,undefined,{signal:event?.type ?? 'session'});
+      retryPreference();
+      this.wake(false, true);
     };
-    const visibility = () => {
+    const visibility = (event: Event) => {
       if (doc.hidden) leave();
-      else foreground();
+      else foreground(event);
     };
     const unobserve = this.env.playbackSession?.observe?.(() => {
       this.sessionInterrupted = true;
@@ -153,6 +177,8 @@ export class AudioManager {
     doc.defaultView?.addEventListener('pageshow', foreground);
     doc.defaultView?.addEventListener('pagehide', leave);
     doc.defaultView?.addEventListener('app:page-resumed', foreground);
+    doc.defaultView?.addEventListener('online', retryPreference);
+    doc.defaultView?.addEventListener('app:connectivity-restored', retryPreference);
     this.uninstall = () => {
       gestures.forEach(name => doc.removeEventListener(name, gesture, true));
       doc.removeEventListener('visibilitychange', visibility);
@@ -160,6 +186,8 @@ export class AudioManager {
       doc.defaultView?.removeEventListener('pageshow', foreground);
       doc.defaultView?.removeEventListener('pagehide', leave);
       doc.defaultView?.removeEventListener('app:page-resumed', foreground);
+      doc.defaultView?.removeEventListener('online', retryPreference);
+      doc.defaultView?.removeEventListener('app:connectivity-restored', retryPreference);
       unobserve?.();
       this.env.playbackSession?.release();
       this.retireContext('uninstall');
@@ -180,22 +208,35 @@ export class AudioManager {
     this.saving = false;
     this.saveOwner = null;
     this.publish(); this.updateSession();
-    const version = ++this.preferenceVersion;
-    if (!userId) return;
+    this.preferenceVersion++;
+    this.preferenceLoading = false;
+    this.readPreference();
+  }
+
+  private readPreference(fromTap = false) {
+    const userId = this.userId;
+    if (!userId || this.enabled !== null || this.preferenceLoading) return;
+    this.preferenceLoading = true;
+    this.retryPreferenceOnTap = !fromTap;
+    const version = this.preferenceVersion;
     // Defer profile I/O outside the synchronous auth notification callback.
-    void Promise.resolve().then(() => this.env.loadPreference(userId)).then(enabled => {
+    const loaded = (enabled: boolean | null) => {
       if (this.preferenceVersion !== version) return;
+      this.preferenceLoading = false;
+      if (enabled === null) { this.trace('preference-unavailable'); return; }
       this.enabled = enabled;
       this.trace('preference-loaded');
       if (enabled === false) this.retireContext('preference-muted');
       this.publish(); this.updateSession();
       this.flush();
-    }).catch(() => {});
+    };
+    void Promise.resolve().then(() => this.env.loadPreference(userId)).then(loaded, () => loaded(null));
   }
 
   setPreference(userId: string, enabled: boolean) {
     if (userId !== this.userId) return;
     this.preferenceVersion++; // A late initial fetch cannot overwrite a successful preference save.
+    this.preferenceLoading = false;
     // Explicit unmute is also a recovery request if the OS omitted its session
     // recovery notification. A genuine interruption still blocks native playback.
     if (enabled && this.enabled === false) this.sessionInterrupted = false;
@@ -210,45 +251,87 @@ export class AudioManager {
 
   /** Call synchronously in a trusted gesture: do not await preference or auth I/O first. */
   unlock = (trustedGesture = false) => {
+    if (trustedGesture) this.replaced = false;
+    this.wake(trustedGesture, trustedGesture);
+  };
+
+  private wake(trusted: boolean, checkHealth: boolean) {
     try {
+      if (trusted && this.enabled === null && this.retryPreferenceOnTap) this.readPreference(true);
       const interrupted = this.env.playbackSession?.interrupted?.();
       if (interrupted === true && !this.sessionInterrupted) this.retireContext('session-interrupted');
       this.sessionInterrupted = interrupted ?? this.sessionInterrupted;
       this.updateSession();
       if (this.enabled === false || this.pageAway || this.sessionInterrupted || this.env.document().hidden) return;
-      if (!this.context || this.context.state === 'closed') {
-        this.context?.removeEventListener('statechange', this.stateChanged);
+      const ctx = this.context;
+      if (ctx) {
+        if (this.outputFailed) {
+          this.dropGraph('output-failed');
+        } else if (ctx.state === 'closed' || (ctx.state as string) === 'interrupted') {
+          this.dropGraph('unusable-' + ctx.state);
+        } else if (checkHealth && ctx.state === 'running' && this.clock
+          && ctx.currentTime === this.clock.time && this.env.now() - this.clock.at >= 1000) {
+          // Compare independent lifecycle/input observations, never poll. Allow for
+          // coarse browser clocks and render quanta before declaring a frozen clock.
+          this.dropGraph('clock-stalled');
+        } else if (trusted && checkHealth && !this.replaced && ctx.state !== 'running'
+          && this.resuming && (this.resuming.trusted || this.clock)) {
+          // The foreground retry of a previously running graph, or a trusted
+          // resume, still hasn't started by the next activation edge.
+          this.replaced = true;
+          this.dropGraph('resume-stuck');
+        }
+      }
+      if (!this.context) {
         this.context = this.env.createContext();
         this.contextSerial++;
         this.trace('context-created');
         this.context.addEventListener('statechange', this.stateChanged);
       }
-      if (this.context.state !== 'running') {
-        // Retire sources that actually started; a first-gesture unlock must not
-        // consume live timelines still waiting for permission to play.
+      const current = this.context;
+      if (current.state !== 'running') {
         this.stopActive(false);
-        const context = this.context;
-        // A pre-gesture resume may remain pending under autoplay policy. A real
-        // gesture must still retry synchronously instead of waiting on that promise.
-        if (trustedGesture || this.resuming !== context) {
-          this.resuming = context;
-          this.trace('resume-request',undefined,undefined,{trustedGesture});
-          void context.resume().then(() => { if (this.context === context) {this.trace('resume-resolved');this.flush();} }).catch(() => {this.trace('resume-rejected');}).finally(() => {
-            if (this.resuming === context) this.resuming = null;
-          });
-        }
+        // Autoplay can leave a pre-gesture promise pending indefinitely. Only
+        // the trusted attempt may supersede it. Its predecessor loses ownership.
+        if (!this.resuming || (trusted && !this.resuming.trusted)) this.resume(current, trusted);
       }
-      // iOS can require an actual source started inside the navigation gesture,
-      // before an asynchronous game-start response supplies its first cue.
-      if (trustedGesture && this.primedContext !== this.context) {
-        const source=this.context.createBufferSource();
-        source.buffer=this.context.createBuffer(1,1,this.context.sampleRate);
-        source.connect(this.context.destination);source.onended=()=>source.disconnect();source.start(0);
-        this.primedContext=this.context;
+      if (current !== this.context) return;
+      if (trusted && this.primedContext !== current) {
+        const source = current.createBufferSource();
+        source.buffer = current.createBuffer(1, 1, current.sampleRate);
+        source.connect(current.destination);
+        source.onended = () => source.disconnect();
+        source.start(0);
+        this.primedContext = current;
       }
       this.flush();
-    } catch { this.trace('unlock-failed'); /* Unsupported/blocked audio never blocks gameplay. */ }
-  };
+    } catch (error) {
+      this.trace('unlock-failed',undefined,undefined,{error:error instanceof Error ? error.name : 'unknown'});
+    }
+  }
+
+  private resume(ctx: AudioContext, trusted: boolean) {
+    const attempt = this.resuming = {trusted};
+    this.trace('resume-request',undefined,undefined,{trustedGesture:trusted});
+    const complete = (error?: unknown) => {
+      if (this.context !== ctx || this.resuming !== attempt) return;
+      if (ctx.state === 'running') {
+        this.trace('resume-resolved');
+        this.flush();
+        return;
+      }
+      this.trace(error ? 'resume-rejected' : 'resume-inactive',undefined,undefined,
+        {error:error instanceof Error ? error.name : null});
+      // Initial autoplay may legitimately need a tap. Never recurse through
+      // failing replacements or treat a resolved promise as proof of playback.
+      if (this.replaced || (!trusted && !this.clock)) return;
+      this.replaced = true;
+      this.dropGraph('resume-failed');
+      this.wake(trusted, false);
+    };
+    try { void ctx.resume().then(() => complete(), complete); }
+    catch (error) { complete(error); }
+  }
 
   /** Existing instantaneous platform sounds retain their call sites; never catch them up. */
   play(cue: AudioCue) {
@@ -262,8 +345,16 @@ export class AudioManager {
     if (event.userId !== this.userId || this.hasPlayed(key)) return false;
     this.remember(key);
     if (!event.cue || this.enabled !== true) return false;
+    const expiresAt = this.env.now() + event.cue.durationMs + 25;
     this.unlock();
-    return this.schedule(event.cue, this.env.now() + event.cue.durationMs + 25, scheduled,event.id);
+    if (this.schedule(event.cue, expiresAt, scheduled, event.id)) return true;
+    // Allow only a live, non-cancellable edge to finish unlocking inside its
+    // original 25 ms admission window. Never replay or defer callback owners.
+    if (!scheduled && this.resuming?.trusted && !this.pageAway && !this.sessionInterrupted && !this.env.document().hidden) {
+      this.pending.set(key, {event:{...event,cue:event.cue,expiresAt}, owners:new Set(),
+        timer:setTimeout(() => this.removePending(key), 25)});
+    }
+    return false;
   }
 
   request(event: AudioEvent) {
@@ -326,13 +417,21 @@ export class AudioManager {
     this.trace('context-state');
     if (this.context?.state !== 'running') {
       this.stopActive(false);
+      this.primedContext = null;
       // Initial autoplay suspension may wait for a gesture; an actual interruption may not replay.
       if ((this.context?.state as string) === 'interrupted') this.retireContext('context-interrupted');
+      else if (this.context?.state === 'closed') this.dropGraph('context-closed');
     }
     else this.flush();
   };
 
   private flush() {
+    if (this.context?.state === 'running') {
+      this.resuming = null;
+      this.replaced = false;
+      const time = this.context.currentTime;
+      if (this.clock?.time !== time) this.clock = {at:this.env.now(), time};
+    }
     for (const [key, entry] of this.timelines) {
       const now = this.env.now();
       const remaining = entry.event.expiresAt - now;
@@ -381,15 +480,19 @@ export class AudioManager {
       this.active.delete(stop);
       this.voices.delete(stop);
     };
+    let buildingOutput = true;
     try {
       // Connect only after the complete cue schedules, so a partial failure stays silent.
       const output = track(ctx.createGain());
+      buildingOutput = false;
       if (!cue.schedule(ctx, output, track) || ctx.state !== 'running' || this.env.now() >= expiresAt) {
         this.trace('schedule-failed',eventId,expiresAt);
         stop();
         return false;
       }
+      buildingOutput = true;
       output.connect(ctx.destination);
+      buildingOutput = false;
       this.trace('sources-scheduled',eventId,expiresAt,{durationMs:cue.durationMs,nodes:nodes.length});
       // Existing bell/scoring/notification cues remain unchanged, but their
       // active presence keeps new routine table sounds from masking them.
@@ -402,8 +505,10 @@ export class AudioManager {
       timer = setTimeout(()=>stop('finished'), Math.min(cue.durationMs, expiresAt - this.env.now()));
       scheduled?.(stop);
       return true;
-    } catch {
-      this.trace('schedule-threw',eventId,expiresAt);
+    } catch (error) {
+      // A broken output needs a new graph. A bad individual cue does not.
+      if (buildingOutput && ctx === this.context) this.outputFailed = true;
+      this.trace('schedule-threw',eventId,expiresAt,{error:error instanceof Error ? error.name : 'unknown'});
       stop();
       return false;
     }
@@ -416,15 +521,27 @@ export class AudioManager {
   /** Dispose the complete old graph, including misleadingly 'running' contexts.
    * Receipts survive replacement; old resume promises/listeners cannot revive it. */
   private retireContext(reason='retired') {
-    this.trace('context-retired',undefined,undefined,{reason});
     this.stopActive();
     this.clearPending(true);
+    this.replaced = false;
+    this.dropGraph(reason);
+  }
+
+  // Rebuilding the device must preserve still-live, unscheduled cues. Mute,
+  // background and real interruptions retire those separately above.
+  private dropGraph(reason: string) {
+    this.trace('context-retired',undefined,undefined,{reason});
+    this.stopActive(false);
+    this.lastGroup.clear();
     const context = this.context;
     this.context = null;
+    this.clock = null;
+    this.outputFailed = false;
     this.primedContext = null;
     this.resuming = null;
     if (!context) return;
     context.removeEventListener('statechange', this.stateChanged);
+    if (context.state === 'closed') return;
     try { void context.close().catch(() => {}); }
     catch { /* A broken browser context must not prevent creating its replacement. */ }
   }

@@ -24,7 +24,7 @@ export function createPlaybackSession(read = () => (navigator as Navigator & {au
     activate() {
       try {
         if (!session) { session = read(); previous = session?.type ?? 'auto'; }
-        if (session) session.type = 'playback';
+        if (session && session.type !== 'playback') session.type = 'playback';
       } catch { /* Experimental API must never block gameplay or standard audio. */ }
     },
     release() {

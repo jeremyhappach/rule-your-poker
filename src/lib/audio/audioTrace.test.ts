@@ -15,6 +15,20 @@ it('defaults off, bounds capture, survives storage and expires automatically',as
  expect(localStorage.getItem('ptown:audio-trace:v1')).toContain('event-limit');
  audioTrace.start();vi.advanceTimersByTime(AUDIO_TRACE_MS);expect(audioTrace.getSnapshot().active).toBe(false);expect(JSON.parse(audioTrace.export()).stopped).toBe('expired');
 });
+it('keeps a bounded memory-only history of failures across games without event identities',async()=>{
+ h=audioHarness();await ready();
+ const cue={durationMs:50,schedule(){throw new Error('private details');}};
+ for(let i=0;i<55;i++)h.manager.present({userId:'user',id:'run21-swoosh:private-'+i,cue});
+ h.manager.present({userId:'user',id:'quintzee-hold:private-id',cue});
+ expect(localStorage.getItem('ptown:audio-trace:v1')).toBeNull();
+ audioTrace.start();
+ const report=JSON.parse(audioTrace.export());
+ expect(report.entries).toHaveLength(41);
+ expect(report.entries).toContainEqual(expect.objectContaining({event:'schedule-threw',cue:'quintzee-hold',error:'Error'}));
+ expect(audioTrace.export()).not.toContain('private');
+ audioTrace.clear();audioTrace.start();
+ expect(JSON.parse(audioTrace.export()).entries).toHaveLength(1);
+});
 it('captures readiness, remaining window, scheduling and owner cancellation without changing bell output',async()=>{
  audioTrace.start();h=audioHarness();await ready();h.ctx.state='suspended';
  const release=h.manager.follow({userId:'user',id:'run21-bell:tri:round',startedAt:Date.now(),expiresAt:Date.now()+2500,cueAt:()=>boxingBellCue});
