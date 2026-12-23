@@ -16,7 +16,8 @@ export function mountFrolf(root,host){
 const $=id=>root.getElementById(id)??host?.tools?.querySelector('#'+id)
 const exit=host?.exit
 const dialog=root.querySelector('dialog')
-const audio=sound($('audioBtn'))
+const registry=new AbortController()
+const audio=sound($('audioBtn'),registry.signal)
 const angleName=n=>n<0?'Hyzer':n>0?'Anhyzer':'Straight'
 const label=d=>bag.find(b=>b.id===d).name
 const handName=s=>s==='backhand'?'Backhand':'Forehand'
@@ -37,7 +38,6 @@ const putting=()=>isPutt(card.lie,disc,field)
 const heading=()=>bearing(card.lie,pin)
 const canPlan=()=>mode==='plan'&&!dialog.open
 const button=(id,fn)=>{$(id).onclick=fn}
-const registry=new AbortController()
 window.addEventListener('pagehide',event=>{
   if(!host&&!event.persisted)registry.abort()
 },{signal:registry.signal})

@@ -7,6 +7,8 @@ interface Capture {version:1;startedAt:number;expiresAt:number;stopped:string|nu
 let capture:Capture|null=null,writeTimer:ReturnType<typeof setTimeout>|undefined,expiryTimer:ReturnType<typeof setTimeout>|undefined;
 let snapshot={active:false,saved:false};
 const listeners=new Set<()=>void>();
+// Keep a small, memory-only lead-in so a user can open Help after losing sound.
+const recent:Entry[]=[];
 function publish(){snapshot={active:!!capture&&!capture.stopped,saved:!!capture};listeners.forEach(fn=>fn());}
 function persist(){clearTimeout(writeTimer);writeTimer=undefined;try{if(capture)localStorage.setItem(key,JSON.stringify(capture));else localStorage.removeItem(key);}catch{/* Export still works from memory. */}}
 function stop(reason='stopped'){
@@ -31,12 +33,16 @@ export const audioTrace={
  start(){
   const now=Date.now();capture={version:1,startedAt:now,expiresAt:now+AUDIO_TRACE_MS,stopped:null,
    build:String((window as Window&{__APP_BUILD_SHA__?:string}).__APP_BUILD_SHA__??'unknown'),agent:navigator.userAgent.slice(0,512),
-   standalone:!!(navigator as Navigator&{standalone?:boolean}).standalone||!!window.matchMedia?.('(display-mode: standalone)').matches,entries:[]};
+   standalone:!!(navigator as Navigator&{standalone?:boolean}).standalone||!!window.matchMedia?.('(display-mode: standalone)').matches,entries:recent.slice()};
   persist();arm();publish();this.record('trace-start');
  },
  stop,
- clear(){clearTimeout(expiryTimer);capture=null;persist();publish();},
- record(event:string,fields:Fields={}){
+ clear(){clearTimeout(expiryTimer);recent.length=0;capture=null;persist();publish();},
+ record(event:string,fields:Fields={},transition=false){
+  if(transition){
+   recent.push({...fields,event,at:Date.now()});
+   if(recent.length>40)recent.shift();
+  }
   if(!capture||capture.stopped)return;
   if(Date.now()>=capture.expiresAt){stop('expired');return;}
   capture.entries.push({...fields,event,at:Date.now()});

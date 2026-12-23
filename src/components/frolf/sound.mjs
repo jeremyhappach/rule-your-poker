@@ -3,20 +3,35 @@ import {par as defaultPar,seed} from '../../lib/frolf/course.mjs'
 
 // Only the foreground film can emit sound. No
 // replay of prior receipts on refresh, reconnect or return from the sheet.
-export function sound(button){
+export function sound(button,signal){
   let ctx,master,enabled=localStorage.frolfSound!=='off'
   const clips=new Map()
   const indicate=()=>button.setAttribute('aria-pressed',String(enabled))
+  function release(){
+    const old=ctx
+    ctx=undefined
+    master?.disconnect()
+    master=undefined
+    if(old&&old.state!=='closed'){
+      try{void old.close().catch(()=>{})}catch{/* Already released by the device. */}
+    }
+  }
+  signal.addEventListener('abort',release,{once:true})
+  window.addEventListener('pagehide',release,{signal})
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)release()},{signal})
   function unlock(){
-    if(!enabled)return
+    if(!enabled||signal.aborted||document.hidden)return
     try{
+      if(ctx?.state==='closed'||ctx?.state==='interrupted')release()
       if(!ctx){
-        ctx=new (window.AudioContext||window.webkitAudioContext)()
+        const current=new (window.AudioContext||window.webkitAudioContext)()
+        ctx=current
         master=ctx.createGain()
         master.connect(ctx.destination)
         for(const name of ['birdie','par','bogey','double-bogey']){
-          fetch('/ptown-links/'+name+'.flac').then(r=>r.arrayBuffer()).then(buf=>ctx.decodeAudioData(buf))
-            .then(clip=>clips.set(name,clip)).catch(()=>{})
+          if(clips.has(name))continue
+          fetch('/ptown-links/'+name+'.flac',{signal}).then(r=>r.arrayBuffer()).then(buf=>current.decodeAudioData(buf))
+            .then(clip=>{if(ctx===current)clips.set(name,clip)}).catch(()=>{})
         }
       }
       if(ctx.state!=='running')void ctx.resume().catch(()=>{})
@@ -25,8 +40,9 @@ export function sound(button){
   button.onclick=()=>{
     enabled=!enabled
     localStorage.frolfSound=enabled?'on':'off'
-    indicate();unlock()
-    if(master)master.gain.value=enabled?1:0
+    indicate()
+    if(enabled)unlock()
+    else release()
   }
   indicate()
   function play(kind,score,par=defaultPar){

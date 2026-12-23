@@ -1,3 +1,26 @@
+# Gameplay audio after interruptions · December 23, 2026 · iPhone smoke pending
+
+The shared sound engine can now replace a context when resume fails or hangs,
+the output breaks, or the running audio clock stops advancing. A visible tap
+can recover a missed page return. Only current, unexpired sounds may start.
+Failed profile reads retry without overriding mute. Help → Audio diagnostics
+includes the last 40 local state changes and failures when starting a trace.
+Frolf closes its own output on exit and retains its separate sound setting.
+
+The production baseline could keep trying the same suspended context across
+taps. Today's two iPhone interruptions had no device trace, so their trigger
+is unconfirmed. Run [the native browser check](../../dev/audio-reliability/return-browser.mjs)
+with Node for the Frolf → Run21 handoff, TriTowers, page return, simulated
+screen lock, audio interruption, missing pageshow, closed context and mute.
+The native browser and Frolf recovery checks passed. Of 5,168 app tests, two
+Run21 deck cases timed out under load. Both passed in isolation with the same
+limit and production flag. TypeScript, 241 harness tests, 46 release checks,
+the production bundle and its size check passed.
+
+On the installed iPhone app try the same transition, switch apps, lock and
+unlock, take a call and return after inactivity. Check the first new move
+each time, no replay of old sounds, and silence when muted.
+
 # River City Run, Bradley Park and Links · December 23, 2026 · phone smoke pending
 
 The Boat and War Drive keep their original clocks and scoring. The HUD drops the fixed-run label and countdown. The last hit shows GAME OVER. [Browser check](../../dev/river-city-run/hud-browser.mjs) covers both orientations.
