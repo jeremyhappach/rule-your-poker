@@ -70,6 +70,10 @@
   </section>
   <section id="dock">
     <div id="controls" hidden>
+      <div id="meter" aria-label="Power and accuracy meter">
+        <div class="bar"><div id="fill"></div><span id="sweet"></span><i id="goal"></i><i id="powerLock" hidden></i><b id="needle"></b></div>
+        <div class="ticks"><span id="hint"></span><span id="percent"></span></div>
+      </div>
       <div id="setup" role="group" aria-label="Throw settings">
         <button id="discChoice" aria-haspopup="dialog">
           <span><i class="puck" aria-hidden="true"></i>Disc</span><b></b>
@@ -80,10 +84,6 @@
         <button id="handChoice" aria-haspopup="dialog">
           <span><svg aria-hidden="true"><use href="#handIcon"/></svg>Hand</span><b></b>
         </button>
-      </div>
-      <div id="meter" aria-label="Power and accuracy meter">
-        <div class="bar"><div id="fill"></div><span id="sweet"></span><i id="goal"></i><i id="powerLock" hidden></i><b id="needle"></b></div>
-        <div class="ticks"><span id="hint"></span><span id="percent"></span></div>
       </div>
       <button id="action" class="primary"></button>
     </div>

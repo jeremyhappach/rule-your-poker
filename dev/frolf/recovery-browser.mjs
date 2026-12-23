@@ -102,14 +102,22 @@ async function enter(mode,scenario){
 }
 async function release(){
   const start=await at('meter').boundingBox()
+  const button=await at('action').boundingBox()
+  assert.ok(start.y+start.height<=(await at('setup').boundingBox()).y)
+  async function checkSwing(){
+    assert.deepEqual(await at('meter').boundingBox(),start)
+    assert.deepEqual(await at('action').boundingBox(),button)
+    assert.ok(await at('needle').isVisible())
+  }
   await tap('action')
   await text('Lock power').waitFor()
+  await checkSwing()
   await page.clock.fastForward(520)
   await tap('action')
   await text('Release').waitFor()
   if(beginReply){beginReply();beginReply=null}
   await page.clock.fastForward(930)
-  assert.equal((await at('meter').boundingBox()).y,start.y)
+  await checkSwing()
   assert.ok(await at('powerLock').isVisible())
   await tap('action')
 }
@@ -179,6 +187,7 @@ try{
   assert.deepEqual(commands.map(c=>c.op),['read','begin','finish','read','finish'])
   console.log('PASS active Async attempt retried only after confirmation')
   for(const mode of ['arcade','async','live']){
+    await page.setViewportSize({width:844,height:390})
     await enter(mode,'lost')
     if(mode==='live'){
       await tap('club')
@@ -199,6 +208,7 @@ try{
     await (mode==='live'?text('Opponent’s turn'):at('explore')).waitFor()
     assert.equal(await at('skip').isVisible(),false)
     console.log('PASS',mode,'lost reply, playback, progression, refresh')
+    await page.setViewportSize({width:390,height:844})
     await enter(mode,'offline')
     await release()
     await text('Resume').waitFor()

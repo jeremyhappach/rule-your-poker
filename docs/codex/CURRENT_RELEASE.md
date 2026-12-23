@@ -1,3 +1,9 @@
+# P-Town Frolf · Shot controls · December 22, 2026 · phone smoke pending
+
+The meter stays above Disc, Flight and Hand throughout the throw. Short, wide boards put Start throw beside those selectors. The button is at least 44 px high with at least 16 px of space above the bottom safe area. The fullscreen shell still owns the inset. Throw timing, inputs and rules are unchanged.
+
+[Arcade layout checks](../../dev/frolf/arcade-proof.mjs) cover portrait and landscape with simulated insets. [Throw and recovery checks](../../dev/frolf/recovery-browser.mjs) check meter stability in Arcade, Async and Live. On an iPhone, reopen the installed app and check Start throw, Lock power and Release in both orientations. In Links, check the compact Explore button below Zoom and confirm that exiting restores the shot view.
+
 # P-Town Links · Header, round controls and club swipes · December 22, 2026 · phone smoke pending
 
 The Links toolbar keeps the course score, sound and Map together. Back returns to the course lobby. Resume restores the saved round. Abandon is available during solo play and beside Resume, with confirmation in both places. Migration `20261222235352_links_arcade_abandon` extends the existing owner and revision check to Mount Hawley. The [rollback proof](../../supabase/hill-country/mount-hawley-rollback.sql) passed before and after installation.

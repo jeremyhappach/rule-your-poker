@@ -85,6 +85,24 @@ try{
  const header=page.locator('.fullscreen-game-toolbar')
  const back=page.getByRole('link',{name:'Back to courses'})
  const abandon=header.getByRole('button',{name:'Abandon'})
+ const touch=await page.context().newCDPSession(page)
+ async function checkDock(width,height,top=0,bottom=0,side=0){
+  await page.setViewportSize({width,height})
+  await touch.send('Emulation.setSafeAreaInsetsOverride',{insets:{top,bottom,left:side,right:side}})
+  await checkHeader()
+  const [action,meter,setup]=await Promise.all(['action','meter','setup'].map(id=>at(id).boundingBox()))
+  assert.ok(action.height>=44&&action.y+action.height<=height-bottom-15.5)
+  assert.ok(action.x>=side&&action.x+action.width<=width-side)
+  assert.ok(meter.y>=top&&meter.y+meter.height<=Math.min(setup.y,action.y))
+  assert.ok(meter.x<=setup.x&&meter.x+meter.width>=action.x+action.width-.5)
+  assert.ok(await at('action').evaluate(el=>{
+   const r=el.getBoundingClientRect()
+   return el.getRootNode().elementFromPoint(r.x+r.width/2,r.bottom-3)===el
+  }))
+  for(const id of ['discChoice','flightChoice','handChoice','action','meter']){
+   assert.ok(await at(id).evaluate(el=>el.scrollWidth<=el.clientWidth+1),id+' overflow at '+width)
+  }
+ }
  async function checkHeader(){
   assert.equal(await page.locator('header').count(),1)
   assert.equal(await header.getByText('P-Town Frolf',{exact:true}).count(),1)
@@ -122,12 +140,12 @@ try{
  await at('skip').tap()
  await at('action').waitFor()
  assert.match(await at('distance').innerText(),/274/)
- await checkHeader()
+ await checkDock(390,844,47,34)
  await page.screenshot({path:'test-results/frolf-header.png'})
- await page.setViewportSize({width:320,height:568})
- await checkHeader()
+ await checkDock(320,568)
  await page.screenshot({path:'test-results/frolf-header-small.png'})
- await page.setViewportSize({width:390,height:844})
+ await checkDock(375,667)
+ await checkDock(390,844)
  assert.ok(await abandon.isEnabled())
  await at('audioBtn').tap()
  assert.equal(await at('audioBtn').getAttribute('aria-pressed'),'false')
@@ -138,15 +156,16 @@ try{
  await at('return').tap()
  await at('zoom').tap()
  await at('zoom').tap()
- await page.setViewportSize({width:844,height:390})
- await checkHeader()
+ await checkDock(667,375)
+ await checkDock(844,390,0,21,47)
+ await page.screenshot({path:'test-results/frolf-landscape.png'})
  await at('switch').tap()
  for(const id of ['action','scene','discChoice','handChoice']){
   const box=await at(id).boundingBox()
   console.log(id,box)
   assert(box&&box.y>=0&&box.y+box.height<=391&&box.height>10)
  }
- await page.setViewportSize({width:390,height:844})
+ await checkDock(390,844,47,34)
  await at('switch').tap()
  await at('action').tap()
  await page.getByText('Lock power',{exact:true}).waitFor()
