@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict'
+import {test} from 'node:test'
+import {readFileSync} from 'node:fs'
+import {once} from 'node:events'
+import {server} from './serve.mjs'
+import {dist,geo,guideMatrix,toMap,contours} from './map.mjs'
+import {fieldFor,withRoundRules} from '../../../../src/lib/frolf/field.mjs'
+import {PARK_WOODS} from '../../../../src/lib/frolf/identity.mjs'
+const read=path=>JSON.parse(readFileSync(new URL(path,import.meta.url)))
+const holes=read('../ledgestone-2025.json')
+const near=(a,b,tolerance=.001)=>assert.ok(dist(a,b)<tolerance,JSON.stringify({a,b}))
+
+test('north-up map projects yards right and forward and registers a rotated diagram',()=>{
+  const ref={tee:[100,100],pin:[200,100],length:300,marks:[[100,20],[122,460]]}
+  near(toMap(ref,[5,30]),[130,105])
+  const [a,b,c,d,u,v]=guideMatrix(ref)
+  for(const [i,[x,y]] of ref.marks.entries()){
+    near([a*2*x+c*2*(576-y)+u,b*2*x+d*2*(576-y)+v],i?ref.pin:ref.tee)
+  }
+})
+
+test('private server is read only and excludes raw sources, credentials and directories',async t=>{
+  const local=server().listen(0,'127.0.0.1')
+  t.after(()=>local.close())
+  await once(local,'listening')
+  const request=(path,method='GET')=>fetch('http://127.0.0.1:'+local.address().port+path,{method})
+  assert.equal((await request('/')).status,200)
+  for(const path of ['/24461470.laz','/.env','/layout.pdf','/src/','/survey.py','/../.git/config'])
+    assert.equal((await request(path)).status,404)
+  assert.equal((await request('/course.json','POST')).status,404)
+})
+
+// Reference inputs are private. Run this check explicitly after importing.
+test('18 projections, profiles, hole 2 evidence and current field parity',
+  {skip:process.env.BRADLEY_SURVEY!=='1'},()=>{
+    const data=read('../../../../test-results/bradley/new/survey.json')
+    assert.equal(data.holes.length,18)
+    let count=0
+    for(const [index,ref] of data.holes.entries()){
+      const h=holes[index],base=fieldFor(h),game=withRoundRules(base,{woods:PARK_WOODS})
+      assert.equal(ref.number,index+1)
+      assert.equal(base.trees,h.trees)
+      assert.ok(Math.abs(ref.length-h.feet)<.5)
+      near(toMap(ref,game.tee),ref.tee)
+      near(toMap(ref,game.pin),ref.pin,.2)
+      assert.equal(ref.profile.length,101)
+      assert.ok(ref.profile.every(Number.isFinite))
+      assert.equal(ref.profile.at(-1),ref.rise)
+      near(geo(data.box,ref.tee),h.start,1e-7)
+      near(geo(data.box,ref.pin),h.end,1e-7)
+      const [a,b,c,d,u,v]=guideMatrix(ref)
+      for(const [i,[x,y]] of ref.marks.entries()){
+        assert.ok(x>0&&x<324&&y>0&&y<576)
+        near([a*2*x+c*2*(576-y)+u,b*2*x+d*2*(576-y)+v],i?ref.pin:ref.tee)
+      }
+      assert.ok(contours(game).flat(2).every(Number.isFinite))
+      count+=game.trees.length
+    }
+    assert.equal(count,479)
+    assert.equal(data.holes[1].rise,-3.39)
+    assert.ok(data.pilot.padBearing>12&&data.pilot.padBearing<16)
+    assert.ok(data.pilot.length>180&&data.pilot.length<183)
+    assert.equal(data.crowns.length,new Set(data.crowns.map(t=>t.id)).size)
+    assert.ok(data.crowns.some(t=>t.low)&&data.crowns.some(t=>!t.low))
+    assert.ok(data.crowns.every(t=>t.radius>0&&t.high>=20&&t.high<130))
+  })

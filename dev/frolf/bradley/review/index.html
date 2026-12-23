@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bradley Park · Course review</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+<header>
+  <div class="club"><svg width="46" height="50" viewBox="0 0 46 50" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M23 1v47M24 2l14 5-14 5ZM6 15h34v4H6zm0 16h34l-5 8H11zm5-12 7 12m17-12-7 12m-9-12 2 12m6-12-2 12M13 48h20"/></svg>
+    <div><small>P-TOWN FROLF &nbsp; / &nbsp; PEORIA, IL</small><h1>Bradley Park</h1></div>
+  </div>
+  <nav aria-label="Modern reference hole">
+    <button id="prev" aria-label="Previous hole">‹</button>
+    <select id="hole" aria-label="Hole"></select>
+    <button id="next" aria-label="Next hole">›</button>
+  </nav>
+</header>
+<main>
+<section class="atlas">
+  <div class="tools">
+    <div class="seg" id="year"><button aria-pressed="true" data-mode="1997">1997 aerial</button><button data-mode="2024">2024 aerial</button><button data-mode="plan">Game plan</button></div>
+    <div class="row"><button id="fit">Fit hole</button><button id="return">Holes 1–3</button><button id="all">Park</button></div>
+  </div>
+  <div class="window">
+    <canvas id="map" aria-label="North-up map. Drag to pan, use zoom controls or mouse wheel to zoom."></canvas>
+    <div class="compass" aria-hidden="true">N<br>↑</div>
+    <div class="zoom"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button></div>
+    <output id="location"></output>
+    <div id="credit"></div>
+  </div>
+  <div class="layers">
+    <label><input id="tees" type="checkbox" checked>Modern holes</label>
+    <label><input id="trees" type="checkbox">Game trees</label>
+    <label><input id="paths" type="checkbox">Roads &amp; paths</label>
+    <label><input id="terrain" type="checkbox">Contours</label>
+    <label><input id="lidar" type="checkbox">2022 canopy</label>
+    <label><input id="raw" type="checkbox">Low returns</label>
+    <label><input id="pad" type="checkbox">2024 pad</label>
+    <label><input id="guide" type="checkbox">2025 guide</label>
+    <label id="opacityLabel" hidden>Guide opacity<input id="opacity" type="range" min="5" max="100" value="45"></label>
+  </div>
+  <div id="legend"></div>
+</section>
+<aside>
+  <section class="note">
+    <div class="eyebrow"><span>PLAYER MEMORY</span><span>c. 1998</span></div>
+    <h2>Back toward the road</h2>
+    <p>Hole 1 went away from the road. The longer second hole turned back toward it, with a huge bush guarding the basket.</p>
+    <p id="observation"></p>
+    <details id="sketch">
+      <summary>Mark the old holes</summary>
+      <p>Choose a marker, then tap the map. These are personal recollections. They stay in this browser and never change a game.</p>
+      <div class="row" id="markers"><button data-key="t1">1 tee</button><button data-key="b1">1 basket</button><button data-key="t2">2 tee</button><button data-key="b2">2 basket</button><button data-key="bush">Bush</button></div>
+      <p id="hint" role="status"></p>
+      <div class="row"><button id="undo">Undo</button><button id="save">Save points</button></div>
+    </details>
+  </section>
+  <section class="card">
+    <div class="eyebrow"><span>GAME TODAY</span><span>LEDGESTONE 2025</span></div>
+    <div class="headline"><h2 id="title"></h2><div class="seg" id="view"><button data-mode="tee" aria-pressed="true">Tee</button><button data-mode="map">Map</button></div></div>
+    <div id="scene">
+      <canvas id="game"></canvas><canvas id="hud"></canvas>
+      <div id="error" hidden></div>
+    </div>
+    <div class="play">
+      <label>Aim <input type="range" id="aim" min="-45" max="45" step=".5" value="0"><output id="degrees"></output></label>
+      <label>Power <input type="range" id="power" min="5" max="100" value="82"><output id="strength"></output></label>
+      <button id="throw">Throw</button>
+    </div>
+    <p id="shot">Midrange · Backhand · Calm wind</p>
+    <div id="stats"></div>
+    <div id="pilot"></div>
+  </section>
+</aside>
+<section class="panel">
+  <div class="eyebrow"><span>GROUND PROFILE</span><span id="rise"></span></div>
+  <h2 id="profileTitle"></h2>
+  <canvas id="profile" aria-label="Vertical comparison of the game and the USGS terrain along the modern tee to basket line"></canvas>
+  <div class="row key"><span>● USGS 2022</span><span>┄ Current game</span><span id="gap"></span></div>
+</section>
+<section class="panel sources">
+  <div class="eyebrow">REFERENCE NOTES</div>
+  <p><a href="https://shopledgestone.com/blogs/news/2021-course-preview-bradley">Course history</a> dates the redesign to 2000. The 1997 aerial predates it. Neither the old numbering nor the positions of individual baskets or shrubs have been verified.</p>
+  <p>The <a href="https://s4.ledgestoneopen.com/img/2025-07/ec10bd04-Bradley-Park-Layout.pdf">2025 guide</a> fits the game endpoints by design. Its symbols are illustrative. The <a href="https://www.fisheries.noaa.gov/inport/item/70282">2022 LiDAR</a> overlays cover the modern hole 2 area. A canopy peak alone cannot establish a trunk location or a tree’s age.</p>
+  <p>Local review only · <a href="https://gis.peoriacounty.gov/arcgis/rest/services/RL/Orthos1997/MapServer">1997</a> and <a href="https://gis.peoriacounty.gov/arcgis/rest/services/RL/Orthos2024/MapServer">2024 Peoria County imagery</a> · <a href="https://www.fisheries.noaa.gov/inport/item/79888">USGS elevation</a> · Paths © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL)</p>
+</section>
+</main>
+<script type="module" src="/review.mjs"></script>
+</html>
