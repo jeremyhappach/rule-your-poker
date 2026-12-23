@@ -15,7 +15,8 @@ export function mountGolf(root,host=null,sound=host?.sound){
 // Only the standalone course playtest needs LAN invitations and event streams.
 // Vite can omit those paths from the hosted build.
 const hosted=import.meta.env?.PROD||!!host
-const $=id=>root.querySelector('#'+id), q=id=>$('hv'+id)
+const $=id=>root.querySelector('#'+id)??host?.tools?.querySelector('#'+id), q=id=>$('hv'+id)
+const exit=host?.exit
 const lifecycle=new AbortController()
 const options={signal:lifecycle.signal}
 const images=host?.images??{tee:'/tee.png',wide:'/wide.png',green:'/green.png'}
@@ -87,7 +88,7 @@ async function request(data,path='/rpc'){
     const j=await host.request(data)
     if(!study&&j.h?.rules!=='ptown-frolf/1'&&(j.h?.frontNine||j.h?.surveyed)&&host.surveyArt)courseArt??=await host.surveyArt()
     if(disposed)throw Error('Closed')
-    clockOffset=j.now-Date.now()
+    if(Number.isFinite(j.now))clockOffset=j.now-Date.now()
     return j
   }
   const res=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json',Authorization:secret||''},body:JSON.stringify(data)})
@@ -111,15 +112,31 @@ async function send(cmd) {
     throw e
   }
 }
+function heading(text){
+  if(host?.setCaption)host.setCaption(text.replace(' · P-Town Links','').replace('P-Town Links','').replace('Links practice','Practice'))
+  else say('Title',host?.liveBoard?text.replace(' · P-Town Links','').replace('P-Town Links',''):text)
+}
+function syncToolbar(){
+  if(!host?.tools)return
+  const menu=!game
+  host.tools.toggleAttribute('data-menu',menu)
+  q('Back').hidden=menu
+  if(host.asyncBoard)q('Back').setAttribute('aria-label','Match home')
+  q('Plan').hidden=screen!=='round'||!q('Chooser').hidden
+  if(exit){
+    exit.hidden=game?.mode!=='arcade'||game.phase!=='play'
+    exit.disabled=exit.hidden||busy||!!shot||!!game?.me?.attempt||screen!=='round'||!q('Chooser').hidden
+  }
+}
 function panelView(title){
   clearCard()
-  q('Title').classList.remove('round-label')
+  q('Title')?.classList.remove('round-label')
   closeBag();dismiss();resetZoom();stopFlow()
   if(host?.matches){q('Back').textContent='‹';q('Back').setAttribute('aria-label','P-Town Links lobby')}
   cancelAnimationFrame(animation);film=null
   screen='panel';show(panel,true);show(q('Game'),false);show(q('Replay'),false)
   q('Back').style.visibility=host?.liveBoard?'hidden':'visible';q('Plan').style.visibility='hidden'
-  say('Title',title);panel.replaceChildren();panel.scrollTop=0
+  heading(title);syncToolbar();panel.replaceChildren();panel.scrollTop=0
 }
 function add(tag,text,cls='',host=panel){
   const el=document.createElement(tag);el.className=cls;el.textContent=text;host.append(el);return el
@@ -148,9 +165,10 @@ function fail(e){
 }
 async function act(fn){
   if(disposed||busy||shot)return
-  busy=true;ticket++
+  busy=true;ticket++;syncToolbar()
   try{await fn()}catch(e){fail(e)}finally{
     busy=false
+    if(!disposed)syncToolbar()
     if(pendingWake&&!disposed){pendingWake=false;refresh()}
   }
 }
@@ -206,6 +224,29 @@ function practiceMenu(){
   },'small-act')
   details.append(preview)
 }
+async function abandonRound(run){
+  if(host?.practice||host?.matches||host?.asyncBoard||host?.liveBoard||run?.phase!=='play'||!Number.isSafeInteger(run.revision))return
+  if(!window.confirm('Abandon this Arcade round? Your progress will be discarded. No score will be posted. This cannot be undone.'))return
+  clearCard()
+  clearTimeout(attemptWake)
+  stopVoice()
+  dismiss()
+  try{
+    const result=await request({op:'abandon',id:run.id,revision:run.revision})
+    if(result.id!==run.id||result.phase!=='abandoned')throw Error('Round changed')
+    saved.removeItem('stroke:'+run.id)
+  }catch{
+    // A lost response and a stale revision both need the current lobby.
+    // Never retry with a newer revision without a new confirmation.
+    await lobby()
+    if(!disposed&&panel.querySelector('.resume-round'))note('Round changed. Check your saved round.')
+    return
+  }
+  await lobby()
+}
+if(exit)exit.onclick=()=>{
+  if(!exit.hidden&&!exit.disabled)act(()=>abandonRound(game))
+}
 async function lobby(loaded){
   tapReport=null
   if(host?.liveBoard)return open(host.liveBoard.id)
@@ -213,22 +254,28 @@ async function lobby(loaded){
   if(study?.club)return study.exit()
   if(host?.practice)return practiceMenu()
   const data=loaded??await request({op:'lobby'})
+  clearTimeout(attemptWake)
   game=null;delete saved.golfCurrent
   panelView(host?.matches?modes[host.mode]+' · P-Town Links':'P-Town Links');screen='lobby';q('Back').style.visibility='hidden'
   peers=data.peers??[]
   if(!host?.matches&&hosted&&data.courses.some(c=>c.hash===MOUNT)){
     const active=data.games.find(g=>g.phase==='play')
-    if(active)row('Resume round',active.name,'›',()=>open(active.id))
-    const box=add('div','')
-    let config=null
-    if(active)add('p','Finish your active round before starting another.','sub')
-    const start=button('Tee Off',()=>start.disabled?null:beginRound())
-    start.hidden=true
-    const beginRound=async()=>{
-      const {course,tee,pin,rounds,side}=config
-      render(await send({op:'create',mode:'arcade',id:uuid(),course,tee,pin,rounds,side}))
+    if(active){
+      const actions=add('div','','resume-round')
+      const detail=active.name+(active.hole?' · Hole '+active.hole:'')
+      actions.append(row('Resume round',detail,'›',()=>open(active.id)),
+        button('Abandon',()=>abandonRound(active),'abandon'))
+    }else{
+      const box=add('div','')
+      let config=null
+      const start=button('Tee Off',async()=>{
+        if(!config)return
+        const {course,tee,pin,rounds,side}=config
+        render(await send({op:'create',mode:'arcade',id:uuid(),course,tee,pin,rounds,side}))
+      })
+      start.hidden=true
+      coursePicker(box,null,value=>{config=value;start.hidden=!value;start.disabled=!value})
     }
-    coursePicker(box,null,value=>{config=value;start.hidden=!value||!!active;start.disabled=!value||!!active})
     const finished=data.games.filter(g=>g.phase==='complete')
     if(finished.length){
       const list=add('details','')
@@ -322,10 +369,16 @@ async function open(id){
     if(e.status!==409)throw e
     saved.removeItem('stroke:'+id)
   }
-  render(await request({op:'read',id}))
+  const v=await request({op:'read',id})
+  if(v.phase==='abandoned')return lobby()
+  render(v)
 }
 function render(v){
   if(disposed)return
+  if(v.phase==='abandoned'){
+    shot=null
+    return act(lobby)
+  }
   if(host?.liveBoard){
     if(v.id!==host.liveBoard.id||v.table?.id!==v.id)throw Error('Wrong table')
     if(game&&v.revision<game.revision)return
@@ -503,12 +556,12 @@ function round(v){
   }
   const ball=watch?v.other.shots.at(-1)?.after??{ground:'tee',id:'tee',mul:100,p:h.tee.at}:b
   game.display=ball
-  q('Title').classList.toggle('round-label',!!(h.round||h.frontNine))
+  q('Title')?.classList.toggle('round-label',!!(h.round||h.frontNine))
   if(h.round||h.frontNine){
     const {delta}=totals(h,v.prior)
     const rel=delta===0?'E':(delta>0?'+':'')+delta
-    say('Title','Mt. Hawley · '+rel)
-  }else say('Title',v.mode==='live'?'You  '+v.me.score+'   ·   '+v.other.score+'  Opponent':v.mode==='arcade'?h.course:'Async · '+h.course)
+    heading('Mt. Hawley · '+rel)
+  }else heading(v.mode==='live'?'You  '+v.me.score+'   ·   '+v.other.score+'  Opponent':v.mode==='arcade'?h.course:'Async · '+h.course)
   q('Game').querySelector('.hdr span').textContent=h.number+' · PAR '+h.par
   say('Distance',rangeText(h,ball))
   const green=ball.ground==='green'
@@ -533,7 +586,7 @@ function round(v){
   say('Tap',watch?'Opponent playing':wait?'Swing in progress':putter(k)?'Putt':'Swing')
   root.querySelector('.controls').classList.toggle('busy',!!wait)
   move(0,0);show(q('Lock'),false)
-  clock();draw()
+  syncToolbar();clock();draw()
 }
 function clock(){
   if(screen!=='round')return
@@ -624,6 +677,7 @@ function drawAim(){
 function setControls(lock){
   for(const el of [bag,q('Pick'),q('Prev'),q('Next'),q('Plan'),q('L'),q('R'),q('Zoom')])el.disabled=lock
   btn.disabled=lock
+  if(lock&&exit)exit.disabled=true
 }
 function aim(a){
   if(setup||shot||btn.disabled||screen!=='round')return
@@ -650,7 +704,7 @@ const {reset:resetZoom,step:zoomStep,restore:restoreZoom}=courseGestures(scene,q
   enabled:()=>screen==='round'&&!btn.disabled&&!shot&&!busy,
   survey:()=>!!game?.h?.round,
   pan:()=>!!setup,
-  club:step=>cycleClub(step),
+  club:step=>swipeClub(step),
   detail(view,reset){
     const {scale}=view
     surveyCamera=view
@@ -673,7 +727,7 @@ const {reset:resetZoom,step:zoomStep,restore:restoreZoom}=courseGestures(scene,q
   zoomed:()=>camera==='landing',toggle:toggleZoom,angle:()=>angle,aim,signal:lifecycle.signal
 })
 function closeBag(){
-  show(q('Chooser'),false);q('Pick').setAttribute('aria-expanded','false')
+  show(q('Chooser'),false);q('Pick').setAttribute('aria-expanded','false');syncToolbar()
   q('Game').inert=false
 }
 function chooseClub(){
@@ -697,7 +751,7 @@ function chooseClub(){
   }
   showTapReport(list)
   q('Pick').setAttribute('aria-expanded','true')
-  show(q('Chooser'),true);q('Game').inert=true
+  show(q('Chooser'),true);q('Game').inert=true;syncToolbar()
   list.querySelector('[aria-pressed=true]')?.focus({preventScroll:true})
 }
 q('Pick').onclick=chooseClub
@@ -705,6 +759,17 @@ q('Close').onclick=closeBag
 q('Chooser').onclick=e=>{if(e.target===q('Chooser'))closeBag()}
 q('Chooser').onkeydown=e=>{if(e.key==='Escape'){closeBag();q('Pick').focus()}}
 bag.onchange=()=>{k=Number(bag.value);say('Pick',bag.selectedOptions[0].textContent);resetZoom();draw()}
+function swipeClub(direction){
+  if(setup||shot||busy||btn.disabled||screen!=='round')return
+  // Bag order groups woods, irons and putters. Compare their printed
+  // distances in one unit and stop at either end instead of wrapping.
+  const yards=i=>clubs[i][1]/(putter(i)?3:1)
+  const ordered=Array.from(bag.options,o=>Number(o.value)).sort((a,b)=>yards(a)-yards(b))
+  const next=ordered[ordered.indexOf(k)+direction]
+  if(next===undefined)return
+  bag.value=String(next)
+  bag.onchange()
+}
 function cycleClub(step){
   if(setup||shot||busy||btn.disabled||screen!=='round')return
   bag.selectedIndex=(bag.selectedIndex+step+bag.length)%bag.length;bag.onchange()
@@ -1000,7 +1065,7 @@ function refresh(){
   }
   request({op:'read',id:game.id}).then(v=>{
     if(stamp!==ticket||film||busy||shot)return
-    if(screen==='round'&&!v.paused&&(!host?.liveBoard||v.revision===game.revision)&&game.h.number===v.h.number&&game.phase===v.phase&&game.me.shots.length===v.me.shots.length&&game.me.attempt?.key===v.me.attempt?.key&&game.events?.length===v.events?.length)return
+    if(screen==='round'&&game.phase===v.phase&&!v.paused&&(!host?.liveBoard||v.revision===game.revision)&&game.h.number===v.h.number&&game.me.shots.length===v.me.shots.length&&game.me.attempt?.key===v.me.attempt?.key&&game.events?.length===v.events?.length)return
     render(v)
   }).catch(()=>note('Reconnecting…'))
 }
@@ -1087,6 +1152,8 @@ async function boot(){
 act(boot)
 return ()=>{
   if(host?.asyncBoard)checkpoint()
+  if(exit){exit.hidden=true;exit.disabled=true;exit.onclick=null}
+  if(host?.tools){q('Back').onclick=null;q('Plan').onclick=null}
   clearCard();dismiss();stopFlow();stopVoice();unsubscribe?.()
   disposed=true;ticket++;film=null;shot=null;stream?.abort();stream=null
   resize.disconnect();lifecycle.abort();cancelAnimationFrame(animation)

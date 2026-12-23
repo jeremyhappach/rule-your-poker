@@ -1,0 +1,32 @@
+.links-shell .fullscreen-game {padding:0;gap:0}
+.links-shell .fullscreen-game-actions,.links-shell .fullscreen-game-heading>span:empty {display:none}
+.links-shell .fullscreen-game-toolbar {
+  container:links-header / inline-size;
+  padding:3px 8px 3px 2px;
+  background:#182630;
+  color:#fff4db;
+  border-bottom:1px solid #42605c;
+  font:600 15px/1.1 system-ui,sans-serif;
+}
+.links-shell .fullscreen-game-toolbar,.links-shell .arcade-toolbar-main {align-items:center;flex-wrap:nowrap;gap:4px}
+.links-shell .fullscreen-game-heading {flex:1;display:grid;gap:1px}
+.links-shell .fullscreen-game-heading strong {font-weight:800;letter-spacing:-.03em}
+.links-shell .fullscreen-game-heading span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.links-shell .fullscreen-game-toolbar nav {display:contents}
+.links-shell .fullscreen-game-toolbar :is(a,button) {
+  display:inline-flex;align-items:center;justify-content:center;
+  box-sizing:border-box;min-width:44px;min-height:44px;padding:0 7px;
+  font:600 12px/1 system-ui,sans-serif;color:inherit;
+}
+.links-shell .fullscreen-game-toolbar nav :is(a,#hvBack) {color:#ffdb8e;text-decoration:none}
+.links-shell .fullscreen-game-toolbar :is(.links-home,#hvBack) {order:-1;border:none;background:none;font-size:25px}
+.links-shell .fullscreen-game-toolbar .delayed-bell {border:none;background:none}
+.links-shell .fullscreen-game-toolbar .arcade-abandon {border-color:#d6b67a80;background:#152b26;color:#f5ead4}
+.links-shell .fullscreen-game-toolbar button:disabled {opacity:.5}
+.links-shell .links-destinations {display:flex}
+.links-shell .fullscreen-game-toolbar button[hidden],
+.links-shell nav:not([data-menu]) :is(.links-home,.links-destinations) {display:none}
+@container links-header (width < 365px) {
+  .links-shell .fullscreen-game-heading strong {font-size:14px}
+  .links-shell .fullscreen-game-toolbar :is(a,button) {padding-inline:4px}
+}

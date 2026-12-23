@@ -13,9 +13,12 @@
    <div class="scene" id="hvScene">
     <div hidden><img id="hvTall" alt=""><img id="hvWide" alt=""><img id="hvGreen" alt=""></div>
     <canvas id="hvMap" class="map" aria-label="Hole 1 with the projected landing area"></canvas>
+    <div class="view-tools">
     <button type="button" class="cursor-interaction zoom" id="hvZoom" aria-label="Zoom to landing area" hidden>
      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L21 21 M7 10h6"/><path class="plus" d="M10 7v6"/></svg><span id="hvZoomText">Zoom out</span>
     </button>
+    <button type="button" class="cursor-interaction" id="hvScout" aria-pressed="false" hidden>Explore</button>
+    </div>
     <div class="explore" id="hvExplore" role="group" aria-label="Explore the shot" hidden>
      <button type="button" id="hvLess" aria-label="Zoom out">−</button>
      <button type="button" id="hvReset" aria-label="Reset shot view">Reset<small id="hvScale">100%</small></button>
@@ -36,7 +39,6 @@
      <button type="button" id="hvNext" class="cursor-interaction" aria-label="Next club">›</button>
     </div>
     <div class="shot-actions">
-     <button type="button" class="cursor-interaction" id="hvScout" aria-pressed="false" hidden>Explore</button>
      <button class="cursor-interaction gold" id="hvTap" type="button">Swing</button>
     </div>
    </div>

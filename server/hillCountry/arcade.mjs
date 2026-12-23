@@ -32,8 +32,8 @@ export async function hillArcade(rpc,user,body,practiceKey){
   })
   if(op==='access')return call(op)
   if(op==='abandon'){
-    requireValid(body.frolf===true&&Number.isSafeInteger(body.revision)&&body.revision>=0)
-    const row=await call(op,{p_revision:body.revision})
+    requireValid((body.frolf===true||body.frolf===undefined)&&Number.isSafeInteger(body.revision)&&body.revision>=0)
+    const row=await call(op,{p_revision:body.revision,p_version:body.frolf===true?BRADLEY:mount.hash})
     return {id:row.state.id,phase:row.state.phase,revision:row.revision}
   }
   if(op==='lobby'){
@@ -62,7 +62,7 @@ export async function hillArcade(rpc,user,body,practiceKey){
   }else{
     row=await call('read')
     requireValid(isDisc(row.state.h.hash)===(body.frolf===true))
-    if(row.state.phase==='abandoned')return {id:row.state.id,phase:'abandoned',revision:row.revision}
+    if(row.state.phase==='abandoned')return {id:row.state.id,phase:'abandoned',revision:row.revision,now:row.now}
     if(op!=='read'){
       const cmd={op}
       for(const k of fields)if(body[k]!==undefined)cmd[k]=body[k]

@@ -1,4 +1,7 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useRef,useState,type RefObject} from 'react';
+import {ChevronLeft} from 'lucide-react';
+import {ArcadeAbandonButton} from '../arcade/ArcadeAbandonButton';
+import './linksHeader.css';
 import {Link,Navigate,useSearchParams} from 'react-router-dom';
 import {FullscreenGameShell} from '@/lib/canonicalShell/FullscreenGameShell';
 import {arcadeRequest} from '@/lib/arcade/client';
@@ -22,6 +25,7 @@ export interface AsyncBoard {
   stamp:()=>{revision:number;segment:number}|undefined;
   exit:()=>void;
 }
+type Toolbar={tools:RefObject<HTMLElement>;exit:RefObject<HTMLButtonElement>;setCaption:(title:string)=>void};
 type SurfaceProps={asyncBoard?:AsyncBoard;userId:string;practice:boolean;matches:boolean;mode:string};
 export interface LiveBoard<T=never> {
   id:string;
@@ -29,12 +33,16 @@ export interface LiveBoard<T=never> {
   presented:()=>void;
   pause:(view:T)=>Promise<void>;
 }
-export function CourseSurface({userId,practice,matches,mode,asyncBoard,liveBoard}:SurfaceProps&{liveBoard?:LiveBoard}){
+export function CourseSurface({userId,practice,matches,mode,asyncBoard,liveBoard,toolbar}:SurfaceProps&{liveBoard?:LiveBoard;toolbar?:Toolbar}){
   const target=useRef<HTMLDivElement>(null);
   useEffect(()=>{
     const root=target.current.shadowRoot??target.current.attachShadow({mode:'open'});
     // All markup is static and checked in. Game and leaderboard values use textContent.
     root.innerHTML='<style>'+css+'#hillview{width:100%;height:100%;}.phone{--top:0px;--bottom:0px;--left:0px;--right:0px}</style><div id="hillview">'+markup+'</div>';
+    if(toolbar){
+      root.querySelector('.nav')!.remove();
+      root.querySelector<HTMLElement>('.glass')!.style.gridTemplateRows='minmax(0,1fr)';
+    }
     const key=(id:string)=>'hill-country/'+userId+'/'+(practice?'practice/':matches?'matches/':'')+id;
     const storage={
       setItem:(id:string,v:string)=>localStorage.setItem(key(id),v),
@@ -61,24 +69,33 @@ export function CourseSurface({userId,practice,matches,mode,asyncBoard,liveBoard
       const {surveyScene}=await import('../../../dev/hill-country/mount-hawley/scene.mjs');
       return surveyScene(linksAssetURL('sky'),linksAssetURL('trees'));
     };
-    const stop=mountGolf(root,{sound,userId,liveBoard,surveyArt,request:asyncBoard?.request??(practice?drill:matches?multiplayer:request),asyncBoard,
+    const stop=mountGolf(root,{sound,userId,liveBoard,surveyArt,
+      tools:toolbar?.tools.current,exit:toolbar?.exit.current,setCaption:toolbar?.setCaption,
+      request:asyncBoard?.request??(practice?drill:matches?multiplayer:request),asyncBoard,
       matches,mode,subscribe:matches&&!asyncBoard?subscribe:undefined,practice,storage,images:{tee,green,wide}});
     return ()=>{stop();if(channel)void supabase.removeChannel(channel);root.replaceChildren();};
-  },[userId,practice,matches,mode,asyncBoard,liveBoard]);
+  },[userId,practice,matches,mode,asyncBoard,liveBoard,toolbar]);
   return <div ref={target} style={{position:'absolute',inset:0}}/>;
 }
 export function Board({userId,practice,matches,mode,canPractice,asyncBoard}:SurfaceProps&{canPractice:boolean}){
+  const tools=useRef<HTMLElement>(null),exit=useRef<HTMLButtonElement>(null);
+  const [caption,setCaption]=useState('');
+  const toolbar=useRef({tools,exit,setCaption}).current;
+  const solo=!matches&&!practice&&!asyncBoard;
   return <main className="arcade-run links-shell" data-shell-presentation-mode="fullscreen">
-    <style>{'.links-shell .fullscreen-game-actions{display:none}.links-shell .fullscreen-game{padding:0;gap:0}.links-shell .fullscreen-game-toolbar{padding:4px 12px;min-height:44px}.links-shell .fullscreen-game-toolbar a{color:#ffdb8e;display:flex;align-items:center;min-height:44px;padding:0 6px;font-size:14px}'}</style>
-    <FullscreenGameShell title="P-Town Links" description={practice?'Practice':matches?mode==='async'?'Async':mode==='live'?'Live':'Matches':'Arcade'} gameplay={false} activeTab="cards"
-      setActiveTab={()=>{}} navigation={<nav aria-label="P-Town Links">
+    <FullscreenGameShell title="P-Town Links" description={caption} gameplay={false} activeTab="cards"
+      setActiveTab={()=>{}} navigation={<nav aria-label="Links controls" ref={tools}>
+        <Link className="links-home" aria-label={asyncBoard?'Match home':matches?'Back to lobby':'Back to games'}
+          to={asyncBoard?'/delayed/'+asyncBoard.matchId:matches?'/':'/arcade'}><ChevronLeft size={24}/></Link>
+        <button type="button" id="hvBack" aria-label="Back to courses" hidden>‹</button>
         <GameplaySoundButton/>
-        {asyncBoard?<Link to={'/delayed/'+asyncBoard.matchId}>Match home</Link>:
-          <Link to={matches?'/arcade/hill-country':'/arcade/hill-country?matches=1&mode=live'}>{matches?'Solo':'Saved Live'}</Link>}
-        {!matches&&canPractice&&<Link to={practice?'/arcade/hill-country':'/arcade/hill-country?practice=1'}>{practice?'Solo':'Practice'}</Link>}
-        <Link to={mode==='async'?'/delayed':mode==='live'?'/':'/arcade'}>{mode?'Lobby':'Arcade'}</Link>
-      </nav>} panel={null} announcement={<></>}>
-      <CourseSurface {...{userId,practice,matches,mode,asyncBoard}}/>
+        <button type="button" id="hvPlan" hidden>Map</button>
+        {!asyncBoard&&<span className="links-destinations">
+          <Link to={matches?'/arcade/hill-country':'/arcade/hill-country?matches=1&mode=live'}>{matches?'Solo':'Saved Live'}</Link>
+          {!matches&&canPractice&&<Link to={practice?'/arcade/hill-country':'/arcade/hill-country?practice=1'}>{practice?'Solo':'Practice'}</Link>}
+        </span>}
+      </nav>} endControl={solo&&<ArcadeAbandonButton ref={exit} hidden disabled/>} panel={null} announcement={<></>}>
+      <CourseSurface {...{userId,practice,matches,mode,asyncBoard,toolbar}}/>
     </FullscreenGameShell>
   </main>;
 }

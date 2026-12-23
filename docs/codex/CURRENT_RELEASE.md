@@ -1,3 +1,9 @@
+# P-Town Links · Header, round controls and club swipes · December 22, 2026 · phone smoke pending
+
+The Links toolbar keeps the course score, sound and Map together. Back returns to the course lobby. Resume restores the saved round. Abandon is available during solo play and beside Resume, with confirmation in both places. Migration `20261222235352_links_arcade_abandon` extends the existing owner and revision check to Mount Hawley. The [rollback proof](../../supabase/hill-country/mount-hawley-rollback.sql) passed before and after installation.
+
+On iPhone, check the header in portrait and landscape, cancel Abandon, take a shot and resume from the lobby. Confirm Abandon on a disposable round and reload. Swipe up from an 8 iron for a 7 iron, then down to return. Explore below zoom should restore the previous view when closed. Run [Arcade controls](../../dev/hill-country/links-header-browser.mjs) and [touch checks](../../dev/hill-country/mount-hawley/smoke-browser.mjs) with Node.
+
 # River City Run · War Drive to Crusens · December 22, 2026 · phone smoke pending
 
 Arcade now includes the full-length westbound drive to Crusens, video blackjack

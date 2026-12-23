@@ -4,8 +4,8 @@ export default function LinksRules(){
     <p>Play 3, 6, 9 or 18 holes at Mt. Hawley. A Back start tees off on 10 and wraps to 1 after 18. One stake covers a multiplayer round. The lowest total wins. A tie leaves both balances unchanged.</p>
     <p>Both players get the same tee, pin and wind on each hole. In new rounds the breeze can shift between holes. Each hole closes at eight strokes.</p>
     <h3>Making a shot</h3>
-    <p>Swipe left or right to aim, or use the arrows. Swipe up for the next club and down for the previous one. Tap the club to open your bag.</p>
-    <p>Tap Explore and drag to look around. Exit Explore restores your shot view, aim and club. Pinch to zoom in either mode. Map shows the hole. Double-tap the course or tap the magnifier for a closer look. The Live clock keeps running.</p>
+    <p>Swipe left or right to aim, or use the arrows. Swipe up for more club or down for less. Tap the club to open your bag.</p>
+    <p>Tap Explore below the magnifier and drag to look around. Exit Explore restores your shot view, aim and club. Pinch to zoom in either mode. Map shows the hole. Double-tap the course or tap the magnifier for a closer look. The Live clock keeps running.</p>
     <p>Tap Swing to start. Tap again to set power as the marker moves out or while it’s still in the right half on its way back. When the button says Accuracy, tap a third time to stop the marker in teal.</p>
     <p>Center contact gives the best power for your lie. Left of center hooks the ball and right of center slices it. Outside teal you duff the shot. Missing the return pass costs a stroke and leaves the ball in place.</p>
     <p>The wind arrow shows where the ball drifts relative to your aim. Up means a tailwind. Wind has no effect on putts. The landing marker assumes full power and centered contact. Uphill shots generally land shorter and downhill shots carry farther.</p>
@@ -15,7 +15,7 @@ export default function LinksRules(){
     <p>One stroke under par is a birdie, two under is an eagle and one over is a bogey.</p>
     <p>Water and out of bounds add a penalty stroke. A missed swing counts as a stroke. Resume a saved round to continue from the last lie.</p>
     <h3>Ways to play</h3>
-    <p>Arcade is solo. Your best scores are grouped by course version, tee and pin. In Live, choose Other → P-Town Links. Two players play for the dealer’s match stake. In Async, choose P-Town Links under + New Match for five play chips. A tie moves no chips. Each rematch needs fresh acceptance.</p>
+    <p>In Arcade, Back saves your round. Choose Resume to continue or confirm Abandon to discard the unfinished round without posting a score. Your best scores are grouped by course version, tee and pin. In Live, choose Other → P-Town Links. Two players play for the dealer’s match stake. In Async, choose P-Town Links under + New Match for five play chips. A tie moves no chips. Each rematch needs fresh acceptance.</p>
     <p>In Live, the dealer tees off first. After both drives the farther ball plays next. You have 35 seconds per turn. Two consecutive misses end your card.</p>
     <p>In Async, both players have 48 hours per hole. After both finish the hole, open your sealed result and watch or skip the opponent replay. At expiry, a lone finisher wins by forfeit. If neither finishes, it’s a draw.</p>
     <p>Mount Hawley geometry © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>. Elevation from USGS, Mid-North Illinois 2022. Tree groups and roads estimated from USDA NAIP 2019.</p>

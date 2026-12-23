@@ -214,6 +214,49 @@ begin
    and not exists(select from public.gameplay_transfer_batches where game_id=rid)
    and not exists(select from public.session_player_snapshots where game_id=rid)
    and not exists(select from public.player_transactions where source_game_id=rid),'Arcade one total and no session, chips or ledger');
+ rejected:=false;
+ begin perform public.arcade_hill_country(u,'abandon',rid,v,rev+2,null,null);
+ exception when others then if sqlerrm<>'golf:stale' then raise;end if;rejected:=true;end;
+ perform pg_temp.links_assert(rejected and exists(select from private.hill_arcade_scores where run_id=rid),'Completed score protected');
+ rid:=gen_random_uuid();
+ s:=jsonb_build_object('id',rid,'mode','arcade','h',op->'hole','phase','play','users',jsonb_build_array(u),
+   'cards',jsonb_build_array(op#>'{initial,cards,0}'),'created',ms,'expires',null,'receipts','{}'::jsonb);
+ outrow:=public.arcade_hill_country(u,'create',rid,v,null,s,null);
+ perform pg_temp.links_assert(public.arcade_hill_country(u,'lobby',null,v,null,null,null)->'games'
+   @>jsonb_build_array(jsonb_build_object('id',rid,'revision',0,'phase','play')),'Resume revision');
+ rejected:=false;
+ begin perform public.arcade_hill_country(stranger,'abandon',rid,v,0,null,null);
+ exception when no_data_found then rejected:=true;end;
+ perform pg_temp.links_assert(rejected,'Abandon owner');
+ rejected:=false;
+ begin perform public.arcade_hill_country(u,'abandon',rid,'0504592c7e5982a869fd16e22611f7605e8acbb0265127a0acb4912c3e7fa530',0,null,null);
+ exception when no_data_found then rejected:=true;end;
+ perform pg_temp.links_assert(rejected,'Frolf request cannot abandon Golf');
+ s:=outrow->'state'; -- includes the admitted flight version
+ ms:=(outrow->>'now')::bigint;
+ next_state:=jsonb_set(s,'{cards,0,attempt}',jsonb_build_object('key',gen_random_uuid(),'due',ms+3000,'at',ms));
+ missed:=jsonb_set(s,'{cards,0}',(s#>'{cards,0}')||'{"score":1,"shots":[{"seq":1,"whiff":true}]}'::jsonb);
+ perform public.arcade_hill_country(u,'commit',rid,v,0,next_state,missed);
+ rejected:=false;
+ begin perform public.arcade_hill_country(u,'abandon',rid,v,0,null,null);
+ exception when others then if sqlerrm<>'golf:stale' then raise;end if;rejected:=true;end;
+ perform pg_temp.links_assert(rejected,'Stale abandon');
+ outrow:=public.arcade_hill_country(u,'abandon',rid,v,1,null,null);
+ perform pg_temp.links_assert(outrow->'state'=s||'{"phase":"abandoned"}'::jsonb
+   and (select revision=2 and due_ms is null and on_timeout is null from private.hill_arcade_runs where id=rid)
+   and not exists(select from private.hill_arcade_scores where run_id=rid)
+   and not exists(select from public.game_results where game_id=rid)
+   and not exists(select from public.player_transactions where source_game_id=rid)
+   and not (public.arcade_hill_country(u,'lobby',null,v,null,null,null)->'games' @>jsonb_build_array(jsonb_build_object('id',rid))),
+   'Abandon clears attempt, timeout and resume without score or settlement');
+ rejected:=false;
+ begin perform public.arcade_hill_country(u,'commit',rid,v,2,next_state,missed);
+ exception when others then if sqlerrm<>'golf:stale' then raise;end if;rejected:=true;end;
+ perform pg_temp.links_assert(rejected,'Abandoned round cannot reopen');
+ who:=gen_random_uuid();
+ perform public.arcade_hill_country(u,'create',who,v,null,(s #- '{h,round,flight}')||jsonb_build_object('id',who),null);
+ perform pg_temp.links_assert(public.arcade_hill_country(u,'abandon',rid,v,1,null,null)->>'revision'='2'
+   and public.arcade_hill_country(u,'read',who,v,null,null,null)#>>'{state,phase}'='play','Late duplicate leaves new round alone');
 end $solo$;
 rollback to savepoint links_live;
 savepoint links_async;
