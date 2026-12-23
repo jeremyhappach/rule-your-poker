@@ -10,6 +10,17 @@ export function geo([west,,east,north],[x,y]){
   const step=(east-west)/4096
   return [180/Math.PI*(west+x*step)/6378137,180/Math.PI*Math.atan(Math.sinh((north-y*step)/6378137))]
 }
+export const landmarks={
+  2:[['bush','Bush']],4:[['ring','Tree ring']],5:[['bend','Left turn']],
+  6:[['tree','Guard tree']],7:[['turn7','Late right']],
+  8:[['road8','Road edge'],['mulch8','Mulch bed']],9:[['woods9','Tree stand']]
+}
+export const bendKey={5:'bend',7:'turn7'}
+export function sideOf(a,b,p){
+  // North is up and image y increases southward.
+  return Math.sign((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]))
+}
+
 export function heights({side,step,feet10}){
   const bytes=Uint8Array.from(atob(feet10),x=>x.charCodeAt(0)),view=new DataView(bytes.buffer)
   const read=(x,y)=>view.getInt16(2*(y*side+x),true)/10
@@ -89,7 +100,8 @@ export function atlas(survey,images,mark){
   const distance=(a,b)=>dist(a,b)/pxPerFoot
   function fit(kind){
     scope=kind;framed=true
-    const list=kind==='group'?refs.slice(0,3):kind==='six'?refs.slice(0,6):kind==='all'?refs:[refs[index]]
+    const count={group:3,six:6,nine:9,all:refs.length}[kind]
+    const list=count?refs.slice(0,count):[refs[index]]
     const bounds=list.flatMap(ref=>[ref.tee,ref.pin])
     const extent=k=>[Math.min(...bounds.map(v=>v[k])),Math.max(...bounds.map(v=>v[k]))]
     const [l,r]=extent(0),[t,b]=extent(1)
@@ -197,7 +209,8 @@ export function atlas(survey,images,mark){
       parts.push('White dots · game trunks on selected hole')
     }
     if(checked('tees')){
-      const list=scope==='group'?[0,1,2]:scope==='six'?[0,1,2,3,4,5]:scope==='all'?refs.map((_,i)=>i):[index]
+      const count={group:3,six:6,nine:9,all:refs.length}[scope]
+      const list=count?Array.from({length:count},(_,i)=>i):[index]
       const order=list.includes(index)?list.filter(i=>i!==index).concat(index):list
       for(const i of order){
         const f=refs[i]
@@ -216,13 +229,14 @@ export function atlas(survey,images,mark){
     for(let n=1;n<=refs.length;n++){
       const a=marks['t'+n],b=marks['b'+n],prev=marks['b'+(n-1)]
       if(prev&&a)path([screen(prev),screen(a)],'#ffffff',2,[2,5])
-      if(a&&b&&n===5&&marks.bend){
-        route(a,marks.bend,sketchColor,'H5',true,true)
-        route(marks.bend,b,sketchColor,'↰',false,true)
+      const bend=marks[bendKey[n]]
+      if(a&&b&&bend){
+        route(a,bend,sketchColor,'H'+n,true,true)
+        route(bend,b,sketchColor,sideOf(a,bend,b)>0?'↱':'↰',false,true)
       }else if(a&&b)route(a,b,sketchColor,'H'+n,true,true)
       else if(a||b)text(screen(a||b),(a?'Tee ':'Pin ')+n,sketchColor)
     }
-    for(const [key,label] of [['bush','Bush'],['ring','Tree ring'],['bend','Left turn'],['tree','Guard tree']]){
+    for(const [key,label] of Object.values(landmarks).flat()){
       if(!marks[key])continue
       const p=screen(marks[key])
       disc(p,7,'#24582c',sketchColor,2);text([p[0],p[1]-20],label,sketchColor)
@@ -279,6 +293,7 @@ export function atlas(survey,images,mark){
   $('fit').onclick=()=>fit('hole')
   $('return').onclick=()=>fit('group')
   $('six').onclick=()=>fit('six')
+  $('nine').onclick=()=>fit('nine')
   $('all').onclick=()=>fit('all')
   $('plus').onclick=()=>magnify(1.45)
   $('minus').onclick=()=>magnify(1/1.45)

@@ -3,7 +3,7 @@ import {test} from 'node:test'
 import {readFileSync} from 'node:fs'
 import {once} from 'node:events'
 import {server} from './serve.mjs'
-import {dist,geo,guideMatrix,toMap,contours,heights} from './map.mjs'
+import {dist,geo,guideMatrix,toMap,contours,heights,sideOf} from './map.mjs'
 import {fieldFor,withRoundRules} from '../../../../src/lib/frolf/field.mjs'
 import {PARK_WOODS} from '../../../../src/lib/frolf/identity.mjs'
 const read=path=>JSON.parse(readFileSync(new URL(path,import.meta.url)))
@@ -28,6 +28,13 @@ test('private server is read only and excludes raw sources, credentials and dire
   for(const path of ['/24461470.laz','/.env','/layout.pdf','/src/','/survey.py','/../.git/config'])
     assert.equal((await request(path)).status,404)
   assert.equal((await request('/course.json','POST')).status,404)
+})
+
+test('doglegs and roadside landmarks use the thrower’s right on a north-up map',()=>{
+  assert.equal(sideOf([0,9],[0,1],[2,1]),1)
+  assert.equal(sideOf([0,9],[0,1],[-2,1]),-1)
+  assert.equal(sideOf([0,1],[0,9],[-2,1]),1)
+  assert.equal(sideOf([0,1],[0,9],[0,7]),0)
 })
 
 // Reference inputs are private. Run this check explicitly after importing.

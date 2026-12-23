@@ -19,7 +19,13 @@ first two looked OK to the player at review, without a precise pin survey.
 From there the player crossed the road to a shorter uphill 3, crossed again
 to a short straight 4 with the pin inside a ring of trees, and crossed again
 to a longer dogleg left on 5. Hole 6 played shorter and uphill with a giant
-tree guarding the basket. A crossing describes the walk to the next tee.
+tree guarding the basket. Hole 7 climbed and bent right near its basket.
+The walk from 7 up to 8 was a separate, very steep climb. Hole 8 had the road
+to the thrower's right and a basket in a large mulch bed. Hole 9 was very
+short, densely wooded and steeply downhill. The map checks the last turn,
+the side of the road marker, and the net climb between 7 and 8. The climb
+uses endpoints on the 2022 terrain and does not measure the walking path.
+A crossing describes the walk to the next tee.
 No throw over a road or modern hole identity is assumed. Both
 [Ledgestone](https://shopledgestone.com/blogs/news/2021-course-preview-bradley)
 and [UDisc](https://udisc.com/courses/bradley-park-XESG) date a redesign to

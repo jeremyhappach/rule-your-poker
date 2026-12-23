@@ -1,4 +1,4 @@
-import {atlas,geo} from './map.mjs'
+import {atlas,geo,landmarks,bendKey,sideOf} from './map.mjs'
 import {fieldFor,withRoundRules} from '/src/lib/frolf/field.mjs'
 import {PARK_WOODS,FIXED_PUTT} from '/src/lib/frolf/identity.mjs'
 import {simulate} from '/src/lib/frolf/flight.mjs'
@@ -30,15 +30,17 @@ const memories=[
   'Cross the road after 2. The third is shorter and climbs uphill.',
   'Cross the road again. A short, straight shot finishes inside a ring of trees.',
   'Cross the road again. This longer hole bends left.',
-  'A shorter uphill shot, with a giant tree guarding the basket.'
+  'A shorter uphill shot, with a giant tree guarding the basket.',
+  'Throw uphill, then bend right near the basket. A steep walk up a large hill leads to the eighth tee.',
+  'After the steep climb from 7, play with the road on the right. The basket sits in a large mulch bed.',
+  'A very short, steep downhill throw through lots of trees.'
 ]
-const extras={2:['bush','Bush'],4:['ring','Tree ring'],5:['bend','Left turn'],6:['tree','Guard tree']}
 const initial=Number(location.hash.match(/^#old([1-9]|1[0-8])$/)?.[1])||3
 let old=initial
 for(const h of course)$('old').add(new Option('Old '+h.number,h.number))
 function markerList(){
   const list=[['t'+old,'Tee'],['b'+old,'Basket']]
-  if(extras[old])list.push(extras[old])
+  list.push(...(landmarks[old]??[]))
   return list
 }
 function remember(n){
@@ -81,9 +83,14 @@ function choose(key){
         notes.push(Math.abs(rise)<.1?'2022 ground · level endpoints.':
           '2022 ground · '+Math.abs(rise).toFixed(1)+' ft '+(rise>0?'uphill.':'downhill.'))
       }
-      if(n===5&&marks.bend){
-        const p=marks.bend,turn=(p[0]-a[0])*(b[1]-p[1])-(p[1]-a[1])*(b[0]-p[0])
-        notes.push(Math.round(map.distance(a,p)+map.distance(p,b))+' ft via the bend · '+(turn<0?'left turn.':turn>0?'right turn.':'straight.'))
+      const bend=marks[bendKey[n]]
+      if(bend){
+        const turn=sideOf(a,bend,b),last=map.distance(bend,b)
+        notes.push(Math.round(map.distance(a,bend)+last)+' ft via the bend · '+(turn<0?'left turn':turn>0?'right turn':'straight')+' with '+Math.round(last)+' ft left.')
+      }
+      if(n===8&&marks.road8){
+        const side=sideOf(a,b,marks.road8)
+        notes.push(side===0?'Road marker on the line.':'Road marker on the '+(side>0?'right.':'left.'))
       }
     }
     if(a||b){
@@ -93,9 +100,18 @@ function choose(key){
       notes.push('From modern '+n+' · '+offsets.join(', ')+'.')
     }
   }
-  const extra=extras[old]
-  if(extra&&old!==5&&marks[extra[0]]&&marks['b'+old])
-    notes.push(extra[1]+' to basket · '+Math.round(map.distance(marks[extra[0]],marks['b'+old]))+' ft.')
+  if(!key&&(old===7||old===8)&&marks.b7&&marks.t8){
+    const z7=map.height(marks.b7),z8=map.height(marks.t8)
+    if(z7!==null&&z8!==null){
+      const change=z8-z7
+      notes.push('Walk 7 → 8 · '+Math.round(map.distance(marks.b7,marks.t8))+' ft straight across · '+
+        (Math.abs(change)<.1?'level endpoints.':Math.abs(change).toFixed(1)+' ft net '+(change>0?'climb.':'drop.')))
+    }
+  }
+  for(const [id,label] of landmarks[old]??[]){
+    if(id!==bendKey[old]&&id!=='road8'&&marks[id]&&marks['b'+old])
+      notes.push(label+' to basket · '+Math.round(map.distance(marks[id],marks['b'+old]))+' ft.')
+  }
   $('clear').disabled=!markerList().some(([id])=>marks[id])
   $('undo').disabled=!undo.length
   $('save').disabled=!Object.keys(marks).length
@@ -217,5 +233,5 @@ async function select(n,kind='hole'){
   }
   preview()
 }
-await select(initial,initial<=3?'group':initial<=6?'six':'hole')
+await select(initial,initial<=3?'group':initial<=6?'six':initial<=9?'nine':'hole')
 if(location.hash.startsWith('#old'))$('sketch').open=true
