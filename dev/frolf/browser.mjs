@@ -46,7 +46,7 @@ try{
       const view=s=>document.querySelector(s).getBoundingClientRect()
       const row=[...document.querySelectorAll('#setup button')]
       return view('#action').bottom<=innerHeight&&view('#scene').height>innerHeight*.63&&
-        view('#tools').bottom<view('#explore').top&&view('#explore').left>view('#aim').right&&
+        view('#zoom').bottom<view('#explore').top&&view('#explore').right===view('#zoom').right&&
         view('#distance').right<view('.wind').left&&
         row.length===3&&row.every(b=>b.getBoundingClientRect().top===view('#setup').top&&
           b.getBoundingClientRect().height>=44&&b.scrollWidth<=b.clientWidth+1)

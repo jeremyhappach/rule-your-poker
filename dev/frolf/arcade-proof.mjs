@@ -90,6 +90,14 @@ try{
   await page.setViewportSize({width,height})
   await touch.send('Emulation.setSafeAreaInsetsOverride',{insets:{top,bottom,left:side,right:side}})
   await checkHeader()
+  const [zoom,explore,scene]=await Promise.all(['zoom','explore','scene'].map(id=>at(id).boundingBox()))
+  assert.ok(explore.height>=44&&explore.width<80&&explore.y>=zoom.y+zoom.height)
+  assert.ok(Math.abs(explore.x+explore.width-zoom.x-zoom.width)<1)
+  assert.ok(explore.y+explore.height<=scene.y+scene.height,'Explore clipped at '+width+' × '+height)
+  assert.ok(await at('explore').evaluate(el=>{
+   const r=el.getBoundingClientRect()
+   return el.getRootNode().elementFromPoint(r.x+r.width/2,r.y+r.height/2)===el
+  }))
   const [action,meter,setup]=await Promise.all(['action','meter','setup'].map(id=>at(id).boundingBox()))
   assert.ok(action.height>=44&&action.y+action.height<=height-bottom-15.5)
   assert.ok(action.x>=side&&action.x+action.width<=width-side)

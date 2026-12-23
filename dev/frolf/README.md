@@ -28,12 +28,13 @@ invitations and grants. The next visit starts a fresh card.
 
 ## Play
 
-Select the disc, handed release and bank. Drag across the course or tap
+Select the disc, handed release and bank. Swipe up for more disc or down
+for less. Drag sideways across the course or tap
 the aim arrows. Tap the crosshair to aim at the basket. Double-tap for
 the overhead view and pinch to inspect a line. The header shows the
 distance from your lie to the basket during aiming, power and release.
 
-Tap Explore to inspect the selected line. Swipe up or down to move along
+Tap Explore below zoom to inspect the selected line. Swipe up or down to move along
 the flight, drag sideways to orbit and pinch to zoom. The flight path
 slider and Lie, Landing and Basket buttons move the camera. A red marker
 and Tree button show the first predicted trunk hit and its distance from
@@ -49,7 +50,8 @@ Tap to start, tap again to lock power, then tap in teal as the meter
 returns. Missing the whole timing window resets
 the practice meter. No stroke is recorded until a disc is thrown.
 
-With the putter inside 42 ft, aim and tap at the white power marker.
+With the putter at 42 ft or closer, the meter shows projected distance at
+full power. Tap Start putt and tap again to choose your power.
 There is no release tap. The practice boundary stops a wayward disc
 without a penalty. Every throw counts, including throws beyond eight.
 Flights offers three examples, the current card, replays and new wind

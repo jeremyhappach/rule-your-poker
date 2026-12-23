@@ -28,7 +28,6 @@
   </symbol>
   <symbol id="audio" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
   <symbol id="reel" viewBox="0 0 24 24"><path d="M3 8a10 10 0 1 1 0 8M3 3v6h6"/><path d="m10 8 6 4-6 4z" fill="currentColor"/></symbol>
-  <symbol id="compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.4 5.6L8 16l2.4-5.6z"/></symbol>
   <symbol id="wind" viewBox="0 0 24 24"><path d="m12 2 8 19-8-4-8 4z" fill="currentColor"/></symbol>
   <symbol id="fold" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></symbol>
   <symbol id="cross" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v6m0 8v6M2 12h6m8 0h6"/></symbol>
@@ -40,7 +39,7 @@
     <button id="audioBtn" aria-label="Sound" aria-pressed="true"><svg><use href="#audio"/></svg></button>
     <button id="replays" aria-label="Flights and scorecard"><svg><use href="#reel"/></svg> Flights</button>
   </header>
-  <section id="scene" aria-label="Course. Drag to aim, pinch to zoom, double tap to switch views.">
+  <section id="scene" aria-label="Course. Drag sideways to aim, swipe up for more disc or down for less, pinch to zoom, double tap to switch views.">
     <div id="stage">
       <canvas id="game"></canvas>
       <canvas id="guide"></canvas>
@@ -54,6 +53,7 @@
     <div id="tools">
       <button id="switch" aria-label="Bird’s-eye view"><svg><use href="#fold"/></svg></button>
       <button id="zoom" aria-label="Toggle zoom">2×</button>
+      <button id="explore" hidden>Explore</button>
     </div>
     <div id="flight" hidden></div>
     <div id="tour" hidden>
@@ -65,7 +65,6 @@
       <button id="reset" aria-label="Center on basket"><svg><use href="#cross"/></svg><b id="degrees"></b></button>
       <button id="right" aria-label="Aim right">›</button>
     </div>
-    <button id="explore" hidden><svg><use href="#compass"/></svg>Explore</button>
     <div id="scoutHint" hidden>Swipe to travel · Drag sideways to orbit · Pinch to zoom</div>
   </section>
   <section id="dock">

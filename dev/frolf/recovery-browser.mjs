@@ -100,6 +100,58 @@ async function enter(mode,scenario){
   await tap('skip')
   await at('explore').waitFor()
 }
+const touch=await page.context().newCDPSession(page)
+async function swipe(dy,end='touchEnd'){
+  const {x,y,width,height}=await at('scene').boundingBox()
+  const p={x:x+width/2,y:y+height/2,id:1}
+  const q={...p,x:p.x+4,y:p.y+dy}
+  const send=(type,...touchPoints)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints})
+  await send('touchStart',p)
+  await send('touchMove',q)
+  if(end==='pinch'){
+    await send('touchStart',q,{...p,x:p.x+60,id:2})
+    await send('touchMove',q,{...p,x:p.x+95,id:2})
+    await send('touchEnd')
+  }else await send(end)
+}
+async function discControls(mode){
+  const names=['Putter','Midrange','Fairway','Distance']
+  const selected=()=>page.innerText('#discChoice b')
+  const initial=await selected()
+  const settings=()=>Promise.all(['degrees','flightChoice','handChoice'].map(id=>at(id).innerText()))
+  const before=await settings()
+  const n=commands.length
+  for(const expected of [...names.slice(names.indexOf(initial)+1),'Distance']){
+    await swipe(-56)
+    assert.equal(await selected(),expected)
+  }
+  for(const expected of ['Fairway','Midrange','Putter','Putter']){
+    await swipe(56)
+    assert.equal(await selected(),expected)
+  }
+  await swipe(-16)
+  await swipe(-56,'touchCancel')
+  await swipe(-56,'pinch')
+  assert.equal(await selected(),'Putter')
+  assert.deepEqual(await settings(),before)
+  await page.waitForFunction(()=>document.getElementById('zoom').getAttribute('aria-pressed')==='true')
+  await tap('zoom')
+  await page.waitForFunction(()=>document.getElementById('zoom').getAttribute('aria-pressed')==='false')
+  await tap('explore')
+  const progress=await at('along').inputValue()
+  await swipe(-50)
+  assert.notEqual(await at('along').inputValue(),progress)
+  await tap('return')
+  await at('explore').waitFor()
+  assert.equal(await selected(),'Putter')
+  for(const expected of names.slice(1,names.indexOf(initial)+1)){
+    await swipe(-56)
+    assert.equal(await selected(),expected)
+  }
+  assert.deepEqual(await settings(),before)
+  assert.equal(commands.length,n)
+  console.log('PASS',mode,'disc order, limits, cancellation, pinch, Explore travel and aim')
+}
 async function release(){
   const start=await at('meter').boundingBox()
   const button=await at('action').boundingBox()
@@ -201,6 +253,7 @@ try{
     if(mode==='live')assert.match(await at('sheet').innerText(),/stake in play/)
     if(mode==='async')assert.match(await at('sheet').innerText(),/48-hour/)
     await tap('close')
+    await discControls(mode)
     await release()
     await landing(mode)
     assert.equal(commands.filter(c=>c.op==='finish').length,1)
@@ -231,6 +284,17 @@ try{
     await send({id:game.id,op,hole:6,...args,...op==='finish'?{attempt:card().attempt.key}:{}})
   await page.goto(url)
   await text('Start putt').waitFor()
+  const full=await at('percent').innerText()
+  assert.match(full,/^100% · \d+(?:\.\d+)? ft$/)
+  await tap('explore')
+  assert.equal(await at('scoutCarry').innerText(),full.split(' · ')[1]+' projected')
+  await tap('return')
+  await swipe(-56)
+  await text('Start throw').waitFor()
+  await swipe(56)
+  await text('Start putt').waitFor()
+  assert.equal(await at('percent').innerText(),full)
+  await page.screenshot({path:'test-results/frolf-full-putt.png'})
   // Freeze between painted frames so a busy test worker cannot turn a
   // deliberately short putt into a hole-out.
   await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now()+1500)))

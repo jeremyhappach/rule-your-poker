@@ -20,7 +20,7 @@ export function surveyView(start,from,to,w,h){
   return {scale,x:offset('x',w),y:offset('y',h)}
 }
 
-export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,club,detail,signal,survey,pan,canvasZoom=false}){
+export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,club,detail,signal,survey,pan,canvasZoom=false,canChangeClub=survey}){
   const points=new Map()
   let drag,pinch,tap,frame,view,native,exitLanding=false
   const reset=()=>{
@@ -36,7 +36,7 @@ export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,clu
   // Restore the pre-gesture heading when a tentative swipe becomes a
   // pinch, including WebKit's single-pointer gesture fallback.
   function cancelSwipe(){
-    if(drag?.moved&&!drag.pan&&(!club||!survey()||drag.axis==='aim'))aim(drag.angle)
+    if(drag?.moved&&!drag.pan&&(!club||!canChangeClub()||drag.axis==='aim'))aim(drag.angle)
     drag=tap=null
   }
   function update(next){
@@ -67,7 +67,7 @@ export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,clu
     if(event==='gestureend'||!enabled()||(!canvasZoom&&!survey())||pinch){native=null;return}
     if(event==='gesturestart'){
       native={scale:1}
-      if(club&&survey())cancelSwipe()
+      if(club&&canChangeClub())cancelSwipe()
       else drag=tap=null
     }else if(native&&e.scale>0){
       step(e.scale/native.scale)
@@ -118,7 +118,7 @@ export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,clu
         update(surveyView(view,{...start,distance:1},{...point,distance:1},scene.clientWidth,scene.clientHeight))
       }else{
         const dx=e.clientX-drag.x,dy=e.clientY-drag.y
-        if(club&&survey()&&!drag.axis){
+        if(club&&canChangeClub()&&!drag.axis){
           if(Math.abs(dx)>Math.abs(dy)*1.2)drag.axis='aim'
           else if(Math.abs(dy)>Math.abs(dx)*1.2)drag.axis='club'
           else return
@@ -136,7 +136,7 @@ export function courseGestures(scene,canvas,{enabled,zoomed,toggle,angle,aim,clu
       pinch=tap=null
       return
     }
-    if(club&&survey()&&e.type!=='pointerup')cancelSwipe()
+    if(club&&canChangeClub()&&e.type!=='pointerup')cancelSwipe()
     const single=drag
     drag=pinch=null
     if(single?.axis==='club'){

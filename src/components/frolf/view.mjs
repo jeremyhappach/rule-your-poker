@@ -154,7 +154,7 @@ export function createView(canvas,overlay,field=timberField,signal){
   const course=woods(field)
   let render=display(canvas,course)
   const c=overlay.getContext('2d')
-  const chrome=canvas.closest('#scene')?.querySelectorAll('.hud,#tools,#aim,#explore,#scoutHint,#tour')??[]
+  const chrome=canvas.closest('#scene')?.querySelectorAll('.hud,#tools,#aim,#scoutHint,#tour')??[]
   let w,h,ratio,last
   function resize(){
     w=canvas.clientWidth;h=canvas.clientHeight;ratio=Math.min(2,window.devicePixelRatio)

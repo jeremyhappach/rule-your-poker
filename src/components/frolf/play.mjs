@@ -42,8 +42,15 @@ window.addEventListener('pagehide',event=>{
 },{signal:registry.signal})
 const {reset:zoomReset,step:zoomStep}=courseGestures($('scene'),$('stage'),{
   enabled:canPlan,zoomed:()=>true,toggle:viewSwitch,angle:()=>aim,
-  // Frolf zooms the canvas. One-finger drags still aim the throw.
+  // Use Links' swipe detection while retaining Frolf's canvas camera.
   survey:()=>false,pan:()=>false,canvasZoom:true,
+  canChangeClub:canPlan,club:direction=>{
+    // The picker lists discs from fastest to slowest. Stop at either end.
+    const next=bag[bag.findIndex(d=>d.id===disc)-direction]
+    if(!next)return
+    disc=next.id
+    plan()
+  },
   aim:n=>{aim=wrap(n);plan()},detail:view=>{
     scale=view.scale;$('zoom').textContent=scale>1?'1×':'2×'
     $('zoom').setAttribute('aria-pressed',String(scale>1))
@@ -53,17 +60,25 @@ function viewSwitch(){
   if(!canPlan())return
   zoomReset();map=!map;plan()
 }
-button('switch',viewSwitch)
-button('zoom',()=>{
+// A touch browser can suppress the click just after a swipe or pinch.
+// Handle contact once, and keep click activation for keyboard and assistive input.
+function courseButton(id,activate){
+  $(id).onpointerdown=e=>{
+    if(e.button!==0||!e.isPrimary)return
+    e.preventDefault()
+    e.stopPropagation()
+    activate()
+  }
+  button(id,e=>{if(e.detail===0)activate()})
+}
+courseButton('switch',viewSwitch)
+courseButton('zoom',()=>{
   if(!canPlan())return
   if(scale>1){zoomReset();return}
   zoomStep(2)
 })
-// Touch browsers can suppress a click immediately after an aiming drag.
 for(const [id,delta] of [['left',-.5],['right',.5],['reset',0]]){
-  const adjust=()=>{aim=delta?wrap(aim+delta):heading();plan()}
-  $(id).onpointerdown=e=>{if(e.button===0){e.preventDefault();adjust()}}
-  button(id,e=>{if(e.detail===0)adjust()})
+  courseButton(id,()=>{aim=delta?wrap(aim+delta):heading();plan()})
 }
 function readDistance(yards){
   const value=feet(yards)+' ft to basket'
@@ -98,7 +113,7 @@ function plan(){
   $('action').textContent=putt?'Start putt':'Start throw'
   const hit=preview.events.find(e=>e.kind==='tree')
   $('hint').textContent=putt?'Tap once for power':hit?'Tree at '+feet(dist(card.lie,hit.p))+' ft':'Drag to aim · Pinch to zoom'
-  $('percent').textContent=putt?'Putt':pct(predicted)+' power · '+feet(preview.travel)+' ft'
+  $('percent').textContent=(putt?'100%':pct(predicted)+' power')+' · '+feet(preview.travel)+' ft'
   $('switch').setAttribute('aria-pressed',String(map))
   $('degrees').textContent=Number(wrap(aim-heading()).toFixed(1))+'°'
   refreshWind(card.wind,aim)
@@ -135,7 +150,7 @@ function setPreview(shot){
   if(scout.stop)goTo(scout.stop)
   else paintScout()
 }
-button('explore',()=>{
+courseButton('explore',()=>{
   if(!canPlan())return
   setMode('explore')
   scout={progress:.42,yaw:-24,zoom:1,stop:preview.events.some(e=>e.kind==='tree')?'tree':null}
@@ -157,7 +172,7 @@ function returnToThrow(){
   setMode('plan')
   plan()
 }
-button('return',returnToThrow)
+courseButton('return',returnToThrow)
 window.addEventListener('keydown',e=>{if(e.key==='Escape')returnToThrow()},{signal:registry.signal})
 
 const pointers=new Map()

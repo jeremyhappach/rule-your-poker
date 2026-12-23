@@ -1,3 +1,9 @@
+# P-Town Frolf · Disc swipes, Explore and putt distance · December 22, 2026 · phone smoke pending
+
+During setup, swipe up from Putter through Midrange and Fairway to Distance, or down to reverse. Each swipe changes one disc and stops at either end. Explore sits below zoom. In Explore, a vertical swipe moves along the flight. At 42 ft or closer, the putter shows the predicted distance at 100% power before the meter starts. The player still chooses the power without a target line.
+
+On iPhone, try both orientations, change discs after a pinch, drag in Explore and return to the same aim. Compare the putt distance with Explore at full power. [Touch and recovery tests](../../dev/frolf/recovery-browser.mjs) cover all three modes. [Arcade checks](../../dev/frolf/arcade-proof.mjs) cover the button layout.
+
 # P-Town Frolf · Shot controls · December 22, 2026 · phone smoke pending
 
 The meter stays above Disc, Flight and Hand throughout the throw. Short, wide boards put Start throw beside those selectors. The button is at least 44 px high with at least 16 px of space above the bottom safe area. The fullscreen shell still owns the inset. Throw timing, inputs and rules are unchanged.
