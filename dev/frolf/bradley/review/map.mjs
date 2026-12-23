@@ -13,7 +13,14 @@ export function geo([west,,east,north],[x,y]){
 export const landmarks={
   2:[['bush','Bush']],4:[['ring','Tree ring']],5:[['bend','Left turn']],
   6:[['tree','Guard tree']],7:[['turn7','Late right']],
-  8:[['road8','Road edge'],['mulch8','Mulch bed']],9:[['woods9','Tree stand']]
+  8:[['road8','Road edge'],['mulch8','Mulch bed']],9:[['woods9','Tree stand']],
+  10:[['cross11','Crossing to 11']],11:[['canopy11','11–12 canopy']]
+}
+export function directionGap(a,b,c,d){
+  if(!dist(a,b)||!dist(c,d))return null
+  const angle=(p,q)=>Math.atan2(q[1]-p[1],q[0]-p[0])
+  const diff=Math.abs(angle(a,b)-angle(c,d))
+  return Math.min(diff,2*Math.PI-diff)*180/Math.PI
 }
 export const bendKey={5:'bend',7:'turn7'}
 export function sideOf(a,b,p){
@@ -98,10 +105,13 @@ export function atlas(survey,images,mark){
   const screen=([x,y])=>[w/2+(x-center[0])*zoom,h/2+(y-center[1])*zoom]
   const world=([x,y])=>[center[0]+(x-w/2)/zoom,center[1]+(y-h/2)/zoom]
   const distance=(a,b)=>dist(a,b)/pxPerFoot
+  function indices(kind){
+    const range={group:[0,3],six:[0,6],nine:[0,9],lower:[9,12],all:[0,refs.length]}[kind]
+    return range?Array.from({length:range[1]-range[0]},(_,i)=>range[0]+i):[index]
+  }
   function fit(kind){
     scope=kind;framed=true
-    const count={group:3,six:6,nine:9,all:refs.length}[kind]
-    const list=count?refs.slice(0,count):[refs[index]]
+    const list=indices(kind).map(i=>refs[i])
     const bounds=list.flatMap(ref=>[ref.tee,ref.pin])
     const extent=k=>[Math.min(...bounds.map(v=>v[k])),Math.max(...bounds.map(v=>v[k]))]
     const [l,r]=extent(0),[t,b]=extent(1)
@@ -135,7 +145,7 @@ export function atlas(survey,images,mark){
     g.strokeStyle='#0c231f';g.lineWidth=3.5;g.strokeText(str,x,y)
     g.fillStyle=color;g.fillText(str,x,y)
   }
-  function route(a,b,color,label,active,dashed=false){
+  function route(a,b,color,label,active,dashed=false,length=distance(a,b)){
     const start=screen(a),end=screen(b),dx=end[0]-start[0],dy=end[1]-start[1]
     const len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len
     const arrow=(t,d)=>[start[0]+t*dx-uy*d,start[1]+t*dy+ux*d]
@@ -146,7 +156,7 @@ export function atlas(survey,images,mark){
     g.fillStyle='#102d26';g.textBaseline='middle';g.textAlign='center'
     g.font='800 12px system-ui';g.fillText(label,...start)
     disc(end,7,'#102b23',color,2);disc(end,2.4,color,color)
-    if(len>90)text(arrow(.5,-22),Math.round(distance(a,b))+' ft',color)
+    if(len>90)text(arrow(.5,-22),Math.round(length)+' ft',color)
   }
   function draw(){
     if(!field||!center)return
@@ -209,12 +219,11 @@ export function atlas(survey,images,mark){
       parts.push('White dots · game trunks on selected hole')
     }
     if(checked('tees')){
-      const count={group:3,six:6,nine:9,all:refs.length}[scope]
-      const list=count?Array.from({length:count},(_,i)=>i):[index]
+      const list=indices(scope)
       const order=list.includes(index)?list.filter(i=>i!==index).concat(index):list
       for(const i of order){
         const f=refs[i]
-        route(f.tee,f.pin,colors[i%3],i+1,i===index)
+        route(f.tee,f.pin,colors[i%3],i+1,i===index,false,f.length)
       }
       parts.push('Numbered tees → ringed baskets · modern estimates')
     }
@@ -228,7 +237,10 @@ export function atlas(survey,images,mark){
     }
     for(let n=1;n<=refs.length;n++){
       const a=marks['t'+n],b=marks['b'+n],prev=marks['b'+(n-1)]
-      if(prev&&a)path([screen(prev),screen(a)],'#ffffff',2,[2,5])
+      if(prev&&a){
+        const walk=n===11&&marks.cross11?[prev,marks.cross11,a]:[prev,a]
+        path(walk.map(screen),'#ffffff',2,[2,5])
+      }
       const bend=marks[bendKey[n]]
       if(a&&b&&bend){
         route(a,bend,sketchColor,'H'+n,true,true)
@@ -294,6 +306,7 @@ export function atlas(survey,images,mark){
   $('return').onclick=()=>fit('group')
   $('six').onclick=()=>fit('six')
   $('nine').onclick=()=>fit('nine')
+  $('lower').onclick=()=>fit('lower')
   $('all').onclick=()=>fit('all')
   $('plus').onclick=()=>magnify(1.45)
   $('minus').onclick=()=>magnify(1/1.45)

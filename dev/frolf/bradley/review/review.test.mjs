@@ -3,7 +3,7 @@ import {test} from 'node:test'
 import {readFileSync} from 'node:fs'
 import {once} from 'node:events'
 import {server} from './serve.mjs'
-import {dist,geo,guideMatrix,toMap,contours,heights,sideOf} from './map.mjs'
+import {dist,geo,guideMatrix,toMap,contours,heights,sideOf,directionGap} from './map.mjs'
 import {fieldFor,withRoundRules} from '../../../../src/lib/frolf/field.mjs'
 import {PARK_WOODS} from '../../../../src/lib/frolf/identity.mjs'
 const read=path=>JSON.parse(readFileSync(new URL(path,import.meta.url)))
@@ -35,6 +35,13 @@ test('doglegs and roadside landmarks use the thrower’s right on a north-up map
   assert.equal(sideOf([0,9],[0,1],[-2,1]),-1)
   assert.equal(sideOf([0,1],[0,9],[-2,1]),1)
   assert.equal(sideOf([0,1],[0,9],[0,7]),0)
+})
+
+test('opposing fairways use the smaller angle and reject zero-length lines',()=>{
+  const origin=[0,0]
+  assert.equal(directionGap(origin,[2,0],[4,5],[1,5]),180)
+  assert.equal(directionGap(origin,[-1,1],origin,[-1,-1]),90)
+  assert.equal(directionGap(origin,origin,[4,5],[1,5]),null)
 })
 
 // Reference inputs are private. Run this check explicitly after importing.

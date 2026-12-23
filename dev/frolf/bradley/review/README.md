@@ -26,6 +26,13 @@ short, densely wooded and steeply downhill. The map checks the last turn,
 the side of the road marker, and the net climb between 7 and 8. The climb
 uses endpoints on the 2022 terrain and does not measure the walking path.
 A crossing describes the walk to the next tee.
+
+Holes 10–12 are tentative recollections. Tee 10 may have been near the ninth
+basket with a relatively straightforward shot. A road crossing may have led
+to 11 and 12, two opposing holes with a canopy between them. Mark the crossing
+under Old 10 and the canopy once under Old 11. The canopy is a shared landmark,
+not evidence of any specific trunk or collision. Compare the distance from 9
+to 10 and the angle between the marked throws independently from the game.
 No throw over a road or modern hole identity is assumed. Both
 [Ledgestone](https://shopledgestone.com/blogs/news/2021-course-preview-bradley)
 and [UDisc](https://udisc.com/courses/bradley-park-XESG) date a redesign to

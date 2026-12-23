@@ -1,4 +1,4 @@
-import {atlas,geo,landmarks,bendKey,sideOf} from './map.mjs'
+import {atlas,geo,landmarks,bendKey,sideOf,directionGap} from './map.mjs'
 import {fieldFor,withRoundRules} from '/src/lib/frolf/field.mjs'
 import {PARK_WOODS,FIXED_PUTT} from '/src/lib/frolf/identity.mjs'
 import {simulate} from '/src/lib/frolf/flight.mjs'
@@ -33,7 +33,10 @@ const memories=[
   'A shorter uphill shot, with a giant tree guarding the basket.',
   'Throw uphill, then bend right near the basket. A steep walk up a large hill leads to the eighth tee.',
   'After the steep climb from 7, play with the road on the right. The basket sits in a large mulch bed.',
-  'A very short, steep downhill throw through lots of trees.'
+  'A very short, steep downhill throw through lots of trees.',
+  'Possibly a straightforward hole starting close to the ninth basket. Cross the road on the way to 11.',
+  'Possibly across the road from 10. Play in the opposite direction to 12, with tree canopy between the two fairways.',
+  'Possibly the return alongside 11. Mark the shared canopy once under Old 11.'
 ]
 const initial=Number(location.hash.match(/^#old([1-9]|1[0-8])$/)?.[1])||3
 let old=initial
@@ -46,9 +49,16 @@ function markerList(){
 function remember(n){
   old=n
   $('old').value=String(n)
+  $('confidence').textContent=n>=10&&n<=12?'TENTATIVE MEMORY':'PLAYER MEMORY'
   $('memory').textContent=memories[n-1]||'The original route for this hole is still unknown.'
   const ref=survey.holes[n-1]
   $('observation').textContent='Modern '+n+' · '+Math.round(ref.length)+' ft · '+Math.abs(ref.rise).toFixed(1)+' ft '+(ref.rise>0?'uphill':'downhill')+'. Historical placement unverified.'
+  if(n===10)$('observation').textContent+=' Modern 9 and 10 are about '+Math.round(map.distance(survey.holes[8].pin,ref.tee))+' ft apart, basket to tee.'
+  if(n===11||n===12){
+    const a=survey.holes[10],b=survey.holes[11]
+    const gap=directionGap(a.tee,a.pin,b.tee,b.pin)
+    $('observation').textContent+=' Modern 11 and 12 run '+Math.round(gap)+'° apart. Opposite is 180°.'
+  }
   $('markers').replaceChildren(...markerList().map(([id,label])=>{
     const button=document.createElement('button')
     button.textContent=label;button.dataset.key=id
@@ -108,8 +118,16 @@ function choose(key){
         (Math.abs(change)<.1?'level endpoints.':Math.abs(change).toFixed(1)+' ft net '+(change>0?'climb.':'drop.')))
     }
   }
+  if(!key&&(old===9||old===10)&&marks.b9&&marks.t10)
+    notes.push('9 basket to 10 tee · '+Math.round(map.distance(marks.b9,marks.t10))+' ft direct.')
+  if(!key&&(old===10||old===11)&&marks.b10&&marks.cross11&&marks.t11)
+    notes.push('Walk to 11 via the crossing · '+Math.round(map.distance(marks.b10,marks.cross11)+map.distance(marks.cross11,marks.t11))+' ft.')
+  if(!key&&(old===11||old===12)&&marks.t11&&marks.b11&&marks.t12&&marks.b12){
+    const gap=directionGap(marks.t11,marks.b11,marks.t12,marks.b12)
+    if(gap!==null)notes.push('Marked throws on 11 and 12 · '+Math.round(gap)+'° apart.')
+  }
   for(const [id,label] of landmarks[old]??[]){
-    if(id!==bendKey[old]&&id!=='road8'&&marks[id]&&marks['b'+old])
+    if(id!==bendKey[old]&&!['road8','cross11','canopy11'].includes(id)&&marks[id]&&marks['b'+old])
       notes.push(label+' to basket · '+Math.round(map.distance(marks[id],marks['b'+old]))+' ft.')
   }
   $('clear').disabled=!markerList().some(([id])=>marks[id])
@@ -233,5 +251,5 @@ async function select(n,kind='hole'){
   }
   preview()
 }
-await select(initial,initial<=3?'group':initial<=6?'six':initial<=9?'nine':'hole')
+await select(initial,initial<=3?'group':initial<=6?'six':initial<=9?'nine':initial<=12?'lower':'hole')
 if(location.hash.startsWith('#old'))$('sketch').open=true
