@@ -35,7 +35,7 @@ await page.exposeFunction('read',cmd=>{
   assert.equal(cmd.op,'read')
   const h=roundCard(mount,1,number,settings)
   const ball=puttFeet?rest(h,[h.pin[0],h.pin[1]-puttFeet/3],()=>0):
-    number===1?rest(h,approachYards===12?[6,314]:approachYards===30?[-6.6785,298.8108]:[-2.5476,307.9186],()=>0):rest(h,h.tee.at,()=>0,true)
+    number===1?rest(h,approachYards===206?[5,120]:approachYards===12?[6,314]:approachYards===30?[-6.6785,298.8108]:[-2.5476,307.9186],()=>0):rest(h,h.tee.at,()=>0,true)
   if(puttFeet)assert.equal(ball.ground,'green')
   else if(number===1)assert(Math.abs(dist(ball.p,h.pin)-approachYards)<.01&&ball.ground===(approachYards===12?'rough':'fairway'))
   return {h,id:game,revision:number,table:{id:game,hostUserId:user},mode,phase:'play',mine:true,
@@ -147,6 +147,39 @@ async function swipe(dy,second=false,horizontal=false){
   await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
 }
 try{
+  approachYards=206
+  for(number of [1,2]){
+    for(const [width,height] of [[390,844],[844,390]]){
+      await page.setViewportSize({width,height})
+      await page.goto('http://links.test/')
+      await q('Tap').waitFor()
+      if(number===1)assert.equal(await q('Distance').innerText(),'206 YD')
+      if(number===1)await q('Prev').tap()
+      await q('R').tap()
+      const state=async()=>[await view(),await heading(),await q('Club').inputValue(),await q('Tap').innerText(),
+        await q('Distance').innerText(),await q('Needle').getAttribute('style')]
+      for(const camera of ['Behind player','Bird’s-eye view']){
+        if(camera==='Bird’s-eye view')await tapView('Plan',camera)
+        const before=await state(),plan=await pixels()
+        assert.equal(before[0],camera)
+        const button=await q('Breaks').boundingBox()
+        assert.ok(button.width>=44&&button.height>=44)
+        await gridAfter(()=>q('Breaks').tap())
+        assert.equal(await q('Breaks').getAttribute('aria-pressed'),'true')
+        assert.deepEqual(await state(),before)
+        const canvas=await q('Contours').boundingBox()
+        assert.ok(canvas.width>150&&canvas.height>140)
+        await capture('green-'+number+'-'+width+'-'+(camera==='Behind player'?'player':'map'))
+        await q('Breaks').tap()
+        assert(await q('Preview').isHidden())
+        assert.deepEqual(await state(),before)
+        assert.equal(await pixels()===plan,true,'returned to the same shot image')
+      }
+      console.log('PASS green preview and shot restore in both views',number===1?'206-yard approach':'tee',width,height)
+    }
+  }
+  number=1
+  approachYards=20
   puttFeet=30
   for(const [width,height] of [[390,844],[844,390]]){
     await page.setViewportSize({width,height})
@@ -281,6 +314,7 @@ try{
   await drag(false,-42,4)
   const savedScale=await scale(),priorAim=await heading()
   await q('Scout').tap()
+  assert.equal(await q('Scout').getAttribute('aria-pressed'),'true','Explore accepted after a pinch')
   await pinch(38,68)
   await drag(true,0,-48)
   await q('Scout').tap()

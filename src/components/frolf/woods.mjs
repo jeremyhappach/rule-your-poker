@@ -102,7 +102,9 @@ export function woods(field=timberField){
     tree.crown=m.data.length/6
     const leaf=pick(['#639944','#83ae44','#377445','#94b344','#42824b','#aab741'])
     if(oak){
-      const width=h*(.16+rng()*.072)
+      // Keep the inner branches out of the sight line on the new layout.
+      const natural=h*(.16+rng()*.072)
+      const width=field.woods&&y>0&&y<length?Math.min(natural,(Math.abs(x)-2.5)/2):natural
       for(let j=0;j<(detailed?8:4);j++){
         const a=j*2.4+x
         const spread=j===0?0:width*(.45+rng()*.5)

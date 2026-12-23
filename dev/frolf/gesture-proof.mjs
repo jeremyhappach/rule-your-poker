@@ -12,7 +12,7 @@ const user=randomUUID()
 let now=Date.now(),game,prior=[],revision=0
 function open(mode,index){
   game=create(index&&mode==='arcade'?game.id:randomUUID(),user,mode,bradley,0,0,now,index,
-    {rounds:mode==='arcade'?18:1,side:'front'})
+    {rounds:mode==='arcade'?18:1,side:'front',putt:'fixed/2',woods:'park/2'})
   if(mode!=='arcade')apply(game,randomUUID(),{id:game.id,key:randomUUID(),op:'accept',join:game.invite},now)
 }
 function command(cmd){
@@ -121,6 +121,10 @@ async function throwDisc(){
   assert.deepEqual(await at('powerLock').boundingBox(),mark)
   await tap('action')
   await at('flight').waitFor()
+  if(game.h.number===2){
+    await page.clock.fastForward(1200)
+    await page.screenshot({path:'test-results/bradley-2-flight.png'})
+  }
   if(game.h.number!==4)await page.clock.fastForward(16000)
   assert.equal(game.cards[0].shots.length,1)
 }
@@ -161,6 +165,22 @@ try{
       await page.tap('[data-style="forehand"]')
     }
     assert.equal(await page.innerText('#handChoice b'),'Forehand')
+    if(n===2){
+      for(const [width,height] of [[844,390],[390,844]]){
+        await page.setViewportSize({width,height})
+        for(const map of [false,true]){
+          if(map)await tap('switch')
+          await pressed('switch',map)
+          await page.waitForFunction(expected=>{
+            const canvas=document.getElementById('game')
+            return !!canvas.style.background===expected&&canvas.width===canvas.clientWidth
+          },map)
+          await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+          await page.screenshot({path:'test-results/bradley-2-'+width+(map?'-map':'-tee')+'.png'})
+        }
+        await tap('switch')
+      }
+    }
     await gestures()
     await throwDisc()
     await at('watch').waitFor({timeout:18000})

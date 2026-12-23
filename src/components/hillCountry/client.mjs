@@ -6,7 +6,7 @@ import {totals,order,MOUNT} from '../../lib/hillCountry/rounds.mjs'
 import {illustrate} from './art.mjs'
 import {map} from './course.mjs'
 
-import {target,windRead,puttRead} from './contours.mjs'
+import {target,windRead,puttRead,greenPreview} from './contours.mjs'
 import {playImpact,preloadSounds,holeOut,scoreName} from './impact.mjs'
 import {courseGestures,minSurveyZoom,maxSurveyZoom} from './gestures.mjs'
 import {shotSummary,sampleShotClock,meterFrame,powerOffset,foregroundShot} from './tracking.mjs'
@@ -543,6 +543,7 @@ function rangeText(h,b){
   return b.ground==='green'?(yards*3).toFixed(1)+' FT':Math.round(yards)+' YD'
 }
 function round(v){
+  setPreview(false)
   setup=null
   dismiss();resetZoom();screen='round';show(panel,false);show(q('Replay'),false);show(q('Game'),true)
   q('Back').style.visibility='visible';q('Plan').style.visibility='visible'
@@ -615,6 +616,7 @@ function draw(){
   show(q('Zoom'),true)
   show(q('Explore'),surveyView&&!btn.disabled&&!shot)
   if(surveyView)say('Scale',Math.round(magnification*100)+'%')
+  show(q('Breaks'),!!h.green?.length)
   show(q('Scout'),!!h.round&&!btn.disabled&&!shot)
   say('Scout',setup?'Exit Explore':'Explore')
   q('Scout').setAttribute('aria-pressed',String(!!setup))
@@ -645,6 +647,15 @@ function draw(){
 const aimBase=document.createElement('canvas')
 let flowFrame,detailScale=1
 function stopFlow(){cancelAnimationFrame(flowFrame)}
+function setPreview(open){
+  show(q('Preview'),open)
+  q('Breaks').setAttribute('aria-pressed',String(open))
+}
+q('Breaks').onclick=()=>{
+  if(screen!=='round'||!game.h.green?.length)return
+  setPreview(q('Preview').hidden)
+  drawAim()
+}
 function drawAim(){
   stopFlow()
   if(!putter(k)){
@@ -654,20 +665,26 @@ function drawAim(){
     q('Compass').style.visibility=wind.mph?'visible':'hidden'
     q('Wind').setAttribute('aria-label',wind.mph?'Wind '+wind.mph+' MPH, '+Math.round(wind.angle)+' degrees clockwise from aim':'Calm')
   }
-  const flow=courseMap.aim(k,angle,detailScale)
-  if(!flow||shot||btn.disabled)return
+  const preview=!q('Preview').hidden
+  const canvas=q(preview?'Contours':'Map')
+  const flow=preview?greenPreview(canvas,game.h,game.display):courseMap.aim(k,angle,detailScale)
+  if(!flow||!preview&&(shot||btn.disabled))return
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return flow(0)
-  const canvas=q('Map'),c=canvas.getContext('2d')
+  const c=canvas.getContext('2d')
   if(aimBase.width!==canvas.width||aimBase.height!==canvas.height){
     aimBase.width=canvas.width;aimBase.height=canvas.height
   }
-  aimBase.getContext('2d').drawImage(canvas,0,0)
+  const base=aimBase.getContext('2d')
+  base.clearRect(0,0,canvas.width,canvas.height)
+  base.drawImage(canvas,0,0)
   let last=-Infinity
   function animateFlow(time){
-    if(disposed||screen!=='round'||shot)return
+    if(disposed||screen!=='round'||shot&&!preview)return
     if(time-last>=1000/30&&!document.hidden){
       last=time
-      c.save();c.resetTransform();c.drawImage(aimBase,0,0);c.restore()
+      c.save();c.resetTransform()
+      if(preview)c.clearRect(0,0,canvas.width,canvas.height)
+      c.drawImage(aimBase,0,0);c.restore()
       flow(time)
     }
     flowFrame=requestAnimationFrame(animateFlow)
@@ -701,7 +718,7 @@ function toggleZoom(){
   setCamera(camera==='landing'?beforeZoom:'landing')
 }
 const {reset:resetZoom,step:zoomStep,restore:restoreZoom}=courseGestures(scene,q('Map'),{
-  enabled:()=>screen==='round'&&!btn.disabled&&!shot&&!busy,
+  enabled:()=>screen==='round'&&q('Preview').hidden&&!btn.disabled&&!shot&&!busy,
   survey:()=>!!game?.h?.round,
   pan:()=>!!setup,
   club:step=>swipeClub(step),
@@ -848,6 +865,7 @@ function tap(e,where='Button'){
   if(!shot){
     if(sound)preloadSounds()
     dismiss()
+    if(!q('Preview').hidden){setPreview(false);drawAim()}
     if(camera!=='player')setCamera('player')
     stopFlow();resetZoom()
     const key=uuid()

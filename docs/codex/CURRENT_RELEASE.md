@@ -1,3 +1,13 @@
+# River City Run, Bradley Park and Links · December 23, 2026 · phone smoke pending
+
+The Boat and War Drive keep their original clocks and scoring. The HUD drops the fixed-run label and countdown. The last hit shows GAME OVER. [Browser check](../../dev/river-city-run/hud-browser.mjs) covers both orientations.
+
+New Bradley rounds use `woods: park/2`. The shared field keeps 479 of 1,054 survey trees, including 15 of 59 on hole 2. The tee, basket, terrain, roads, creek, OB and putt rules are unchanged. Saved rounds and existing offers without the field retain the original forest. The [rollback proof](../../supabase/hill-country/frolf-rollback.sql) passed before and after installing the [migration](../../supabase/migrations/20261223214144_frolf_bradley_woods.sql). Run [activation](../../supabase/hill-country/activate-bradley-woods.sql) after confirming production serves the compatible release. Setting `open_woods` to false stops new assignments. Keep both layouts available for saved games.
+
+In Links, tap Breaks in either view for an overhead green oriented from ball to cup. It uses the same grade as ball roll. Tap again to return to the shot. The existing close-range grid and the Live clock stay in place.
+
+On iPhone, check both River routes through the final hit. Start a fresh Bradley hole 2 and compare the tee, map and flight. On Mount Hawley, try Breaks from a tee and a long approach in both orientations, checking the club, aim and power marker after closing it.
+
 # P-Town Frolf · Fixed putt distance · December 22, 2026 · phone smoke pending
 
 New Arcade, practice, Async and Live rounds use a fixed 50 ft putter at 42 ft or closer. On level, clear ground in calm air, half power travels 25 ft. Wind, terrain and collisions still apply. The meter shows the full range while aiming and the player's power during the putt. There is no target on the meter.

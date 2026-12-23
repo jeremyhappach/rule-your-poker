@@ -238,7 +238,13 @@ try{
    if(!missed){
      const lock=await el('Lock').boundingBox()
      assert.ok(lock.width>=6&&lock.height>(await page.locator('.meter').boundingBox()).height)
-     if(kind==='meter')await capture('locked-power')
+     if(kind==='meter'){
+       await capture('locked-power')
+       await el('Breaks').tap()
+       assert(await el('Preview').isVisible())
+       await el('Breaks').tap()
+       assert(await el('Preview').isHidden())
+     }
      await until(1900)
      assert.deepEqual(await el('Lock').boundingBox(),lock)
    }

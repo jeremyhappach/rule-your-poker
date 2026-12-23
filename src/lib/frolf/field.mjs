@@ -1,13 +1,38 @@
 import {inside,check,elevation,grade} from '../hillCountry/rules.mjs'
 import {dist,pin,trees,bounds,tee,height,slope,rough,par,clamp,courseId} from './course.mjs'
 import {ledgestone} from './rounds.mjs'
-import {FIXED_PUTT} from './identity.mjs'
+import {FIXED_PUTT,PARK_WOODS} from './identity.mjs'
+
+function parkTrees({trees,pin}){
+  // Work in survey yards. Leave the throwing line, pad and basket open,
+  // then keep spaced groups along both edges and a looser outer grove.
+  const kept=[]
+  for(const tree of trees){
+    const [x,y]=tree
+    if(Math.hypot(x,y)<10||Math.hypot(x,y-pin[1])<8)continue
+    if(y>=0&&y<=pin[1]&&Math.abs(x)<5.5)continue
+    const spacing=9.5
+    if(kept.some(([u,v])=>Math.hypot(x-u,y-v)<spacing))continue
+    kept.push(tree)
+  }
+  return kept
+}
 
 // Survey objects are cached. Never stamp a match's rules on a shared hole.
-export function withPuttRule(field,settings){
-  if(settings?.putt===undefined)return field
-  check(settings.putt===FIXED_PUTT,'Unknown putt version')
-  return {...field,putt:settings.putt}
+export function withRoundRules(field,settings){
+  const {putt,woods}=settings??{}
+  if(putt===undefined&&woods===undefined)return field
+  const result={...field}
+  if(putt!==undefined){
+    check(putt===FIXED_PUTT,'Unknown putt version')
+    result.putt=putt
+  }
+  if(woods!==undefined){
+    check(woods===PARK_WOODS&&field.course===ledgestone.key,'Unknown tree layout')
+    result.woods=woods
+    result.trees=parkTrees(field)
+  }
+  return result
 }
 
 export const timberField={number:1,course:courseId,feet:285,par,tee,pin,trees,bounds,height,slope,rough}

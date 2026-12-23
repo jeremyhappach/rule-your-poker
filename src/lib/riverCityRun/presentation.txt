@@ -17,8 +17,6 @@
     .hud { position: absolute; inset: calc(env(safe-area-inset-top) + 22px) 24px auto; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
     .eyebrow { color: #eeb56b; font-size: 10px; font-weight: 700; letter-spacing: .17em; text-transform: uppercase; }
     .brand { margin: 7px 0 0; font-size: 21px; font-weight: 800; letter-spacing: -.05em; }
-    .run-label { text-align: right; font-size: 10px; letter-spacing: .12em; color: #a4b1b2; line-height: 1.7; flex-shrink: 0; padding-left: 12px; }
-    .run-label strong { display: block; color: #f7f3e8; font-size: 17px; font-weight: 500; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
     .track { position: absolute; top: calc(env(safe-area-inset-top) + 89px); left: 24px; right: 24px; height: 2px; background: #ffffff18; pointer-events: none; }
     #progress { height: 100%; background: #eeb56b; transform-origin: left; transform: scaleX(0); }
     #cue { position: absolute; left: 16px; right: 16px; top: 19%; text-align: center; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .16s; }
@@ -270,6 +268,7 @@
     .war .table-controls .quiet{border:0;background:none;box-shadow:none}
     .war .settlement-ledger{background:#081531;border:1px solid #5edfc7}
     .war #arrival{top:18%;pointer-events:none}
+    #game:has(#official:not([hidden])) #tolerance,
     .war #game:has(#arrival:not([hidden])) #tolerance{visibility:hidden}
     .war #tolerance{color:#ffe9bd;text-shadow:0 1px 3px #12182b}
     .war #arrival b{font-size:27px}
@@ -278,7 +277,7 @@
 <body>
 <main id="game" aria-label="River City Run swipe-control prototype">
   <canvas id="scene" tabindex="0" aria-label="Three-lane bridge, viewed from behind your amber vehicle"></canvas>
-  <header class="hud"><div><div id="modeLabel" class="eyebrow">The Boat / Peoria</div><div class="brand">RIVER CITY RUN</div></div><div class="run-label">FIXED RUN<strong id="time">3:00</strong></div></header>
+  <header class="hud"><div><div id="modeLabel" class="eyebrow">The Boat / Peoria</div><div class="brand">RIVER CITY RUN</div></div></header>
   <div class="track"><div id="progress"></div></div>
   <div id="pickup" role="status">0 points</div><div id="collection" role="status" hidden></div>
   <div id="feedback" aria-hidden="true"></div><div id="tolerance" role="status"><i id="marker1"></i><i id="marker2"></i><span id="hitStatus">2 hits to spare</span><span id="wrenchStatus">Wrenches 0/4</span></div><div id="arrival" hidden><span class="eyebrow">East Peoria · Illinois River</span><b>PAR-A-DICE</b></div>
@@ -296,13 +295,13 @@
       <details class="rules"><summary>Table rules</summary><p>Points only. Dealer stands on soft 17. Blackjack pays 3:2; other wins pay 1:1. Ties return your wager. One player hand per deal; no splitting. Double a two-card hand if uncommitted points cover it. No insurance or surrender. Fresh six-deck shuffle each deal. Payouts round to 0.01 point. Maximum three deals.</p></details>
     </div>
   </section>
-  <section id="official" class="veil" aria-label="Final score" hidden><div class="panel"><div id="officialLabel" class="eyebrow">Shift complete</div><h1 id="officialTitle">Points banked.</h1><p id="officialDetail"></p><div class="final-number"><strong id="finalScore">0</strong><span>points · official final score</span></div><button id="retryButton" class="primary">Leaderboard →</button><span id="finalSample" class="note" hidden></span></div></section>
+  <section id="official" class="veil" aria-label="Final score" hidden><div class="panel"><div id="officialLabel" class="eyebrow"></div><h1 id="officialTitle">Points banked.</h1><p id="officialDetail"></p><div class="final-number"><strong id="finalScore">0</strong><span>points · official final score</span></div><button id="retryButton" class="primary">Leaderboard →</button><span id="finalSample" class="note" hidden></span></div></section>
 
 </main>
 <script type="module">
 'use strict';
 // One file, no assets or dependencies. Perspective-projected 3D geometry on Canvas.
-import { obstacleZ, gatePose, gateCollision, distanceAt, scoreFor, collectPickup, freshState, jumpHeight, isDucking, act, hit, stepPlatform, step, swipeDirection, handValue, shuffledShoe, createCasino, event, makeHand, blackjackActions, startDealer, nextHand, settleDeal, startHandPayout, beginDeal, blackjackAct, advanceCasino, nextDeal, leaveCasino, RUN_SECONDS, SPEED, LANE_WIDTH, JUMP_SECONDS, DUCK_SECONDS, RECOVERY_SECONDS, DRIVE_SECONDS, STOP_SECONDS, ARRIVAL_SECONDS, LANDMARK_OFFSET, GANTRY_OPENING, GANTRY_TOP, layoutFor, obstacleX, FORK_REWARD, LIFT_REWARD, money, points, cardValue } from '__CORE_URL__';
+import { obstacleZ, gatePose, gateCollision, distanceAt, scoreFor, collectPickup, freshState, jumpHeight, isDucking, act, hit, stepPlatform, step, swipeDirection, handValue, shuffledShoe, createCasino, event, makeHand, blackjackActions, startDealer, nextHand, settleDeal, startHandPayout, beginDeal, blackjackAct, advanceCasino, nextDeal, leaveCasino, RUN_SECONDS, SPEED, LANE_WIDTH, JUMP_SECONDS, DUCK_SECONDS, RECOVERY_SECONDS, DRIVE_SECONDS, STOP_SECONDS, LANDMARK_OFFSET, GANTRY_OPENING, GANTRY_TOP, layoutFor, obstacleX, FORK_REWARD, LIFT_REWARD, money, points, cardValue } from '__CORE_URL__';
 const {COURSE,FORK,LIFT,PICKUPS}=layoutFor('__COURSE_ID__');
 let state=freshState('__COURSE_ID__');
 __SCENERY__
@@ -374,7 +373,7 @@ function renderCasino(){
 
 const game = document.querySelector('#game'), canvas = document.querySelector('#scene');
 const ctx = canvas.getContext('2d', { alpha: false });
-const ui = Object.fromEntries(['start','finish','feedback','progress','time','pickup','marker1','marker2','hitStatus','wrenchStatus','collection','arrival','resultLabel','distanceScore','pickupScore','cleanScore','totalScore','moneyLabel','casino','official','officialLabel','officialTitle','officialDetail','finalScore','finalSample'].map(id => [id, document.getElementById(id)]));
+const ui = Object.fromEntries(['start','finish','feedback','progress','pickup','marker1','marker2','hitStatus','wrenchStatus','collection','arrival','resultLabel','distanceScore','pickupScore','cleanScore','totalScore','moneyLabel','casino','official','officialLabel','officialTitle','officialDetail','finalScore','finalSample'].map(id => [id, document.getElementById(id)]));
 // Presentation lives outside run state. No gameplay, collision or input owner reads it.
 let visualMode = 'night';
 const styleButtons = [];
@@ -984,9 +983,8 @@ function render() {
   ui.feedback.classList.toggle('visible',state.phase==='crashed'?state.resultTime<.23:running&&state.t<state.feedbackUntil);
   if(state.hitCount>soundedHits){metalImpact();soundedHits=state.hitCount;}
   ui.marker1.classList.toggle('spent',state.markers<2);ui.marker2.classList.toggle('spent',state.markers<1);
-  setText(ui.hitStatus,state.phase==='crashed'?'Run ended':state.markers===0?'Next hit ends run':state.markers+' hit'+(state.markers===1?'':'s')+' to spare');
+  setText(ui.hitStatus,state.phase==='crashed'?'GAME OVER':state.markers===0?'Next hit ends run':state.markers+' hit'+(state.markers===1?'':'s')+' to spare');
   setText(ui.wrenchStatus,'🔧 '+state.wrenches+'/4'+(state.repairReserve?' · REPAIR READY':''));
-  setText(ui.time,state.phase==='ready'?('3:00'):state.phase==='crashed'?'CRASHED':state.t>=ARRIVAL_SECONDS?'ARRIVED':Math.max(0,RUN_SECONDS-state.t).toFixed(1)+' s');
   ui.progress.style.transform='scaleX('+(state.distance/distanceAt(RUN_SECONDS))+')';ui.arrival.hidden=state.phase!=='arrival';
   const decision=state.phase==='finished'&&state.resultKind==='arrival';ui.finish.hidden=!decision;ui.casino.hidden=state.phase!=='casino';
   const final=authorizedTerminal&&(state.phase==='complete'||state.phase==='crashed'&&state.resultTime>=.45);ui.official.hidden=!final;
@@ -998,8 +996,10 @@ function render() {
     document.getElementById('bankButton').disabled=document.getElementById('insideButton').disabled=p<1||!authorizedDecision||pending;
   }
   if(final){
-    const crash=state.resultKind==='crash';setText(ui.officialLabel,crash?'Run ended':casino?'Par-A-Dice · visit complete':'Par-A-Dice · banked');
-    setText(ui.officialTitle,crash?'End of this shift.':state.finalScore===0?'All played out.':'Points banked.');
+    const crash=state.resultKind==='crash';
+    ui.officialLabel.hidden=crash;
+    setText(ui.officialLabel,crash?'':casino?'Par-A-Dice · visit complete':'Par-A-Dice · banked');
+    setText(ui.officialTitle,crash?'GAME OVER':state.finalScore===0?'Final score':'Points banked.');
     setText(ui.finalScore,points(state.finalScore));ui.finalSample.hidden=true;
     setText(ui.officialDetail,crash?'Road points finalized. The casino stays closed.':casino?(casino.deals?'Deal '+casino.deals+' · '+casino.lastMessage+' · '+(casino.lastNet>0?'+':'')+points(casino.lastNet)+' points.':'No deal played. Your full balance is banked.'):'Your full arrival balance is your final score.');
   }

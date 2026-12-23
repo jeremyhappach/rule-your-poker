@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {fieldFor,withPuttRule} from '../../src/lib/frolf/field.mjs'
+import {fieldFor,withRoundRules} from '../../src/lib/frolf/field.mjs'
 import {simulate,isPutt} from '../../src/lib/frolf/flight.mjs'
 import {passMs,resolveThrow,centerMs} from '../../src/lib/frolf/throws.mjs'
 import {bearing,windOptions} from '../../src/lib/frolf/course.mjs'
@@ -10,7 +10,7 @@ import {reference,resolveHole} from '../../server/hillCountry/import.mjs'
 const flat={...fieldFor(),height:()=>0,slope:()=>[0,0],rough:()=>false,trees:[]}
 const club={disc:'putter',angle:0,style:'backhand'}
 const lie=[0,0],calm=[0,0]
-const fieldAt=feet=>withPuttRule({...flat,pin:[0,feet/3]},{putt:'fixed/2'})
+const fieldAt=feet=>withRoundRules({...flat,pin:[0,feet/3]},{putt:'fixed/2'})
 const putt=(field,power,aim=90,wind=calm)=>resolveThrow(lie,wind,{...club,aim,powerMs:power*passMs},field)
 
 test('fixed power sets travel and arc independently of the basket at every putt distance',()=>{
@@ -62,7 +62,7 @@ test('saved hole selects the same putter for server and display, without leaking
     assert.equal(discField(old).putt,undefined)
     assert.throws(()=>saved({...config,putt:'unknown'}))
     for(const hole of [next,old]){
-      const field=withPuttRule(fieldFor(course.holes[0]),hole.round)
+      const field=withRoundRules(fieldFor(course.holes[0]),hole.round)
       const p=[0,hole.pin[1]-6],aim=bearing(p,hole.pin)
       const server=throwDisc(hole,{ball:{p}},{club,aim,at:0},{powerTap:600},600)
       const preview=simulate(p,windOptions[0],{...club,aim,power:.5},undefined,field)

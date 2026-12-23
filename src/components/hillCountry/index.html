@@ -13,11 +13,17 @@
    <div class="scene" id="hvScene">
     <div hidden><img id="hvTall" alt=""><img id="hvWide" alt=""><img id="hvGreen" alt=""></div>
     <canvas id="hvMap" class="map" aria-label="Hole 1 with the projected landing area"></canvas>
+    <div id="hvPreview" hidden>
+     <div class="green-title">Green <small>View from the ball</small></div>
+     <canvas id="hvContours" role="img" aria-label="Green contours and flag, viewed from the ball"></canvas>
+     <div class="green-key">Dots move downhill <span>·</span> Faster on steeper slopes</div>
+    </div>
     <div class="view-tools">
     <button type="button" class="cursor-interaction zoom" id="hvZoom" aria-label="Zoom to landing area" hidden>
      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L21 21 M7 10h6"/><path class="plus" d="M10 7v6"/></svg><span id="hvZoomText">Zoom out</span>
     </button>
     <button type="button" class="cursor-interaction" id="hvScout" aria-pressed="false" hidden>Explore</button>
+    <button type="button" class="cursor-interaction" id="hvBreaks" aria-label="Green breaks" aria-pressed="false" aria-controls="hvPreview" hidden>Breaks</button>
     </div>
     <div class="explore" id="hvExplore" role="group" aria-label="Explore the shot" hidden>
      <button type="button" id="hvLess" aria-label="Zoom out">−</button>

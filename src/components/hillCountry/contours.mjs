@@ -216,6 +216,43 @@ export function puttRead(h,p){
 export function closeApproach(h,b){
   return !!h.round&&b.ground!=='green'&&dist(b.p,h.pin)<=30.001
 }
+// An independent overhead projection keeps the whole green readable even
+// when the playing camera is facing away or the pin is behind a ridge.
+export function greenPreview(canvas,h,b){
+  const pixel=Math.min(2,devicePixelRatio||1)
+  const w=canvas.width=Math.max(1,Math.round(canvas.clientWidth*pixel))
+  const H=canvas.height=Math.max(1,Math.round(canvas.clientHeight*pixel))
+  const c=canvas.getContext('2d')
+  const rad=bearing(b.p,h.pin)*Math.PI/180,co=Math.cos(rad),si=Math.sin(rad)
+  const local=([x,y])=>[x*co-y*si,-x*si-y*co]
+  const points=h.green.map(local)
+  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1])
+  const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys)
+  const scale=Math.min(w/(right-left),H/(bottom-top))*.87
+  const screen=p=>{
+    const [x,y]=local(p)
+    return [w/2+(x-(right+left)/2)*scale,H/2+(y-(top+bottom)/2)*scale]
+  }
+  const outline=new Path2D()
+  h.green.forEach((p,i)=>i?outline.lineTo(...screen(p)):outline.moveTo(...screen(p)))
+  outline.closePath()
+  c.lineJoin='round'
+  c.strokeStyle='#224e32';c.lineWidth=12*pixel;c.stroke(outline)
+  c.fillStyle='#458947';c.fill(outline)
+  const flow=approachGrid(c,h,screen,pixel)
+  c.strokeStyle='#d8ef9e';c.lineWidth=2*pixel;c.stroke(outline)
+  const [x,y]=screen(h.pin)
+  c.save();c.translate(x,y);c.scale(pixel,pixel)
+  c.beginPath();c.arc(0,0,5,0,Math.PI*2)
+  c.fillStyle='#10242a';c.fill();c.strokeStyle='#fff4cf';c.lineWidth=2;c.stroke()
+  c.beginPath();c.moveTo(0,-2);c.lineTo(0,-24)
+  c.lineWidth=4;c.strokeStyle='#143035';c.stroke()
+  c.lineWidth=2;c.strokeStyle='#fff6d9';c.stroke()
+  c.beginPath();c.moveTo(0,-24);c.lineTo(16,-19);c.lineTo(0,-14);c.closePath()
+  c.fillStyle='#f04331';c.fill();c.lineWidth=1.5;c.stroke()
+  c.restore()
+  return flow
+}
 export function approachGrid(c,h,screen,pixel=1){
   const outline=new Path2D()
   h.green.forEach((p,i)=>i?outline.lineTo(...screen(p)):outline.moveTo(...screen(p)))

@@ -9,7 +9,7 @@ export default function LinksRules(){
     <p>Tap Swing to start. Tap again to set power as the marker moves out or while it’s still in the right half on its way back. When the button says Accuracy, tap a third time to stop the marker in teal.</p>
     <p>Center contact gives the best power for your lie. Left of center hooks the ball and right of center slices it. Outside teal you duff the shot. Missing the return pass costs a stroke and leaves the ball in place.</p>
     <p>The wind arrow shows where the ball drifts relative to your aim. Up means a tailwind. Wind has no effect on putts. The landing marker assumes full power and centered contact. Uphill shots generally land shorter and downhill shots carry farther.</p>
-    <p>Within 30 yards of the pin, you can read the green’s slope grid before a chip or a putt from the fringe.</p>
+    <p>Tap Breaks from the tee or any lie to see the full green from your ball’s direction. Tap again to return to your shot. The slope grid also appears automatically within 30 yards of the pin.</p>
     <p>On the green, the grid shows the terrain. Dots flow downhill and move faster on steeper ground. The header shows the rise or drop to the cup in inches and the direction of the break. Distance is in feet. Aim and tap Putt, then Stop for power. In new rounds you can choose a putter from any lie. Short grass, rough and sand slow the ball progressively more.</p>
     <h3>What scores</h3>
     <p>One stroke under par is a birdie, two under is an eagle and one over is a bogey.</p>

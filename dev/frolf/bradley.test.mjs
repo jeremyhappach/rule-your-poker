@@ -3,13 +3,44 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {randomUUID} from 'node:crypto'
 import {hillArcade} from '../../server/hillCountry/arcade.mjs'
-import {BRADLEY} from '../../src/lib/frolf/identity.mjs'
+import {bradley,discField,freezeDisc,timberCourse} from '../../server/frolf/competition.mjs'
+import {BRADLEY,PARK_WOODS} from '../../src/lib/frolf/identity.mjs'
 import {practiceStore} from '../../server/frolf/practice.mjs'
-import {fieldFor,withPuttRule} from '../../src/lib/frolf/field.mjs'
+import {fieldFor,withRoundRules} from '../../src/lib/frolf/field.mjs'
 import {main,ledgestone,selection,total} from '../../src/lib/frolf/rounds.mjs'
 import {resolveThrow,centerMs} from '../../src/lib/frolf/throws.mjs'
 import {bearing,dist} from '../../src/lib/frolf/course.mjs'
 import {puttTaps} from './competition.mjs'
+
+test('all 18 Bradley corridors use the same trees for rendering, simulation and resume',()=>{
+  const old={rounds:18,side:'front',putt:'fixed/2'}
+  const current={...old,woods:PARK_WOODS}
+  assert.throws(()=>freezeDisc(timberCourse,0,0,0,{...current,rounds:1}))
+  assert.throws(()=>freezeDisc(bradley,0,0,0,{...current,woods:'unknown'}))
+  let count=0
+  for(const [i,data] of bradley.holes.entries()){
+    const saved=structuredClone(freezeDisc(bradley,0,0,i,current))
+    const field=discField(saved),client=withRoundRules(fieldFor(data),saved.round)
+    const legacy=discField(freezeDisc(bradley,0,0,i,old))
+    assert.equal(legacy.trees,data.trees)
+    assert.deepEqual(field.trees,client.trees)
+    assert.equal(field.woods,PARK_WOODS)
+    assert.equal(field.putt,legacy.putt)
+    for(const key of ['pin','tee','lines','water','roads','bounds'])assert.deepEqual(field[key],legacy[key])
+    const {trees,pin}=field
+    count+=trees.length
+    assert.ok(trees.length>0&&trees.length<data.trees.length)
+    for(const [index,tree] of trees.entries()){
+      const [x,y]=tree
+      assert.ok(data.trees.includes(tree))
+      assert.ok(dist(tree,field.tee)>=10&&dist(tree,pin)>=8)
+      assert.ok(y<0||y>pin[1]||Math.abs(x)>=5.5)
+      assert.ok(trees.slice(0,index).every(other=>dist(tree,other)>=9.5))
+    }
+    if(i===1)assert.equal(trees.length,15)
+  }
+  assert.equal(count,479)
+})
 
 test('separate layouts and wraparound scorecards',()=>{
   for(const [layout,length] of [[main,5184],[ledgestone,5402]]){
@@ -30,8 +61,9 @@ test('play all 18 from 10, resume, replay and finish every basket',()=>{
     let c=request({op:'read'})
     c=request({op:'new',id:c.id,score:0,course:ledgestone.key,rounds:18,side:'back',wind:0})
     for(let index=0;index<18;index++){
-      const field=withPuttRule(fieldFor(c.data),c.config)
+      const field=withRoundRules(fieldFor(c.data),c.config)
       assert.equal(field.putt,'fixed/2')
+      assert.equal(field.woods,PARK_WOODS)
       assert.equal(c.number,(index+9)%18+1)
       assert.equal(field.hazard(field.pin),null)
       for(let i=0;i<12&&!c.done;i++){
