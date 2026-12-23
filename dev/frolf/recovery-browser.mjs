@@ -21,11 +21,11 @@ page.on('pageerror',e=>errors.push(e.message))
 page.setDefaultTimeout(12000)
 let game,board,revision,now,scenario,commands,offline,beginReply
 const card=()=>board?.card??game.cards[0]
-const config=discConfig(9)
+const config={...discConfig(9),putt:'fixed/2'}
 function open(mode,fault){
   scenario=fault;commands=[];now=Date.now();revision=0;offline=false
   game=create(uuid(),user,mode,bradley,0,0,now,mode==='arcade'?5:0,
-    mode==='arcade'?{rounds:1,side:'front'}:config)
+    mode==='arcade'?{rounds:1,side:'front',putt:'fixed/2'}:config)
   if(mode==='live')apply(game,uuid(),{id:game.id,key:uuid(),op:'accept',join:game.invite},now)
   board=mode==='async'?linksStep(null,config,game.id,user,{type:'start'},now,now+86400000):null
 }
@@ -285,9 +285,9 @@ try{
   await page.goto(url)
   await text('Start putt').waitFor()
   const full=await at('percent').innerText()
-  assert.match(full,/^100% · \d+(?:\.\d+)? ft$/)
+  assert.equal(full,'100% · 50 ft')
   await tap('explore')
-  assert.equal(await at('scoutCarry').innerText(),full.split(' · ')[1]+' projected')
+  assert.match(await at('scoutCarry').innerText(),/ft projected$/)
   await tap('return')
   await swipe(-56)
   await text('Start throw').waitFor()
@@ -298,8 +298,9 @@ try{
   // Freeze between painted frames so a busy test worker cannot turn a
   // deliberately short putt into a hole-out.
   await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now()+1500)))
-  async function putt(ms){
+  async function putt(ms,holed=false){
     await text('Start putt').waitFor()
+    assert.equal(await at('percent').innerText(),'100% · 50 ft')
     assert.ok(await at('goal').isHidden())
     assert.doesNotMatch(await at('controls').innerText(),/marker|Target/)
     await at('action').evaluate(btn=>btn.click())
@@ -316,7 +317,7 @@ try{
     await page.clock.fastForward(32)
     await at('next').waitFor()
     assert.ok(card().shots.at(-1).putting)
-    assert.equal(card().done,ms===855,JSON.stringify([card().shots.at(-1).power,card().ball]))
+    assert.equal(card().done,holed,JSON.stringify([card().shots.at(-1).power,card().ball]))
     assert.doesNotMatch(await at('result').innerText(),/Line up|Slide|Skip|Roll|undefined/)
   }
   await putt(140)
@@ -330,7 +331,7 @@ try{
   await page.clock.fastForward(3200)
   await text('Start putt').waitFor()
   assert.equal(await at('count').innerText(),'4')
-  await putt(855)
+  await putt(300,true)
   assert.equal(card().done,true)
   assert.equal(await at('next').innerText(),'Scorecard')
   await page.clock.fastForward(3200)

@@ -1,5 +1,6 @@
 import {courses,paper} from './scorecard.mjs'
-import {fieldFor} from '../../lib/frolf/field.mjs'
+import {fieldFor,withPuttRule} from '../../lib/frolf/field.mjs'
+import {FIXED_PUTT,FULL_PUTT_FEET} from '../../lib/frolf/identity.mjs'
 import {bag,dist,bearing,feet,clamp,windOptions,tee,version} from '../../lib/frolf/course.mjs'
 import {isPutt,simulate} from '../../lib/frolf/flight.mjs'
 import {examples,resolveThrow,passMs,position,strength,endMs} from '../../lib/frolf/throws.mjs'
@@ -113,7 +114,8 @@ function plan(){
   $('action').textContent=putt?'Start putt':'Start throw'
   const hit=preview.events.find(e=>e.kind==='tree')
   $('hint').textContent=putt?'Tap once for power':hit?'Tree at '+feet(dist(card.lie,hit.p))+' ft':'Drag to aim · Pinch to zoom'
-  $('percent').textContent=(putt?'100%':pct(predicted)+' power')+' · '+feet(preview.travel)+' ft'
+  const range=putt&&field.putt===FIXED_PUTT?FULL_PUTT_FEET:feet(preview.travel)
+  $('percent').textContent=(putt?'100%':pct(predicted)+' power')+' · '+range+' ft'
   $('switch').setAttribute('aria-pressed',String(map))
   $('degrees').textContent=Number(wrap(aim-heading()).toFixed(1))+'°'
   refreshWind(card.wind,aim)
@@ -490,7 +492,7 @@ function present(data,cmd){
   card=data
   if(!render){
     style??=card.shots.findLast(s=>s.style==='forehand'||s.style==='backhand')?.style??'backhand'
-    field=fieldFor(card.data)
+    field=withPuttRule(fieldFor(card.data),host?card.v.h.round:card.config)
     pin=field.pin;par=field.par
     root.querySelector('.hole').textContent=String(field.number).padStart(2,'0')
     root.querySelector('.course small').textContent=(card.data?'Bradley Park':'Timber Hollow')+' · Par '+par

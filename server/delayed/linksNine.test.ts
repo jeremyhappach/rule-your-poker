@@ -19,7 +19,14 @@ it('offers a new draw for Run It Back without forwarding the saved wind seed',()
  expect(result).toEqual({issue:null,rules});
 });
 
-const variants=[discConfig(18,'front'),discConfig(3,'back'),{course:MOUNT_HAWLEY,pin:0,tee:1,rounds:9,version:hawley.rules},
+it('offers a new Frolf round without forwarding server-owned putt settings',()=>{
+ const rules=discConfig(3,'back'),game='hill-country';
+ const result=reviewConfiguration({key:'test',game,config:{...rules,putt:'fixed/2'},stake:'5'},
+  {games:[{id:game,rules}],enabled:true,fake_money_only:true,max_children:1},false);
+ expect(result).toEqual({issue:null,rules});
+});
+
+const variants=[{...discConfig(18,'front'),putt:'fixed/2'},discConfig(18,'front'),discConfig(3,'back'),{course:MOUNT_HAWLEY,pin:0,tee:1,rounds:9,version:hawley.rules},
  {...configuration(1,18,'back'),flight:{version:'terrain/2',seed:'83fb1da3-32ce-44be-b863-f9ac29269fff'}},
  ...['front','back'].flatMap(side=>[3,6,9,18].map(length=>configuration(2,length,side)))];
 it.each(variants)('scores each sealed attempt once, hiding the missed swing for %j',{timeout:30000},async config=>{
@@ -43,6 +50,7 @@ it.each(variants)('scores each sealed attempt once, hiding the missed swing for 
   expect(current.state.board).toMatchObject({h:{number:sequence[round-1]}});
   for(let stroke=0;stroke<8;stroke++){
    const board=hydrateBoard(row.state.board);
+   if('putt' in config)expect(board.h.round.putt).toBe(config.putt);
    if(config.course!==MOUNT_HAWLEY)expect(row.state.board).not.toHaveProperty('h.terrain');
    const [start,end]=swing(board.h,board.card);
    await step(start as Intent);

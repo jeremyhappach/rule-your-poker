@@ -1,3 +1,11 @@
+# P-Town Frolf · Fixed putt distance · December 22, 2026 · phone smoke pending
+
+New Arcade, practice, Async and Live rounds use a fixed 50 ft putter at 42 ft or closer. On level, clear ground in calm air, half power travels 25 ft. Wind, terrain and collisions still apply. The meter shows the full range while aiming and the player's power during the putt. There is no target on the meter.
+
+Migration `20261223013239_frolf_fixed_putt` freezes `putt: fixed/2` on new admissions. Saved rounds and outstanding offers without that field retain their original physics. The [rollback proof](../../supabase/hill-country/frolf-rollback.sql) passed before and after installation. Run [activation](../../supabase/hill-country/activate-fixed-putts.sql) only once production serves the compatible client and server. To stop new admissions to this profile, set `fixed_putts` to false and keep the compatible reducer for saved rounds.
+
+Run the [flight tests](../../dev/frolf/fixed-putt.test.mjs) and [touch checks](../../dev/frolf/recovery-browser.mjs) with Node. On iPhone start a new round, compare “100% · 50 ft” at different distances, change discs and return to the putter, then check the meter and resume a saved hole.
+
 # P-Town Frolf · Disc swipes, Explore and putt distance · December 22, 2026 · phone smoke pending
 
 During setup, swipe up from Putter through Midrange and Fairway to Distance, or down to reverse. Each swipe changes one disc and stops at either end. Explore sits below zoom. In Explore, a vertical swipe moves along the flight. At 42 ft or closer, the putter shows the predicted distance at 100% power before the meter starts. The player still chooses the power without a target line.

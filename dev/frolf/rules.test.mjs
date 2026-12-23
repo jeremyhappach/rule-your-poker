@@ -7,6 +7,8 @@ import {practiceStore} from '../../server/frolf/practice.mjs'
 import {camera,sample,flightRoute} from '../../src/components/frolf/view.mjs'
 import {mesh} from '../../src/components/frolf/mesh.mjs'
 import {player} from '../../src/components/frolf/player.mjs'
+import {timberField,withPuttRule} from '../../src/lib/frolf/field.mjs'
+import {puttTaps} from './competition.mjs'
 
 const wind=windOptions[0]
 const base={disc:'fairway',style:'backhand',angle:0,aim:0,power:1}
@@ -142,7 +144,11 @@ test('separate owners, stale and duplicate requests, replay after finish and new
     assert.deepEqual(a,db.request('one',first))
     assert.throws(()=>db.request('one',{...first,key:'2'.repeat(32)}))
     assert.throws(()=>db.request('one',{...first,input:examples[2]}))
-    const second={...first,seq:2,key:'3'.repeat(32),input:putt(a.lie)}
+    const field=withPuttRule(timberField,a.config)
+    const input=puttTaps(a.lie,field).map(p=>({...putt(a.lie),powerMs:p*1200}))
+      .find(i=>resolveThrow(a.lie,a.wind,i,field).holed)
+    assert.ok(input)
+    const second={...first,seq:2,key:'3'.repeat(32),input}
     const b=db.request('one',second)
     assert.equal(b.done,true)
     assert.equal(b.score,2)

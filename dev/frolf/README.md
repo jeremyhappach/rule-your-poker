@@ -50,8 +50,9 @@ Tap to start, tap again to lock power, then tap in teal as the meter
 returns. Missing the whole timing window resets
 the practice meter. No stroke is recorded until a disc is thrown.
 
-With the putter at 42 ft or closer, the meter shows projected distance at
-full power. Tap Start putt and tap again to choose your power.
+With the putter at 42 ft or closer, new rounds show a fixed 50 ft at full
+power on flat, clear ground in calm air. Tap Start putt and tap again to
+choose your power. Older cards retain their original flight model.
 There is no release tap. The practice boundary stops a wayward disc
 without a penalty. Every throw counts, including throws beyond eight.
 Flights offers three examples, the current card, replays and new wind

@@ -1,6 +1,14 @@
 import {inside,check,elevation,grade} from '../hillCountry/rules.mjs'
 import {dist,pin,trees,bounds,tee,height,slope,rough,par,clamp,courseId} from './course.mjs'
 import {ledgestone} from './rounds.mjs'
+import {FIXED_PUTT} from './identity.mjs'
+
+// Survey objects are cached. Never stamp a match's rules on a shared hole.
+export function withPuttRule(field,settings){
+  if(settings?.putt===undefined)return field
+  check(settings.putt===FIXED_PUTT,'Unknown putt version')
+  return {...field,putt:settings.putt}
+}
 
 export const timberField={number:1,course:courseId,feet:285,par,tee,pin,trees,bounds,height,slope,rough}
 

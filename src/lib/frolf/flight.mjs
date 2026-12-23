@@ -2,10 +2,25 @@ import {inside,check} from '../hillCountry/rules.mjs'
 import {bag,basket,discRadius,dist,clamp,unit,rad} from './course.mjs'
 
 import {timberField,finishLie} from './field.mjs'
+import {FIXED_PUTT,FULL_PUTT_FEET} from './identity.mjs'
 
 export const isPutt=(lie,disc,{pin}=timberField)=>disc==='putter'&&dist(lie,pin)<=14
-export const puttRange=(lie,{pin}=timberField)=>Math.max(3,dist(lie,pin)*1.38)
+export const puttRange=(lie,{pin,putt}=timberField)=>putt===FIXED_PUTT?FULL_PUTT_FEET/3:Math.max(3,dist(lie,pin)*1.38)
 export const aimPower=(lie,h=timberField)=>dist(lie,h.pin)/puttRange(lie,h)
+const slideDrag=6.3,puttSlide=.19,puttHeight=1.14,groundHeight=.018
+
+// In level, calm conditions the flight and slide together cover the
+// selected distance. Solve distance = speed*time + slideSpeed²/(2*drag).
+// Flight time is in whole simulation steps, from a soft drop to a high lob.
+function fixedLaunch(power,g,dt){
+  const distance=FULL_PUTT_FEET/3*power
+  const time=Math.round((.54+1.04*power)/dt)*dt
+  // The ground integrator brakes before moving on each step.
+  const effectiveTime=time-puttSlide*dt/2
+  const speed=2*distance/(effectiveTime+Math.sqrt(effectiveTime**2+2*puttSlide**2*distance/slideDrag))
+  const vz=g*time/2-(puttHeight-groundHeight)/time
+  return {speed,vz}
+}
 const round=n=>Math.round(n*10000)/10000
 const dot=(x,y,a,b)=>x*a+y*b
 // Continuous horizontal contact along each step, including low rim hits between frames.
@@ -34,7 +49,7 @@ export function simulate(lie,wind,{disc,style,angle,aim,power,error=0},forest,fi
   const contactMs=putting?445:740,trace=[],events=[]
   const [ux,uy]=unit(aim+error*(putting?0:13))
   const cross=dot(...wind,uy,-ux),head=-dot(...wind,ux,uy)
-  let [x,y]=lie,z=height(x,y)+(putting?1.14:1.34)
+  let [x,y]=lie,z=height(x,y)+(putting?puttHeight:1.34)
   let t=0,bank=spin*angle,holed=false,grounded=false,bounced=false,rolling=false,treeHit=null
   const at=()=>contactMs+Math.round(t*1000)
   function mark(){
@@ -43,14 +58,23 @@ export function simulate(lie,wind,{disc,style,angle,aim,power,error=0},forest,fi
     trace.push(frame)
   }
   const event=kind=>{events.push({kind,ms:at(),p:[round(x),round(y)]});mark()}
-  const range=puttRange(lie,field)*power
-  const launch=(20+d.speed*1.32)*Math.pow(power,.79)*(style==='forehand'?.969:1)
-  const speed=putting?5.5+range*.54:launch
-  const targetTime=range/speed
-  const g=7.8
-  let vz=putting?(height(...pin)+1.14-z)/Math.max(.05,targetTime)+g*targetTime/2:1+power*2.75
+  const g=7.8,dt=1/100
+  const fixed=putting&&field.putt===FIXED_PUTT
+  let speed,vz
+  if(fixed){
+    const launch=fixedLaunch(power,g,dt)
+    speed=launch.speed
+    vz=launch.vz
+  }else if(putting){
+    // Pre-existing cards and offers keep their original target-relative arc.
+    const range=puttRange(lie,field)*power
+    speed=5.5+range*.54
+    vz=(height(...pin)+puttHeight-z)/Math.max(.05,range/speed)+g*(range/speed)/2
+  }else{
+    speed=(20+d.speed*1.32)*Math.pow(power,.79)*(style==='forehand'?.969:1)
+    vz=1+power*2.75
+  }
   let vx=ux*speed,vy=uy*speed
-  const dt=1/100
   const rootZ=height(...pin)
   mark()
   for(let step=1;step<=1000;step++){
@@ -59,7 +83,7 @@ export function simulate(lie,wind,{disc,style,angle,aim,power,error=0},forest,fi
     const floor=height(x,y)
     if(grounded){
       const [gx,gy]=slope([x,y])
-      const drag=(rolling?2.5:6.3)*(rough(x,y)?1.8:1)
+      const drag=(rolling?2.5:slideDrag)*(rough(x,y)?1.8:1)
       if(v<.15||v<drag*dt)break
       vx-=dt*(vx*drag/v+gx*.104)
       vy-=dt*(vy*drag/v+gy*.104)
@@ -122,8 +146,8 @@ export function simulate(lie,wind,{disc,style,angle,aim,power,error=0},forest,fi
     if(!inside(bounds,[x+dx,y+dy])){event('edge');break}
     x+=dx;y+=dy;z+=dz
     const land=height(x,y)
-    if(!grounded&&z<=land+.018){
-      z=land+.018
+    if(!grounded&&z<=land+groundHeight+(fixed?1e-9:0)){
+      z=land+groundHeight
       if(!bounced&&!putting&&v>7&&Math.abs(bank)>45){
         grounded=rolling=true
         bank=Math.sign(bank)*82
@@ -133,7 +157,7 @@ export function simulate(lie,wind,{disc,style,angle,aim,power,error=0},forest,fi
         vx*=.57;vy*=.57;bank*=.55;bounced=true;event('skip')
       }else{
         grounded=true
-        const keep=putting?.19:bounced?.38:.46
+        const keep=putting?puttSlide:bounced?.38:.46
         vx*=keep;vy*=keep;event('slide')
       }
     }

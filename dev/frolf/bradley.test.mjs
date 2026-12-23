@@ -5,11 +5,11 @@ import {randomUUID} from 'node:crypto'
 import {hillArcade} from '../../server/hillCountry/arcade.mjs'
 import {BRADLEY} from '../../src/lib/frolf/identity.mjs'
 import {practiceStore} from '../../server/frolf/practice.mjs'
-import {fieldFor} from '../../src/lib/frolf/field.mjs'
+import {fieldFor,withPuttRule} from '../../src/lib/frolf/field.mjs'
 import {main,ledgestone,selection,total} from '../../src/lib/frolf/rounds.mjs'
 import {resolveThrow,centerMs} from '../../src/lib/frolf/throws.mjs'
 import {bearing,dist} from '../../src/lib/frolf/course.mjs'
-import {aimPower} from '../../src/lib/frolf/flight.mjs'
+import {puttTaps} from './competition.mjs'
 
 test('separate layouts and wraparound scorecards',()=>{
   for(const [layout,length] of [[main,5184],[ledgestone,5402]]){
@@ -30,14 +30,15 @@ test('play all 18 from 10, resume, replay and finish every basket',()=>{
     let c=request({op:'read'})
     c=request({op:'new',id:c.id,score:0,course:ledgestone.key,rounds:18,side:'back',wind:0})
     for(let index=0;index<18;index++){
-      const field=fieldFor(c.data)
+      const field=withPuttRule(fieldFor(c.data),c.config)
+      assert.equal(field.putt,'fixed/2')
       assert.equal(c.number,(index+9)%18+1)
       assert.equal(field.hazard(field.pin),null)
       for(let i=0;i<12&&!c.done;i++){
         let best
         const aim=bearing(c.lie,field.pin),range=dist(c.lie,field.pin)
         for(const offset of [0,-4,4,-9,9,16,-16,29,-29,50,-50]){
-          for(const power of (range<=14?[aimPower(c.lie,field)]:[1,.85,.7,.55,.4,.28,.17])){
+          for(const power of (range<=14?puttTaps(c.lie,field):[1,.85,.7,.55,.4,.28,.17])){
             const input={disc:range>83?'distance':range>50?'mid':'putter',angle:0,aim:aim+offset,style:'backhand',powerMs:power*1200}
             if(range>14)input.releaseMs=centerMs
             const shot=resolveThrow(c.lie,c.wind,input,field)

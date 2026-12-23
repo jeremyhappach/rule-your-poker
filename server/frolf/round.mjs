@@ -1,9 +1,9 @@
-import {BRADLEY} from '../../src/lib/frolf/identity.mjs'
+import {BRADLEY,FIXED_PUTT} from '../../src/lib/frolf/identity.mjs'
 import {createHash} from 'node:crypto'
 import {check} from '../../src/lib/hillCountry/rules.mjs'
 import {settings,windOptions,version} from '../../src/lib/frolf/course.mjs'
 import {timber,selection,ledgestone,total} from '../../src/lib/frolf/rounds.mjs'
-import {fieldFor} from '../../src/lib/frolf/field.mjs'
+import {fieldFor,withPuttRule} from '../../src/lib/frolf/field.mjs'
 import {resolveThrow} from '../../src/lib/frolf/throws.mjs'
 
 // The survey is supplied by the server. One immutable package is used for
@@ -18,15 +18,15 @@ export function rules(survey){
     if(course===timber.key)check(rounds===1&&side==='front')
     const layout=course===timber.key?timber:ledgestone
     const round=selection(layout,rounds,side,layout===timber?1:number)
-    return {...round,survey:layout===timber?null:digest,wind:windOptions[wind],
+    return {...round,putt:FIXED_PUTT,survey:layout===timber?null:digest,wind:windOptions[wind],
       bag:settings.bag,basket:settings.basket}
   }
   function field(config,index){
     const h=config.holes[index]
     check(h&&config.version===version)
-    if(config.course===timber.key)return fieldFor()
+    if(config.course===timber.key)return withPuttRule(fieldFor(),config)
     check(config.course===ledgestone.key&&config.survey===digest)
-    return holes[h.number-1]
+    return withPuttRule(holes[h.number-1],config)
   }
   function apply(config,index,prior,input){
     const h=field(config,index)

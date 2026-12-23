@@ -121,7 +121,7 @@ try{
   async function throwDisc(putt){
     await tap('action')
     await page.evaluate(async isPutt=>{
-      const target=isPutt?71.8:93
+      const target=isPutt?Math.max(14,parseFloat(document.querySelector('#distance').textContent)*2+9):93
       let up=true
       for(let i=0;i<350;i++){
         await new Promise(r=>requestAnimationFrame(r))
@@ -143,6 +143,7 @@ try{
   await tap('next');await snap('putting')
   assert.equal(await page.innerText('#action'),'Start putt')
   assert.deepEqual(await selections(),['Putter'])
+  assert.equal(await page.innerText('#percent'),'100% · 50 ft')
   await choose('discChoice','disc','mid')
   assert.deepEqual(await selections(),['Midrange','Straight','Backhand'])
   await tap('discChoice');await page.tap('#sheet [data-disc="putter"]')
