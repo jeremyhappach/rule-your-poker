@@ -34,6 +34,14 @@ the aim arrows. Tap the crosshair to aim at the basket. Double-tap for
 the overhead view and pinch to inspect a line. The header shows the
 distance from your lie to the basket during aiming, power and release.
 
+On new rounds, tap Loft beside the aim arrows. Drag the vertical slider
+from −12° to +30° relative to the usual launch. Normal restores the original
+arc. Loft stays independent of bank, resets at the next lie and disappears
+for a putt. For a soft approach, try positive loft and lower power in Explore.
+The arrow in the header gives the change in elevation to the basket.
+The meter distinguishes projected distance to rest from contact distance.
+It redraws the guide at locked power, assuming a centered release.
+
 Tap Explore below zoom to inspect the selected line. Swipe up or down to move along
 the flight, drag sideways to orbit and pinch to zoom. The flight path
 slider and Lie, Landing and Basket buttons move the camera. A red marker

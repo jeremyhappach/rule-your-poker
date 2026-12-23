@@ -1,3 +1,12 @@
+# December 23, 2026 · Frolf launch angle
+
+Admission freezes the optional `loft: angle/1` profile independently of tree
+layout and putt version. The server locks the selected launch adjustment at
+the start of a throw. Power and accuracy still come from the meter taps.
+Preview and resolution share one simulation. Ground contact, physical rest
+and the next legal lie after relief can be three different positions.
+Old offers, rounds and replays keep their original behavior.
+
 # December 22, 2026 · Mount Hawley round conditions
 
 PostgreSQL draws one weather seed and freezes the terrain/2 flight profile at admission. The seed follows the compact round reference through continuation, timeouts and sealed review. It is excluded from leaderboard grouping and Run It Back requests. The shared reducer resolves geographic wind into each hole's local axes and uses a single trajectory for preview and play. A missing profile preserves historical behavior.

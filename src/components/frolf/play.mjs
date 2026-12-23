@@ -1,8 +1,9 @@
 import {courses,paper} from './scorecard.mjs'
 import {fieldFor,withRoundRules} from '../../lib/frolf/field.mjs'
-import {FIXED_PUTT,FULL_PUTT_FEET} from '../../lib/frolf/identity.mjs'
+import {ADJUSTABLE_LOFT,FIXED_PUTT,FULL_PUTT_FEET} from '../../lib/frolf/identity.mjs'
 import {bag,dist,bearing,feet,clamp,windOptions,tee,version} from '../../lib/frolf/course.mjs'
-import {isPutt,simulate} from '../../lib/frolf/flight.mjs'
+import {isPutt,simulate,lowLoft,highLoft} from '../../lib/frolf/flight.mjs'
+import {contactHint} from './projection.mjs'
 import {examples,resolveThrow,passMs,position,strength,endMs} from '../../lib/frolf/throws.mjs'
 import {courseGestures} from '../hillCountry/gestures.mjs'
 import {meterFrame,sampleShotClock} from '../hillCountry/tracking.mjs'
@@ -33,8 +34,10 @@ try{
   if(saved==='forehand'||saved==='backhand')style=saved
 }catch{/* The in-memory choice survives remounts even if storage is blocked. */}
 let card,render,mode='loading',disc,angle=0,aim,map=false,scale=1,meter,preview,raf
-let previousView,scout,previewPower,visitedTee
+let previousView,scout,previewPower,visitedTee,loft=0
 const putting=()=>isPutt(card.lie,disc,field)
+const adjustable=()=>field.loft===ADJUSTABLE_LOFT&&!putting()
+const selection=()=>({disc,style,angle,...(adjustable()?{loft}:{})})
 const heading=()=>bearing(card.lie,pin)
 const canPlan=()=>mode==='plan'&&!dialog.open
 const button=(id,fn)=>{$(id).onclick=fn}
@@ -81,13 +84,34 @@ courseButton('zoom',()=>{
 for(const [id,delta] of [['left',-.5],['right',.5],['reset',0]]){
   courseButton(id,()=>{aim=delta?wrap(aim+delta):heading();plan()})
 }
+const loftName=value=>value===0?'Normal':(value>0?'+':'')+value+'°'
+function showLoft(open){
+  $('loftPanel').hidden=!open
+  $('loftChoice').setAttribute('aria-expanded',String(open))
+}
+courseButton('loftChoice',()=>{
+  if(!canPlan()||!adjustable())return
+  showLoft($('loftPanel').hidden)
+  plan()
+})
+// Keep the native range drag out of the course's swipe and pinch recognizer.
+$('loftPanel').onpointerdown=e=>e.stopPropagation()
+$('loft').min=lowLoft
+$('loft').max=highLoft
+$('loft').oninput=()=>{
+  if(!canPlan()||!adjustable())return
+  loft=$('loft').valueAsNumber
+  plan()
+}
+button('normalLoft',()=>{if(canPlan()){loft=0;plan()}})
 function readDistance(yards){
   const value=feet(yards)+' ft to basket'
   if($('distance').textContent!==value)$('distance').textContent=value
 }
 function projection(power){
-  return simulate(card.lie,card.wind,{disc,style,angle,aim,power},undefined,field)
+  return simulate(card.lie,card.wind,{...selection(),aim,power},undefined,field)
 }
+const projected=shot=>pct(shot.power)+' · '+feet(shot.travel)+' ft projected'
 function showBank(icon,value){
   icon.querySelector('use').setAttribute('href',value?'#bankIcon':'#flightIcon')
   const bank=style==='backhand'?value:-value
@@ -98,6 +122,15 @@ function plan(){
   const putt=putting(),predicted=putt?1:previewPower
   preview=projection(predicted)
   readDistance(dist(card.lie,pin))
+  const rise=Math.round(3*(field.height(...pin)-field.height(...card.lie)))
+  $('rise').hidden=!rise
+  $('rise').textContent=(rise>0?'↑ ':'↓ ')+Math.abs(rise)+' ft'
+  $('rise').setAttribute('aria-label',Math.abs(rise)+' feet '+(rise>0?'uphill':'downhill'))
+  $('loftChoice').hidden=!adjustable()
+  if(!adjustable())showLoft(false)
+  $('loftChoice').querySelector('b').textContent=loftName(loft)
+  $('loft').value=loft
+  $('loft').setAttribute('aria-valuetext',loftName(loft))
   const d=bag.find(b=>b.id===disc)
   $('discChoice').style.setProperty('--disc',d.color)
   $('discChoice').querySelector('b').textContent=d.name.replace(' driver','')
@@ -112,10 +145,11 @@ function plan(){
   $('powerLock').hidden=true
   $('fill').style.width='0%'
   $('action').textContent=putt?'Start putt':'Start throw'
-  const hit=preview.events.find(e=>e.kind==='tree')
-  $('hint').textContent=putt?'Tap once for power':hit?'Tree at '+feet(dist(card.lie,hit.p))+' ft':'Drag to aim · Pinch to zoom'
-  const range=putt&&field.putt===FIXED_PUTT?FULL_PUTT_FEET:feet(preview.travel)
-  $('percent').textContent=(putt?'100%':pct(predicted)+' power')+' · '+range+' ft'
+  const range=field.putt===FIXED_PUTT?FULL_PUTT_FEET:feet(preview.travel)
+  $('hint').textContent=putt
+    ?feet(preview.travel)===range?'Tap once for power':contactHint(preview,field)+' · '+feet(preview.travel)+' ft projected'
+    :contactHint(preview,field)
+  $('percent').textContent=putt?'100% · '+range+' ft':projected(preview)
   $('switch').setAttribute('aria-pressed',String(map))
   $('degrees').textContent=Number(wrap(aim-heading()).toFixed(1))+'°'
   refreshWind(card.wind,aim)
@@ -175,7 +209,11 @@ function returnToThrow(){
   plan()
 }
 courseButton('return',returnToThrow)
-window.addEventListener('keydown',e=>{if(e.key==='Escape')returnToThrow()},{signal:registry.signal})
+window.addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return
+  if(!dialog.open&&!$('loftPanel').hidden){showLoft(false);$('loftChoice').focus();plan()}
+  returnToThrow()
+},{signal:registry.signal})
 
 const pointers=new Map()
 const scene=$('scene')
@@ -226,6 +264,8 @@ function setMode(next){
   if(mode==='tour')cancelAnimationFrame(raf)
   mode=next
   const planning=next==='plan'
+  if(!planning)showLoft(false)
+  if(!['plan','meter','explore'].includes(next))$('rise').hidden=true
   const exploring=next==='explore'
   for(const id of ['aim','tools','explore'])$(id).hidden=!planning
   $('scene').classList.toggle('scouting',exploring)
@@ -248,7 +288,8 @@ function fresh(){
   zoomReset();map=false
   const remaining=dist(card.lie,pin)
   disc=remaining<56?'putter':remaining<83?'mid':'fairway'
-  angle=0;aim=heading()+(card.score===0&&!card.data?-3:0)
+  angle=0;loft=0;aim=heading()+(card.score===0&&!card.data?-3:0)
+  showLoft(false)
   $('countLabel').textContent='Throw'
   $('count').textContent=card.score+1
   previewPower=1
@@ -565,7 +606,7 @@ function startMeter(){
   meter={start:performance.now(),putt:putting(),frames:[0]}
   // Start on contact like Links. The server may be starting the same
   // attempt while power is selected; finish still waits for its exact key.
-  if(host)meter.begin=submit({op:'begin',seq:card.shots.length,input:{club:{disc,style,angle},aim}})
+  if(host)meter.begin=submit({op:'begin',seq:card.shots.length,input:{club:selection(),aim}})
   $('action').textContent=meter.putt?'Release putt':'Lock power'
   $('hint').textContent=meter.putt?'Tap to release at your chosen power':'Tap for power, then tap in teal'
   raf=requestAnimationFrame(meterFrameAt)
@@ -618,6 +659,11 @@ function tap(stamp){
     $('percent').textContent=pct(locked)
     $('fill').style.width=pct(locked)
     if(!meter.putt){
+      // Actual strength now supersedes the Explore setting. The remaining
+      // uncertainty is the player's release timing on the return pass.
+      preview=projection(locked)
+      render(preview,0,false,true)
+      $('percent').textContent=projected(preview)
       $('powerLock').style.left=100*locked+'%'
       $('powerLock').hidden=false
       $('action').textContent='Release'
@@ -625,7 +671,7 @@ function tap(stamp){
       return
     }
   }else if(t<=passMs||t<=meter.powerMs)return
-  const input={disc,style,angle,aim,powerMs:meter.powerMs,...(meter.putt?{}:{releaseMs:t})}
+  const input={...selection(),aim,powerMs:meter.powerMs,...(meter.putt?{}:{releaseMs:t})}
   void finishMeter(input)
 }
 $('controls').addEventListener('pointerdown',e=>{
@@ -686,7 +732,7 @@ function play(shot,kind){
   $('countLabel').textContent=demo?'Demo':kind==='live'?'Throw':'Replay'
   $('count').textContent=shot.seq??'–'
   refreshWind(shot.wind,shot.aim)
-  const name=shot.putting?'Putt':label(shot.disc)+' · '+angleName(shot.angle)
+  const name=shot.putting?'Putt':label(shot.disc)+' · '+angleName(shot.angle)+(shot.loft?' · '+loftName(shot.loft):'')
   message(name,handName(shot.style)+' · '+pct(shot.power)+' power')
   const ribbon=trackingPanel(shot)
   if(kind!=='live'&&kind!=='peer'){
@@ -900,7 +946,8 @@ function flights(){
   if(!card.score)add('p','Each throw will appear here for replay.')
   for(const shot of card.shots)if(!shot.whiff)row(shot,false)
   add('h3','How to play')
-  add('p','Drag or tap the arrows to aim. Double-tap the course for an overhead view. Explore lets you follow the dotted line and try different powers. The red marker predicts a tree hit. For throws, tap to start, lock power, then release in teal. Inside 42 ft choose the putter, start the meter and tap once at your chosen power.')
+  if(field.loft===ADJUSTABLE_LOFT)add('p','Tap Loft and drag up for a higher arc or down for a lower throw. Normal resets the angle. For a soft approach, raise loft and try less power in Explore.')
+  add('p','Drag or tap the arrows to aim. Double-tap for an overhead view. Explore lets you follow the dotted line and try different powers. Projected distance includes ground travel and assumes a centered release. Tap to start, lock power, then release in teal. Inside 42 ft choose the putter, start the meter and tap once at your chosen power.')
   add('p','Right-handed throws. Hyzer banks toward the fade, anhyzer away. The wind arrow points where the air moves. Marked OB adds one stroke. Timber Hollow has no OB.')
   if(card.data||host){dialog.showModal();return}
   add('h3','Start a new card')

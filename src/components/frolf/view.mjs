@@ -36,11 +36,11 @@ export function flightRoute(shot){
     }
   }
 }
-export function camera(shot,ms,w,h,map,scout,field=timberField,tour){
+export function camera(shot,ms,w,h,map,scout,field=timberField,tour,hudBottom=0){
   const {height,pin}=field,target=basketPoint(field)
   const {before,aim,contactMs,trace,putting}=shot
   const dir=[...unit(aim),0],right=cross(dir,up),base=[...before,height(...before)]
-  const f=Math.max(h*.985,w*.57)*(tour?mix(.73,1,ease(tour.progress/.43)):1)
+  let f=Math.max(h*.985,w*.57)*(tour?mix(.73,1,ease(tour.progress/.43)):1)
   let eye,forward,ortho=0
   if(tour){
     // A rising approach along the actual survey, a close pass at the
@@ -92,7 +92,21 @@ export function camera(shot,ms,w,h,map,scout,field=timberField,tour){
     // recorded position immediately and blend the camera offset independently.
     const travel=mul(sub(now,trace[0].slice(1,4)),ease(fly/450))
     eye=lerp(add(start,travel),follow,lift)
-    const pitch=putting?-.155:-.093
+    let pitch=putting?-.155:-.093
+    if(!putting&&lift<1&&(shot.loft>0||target[2]>base[2])){
+      // Frame the highest visible ray above the release, including steep
+      // approaches. Widen only if tilting up would push the hand off screen.
+      const low=Math.atan2(trace[0][3]-start[2],distance)
+      let high=low
+      for(const [,x,y,z] of trace){
+        const depth=(x-start[0])*dir[0]+(y-start[1])*dir[1]
+        if(depth>0)high=Math.max(high,Math.atan2(z-start[2],depth))
+      }
+      const top=Math.min(h*.4,hudBottom+h*.04)
+      const fit=Math.min(f,(h*.74-top)/2/Math.tan((high-low)/2))
+      pitch=Math.max(pitch,Math.tan(high-Math.atan2(h*.5-top,fit)))
+      f=mix(fit,f,lift)
+    }
     forward=norm(lerp(add(dir,[0,0,pitch]),norm(sub(now,eye)),lift))
   }
   const r=map&&!scout?[1,0,0]:norm(cross(forward,up)),topAxis=cross(r,forward)
@@ -154,7 +168,8 @@ export function createView(canvas,overlay,field=timberField,signal){
   const course=woods(field)
   let render=display(canvas,course)
   const c=overlay.getContext('2d')
-  const chrome=canvas.closest('#scene')?.querySelectorAll('.hud,#tools,#aim,#scoutHint,#tour')??[]
+  const chrome=canvas.closest('#scene')?.querySelectorAll('.hud,#tools,#aim,#loftPanel,#scoutHint,#tour')??[]
+  const hud=canvas.closest('#scene')?.querySelector('.hud')
   let w,h,ratio,last
   function resize(){
     w=canvas.clientWidth;h=canvas.clientHeight;ratio=Math.min(2,window.devicePixelRatio)
@@ -176,7 +191,7 @@ export function createView(canvas,overlay,field=timberField,signal){
     last=[shot,ms,map,plan,scout,tour]
     if(!w||!h)return
     canvas.style.background=map&&!scout?'#335e43':''
-    const cam=camera(shot,ms,w,h,map,scout,field,tour)
+    const cam=camera(shot,ms,w,h,map,scout,field,tour,hud?hud.offsetTop+hud.offsetHeight:0)
     const body=mesh(),{before,style,aim,angle,disc,trace,events,contactMs,putting}=shot
     const chains=events.find(e=>e.kind==='chains')
     drawBasket(body,chains?ms-chains.ms:-1,target)

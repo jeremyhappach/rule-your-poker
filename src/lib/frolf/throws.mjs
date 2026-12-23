@@ -16,15 +16,15 @@ export function strength(ms,putt){
 }
 
 export function resolveThrow(lie,wind,input,field){
-  const {disc,style,angle,aim,powerMs,releaseMs}=input
+  const {disc,style,angle,aim,powerMs,releaseMs,loft}=input
   check(bag.some(d=>d.id===disc)&&Object.keys(input).every(k=>
-    ['disc','style','angle','aim','powerMs','releaseMs'].includes(k)))
+    ['disc','style','angle','aim','powerMs','releaseMs','loft'].includes(k)))
   const putt=isPutt(lie,disc,field),power=strength(powerMs,putt)
   check(power!==undefined)
   if(putt)check(releaseMs===undefined)
   else check(Number.isFinite(releaseMs)&&releaseMs>Math.max(powerMs,passMs)&&releaseMs<=endMs)
   const error=putt?0:clamp((position(releaseMs)-tealCenter)/12,-1,1)
-  return {...simulate(lie,wind,{disc,style,angle,aim,power,error},undefined,field),input}
+  return {...simulate(lie,wind,{disc,style,angle,loft,aim,power,error},undefined,field),input}
 }
 
 export const examples=[

@@ -2,9 +2,15 @@ import {inside,check} from '../hillCountry/rules.mjs'
 import {bag,basket,discRadius,dist,clamp,unit,rad} from './course.mjs'
 
 import {timberField,finishLie} from './field.mjs'
-import {FIXED_PUTT,FULL_PUTT_FEET} from './identity.mjs'
+import {ADJUSTABLE_LOFT,FIXED_PUTT,FULL_PUTT_FEET} from './identity.mjs'
 
 export const isPutt=(lie,disc,{pin}=timberField)=>disc==='putter'&&dist(lie,pin)<=14
+// Degrees relative to the normal release for this disc, power and hand.
+export const lowLoft=-12,highLoft=30
+export function checkLoft(loft,field,putting){
+  if(loft===undefined)return
+  check(field.loft===ADJUSTABLE_LOFT&&!putting&&Number.isFinite(loft)&&loft>=lowLoft&&loft<=highLoft,'Invalid loft')
+}
 export const puttRange=(lie,{pin,putt}=timberField)=>putt===FIXED_PUTT?FULL_PUTT_FEET/3:Math.max(3,dist(lie,pin)*1.38)
 export const aimPower=(lie,h=timberField)=>dist(lie,h.pin)/puttRange(lie,h)
 const slideDrag=6.3,puttSlide=.19,puttHeight=1.14,groundHeight=.018
@@ -39,13 +45,14 @@ function nearby(y,forest){
   return rows.get(k)
 }
 
-export function simulate(lie,wind,{disc,style,angle,aim,power,error=0},forest,field=timberField){
+export function simulate(lie,wind,{disc,style,angle,aim,power,error=0,loft},forest,field=timberField){
   const {height,pin,rough,slope,bounds}=field
   forest??=field.trees
   const d=bag.find(b=>b.id===disc)
   check(d&&['backhand','forehand'].includes(style)&&[-18,0,18].includes(angle))
   check([power,error,aim].every(Number.isFinite)&&power>0&&power<=1&&Math.abs(error)<=1&&Math.abs(aim)<=360)
   const putting=isPutt(lie,disc,field),spin=style==='backhand'?1:-1
+  checkLoft(loft,field,putting)
   const contactMs=putting?445:740,trace=[],events=[]
   const [ux,uy]=unit(aim+error*(putting?0:13))
   const cross=dot(...wind,uy,-ux),head=-dot(...wind,ux,uy)
@@ -73,7 +80,16 @@ export function simulate(lie,wind,{disc,style,angle,aim,power,error=0},forest,fi
   }else{
     speed=(20+d.speed*1.32)*Math.pow(power,.79)*(style==='forehand'?.969:1)
     vz=1+power*2.75
+    if(loft){
+      // Rotate the existing velocity without adding energy or altering bank.
+      // Very soft taps can already be almost vertical. Never launch backwards.
+      const pitch=Math.min(Math.atan2(speed,vz),loft*rad)
+      const forward=speed*Math.cos(pitch)-vz*Math.sin(pitch)
+      vz=speed*Math.sin(pitch)+vz*Math.cos(pitch)
+      speed=Math.max(0,forward)
+    }
   }
+  const climb=loft>0?Math.sin(loft*rad):0
   let vx=ux*speed,vy=uy*speed
   const rootZ=height(...pin)
   mark()
@@ -95,13 +111,14 @@ export function simulate(lie,wind,{disc,style,angle,aim,power,error=0},forest,fi
       const fade=d.fade*10.2*clamp((.76-fast)/.43,0,1)
       bank=clamp(bank+dt*(spin*(turn-fade)-bank*.24+cross*.21),-72,72)
       const side=Math.sin(bank*rad)*8.7
-      const drag=.225-.009*(d.glide-4)
+      const drag=.225-.009*(d.glide-4)+climb*climb
       const ax=side*vy/v-drag*vx+wind[0]*.16
       const ay=-side*vx/v-drag*vy+wind[1]*.16
       vx+=ax*dt
       vy+=ay*dt
       const lift=clamp(fast*1.45,0,1.08)*Math.cos(bank*rad)
       vz-=dt*(4.45-(2.43+d.glide*.18)*lift)
+      if(climb&&vz>0)vz-=dt*climb*vz
     }else if(putting&&!bounced){
       vx+=wind[0]*.038*dt
       vy+=wind[1]*.038*dt
@@ -166,6 +183,6 @@ export function simulate(lie,wind,{disc,style,angle,aim,power,error=0},forest,fi
   }
   if(!holed){bank=0;z=height(x,y)+.018;mark()}
   const after=holed?pin:[round(x),round(y)]
-  return finishLie(field,{before:lie,after,wind,disc,style,angle,aim,power,error,putting,holed,trace,events,contactMs,
+  return finishLie(field,{before:lie,after,wind,disc,style,angle,...(loft===undefined?{}:{loft}),aim,power,error,putting,holed,trace,events,contactMs,
     ms:at()+650,travel:round(dist(lie,after)),remaining:round(dist(after,pin))})
 }

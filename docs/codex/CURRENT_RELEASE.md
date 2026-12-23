@@ -1,3 +1,25 @@
+# P-Town Frolf · Loft and approach distance · December 23, 2026 · phone smoke pending
+
+The reported Bradley Park hole 2 lie is 69 ft from the basket and 17 ft below
+it. A centered backhand Midrange at full power lands on the slope at 25.3 ft
+and slides to 46 ft. Fairway skips at 24.9 ft and stops at 31 ft. The guide
+now distinguishes contact from projected travel and recalculates at power lock.
+For this lie the [flight tests](../../dev/frolf/loft.test.mjs) also check a
+48% Midrange with +15° loft and +5.5° aim that reaches the chains.
+
+New Arcade, practice, Async and Live rounds support adjustable launch angle.
+The [migration](../../supabase/migrations/20261223223745_frolf_launch_angle.sql)
+was installed as 20261223223847 with admission off. The [rollback proof](../../supabase/hill-country/frolf-rollback.sql)
+passed before and after installation. Use [activation](../../supabase/hill-country/activate-frolf-loft.sql)
+only after the compatible deployment is live. Setting `adjustable_loft` to false
+stops new assignments while preserving existing rounds and offers.
+
+On iPhone, resume a saved round and check the original controls. Start a new
+round, tap Loft, drag up and down, try less power in Explore, lock and release.
+Check the guide, contact, replay, Normal reset and the unchanged putter in
+both orientations. [Touch checks](../../dev/frolf/recovery-browser.mjs) cover
+all three modes. Checkpoint `frolf-loft-20261223`.
+
 # Gameplay audio after interruptions · December 23, 2026 · iPhone smoke pending
 
 The shared sound engine can now replace a context when resume fails or hangs,

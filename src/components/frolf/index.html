@@ -47,6 +47,7 @@
     <div class="hud">
       <b class="hole">01</b>
       <div class="course"><small>Timber Hollow · Par 3</small><strong id="distance"></strong></div>
+      <span id="rise" hidden></span>
       <div class="wind"><svg id="arrow"><use href="#wind"/></svg><b id="mph"></b><small>mph</small></div>
       <div class="count"><small id="countLabel">Throw</small><strong id="count">1</strong></div>
     </div>
@@ -60,7 +61,14 @@
       <div><strong>Hole preview</strong><span id="elevation"></span></div>
       <button id="skip" type="button">Skip <span aria-hidden="true">›</span></button>
     </div>
+    <div id="loftPanel" hidden>
+      <label for="loft">High</label>
+      <input id="loft" type="range" step="0.5" value="0" aria-label="Loft adjustment" aria-orientation="vertical">
+      <span>Low</span>
+      <button id="normalLoft">Normal</button>
+    </div>
     <div id="aim">
+      <button id="loftChoice" aria-controls="loftPanel" aria-expanded="false" hidden>Loft <b>Normal</b></button>
       <button id="left" aria-label="Aim left">‹</button>
       <button id="reset" aria-label="Center on basket"><svg><use href="#cross"/></svg><b id="degrees"></b></button>
       <button id="right" aria-label="Aim right">›</button>

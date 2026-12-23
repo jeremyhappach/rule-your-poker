@@ -2,6 +2,8 @@ export default function FrolfRules(){
  return <div className="space-y-3">
   <h3>How to play</h3>
   <p>Pick Bradley Park Lower for a round, or practice a single hole at Bradley Park or Timber Hollow. Drag sideways to aim. Swipe up for more disc or down for less. Tap the disc, flight or hand to change your throw. Tap Explore below zoom to check trees and the landing area.</p>
+  <p>In new rounds, tap Loft and drag up or down to change the launch angle. Flight sets the sideways bank independently. For a soft approach, raise loft and try less power in Explore. Tap Normal to reset loft.</p>
+  <p>The projection assumes a centered release and includes ground travel. The contact hint shows where the disc hits a tree, the ground or a boundary. The arrow by the basket distance shows the elevation change.</p>
   <p>Tap Start throw, tap again for power, then tap in teal on the way back to release. A missed release counts as a throw.</p>
   <p>At 42 feet or closer, select the putter. In new rounds a full putt travels 50 feet on flat, clear ground in calm air. Wind, slopes and contact can change where it stops. Tap Start putt, then tap once to choose your power. Older rounds keep their original putting rules.</p>
   <h3>What scores</h3>

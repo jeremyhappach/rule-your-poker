@@ -5,9 +5,9 @@ set local statement_timeout='25s';
 do $profiles$
 declare
  cfg jsonb:='{"version":"ptown-frolf/1","course":"0504592c7e5982a869fd16e22611f7605e8acbb0265127a0acb4912c3e7fa530","tee":0,"pin":0,"rounds":3,"side":"back"}';
- old_rules jsonb; new_rules jsonb; open_rules jsonb;
+ old_rules jsonb; new_rules jsonb; open_rules jsonb; loft_rules jsonb;
 begin
- update private.links_admission set fixed_putts=false,open_woods=false where singleton;
+ update private.links_admission set fixed_putts=false,open_woods=false,adjustable_loft=false where singleton;
  old_rules:=private.links_round(cfg,false);
  update private.links_admission set fixed_putts=true where singleton;
  new_rules:=private.links_round(cfg,false);
@@ -39,7 +39,24 @@ begin
   perform private.links_round(cfg||'{"woods":"invalid"}'::jsonb,true);
   raise exception 'Invalid woods admitted';
  exception when others then if sqlerrm<>'frolf:woods' then raise;end if;end;
- update private.links_admission set open_woods=true where singleton;
+ update private.links_admission set open_woods=true,adjustable_loft=true where singleton;
+ loft_rules:=private.links_round(cfg,false);
+ if loft_rules is distinct from open_rules||'{"loft":"angle/1"}'::jsonb
+  or private.links_round(open_rules,true) is distinct from open_rules
+  or private.course_opening(cfg->>'course',0,open_rules,2)#>'{hole,round}' ? 'loft'
+  or private.course_opening('336a04f44937d7071c8bc59852510186da7f46976404359a4987c11094d57f3c',0,
+     '{"rounds":1,"side":"front","number":1,"loft":"angle/1"}',1)#>>'{hole,round,loft}' is distinct from 'angle/1'
+ then raise exception 'Wrong launch model';end if;
+ update private.links_admission set adjustable_loft=false where singleton;
+ if private.links_round(loft_rules,true) is distinct from loft_rules
+  or private.links_round(cfg,false) is distinct from open_rules
+  or private.course_opening(cfg->>'course',0,loft_rules,2)#>>'{hole,round,loft}' is distinct from 'angle/1'
+ then raise exception 'Deactivation changed saved loft';end if;
+ begin
+  perform private.links_round(cfg||'{"loft":"invalid"}'::jsonb,true);
+  raise exception 'Invalid loft admitted';
+ exception when others then if sqlerrm<>'frolf:loft' then raise;end if;end;
+ update private.links_admission set adjustable_loft=true where singleton;
 end $profiles$;
 savepoint links_live;
 -- Run only inside BEGIN / ROLLBACK. Synthetic users, seats and terminal lie.
@@ -107,7 +124,7 @@ begin
   select * into strict rec from private.hill_matches where id=d;
   perform pg_temp.links_assert(rec.session_id=gid and rec.stake=stake and rec.state->'users'=jsonb_build_array(a,b)
     and rec.state#>'{cards,0,ball,p}'=rec.state#>'{h,tee,at}' and rec.state#>>'{h,number}'='10'
-    and rec.state#>'{h,round}'='{"rounds":3,"side":"back","putt":"fixed/2","woods":"park/2"}'::jsonb and private.hill_shared(gid) and private.links_financial_visible(gid)
+    and rec.state#>'{h,round}'='{"rounds":3,"side":"back","putt":"fixed/2","woods":"park/2","loft":"angle/1"}'::jsonb and private.hill_shared(gid) and private.links_financial_visible(gid)
     and (select sum(chips)=0 from public.players where game_id=gid),'binding and no starting chips');
   failed:=false;
   begin perform public.hill_country_match(outsider,'read',d);exception when no_data_found or insufficient_privilege then failed:=true;end;
@@ -133,7 +150,7 @@ begin
    for ordinal in 1..3 loop
    select * into strict rec from private.hill_matches where id=d;
    perform pg_temp.links_assert((rec.state#>>'{h,number}')::int=9+ordinal and rec.state#>>'{h,round,putt}'='fixed/2'
-    and rec.state#>>'{h,round,woods}'='park/2','back start, putter and woods');
+    and rec.state#>>'{h,round,woods}'='park/2' and rec.state#>>'{h,round,loft}'='angle/1','back start and frozen disc rules');
    -- Terminal shot from a synthetic final lie. Score is recomputed from the
    -- appended logs. Separate service tests earn the shots using the real reducer.
    s:=rec.state||'{"turn":1,"cards":[{"score":1,"done":true,"shots":[{"seq":1,"score":1,"holed":true,"penalty":0}]},{"score":1,"done":false,"attempt":{"key":"test"},"shots":[{"seq":1,"score":1,"penalty":0}]}]}'::jsonb;
@@ -214,7 +231,7 @@ begin
  s:=jsonb_build_object('id',rid,'mode','arcade','h',op->'hole','phase','play','users',jsonb_build_array(u),
    'cards',jsonb_build_array(op#>'{initial,cards,0}'),'created',floor(extract(epoch from clock_timestamp())*1000),'expires',null,'receipts','{}'::jsonb);
  outrow:=public.arcade_hill_country(u,'create',rid,v,null,s,null);
- perform pg_temp.links_assert(outrow#>>'{state,h,round,putt}'='fixed/2' and outrow#>>'{state,h,round,woods}'='park/2' and
+ perform pg_temp.links_assert(outrow#>>'{state,h,round,putt}'='fixed/2' and outrow#>>'{state,h,round,woods}'='park/2' and outrow#>>'{state,h,round,loft}'='angle/1' and
    public.arcade_hill_country(u,'create',rid,v,null,s,null)->'state'=outrow->'state','Arcade duplicate create');
  rejected:=false;
  begin perform public.arcade_hill_country(u,'create',rid,v,null,outrow->'state',null);
@@ -225,12 +242,17 @@ begin
  exception when others then if sqlerrm<>'frolf:woods' then raise;end if;rejected:=true;end;
  perform pg_temp.links_assert(rejected,'No client-selected woods');
  rejected:=false;
+ begin perform public.arcade_hill_country(u,'create',rid,v,null,(outrow->'state') #- '{h,round,putt}' #- '{h,round,woods}',null);
+ exception when others then if sqlerrm<>'frolf:loft' then raise;end if;rejected:=true;end;
+ perform pg_temp.links_assert(rejected,'No client-selected loft model');
+ rejected:=false;
  begin perform public.arcade_hill_country(stranger,'read',rid,v,null,null,null);
  exception when no_data_found or insufficient_privilege then rejected:=true;end;
  perform pg_temp.links_assert(rejected,'Arcade ownership');
  for ordinal in 1..3 loop
   s:=outrow->'state';rev:=(outrow->>'revision')::bigint;
-  perform pg_temp.links_assert((s#>>'{h,number}')::int=9+ordinal and s#>>'{h,round,putt}'='fixed/2' and s#>>'{h,round,woods}'='park/2' and not exists(select from private.hill_arcade_scores where run_id=rid),'Arcade sequence');
+  perform pg_temp.links_assert((s#>>'{h,number}')::int=9+ordinal and s#>>'{h,round,putt}'='fixed/2' and s#>>'{h,round,woods}'='park/2'
+    and s#>>'{h,round,loft}'='angle/1' and not exists(select from private.hill_arcade_scores where run_id=rid),'Arcade sequence');
   ms:=(outrow->>'now')::bigint;
   next_state:=jsonb_set(s,'{cards,0,attempt}',jsonb_build_object('key',gen_random_uuid(),'due',ms+3000,'at',ms,'club',0,'aim',0));
   c:=(s#>'{cards,0}')||jsonb_build_object('score',1,'ready',ms,'done',true,'shots','[{"seq":1,"score":1,"penalty":0,"holed":true,"ms":900}]'::jsonb);
@@ -291,7 +313,7 @@ begin
  exception when others then if sqlerrm<>'golf:stale' then raise;end if;rejected:=true;end;
  perform pg_temp.links_assert(rejected,'Abandoned round cannot reopen');
  who:=gen_random_uuid();
- perform public.arcade_hill_country(u,'create',who,v,null,(s #- '{h,round,putt}' #- '{h,round,woods}')||jsonb_build_object('id',who),null);
+ perform public.arcade_hill_country(u,'create',who,v,null,(s #- '{h,round,putt}' #- '{h,round,woods}' #- '{h,round,loft}')||jsonb_build_object('id',who),null);
  perform pg_temp.links_assert(public.arcade_hill_country(u,'abandon',rid,v,1,null,null)->>'revision'='2'
    and public.arcade_hill_country(u,'read',who,v,null,null,null)#>>'{state,phase}'='play','Late duplicate leaves new round alone');
 end $solo$;
@@ -342,7 +364,7 @@ begin
  perform set_config('request.jwt.claim.role','service_role',true);
  set local role service_role;
  r:=public.delayed_sealed_load(child,person,request);
- perform pg_temp.links_ok(r#>>'{config,putt}'='fixed/2' and r#>>'{config,woods}'='park/2','Async frozen putter and woods');
+ perform pg_temp.links_ok(r#>>'{config,putt}'='fixed/2' and r#>>'{config,woods}'='park/2' and r#>>'{config,loft}'='angle/1','Async frozen disc rules');
  s:=r->'state';ms:=(r->>'server_at')::bigint;
  select jsonb_agg(jsonb_build_object('seq',i,'score',i,'penalty',0,'holed',i=strokes,'ms',900) order by i)
   into shot_list from generate_series(1,strokes) i;
@@ -350,7 +372,7 @@ begin
  s:=jsonb_set(s,'{attempts}',(s->'attempts')||jsonb_build_array(jsonb_build_object(
   'actor',person,'round',s->'round','score',strokes,'at',ms,'board',jsonb_build_object('card',card,
   'h',jsonb_build_object('hash',r#>>'{config,course}','rules',r#>>'{config,version}',
-    'number',9+(s->>'round')::int,'teeIndex',0,'round','{"rounds":3,"side":"back","putt":"fixed/2","woods":"park/2"}'::jsonb)))));
+    'number',9+(s->>'round')::int,'teeIndex',0,'round','{"rounds":3,"side":"back","putt":"fixed/2","woods":"park/2","loft":"angle/1"}'::jsonb)))));
  fp:=coalesce(original,jsonb_build_object('child',child,'revision',r->'revision','segment',r->'segment','intent',jsonb_build_object('type','finish','attempt',request)));
  rev:=(fp->>'revision')::bigint;
  response:=public.delayed_sealed_commit(child,person,rev,s,'action',ms,true,request,fp);

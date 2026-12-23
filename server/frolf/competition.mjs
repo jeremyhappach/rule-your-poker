@@ -3,7 +3,7 @@ import {check} from '../../src/lib/hillCountry/rules.mjs'
 import {version,bag,windOptions} from '../../src/lib/frolf/course.mjs'
 import {BRADLEY,TIMBER} from '../../src/lib/frolf/identity.mjs'
 import {fieldFor,withRoundRules} from '../../src/lib/frolf/field.mjs'
-import {isPutt} from '../../src/lib/frolf/flight.mjs'
+import {checkLoft,isPutt} from '../../src/lib/frolf/flight.mjs'
 import {resolveThrow,passMs,endMs} from '../../src/lib/frolf/throws.mjs'
 import {rules} from './round.mjs'
 
@@ -21,16 +21,18 @@ export function freezeDisc(c,tee,pin,index,settings){
   const rules=withRoundRules(field,settings)
   if(rules.putt)round.putt=rules.putt
   if(rules.woods)round.woods=rules.woods
+  if(rules.loft)round.loft=rules.loft
   return {course:c.name,courseId:c.id,version:c.version,hash:c.hash,rules:version,
     teeIndex:0,tee:{name:c.name,at:[0,0]},pin:field.pin,number:index+1,surveyed:true,round}
 }
 export const discField=h=>withRoundRules(h.hash===TIMBER?fieldFor():fields[h.number-1],h.round)
 export function beginDisc(h,c,r,now){
-  const {disc,angle,style}=r.club??{}
-  check(Object.keys(r.club??{}).length===3&&bag.some(d=>d.id===disc)&&[-18,0,18].includes(angle)&&
+  const {disc,angle,style,loft}=r.club??{}
+  check(Object.keys(r.club??{}).every(k=>['disc','angle','style','loft'].includes(k))&&bag.some(d=>d.id===disc)&&[-18,0,18].includes(angle)&&
     ['forehand','backhand'].includes(style)&&Number.isFinite(r.aim)&&Math.abs(r.aim)<=360)
-  const putt=isPutt(c.ball.p,disc,discField(h))
-  return {key:r.key,at:now,club:{disc,angle,style},aim:r.aim,due:now+(putt?passMs:endMs)+600}
+  const field=discField(h),putt=isPutt(c.ball.p,disc,field)
+  checkLoft(loft,field,putt)
+  return {key:r.key,at:now,club:{...r.club},aim:r.aim,due:now+(putt?passMs:endMs)+600}
 }
 export function throwDisc(h,c,a,r,now){
   const field=discField(h),putt=isPutt(c.ball.p,a.club.disc,field)

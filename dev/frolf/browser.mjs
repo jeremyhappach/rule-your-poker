@@ -225,7 +225,7 @@ try{
   await tap('return')
   assert.equal(await angle(),'-12.5°')
   assert.equal(await distance(),'132 ft to basket')
-  assert.equal(await page.innerText('#percent'),'70% power · 109 ft')
+  assert.equal(await page.innerText('#percent'),'70% · 109 ft projected')
   assert.equal(await page.locator('#goal').evaluate(el=>el.style.left),'70%')
   await tap('switch');await tap('zoom')
   await choose('discChoice','disc','mid')

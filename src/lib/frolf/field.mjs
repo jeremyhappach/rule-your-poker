@@ -1,7 +1,7 @@
 import {inside,check,elevation,grade} from '../hillCountry/rules.mjs'
 import {dist,pin,trees,bounds,tee,height,slope,rough,par,clamp,courseId} from './course.mjs'
 import {ledgestone} from './rounds.mjs'
-import {FIXED_PUTT,PARK_WOODS} from './identity.mjs'
+import {ADJUSTABLE_LOFT,FIXED_PUTT,PARK_WOODS} from './identity.mjs'
 
 function parkTrees({trees,pin}){
   // Work in survey yards. Leave the throwing line, pad and basket open,
@@ -20,9 +20,13 @@ function parkTrees({trees,pin}){
 
 // Survey objects are cached. Never stamp a match's rules on a shared hole.
 export function withRoundRules(field,settings){
-  const {putt,woods}=settings??{}
-  if(putt===undefined&&woods===undefined)return field
+  const {putt,woods,loft}=settings??{}
+  if(putt===undefined&&woods===undefined&&loft===undefined)return field
   const result={...field}
+  if(loft!==undefined){
+    check(loft===ADJUSTABLE_LOFT,'Unknown launch model')
+    result.loft=loft
+  }
   if(putt!==undefined){
     check(putt===FIXED_PUTT,'Unknown putt version')
     result.putt=putt

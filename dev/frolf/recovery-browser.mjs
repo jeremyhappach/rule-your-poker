@@ -21,11 +21,14 @@ page.on('pageerror',e=>errors.push(e.message))
 page.setDefaultTimeout(12000)
 let game,board,revision,now,scenario,commands,offline,beginReply
 const card=()=>board?.card??game.cards[0]
-const config={...discConfig(9),putt:'fixed/2'}
+const config={...discConfig(9),putt:'fixed/2',woods:'park/2',loft:'angle/1'}
 function open(mode,fault){
   scenario=fault;commands=[];now=Date.now();revision=0;offline=false
-  game=create(uuid(),user,mode,bradley,0,0,now,mode==='arcade'?5:0,
-    mode==='arcade'?{rounds:1,side:'front',putt:'fixed/2'}:config)
+  const single={rounds:1,side:'front',putt:'fixed/2',loft:'angle/1'}
+  if(fault==='loft')single.woods='park/2'
+  if(fault==='legacy')delete single.loft
+  game=create(uuid(),user,mode,bradley,0,0,now,fault==='loft'?1:mode==='arcade'?5:0,
+    mode==='arcade'?single:config)
   if(mode==='live')apply(game,uuid(),{id:game.id,key:uuid(),op:'accept',join:game.invite},now)
   board=mode==='async'?linksStep(null,config,game.id,user,{type:'start'},now,now+86400000):null
 }
@@ -152,6 +155,79 @@ async function discControls(mode){
   assert.equal(commands.length,n)
   console.log('PASS',mode,'disc order, limits, cancellation, pinch, Explore travel and aim')
 }
+async function loftControls(){
+  await enter('arcade','legacy')
+  assert.ok(await at('loftChoice').isHidden())
+  open('arcade','loft')
+  const move={id:game.id,hole:2}
+  await send({...move,key:uuid(),op:'begin',seq:0,club:{disc:'fairway',angle:0,style:'forehand',loft:0},aim:-1.781170483460528})
+  await send({...move,key:uuid(),op:'finish',attempt:card().attempt.key,powerTap:939,accuracyTap:2221})
+  assert.deepEqual(card().ball.p,[21.7402,71.1309])
+  await page.goto(url)
+  await tap('handChoice')
+  await page.tap('[data-style="backhand"]')
+  await swipe(-56)
+  assert.equal(await at('distance').innerText(),'69 ft to basket')
+  assert.equal(await at('rise').innerText(),'↑ 17 ft')
+  assert.equal(await at('percent').innerText(),'100% · 46 ft projected')
+  assert.match(await at('hint').innerText(),/Uphill landing at 25/)
+  await tap('loftChoice')
+  for(const [width,height] of [[320,568],[568,320],[844,390],[390,844]]){
+    await page.setViewportSize({width,height})
+    await at('loft').waitFor()
+    await page.screenshot({path:'test-results/frolf-loft-'+width+'.png'})
+    assert.ok(await page.evaluate(()=>{
+      const box=id=>document.getElementById(id).getBoundingClientRect()
+      return box('loft').height>=76&&box('loft').top>=document.querySelector('.hud').getBoundingClientRect().bottom&&
+        (box('loft').bottom<=box('aim').top||box('loft').right<box('aim').left)&&box('hint').right<box('percent').left&&box('distance').right<box('rise').left&&
+        box('count').right<box('scene').right&&box('action').bottom<=innerHeight
+    }),String(width))
+  }
+  const {x,y,width,height}=await at('loft').boundingBox()
+  const drag=(type,f)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:f==null?[]:[{x:x+width/2,y:y+height*f,id:1}]})
+  await drag('touchStart',.7)
+  await drag('touchMove',.1)
+  assert.ok(Number(await at('loft').inputValue())>15)
+  assert.notEqual(await at('percent').innerText(),'100% · 46 ft projected')
+  await page.clock.fastForward(40)
+  await page.screenshot({path:'test-results/frolf-loft-high.png'})
+  await drag('touchMove',.94)
+  await drag('touchEnd')
+  assert.ok(Number(await at('loft').inputValue())<0)
+  assert.equal(await page.innerText('#discChoice b'),'Midrange')
+  assert.equal(await at('degrees').innerText(),'0°')
+  await tap('normalLoft')
+  assert.equal(await at('percent').innerText(),'100% · 46 ft projected')
+  await at('loft').evaluate(el=>{el.value=15;el.dispatchEvent(new Event('input'))})
+  await tap('loftChoice')
+  await at('right').evaluate(b=>{for(let i=0;i<11;i++)b.click()})
+  await tap('explore')
+  await at('power').evaluate(el=>{el.value=48;el.dispatchEvent(new Event('input'))})
+  assert.equal(await at('scoutCarry').innerText(),'69 ft projected')
+  await tap('return')
+  assert.equal(await at('percent').innerText(),'48% · 69 ft projected')
+  assert.match(await at('hint').innerText(),/Chains/)
+  assert.equal(commands.length,3)
+  await page.clock.fastForward(40)
+  await page.screenshot({path:'test-results/frolf-loft-approach.png'})
+  // Lock against exact painted meter frames, including a centered release.
+  await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now()+1000)))
+  const click=()=>at('action').evaluate(b=>b.click())
+  await click()
+  await page.clock.fastForward(576)
+  await click()
+  assert.equal(await at('percent').innerText(),'48% · 69 ft projected')
+  await page.clock.fastForward(2256-576)
+  await click()
+  await page.locator('#result .telemetry').waitFor()
+  const shot=card().shots.at(-1)
+  assert.equal(shot.loft,15)
+  assert.equal(shot.power,.48)
+  assert.equal(shot.error,0)
+  assert.ok(shot.holed)
+  await page.clock.resume()
+  console.log('PASS Bradley uphill contact, vertical loft, exact soft approach, Explore and saved rules')
+}
 async function release(){
   const start=await at('meter').boundingBox()
   const button=await at('action').boundingBox()
@@ -167,6 +243,7 @@ async function release(){
   await page.clock.fastForward(520)
   await tap('action')
   await text('Release').waitFor()
+  assert.match(await at('percent').innerText(),/ft projected/)
   if(beginReply){beginReply();beginReply=null}
   await page.clock.fastForward(930)
   await checkSwing()
@@ -218,6 +295,7 @@ try{
       return route.fulfill({contentType:path.endsWith('css')?'text/css':'text/javascript',body:readFileSync(path)})
     return route.abort()
   })
+  await loftControls()
   await enter('arcade','stale')
   await page.reload()
   await at('explore').waitFor()
@@ -254,8 +332,11 @@ try{
     if(mode==='async')assert.match(await at('sheet').innerText(),/48-hour/)
     await tap('close')
     await discControls(mode)
+    await tap('loftChoice')
+    await at('loft').evaluate(el=>{el.value=9;el.dispatchEvent(new Event('input'))})
     await release()
     await landing(mode)
+    assert.equal(card().shots[0].loft,9)
     assert.equal(commands.filter(c=>c.op==='finish').length,1)
     await page.reload()
     await (mode==='live'?text('Opponent’s turn'):at('explore')).waitFor()
@@ -284,6 +365,7 @@ try{
     await send({id:game.id,op,hole:6,...args,...op==='finish'?{attempt:card().attempt.key}:{}})
   await page.goto(url)
   await text('Start putt').waitFor()
+  assert.ok(await at('loftChoice').isHidden())
   const full=await at('percent').innerText()
   assert.equal(full,'100% · 50 ft')
   await tap('explore')
