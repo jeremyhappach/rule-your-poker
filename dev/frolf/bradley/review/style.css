@@ -51,6 +51,11 @@ input[type=checkbox]{width:16px;height:16px}
 .note p,.sources p{font-size:.88rem;line-height:1.45;margin-top:8px}
 .note h2,.panel h2,.headline{margin-top:8px}
 #observation{color:#cae3d3}
+#old{color:var(--ink);font-size:.88rem}
+#clear{margin-top:8px}
+#hint{font-variant-numeric:tabular-nums}
+#memory{font-size:.97rem}
+#markers button{min-width:72px}
 details{margin-top:12px;padding-top:10px;border-top:1px solid #ffffff38}
 summary{font-size:.92rem;font-weight:650}
 .note button{color:var(--ink);padding:7px 10px}

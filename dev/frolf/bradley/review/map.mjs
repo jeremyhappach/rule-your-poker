@@ -10,6 +10,35 @@ export function geo([west,,east,north],[x,y]){
   const step=(east-west)/4096
   return [180/Math.PI*(west+x*step)/6378137,180/Math.PI*Math.atan(Math.sinh((north-y*step)/6378137))]
 }
+export function heights({side,step,feet10}){
+  const bytes=Uint8Array.from(atob(feet10),x=>x.charCodeAt(0)),view=new DataView(bytes.buffer)
+  const read=(x,y)=>view.getInt16(2*(y*side+x),true)/10
+  return ([x,y])=>{
+    const u=x/step,v=y/step
+    if(u<0||v<0||u>side-1||v>side-1)return null
+    const i=Math.min(Math.floor(u),side-2),j=Math.min(Math.floor(v),side-2)
+    const row=k=>read(i,k)*(i+1-u)+read(i+1,k)*(u-i)
+    return row(j)*(j+1-v)+row(j+1)*(v-j)
+  }
+}
+
+function reliefLayer({side,step},height){
+  const layer=document.createElement('canvas')
+  layer.width=layer.height=side
+  const ctx=layer.getContext('2d'),img=ctx.createImageData(side,side)
+  for(let y=0;y<side;y++)for(let x=0;x<side;x++){
+    const z=height([x*step,y*step])
+    const k=Math.max(0,Math.min(1,(z-510)/85))
+    const index=(y*side+x)*4
+    img.data[index]=28+220*k
+    img.data[index+1]=126+79*k
+    img.data[index+2]=191-109*k
+    img.data[index+3]=120
+  }
+  ctx.putImageData(img,0,0)
+  return layer
+}
+
 export function guideMatrix(ref){
   const [[x,y],[u,v]]=ref.marks
   // PDF points are y-up. Poppler renders each 432 x 576 sheet at 2x.
@@ -51,7 +80,8 @@ export function atlas(survey,images,mark){
   const canvas=$('map'),g=canvas.getContext('2d')
   const checked=id=>$(id).checked
   const refs=survey.holes
-  let index=1,field,guide,lines,mode='1997',scope='group',marks={}
+  const height=heights(survey.relief)
+  let layer,index=1,field,guide,lines,mode='1997',scope='group',marks={}
   let w,h,center,zoom,drag,chosen,framed=true
   const pxPerFoot=dist(refs[1].tee,refs[1].pin)/refs[1].length
   const screen=([x,y])=>[w/2+(x-center[0])*zoom,h/2+(y-center[1])*zoom]
@@ -59,7 +89,7 @@ export function atlas(survey,images,mark){
   const distance=(a,b)=>dist(a,b)/pxPerFoot
   function fit(kind){
     scope=kind;framed=true
-    const list=kind==='group'?refs.slice(0,3):kind==='all'?refs:[refs[index]]
+    const list=kind==='group'?refs.slice(0,3):kind==='six'?refs.slice(0,6):kind==='all'?refs:[refs[index]]
     const bounds=list.flatMap(ref=>[ref.tee,ref.pin])
     const extent=k=>[Math.min(...bounds.map(v=>v[k])),Math.max(...bounds.map(v=>v[k]))]
     const [l,r]=extent(0),[t,b]=extent(1)
@@ -124,6 +154,12 @@ export function atlas(survey,images,mark){
       g.drawImage(guide,0,0,864,1152);g.restore()
     }
     const parts=[]
+    if(checked('relief')){
+      layer??=reliefLayer(survey.relief,height)
+      const half=survey.relief.step*zoom/2
+      g.drawImage(layer,ox-half,oy-half,4096*zoom+2*half,4096*zoom+2*half)
+      parts.push('2022 terrain · blue low, gold high')
+    }
     if(checked('terrain')){
       const spots=[]
       for(const [a,b,z] of lines){
@@ -161,7 +197,7 @@ export function atlas(survey,images,mark){
       parts.push('White dots · game trunks on selected hole')
     }
     if(checked('tees')){
-      const list=scope==='group'?[0,1,2]:scope==='all'?refs.map((_,i)=>i):[index]
+      const list=scope==='group'?[0,1,2]:scope==='six'?[0,1,2,3,4,5]:scope==='all'?refs.map((_,i)=>i):[index]
       const order=list.includes(index)?list.filter(i=>i!==index).concat(index):list
       for(const i of order){
         const f=refs[i]
@@ -177,14 +213,19 @@ export function atlas(survey,images,mark){
       text(screen(dest),'Pad '+survey.pilot.padBearing+'°')
       parts.push('White dashed line · estimated modern pad axis')
     }
-    for(const n of [1,2]){
-      const a=marks['t'+n],b=marks['b'+n]
-      if(a&&b)route(a,b,sketchColor,'H'+n,true,true)
+    for(let n=1;n<=refs.length;n++){
+      const a=marks['t'+n],b=marks['b'+n],prev=marks['b'+(n-1)]
+      if(prev&&a)path([screen(prev),screen(a)],'#ffffff',2,[2,5])
+      if(a&&b&&n===5&&marks.bend){
+        route(a,marks.bend,sketchColor,'H5',true,true)
+        route(marks.bend,b,sketchColor,'↰',false,true)
+      }else if(a&&b)route(a,b,sketchColor,'H'+n,true,true)
       else if(a||b)text(screen(a||b),(a?'Tee ':'Pin ')+n,sketchColor)
     }
-    if(marks.bush){
-      const p=screen(marks.bush)
-      disc(p,8,'#24582c',sketchColor,2);text([p[0],p[1]-18],'Bush',sketchColor)
+    for(const [key,label] of [['bush','Bush'],['ring','Tree ring'],['bend','Left turn'],['tree','Guard tree']]){
+      if(!marks[key])continue
+      const p=screen(marks[key])
+      disc(p,7,'#24582c',sketchColor,2);text([p[0],p[1]-20],label,sketchColor)
     }
     if(Object.keys(marks).length)parts.push('Lime dashed · your recollection')
     const scale=[5,10,20,30,50,100,200,500].filter(n=>n*pxPerFoot*zoom<Math.min(105,w*.28)).at(-1)??5
@@ -220,18 +261,24 @@ export function atlas(survey,images,mark){
     }
     const worldPoint=world(p)
     const closest=checked('lidar')&&survey.crowns.find(t=>dist(t.p,worldPoint)*zoom<7)
+    const z=height(worldPoint)
+    const start=chosen?.startsWith('b')&&marks['t'+chosen.slice(1)]
+    const base=start?height(start):null
     $('location').textContent=closest?closest.high+' ft canopy · '+(closest.low?'low returns nearby':'center estimate'):
-      Math.round(distance(refs[index].tee,worldPoint))+' ft from modern tee '+(index+1)
+      z===null?'Outside survey':base!==null?Math.round(distance(start,worldPoint))+' ft · '+(z>=base?'+':'')+(z-base).toFixed(1)+' ft rise':
+      Math.round(z)+' ft elevation · USGS 2022'
   }
   canvas.onpointerup=e=>{
     if(e.pointerId!==drag?.id)return
-    if(chosen&&!drag.moved)mark(chosen,world(cursor(e)))
+    const p=world(cursor(e))
+    if(chosen&&!drag.moved&&height(p)!==null)mark(chosen,p)
     drag=null
   }
   canvas.onpointercancel=()=>{drag=null}
   canvas.onpointerleave=()=>{$('location').textContent=''}
   $('fit').onclick=()=>fit('hole')
   $('return').onclick=()=>fit('group')
+  $('six').onclick=()=>fit('six')
   $('all').onclick=()=>fit('all')
   $('plus').onclick=()=>magnify(1.45)
   $('minus').onclick=()=>magnify(1/1.45)
@@ -256,6 +303,6 @@ export function atlas(survey,images,mark){
     update(data,key){
       marks=data;chosen=key;canvas.classList.toggle('mark',!!key);draw()
     },
-    distance
+    distance,height
   }
 }

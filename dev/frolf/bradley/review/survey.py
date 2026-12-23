@@ -3,6 +3,7 @@
 Horizontal and vertical survey feet (EPSG 6457 and 6360) until export.
 A common inventory for the pilot area, before projection to any hole's local yards.
 """
+import base64
 import json
 import math
 import sys
@@ -147,6 +148,22 @@ def trees(points):
     return inventory
 
 
+def relief():
+    # Sample across the entire orthophoto, including both sides of the road.
+    # Four reference pixels are approximately 2.1 ft at Bradley. Use tenths
+    # of a survey foot for storage and leave the native elevation datum intact.
+    step = 4
+    side = 4096//step+1
+    axis = np.linspace(0,BOX[2]-BOX[0],side)
+    z = np.empty((side,side),dtype='<i2')
+    for j in range(0,side,32):
+        grid = np.stack(np.meshgrid(BOX[0]+axis,BOX[3]-axis[j:j+32]),axis=-1)
+        rows = ground(project(ll(grid.reshape(-1,2)))).reshape(-1,side)
+        assert np.all((rows>400)&(rows<750))
+        z[j:j+len(rows)] = np.rint(10*rows)
+    return dict(step=step,side=side,feet10=base64.b64encode(z.tobytes()).decode())
+
+
 def comparison():
     refs = [frame(h) for h in HOLES]
     pad = ll(MID + (PAD-500)*[.158,-.158])
@@ -178,7 +195,7 @@ def comparison():
               for v in inventory if near(v['center'])]
     assert len(set(t['id'] for t in crowns)) == len(crowns)
     sub = points[near(points[:,:2]) & (points[:,2]>2) & (points[:,2]<16) & (points[:,3]!=2)]
-    return dict(box=BOX, holes=refs, pilot=test, crowns=crowns,
+    return dict(box=BOX, holes=refs, pilot=test, crowns=crowns, relief=relief(),
                 lower=pixels(sub[:,:2]), center=pixels((current+project(original['end']))/2),
                 radius=235)
 

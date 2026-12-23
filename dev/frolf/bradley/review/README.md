@@ -3,15 +3,24 @@
 Open [the comparison](http://127.0.0.1:4268/) on the PC running the local server.
 The first view shows Peoria County's 1997 aerial and the game's first three
 **modern** lines. Numbered discs are tees. Rings are estimated basket positions.
-Select **Mark the old holes** to record a recollection. Click a marker name,
-then the map. Undo removes the last change in this visit. Save points exports
+Select an Original route hole and **Mark the old holes** to record a recollection.
+Click a marker name, then the map. A white dotted link connects consecutive
+baskets and tees to check the remembered walk. The 2022 relief layer and height
+differences under the marks use the modern DEM, sampled at approximately 2.1 ft.
+Undo removes the last change in this visit. Save points exports
 a GeoJSON file with WGS84 coordinates. Marks stay in this browser on this
 origin. No account, game server, database or score submission is involved.
 
 ## What to verify
 
 The player remembers walking away from the road on 1, turning back for a longer
-2, and throwing toward a basket guarded by a large bush around 1998. Both
+2, and throwing toward a basket guarded by a large bush around 1998. The
+first two looked OK to the player at review, without a precise pin survey.
+From there the player crossed the road to a shorter uphill 3, crossed again
+to a short straight 4 with the pin inside a ring of trees, and crossed again
+to a longer dogleg left on 5. Hole 6 played shorter and uphill with a giant
+tree guarding the basket. A crossing describes the walk to the next tee.
+No throw over a road or modern hole identity is assumed. Both
 [Ledgestone](https://shopledgestone.com/blogs/news/2021-course-preview-bradley)
 and [UDisc](https://udisc.com/courses/bradley-park-XESG) date a redesign to
 2000. The current 274 ft first and 192 ft second both head northeast. The

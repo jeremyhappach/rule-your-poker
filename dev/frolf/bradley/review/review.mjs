@@ -24,18 +24,67 @@ const map=atlas(survey,{'1997':historic,'2024':recent},(key,p)=>{
   marks={...marks,[key]:p}
   choose(null)
 })
+const memories=[
+  'Throw away from the road.',
+  'Turn back toward the road for a longer throw. A huge bush guards the basket.',
+  'Cross the road after 2. The third is shorter and climbs uphill.',
+  'Cross the road again. A short, straight shot finishes inside a ring of trees.',
+  'Cross the road again. This longer hole bends left.',
+  'A shorter uphill shot, with a giant tree guarding the basket.'
+]
+const extras={2:['bush','Bush'],4:['ring','Tree ring'],5:['bend','Left turn'],6:['tree','Guard tree']}
+const initial=Number(location.hash.match(/^#old([1-9]|1[0-8])$/)?.[1])||3
+let old=initial
+for(const h of course)$('old').add(new Option('Old '+h.number,h.number))
+function markerList(){
+  const list=[['t'+old,'Tee'],['b'+old,'Basket']]
+  if(extras[old])list.push(extras[old])
+  return list
+}
+function remember(n){
+  old=n
+  $('old').value=String(n)
+  $('memory').textContent=memories[n-1]||'The original route for this hole is still unknown.'
+  const ref=survey.holes[n-1]
+  $('observation').textContent='Modern '+n+' · '+Math.round(ref.length)+' ft · '+Math.abs(ref.rise).toFixed(1)+' ft '+(ref.rise>0?'uphill':'downhill')+'. Historical placement unverified.'
+  $('markers').replaceChildren(...markerList().map(([id,label])=>{
+    const button=document.createElement('button')
+    button.textContent=label;button.dataset.key=id
+    button.onclick=()=>choose(chosen===id?null:id)
+    return button
+  }))
+  choose(null)
+}
+$('old').onchange=()=>remember(Number($('old').value))
+$('clear').onclick=()=>{
+  undo.push(marks)
+  marks={...marks}
+  for(const [id] of markerList())delete marks[id]
+  choose(null)
+}
 function choose(key){
   chosen=key
   for(const btn of document.querySelectorAll('#markers button'))btn.setAttribute('aria-pressed',btn.dataset.key===key)
   map.update(marks,chosen)
   const notes=[]
   if(key)notes.push('Tap to place '+document.querySelector('[data-key="'+key+'"]').textContent+'.')
-  else for(const n of [1,2]){
+  else {
+    const n=old
     const a=marks['t'+n],b=marks['b'+n]
     const ref=survey.holes[n-1]
     if(a&&b){
       const length=map.distance(a,b),delta=Math.round(length-ref.length)
-      notes.push('Old '+n+' · '+Math.round(length)+' ft ('+(delta>0?'+':'')+delta+' ft vs modern '+n+').')
+      const start=map.height(a),end=map.height(b)
+      notes.push('Old '+n+' · '+Math.round(length)+' ft direct ('+(delta>0?'+':'')+delta+' ft vs modern '+n+').')
+      if(start!==null&&end!==null){
+        const rise=end-start
+        notes.push(Math.abs(rise)<.1?'2022 ground · level endpoints.':
+          '2022 ground · '+Math.abs(rise).toFixed(1)+' ft '+(rise>0?'uphill.':'downhill.'))
+      }
+      if(n===5&&marks.bend){
+        const p=marks.bend,turn=(p[0]-a[0])*(b[1]-p[1])-(p[1]-a[1])*(b[0]-p[0])
+        notes.push(Math.round(map.distance(a,p)+map.distance(p,b))+' ft via the bend · '+(turn<0?'left turn.':turn>0?'right turn.':'straight.'))
+      }
     }
     if(a||b){
       const offsets=[]
@@ -44,13 +93,15 @@ function choose(key){
       notes.push('From modern '+n+' · '+offsets.join(', ')+'.')
     }
   }
-  if(marks.bush&&marks.b2)notes.push('Bush to basket · '+Math.round(map.distance(marks.bush,marks.b2))+' ft.')
+  const extra=extras[old]
+  if(extra&&old!==5&&marks[extra[0]]&&marks['b'+old])
+    notes.push(extra[1]+' to basket · '+Math.round(map.distance(marks[extra[0]],marks['b'+old]))+' ft.')
+  $('clear').disabled=!markerList().some(([id])=>marks[id])
   $('undo').disabled=!undo.length
   $('save').disabled=!Object.keys(marks).length
   try{localStorage.setItem(storage,JSON.stringify(marks))}catch{notes.push('Browser storage unavailable. Save a copy before closing.')}
   $('hint').textContent=notes.join(' ')
 }
-for(const btn of document.querySelectorAll('#markers button'))btn.onclick=()=>choose(chosen===btn.dataset.key?null:btn.dataset.key)
 $('sketch').ontoggle=()=>{if(!$('sketch').open)choose(null)}
 $('undo').onclick=()=>{marks=undo.pop()||{};choose(null)}
 $('save').onclick=()=>{
@@ -63,7 +114,7 @@ $('save').onclick=()=>{
   link.download='bradley-1998-recollection.geojson';link.click()
   requestAnimationFrame(()=>URL.revokeObjectURL(link.href))
 }
-choose(null)
+remember(initial)
 function segment(id,callback){
   const buttons=$(id).querySelectorAll('button')
   for(const b of buttons)b.onclick=()=>{
@@ -129,7 +180,6 @@ for(const h of course)option.add(new Option('Hole '+h.number,h.number))
 option.onchange=()=>select(Number(option.value))
 $('prev').onclick=()=>select((hole+16)%18+1)
 $('next').onclick=()=>select(hole%18+1)
-$('observation').textContent='In Holes 1–3, the gold line (2) heads northeast. The pink line (3) comes back south to the road. The old route is unconfirmed.'
 async function select(n,kind='hole'){
   const id=++generation
   const guide=await picture('/guide-'+String(n+1).padStart(2,'0')+'.jpg')
@@ -167,4 +217,5 @@ async function select(n,kind='hole'){
   }
   preview()
 }
-await select(2,'group')
+await select(initial,initial<=3?'group':initial<=6?'six':'hole')
+if(location.hash.startsWith('#old'))$('sketch').open=true

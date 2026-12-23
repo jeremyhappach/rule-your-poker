@@ -3,7 +3,7 @@ import {test} from 'node:test'
 import {readFileSync} from 'node:fs'
 import {once} from 'node:events'
 import {server} from './serve.mjs'
-import {dist,geo,guideMatrix,toMap,contours} from './map.mjs'
+import {dist,geo,guideMatrix,toMap,contours,heights} from './map.mjs'
 import {fieldFor,withRoundRules} from '../../../../src/lib/frolf/field.mjs'
 import {PARK_WOODS} from '../../../../src/lib/frolf/identity.mjs'
 const read=path=>JSON.parse(readFileSync(new URL(path,import.meta.url)))
@@ -35,6 +35,10 @@ test('18 projections, profiles, hole 2 evidence and current field parity',
   {skip:process.env.BRADLEY_SURVEY!=='1'},()=>{
     const data=read('../../../../test-results/bradley/new/survey.json')
     assert.equal(data.holes.length,18)
+    const height=heights(data.relief)
+    assert.equal(height([-1,2]),null)
+    assert.equal(height([4097,4096]),null)
+    assert.ok(Number.isFinite(height([4096,4096])))
     let count=0
     for(const [index,ref] of data.holes.entries()){
       const h=holes[index],base=fieldFor(h),game=withRoundRules(base,{woods:PARK_WOODS})
@@ -48,6 +52,7 @@ test('18 projections, profiles, hole 2 evidence and current field parity',
       assert.equal(ref.profile.at(-1),ref.rise)
       near(geo(data.box,ref.tee),h.start,1e-7)
       near(geo(data.box,ref.pin),h.end,1e-7)
+      assert.ok(Math.abs(height(ref.pin)-height(ref.tee)-ref.rise)<.6)
       const [a,b,c,d,u,v]=guideMatrix(ref)
       for(const [i,[x,y]] of ref.marks.entries()){
         assert.ok(x>0&&x<324&&y>0&&y<576)
