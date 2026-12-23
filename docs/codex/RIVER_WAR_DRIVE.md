@@ -38,7 +38,12 @@ per degree. Interpolate the centerline every 10 m and retain a short overrun
 for the draw distance. Route columns are east, north and elevation in meters.
 Building rows are nearest station, offset (positive right), along-road span,
 cross-road span, OSM way and verified name. Junctions hold station, name and
-node. Building centers use the mean of non-closing vertices.
+node. Building centers use the mean of non-closing vertices. The two closest
+baseball diamonds on the right, [247632237](https://www.openstreetmap.org/way/247632237)
+and [247632554](https://www.openstreetmap.org/way/247632554), store their
+way ID and outline as station and offset in rounded meters. The road here
+runs almost due west. Use 1619 minus local east for station and subtract
+centerline north from the vertex north for offset.
 
 [USGS 3DEP bare earth](https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer)
 was sampled in a 1000 × 600 float DEM export with requested bounds
@@ -51,10 +56,33 @@ and roadside share the profile, without changing speed or collision timing.
 informed relative footprints, the red roof and paved areas. All facade art is
 original. The cart uses three gameplay lanes. Building widths and setbacks are
 scaled for that view. Individual parking bays, tree positions, lighting, signs,
-colors and unnamed buildings are stylized. The two SVGs are illustrated
-elevations within a projected scene. Swap `crusens.svg` for photo-informed
-artwork at 2:1 with the ground at the bottom. The same asset supplies the
-course tile and finish. No third-party photo ships with the game.
+colors and unnamed buildings are stylized. The game uses original illustrated
+elevations, with no third-party photographs bundled. Keep `crusens.svg` at 2:1
+with the ground at the bottom for the course tile and finish. The freestanding
+`crusensMarquee.svg` has its own pole and position in `warScenery.mjs`.
+
+## Landmark references
+
+Marty Wombacher's *Meanwhile, Back In Peoria* photographs informed the visible
+features of the businesses. These references are for reviewing the artwork.
+
+- [Crusens, 2026](https://martin-wombacher.squarespace.com/blog/2026/6/2/a-guy-walks-into-365-barsagain-bar-number-134-crusens-on-war-memorial)
+  shows the marquee, block wall, awnings, walk and planters.
+  [The 2022 night view](https://www.meanwhilebackinpeoria.com/blog/2022/3/1/slices-of-peoria-this-week-crusens-on-war-memorial)
+  shows the arched neon. The marquee displays a short excerpt of the photographed board.
+- [Emo’s Dairy Mart](https://www.meanwhilebackinpeoria.com/blog/2022/6/7/the-dog-days-of-summer-this-week-a-cheese-dog-w-onions-at-emos-dairy-mart)
+  shows the clown in profile, scalloped gable, circular trim, windows and picnic benches.
+- [Alwan & Sons](https://www.meanwhilebackinpeoria.com/blog/2024/5/27/saturday-afternoon-cheeseburger-alwan-and-sons-luncheon-grill-special-memorial-day-edition)
+  shows the steer, blue windows and long brick sign wall. The illustration
+  combines two faces so the sign and entrance are visible during the pass.
+  [Leonardo's](https://www.meanwhilebackinpeoria.com/blog/2022/2/22/slices-of-peoria-this-week-leonardos-pizza)
+  shows the brick corner and shared LaGondola sign opposite the market.
+- The [1200 E War Memorial Walgreens](https://www.walgreens.com/storelocator/atm/peoria-heights-il)
+  uses the surveyed footprint and an approximate storefront. No clear photo of
+  that branch was verified. The [stadium ad board](https://ppsfoundation.org/advertising/)
+  is on the 300 block, past the stop. Only the grounds are visible. The diamond
+  outlines are mapped. Fence details, infield markings, foliage, setbacks,
+  individual parking spaces and sign offsets remain illustrative.
 
 ## Authority and qualification
 

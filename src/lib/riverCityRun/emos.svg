@@ -1,24 +1,48 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="400" height="424" viewBox="0 0 400 424">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="600" height="594" viewBox="0 0 500 495">
  <defs>
-  <pattern id="stripe" width="38" height="36" patternUnits="userSpaceOnUse"><rect width="38" height="36" fill="#ffefe1"/><rect width="19" height="36" fill="#dc342f"/></pattern>
-  <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#ffdb89"/><stop offset="1" stop-color="#e69454"/></linearGradient>
+  <linearGradient id="white" x2=".35" y2="1"><stop stop-color="#fdf9ef"/><stop offset=".5" stop-color="#fff9df"/><stop offset="1" stop-color="#d9c6b6"/></linearGradient>
+  <linearGradient id="window" x2="0" y2="1"><stop stop-color="#303041"/><stop offset=".55" stop-color="#6e5756"/><stop offset="1" stop-color="#ffb65f"/></linearGradient>
+  <pattern id="clapboard" patternUnits="userSpaceOnUse" width="55" height="12"><rect width="55" height="12" fill="#eee3cf"/><path d="M0 11H55" stroke="#b8a89c" stroke-width="2"/></pattern>
+  <pattern id="scallop" patternUnits="userSpaceOnUse" width="18" height="10"><rect width="18" height="10" fill="#fff3d3"/><path d="M0 0Q9 17 18 0" stroke="#c8b19d" fill="none" stroke-width="2"/></pattern>
+  <g id="hatch">
+   <rect width="54" height="74" fill="#432f31" stroke="#fff9da" stroke-width="5"/>
+   <path d="M3 6H51V35H3Z" fill="#ffdf96"/><path d="M0 41H54M27 41V75" stroke="#d6d8ce" stroke-width="4"/>
+   <path d="M32 49H48V69H32Z" fill="#fdea62"/>
+  </g>
+  <g id="discs"><circle r="17" fill="#f7b12c"/><circle cx="23" r="17" fill="#b21a24"/></g>
  </defs>
- <g stroke="#473032" stroke-width="7" stroke-linejoin="round">
-  <path d="M154 150V207M238 150V207" stroke-width="12"/>
-  <path d="M200 156Q118 190 99 121Q60 81 127 56L198 60Q258 59 265 99L279 142Q273 166 239 171L259 199L166 185Z" fill="#fff7de"/>
-  <path d="M136 55Q82 49 79 83Q38 101 75 125Q64 169 117 166Q146 191 162 133C113 152 105 104 151 117Z" fill="#e62923"/>
-  <path d="M111 58L135 14L209 7L234 53L265 58L253 75L92 73L81 60Z" fill="#ffd34e"/>
-  <path d="M118 48H231L237 60L110 63Z" fill="#4696b8" stroke-width="3"/>
-  <path d="M179 111Q166 75 203 82M171 121Q213 164 259 127Q218 188 171 121Z" stroke-linecap="round" fill="#e6372f"/>
-  <ellipse cx="207" cy="100" rx="8" ry="13" fill="#273347"/><circle cx="269" cy="109" r="28" fill="#f33527"/><circle cx="261" cy="98" r="7" fill="#ff9d73" stroke="none"/>
-  <path d="M32 246H368V415H32Z" fill="#fff6dd"/>
-  <path fill="#dd3e35" d="M11 257L43 195H357L389 257Z"/>
-  <path d="M12 251H388V280H12Z" fill="url(#stripe)"/>
-  <path fill="url(#glass)" d="M58 294H342V363H58z"/>
-  <path d="M54 307H346M112 294V362M200 294V362M288 294V362" stroke-width="5"/>
-  <path d="M22 364H378V378H22Z" fill="#f2563d"/>
-  <path d="M31 412H369" stroke="#d5352e" stroke-width="15"/>
+ <!-- Double-sided sheet-metal clown. The westbound view sees its right profile. -->
+ <path fill="none" stroke="#463238" stroke-width="2" d="M166 146L87 292M352 161L411 302M249 193L243 260"/>
+ <g stroke="#472839" stroke-width="5" stroke-linejoin="round">
+  <path fill="url(#white)" d="M175 99Q194 40 242 40Q297 19 330 56L340 86 322 113 342 127 363 126 362 145 375 159 370 202 348 211 307 205Q283 211 286 244L186 241 196 222 164 212 136 196 146 173 140 135 151 112Z"/>
+  <path d="M178 107L162 106 181 86 177 78 200 62 199 53 222 42 232 32 261 41 273 68 259 78 245 75 229 92 234 103Z" fill="#ef5024"/>
+  <path d="M309 44Q330 50 339 69L328 88 320 60Z" fill="#ef5024"/>
+  <path d="M231 29V13Q230 6 242 6H265Q275 6 275 14V29Z" fill="#ffc445"/>
+  <path d="M232 20H274" stroke="#2d697b" stroke-width="9" stroke-dasharray="6 3"/>
+  <rect x="218" y="26" width="67" height="13" rx="6" fill="#ffca3d"/>
+  <path d="M234 96Q215 78 230 73Q239 68 246 79M283 64Q303 44 317 65M295 68Q302 60 309 69M319 73L323 84M312 99Q314 111 328 113" stroke-linecap="round" fill="none"/>
+  <path d="M315 111Q330 107 342 119Q352 134 328 131Q309 127 315 111Z" fill="#be1724"/>
+  <path d="M320 117L335 123" stroke="#fff8d3" stroke-linecap="round"/>
+  <ellipse cx="342" cy="90" rx="16" ry="13" fill="#d91526" transform="rotate(-21 342 90)"/><circle cx="347" cy="85" r="4" stroke="none" fill="#ffdbbc"/>
  </g>
- <text x="200" y="239" text-anchor="middle" font-size="48" fill="#fff7dc" font-weight="900" font-family="Arial,sans-serif" font-style="italic">EMO’S</text>
- <text x="200" y="404" text-anchor="middle" font-size="24" fill="#ba2428" font-weight="bold" letter-spacing="5" font-family="Arial,sans-serif">DAIRY MART</text>
+ <g fill="none" stroke="#a03827" stroke-width="3.5" stroke-linejoin="round">
+  <path d="M234 95Q263 118 295 120L321 142 364 154M148 113L164 139 187 119 215 133 226 122Q277 151 309 152L355 180 374 175M141 176L164 173 179 143 201 151 219 146 246 163 276 166 306 184 346 202M140 193Q173 211 203 185Q228 208 246 197L290 215M183 218L218 204"/>
+ </g>
+ <!-- Low shingled roof, scalloped gable, walk-up windows and the picnic seating. -->
+ <path d="M35 333H465V483H35Z" fill="url(#clapboard)" stroke="#392633" stroke-width="5"/>
+ <path d="M10 333L247 235 493 333V355H10Z" fill="url(#scallop)" stroke="#542736" stroke-width="6"/>
+ <path d="M6 333L247 235 495 333M8 350H492" fill="none" stroke="#ab1822" stroke-width="9"/>
+ <path d="M30 333L247 247 467 333" stroke="#481e2c" stroke-width="4" fill="none"/>
+ <path fill="url(#window)" d="M40 352H460V437H40Z"/><path stroke="#ffd670" stroke-width="6" d="M47 359H453"/>
+ <use xlink:href="#discs" x="89" y="322"/><use xlink:href="#discs" x="388" y="322"/>
+ <rect x="137" y="274" width="226" height="72" fill="#fff5c8" stroke="#991a27" stroke-width="10"/>
+ <text x="250" y="330" text-anchor="middle" font-family="Georgia,Times New Roman,serif" font-weight="bold" font-size="60" fill="#9e1924">EMO’S</text>
+ <use xlink:href="#hatch" x="143" y="363"/><use xlink:href="#hatch" x="265" y="363"/>
+ <path d="M37 357V486M129 358V484M348 356V485M462 356V486M30 440H469" stroke="#94202c" stroke-width="9"/>
+ <path d="M207 374H253V427H207ZM372 372H438V428H372Z" fill="#eee1cb"/>
+ <path d="M212 383H248M212 395H248M212 407H248M378 383H432M378 395H432M378 407H432" stroke="#483a3e" stroke-width="4" stroke-dasharray="14 4"/>
+ <text x="83" y="406" text-anchor="middle" fill="#ff6455" stroke="#ff9f5a" stroke-width="1.5" font-size="25" font-family="Arial,sans-serif">OPEN</text>
+ <path d="M26 486H484" stroke="#342a39" stroke-width="9"/>
+ <path d="M10 457H116L124 467H6ZM8 474H124V482H8Z" fill="#fff4de" stroke="#786263" stroke-width="3"/>
+ <path d="M34 465L50 493M93 465L76 493" stroke="#3d363c" stroke-width="6"/>
 </svg>

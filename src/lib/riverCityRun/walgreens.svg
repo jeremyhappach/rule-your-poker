@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="720" height="265" viewBox="0 0 720 265">
+ <defs>
+  <pattern id="brick" width="36" height="16" patternUnits="userSpaceOnUse">
+   <rect width="36" height="16" fill="#b1654b"/><path d="M0 0H36M0 8H36M0 0V8M18 8V16" stroke="#d0906c" stroke-width="1.5"/>
+  </pattern>
+  <linearGradient id="pane" x2="0" y2="1"><stop stop-color="#252239"/><stop offset=".5" stop-color="#566381"/><stop offset=".54" stop-color="#ffde91"/><stop offset="1" stop-color="#995549"/></linearGradient>
+  <g id="window">
+   <rect width="95" height="93" fill="url(#pane)" stroke="#262531" stroke-width="6"/>
+   <path d="M47 0V93M0 26H95" stroke="#262531" stroke-width="5"/>
+   <path d="M-8-24H103L111 0H-16Z" fill="#28383b"/>
+   <path d="M-15 2H108" stroke="#ffd678" stroke-width="4"/>
+  </g>
+ </defs>
+ <path d="M10 60H711V260H10Z" fill="url(#brick)" stroke="#4a3241" stroke-width="6"/>
+ <path d="M8 56H715V81H8Z" fill="#f6cf9d" stroke="#9b5941" stroke-width="5"/>
+ <path d="M65 51H480V104H65Z" fill="#af654b"/>
+ <path d="M59 49H489" stroke="#ffe3bf" stroke-width="15"/>
+ <text x="260" y="103" text-anchor="middle" font-size="74" font-weight="bold" fill="#dc1022" stroke="#fffde7" stroke-width="6" paint-order="stroke" font-family="Georgia,serif" font-style="italic">Walgreens</text>
+ <use xlink:href="#window" x="49" y="149"/><use xlink:href="#window" x="193" y="149"/><use xlink:href="#window" x="337" y="149"/>
+ <path d="M484 21H682V259H484Z" fill="url(#brick)" stroke="#804035" stroke-width="6"/>
+ <path d="M469 13H698V40H469Z" fill="#ffe0af" stroke="#764638" stroke-width="5"/>
+ <path d="M519 256V130A63 63 0 0 1 645 130V256Z" fill="url(#pane)" stroke="#fce2b8" stroke-width="12"/>
+ <path d="M517 135H648M582 69V259M543 143V258M622 143V258" fill="none" stroke="#24212f" stroke-width="6"/>
+ <path d="M496 131H669L690 162H473Z" fill="#253837"/><path d="M470 166H691" stroke="#ffc973" stroke-width="6"/>
+ <path d="M0 260H720" stroke="#4b3741" stroke-width="10"/>
+</svg>

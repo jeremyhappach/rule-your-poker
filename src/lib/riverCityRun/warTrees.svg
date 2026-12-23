@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="448" height="245" viewBox="0 0 448 245">
+ <defs>
+  <linearGradient id="bough" x2=".2" y2="1">
+   <stop stop-color="#79743c"/><stop offset=".32" stop-color="#4c5a38"/><stop offset=".75" stop-color="#293e37"/><stop offset="1" stop-color="#1b2b31"/>
+  </linearGradient>
+  <g id="oak">
+   <path fill="#392a30" d="M-11 3L-7-73 -37-121 -19-105 -4-88 2-147 7-103 52-152 38-122 8-84 7-25 15 3Z"/>
+   <path fill="#ad6f43" d="M9 0L4-79 21-103 7-77Z"/>
+   <path fill="url(#bough)" stroke="#273236" stroke-width="2" d="M-67-106Q-99-116-85-137Q-104-153-83-170Q-92-191-70-193Q-60-217-39-209Q-24-237-2-220Q17-235 31-215Q56-219 60-197Q82-198 81-171Q102-166 90-136Q107-100 77-97Q72-81 47-89Q19-70 5-91Q-19-82-35-98Q-61-86-67-106"/>
+   <path fill="#90914e" opacity=".64" d="M-80-167Q-85-191-67-188Q-51-215-35-202Q-27-224-12-217L-4-207Q18-221 31-205L44-198 35-187 13-195 6-181Q-9-195-20-178L-33-184Q-54-158-66-173Z"/>
+   <path fill="#253a33" d="M-75-141Q-50-160-27-138Q-24-153-12-158Q6-149 8-133Q26-164 48-148Q74-159 77-130L48-140 30-113 10-120 -1-108 -20-121 -43-115Z"/>
+   <path fill="#f8a158" opacity=".5" d="M-56-199L-42-207 -31-200 -18-220 3-214 -13-212 -26-191 -40-198ZM51-195L69-192 76-175 66-182 47-181Z"/>
+  </g>
+ </defs>
+ <use xlink:href="#oak" transform="translate(72 235) scale(.73)"/>
+ <use xlink:href="#oak" transform="translate(286 232) scale(-.89 .89)"/>
+ <use xlink:href="#oak" transform="translate(174 238) scale(1.03)"/>
+ <use xlink:href="#oak" transform="translate(384 240) scale(.61)"/>
+ <path d="M2 243Q4 210 34 219Q56 190 80 226Q126 194 144 230Q169 204 203 223Q228 195 271 221Q299 202 338 229Q353 205 382 220Q404 203 442 239Z" fill="#293838"/>
+</svg>

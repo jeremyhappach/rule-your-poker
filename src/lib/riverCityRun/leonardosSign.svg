@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="468" height="468" viewBox="0 0 400 400">
+ <circle cx="200" cy="50" r="47" fill="#201e22" stroke="#c0a568" stroke-width="6"/>
+ <path d="M169 80L177 42Q201 12 223 37L225 49 214 43 210 57 220 76 197 91 193 65Z" fill="#e7d59c"/>
+ <path d="M181 41Q198 34 217 41M201 52L211 50M187 61L179 78" stroke="#433839" stroke-width="5" fill="none"/>
+ <rect x="5" y="95" width="390" height="97" fill="#fff551" stroke="#231c24" stroke-width="10"/>
+ <path d="M103 192H297V248H103ZM55 248H345V396H55Z" fill="#1c1821" stroke="#110f1a" stroke-width="7"/>
+ <g text-anchor="middle" font-weight="bold" font-family="Georgia,Times New Roman,serif">
+  <text x="200" y="165" font-size="52" font-style="italic" fill="#141625">LEONARDO’S</text>
+  <text x="200" y="238" font-size="51" fill="#ffba29" font-family="Arial,sans-serif" stroke="#e75120" stroke-width="2">OPEN</text>
+  <text x="200" y="320" font-size="50" fill="#fff959" font-style="italic">LaGondola</text>
+  <text x="200" y="363" font-size="32" fill="#ffe957">spaghetti house</text>
+ </g>
+</svg>

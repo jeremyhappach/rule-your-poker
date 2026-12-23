@@ -1,23 +1,88 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" width="720" height="360">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="540" viewBox="0 0 720 360">
  <defs>
-  <linearGradient id="roof" x2="0" y2="1"><stop stop-color="#d24c3b"/><stop offset="1" stop-color="#7b2226"/></linearGradient>
-  <linearGradient id="glass" x2=".25" y2="1"><stop stop-color="#f4ae55"/><stop offset=".46" stop-color="#feb95b"/><stop offset="1" stop-color="#a9512e"/></linearGradient>
-  <pattern id="brick" width="40" height="18" patternUnits="userSpaceOnUse"><path fill="#763e33" d="M0 0H40V18H0z"/><path stroke="#a46546" stroke-width="1.4" fill="none" d="M0 0H40M0 9H40M0 0V9M20 9V18"/></pattern>
-  <pattern id="ribs" width="19" height="90" patternUnits="userSpaceOnUse"><path d="M2 0V90" stroke="#4f121b" stroke-width="3" opacity=".53"/><path d="M5 0V90" stroke="#f18d6c" stroke-width="2" opacity=".48"/></pattern>
-  <g id="window"><path fill="url(#glass)" stroke="#231f29" stroke-width="9" d="M0 0H95V97H0z"/><path d="M0 21H95M47 0V97M0 83H95" fill="none" stroke="#452823" stroke-width="5"/><path d="M6 74L48 28H31L6 55M60 56L89 26H81L60 47" fill="#ffe6b7" opacity=".47"/><path d="M-8 105H104" stroke="#d39b6a" stroke-width="7"/></g>
-  <g id="lantern"><path d="M-11 0L0 -10 11 0 7 23H-7z" fill="#ffda89" stroke="#291d1a" stroke-width="4"/><circle cy="10" r="16" fill="#ffc663" opacity=".2"/></g>
+  <pattern id="block" width="54" height="26" patternUnits="userSpaceOnUse">
+   <path fill="#af6f4d" d="M0 0H54V26H0z"/><path fill="#9e6043" d="M0 0H27V13H0z"/>
+   <path stroke="#d59166" stroke-width="1.2" fill="none" d="M0 0H54M0 13H54M0 0V13M27 13V26"/>
+   <path stroke="#814233" fill="none" d="M0 1H54M0 14H54"/>
+  </pattern>
+  <linearGradient id="shade" x2="0" y2="1">
+   <stop stop-color="#230d1f" stop-opacity=".8"/><stop offset=".4" stop-color="#903724" stop-opacity=".12"/><stop offset="1" stop-color="#241926" stop-opacity=".75"/>
+  </linearGradient>
+  <linearGradient id="glass" x2=".1" y2="1">
+   <stop stop-color="#171928"/><stop offset=".47" stop-color="#423649"/><stop offset=".53" stop-color="#9d5750"/><stop offset=".6" stop-color="#382734"/><stop offset="1" stop-color="#131b23"/>
+  </linearGradient>
+  <linearGradient id="awning" x2=".75" y2="1">
+   <stop stop-color="#a83c39"/><stop offset=".31" stop-color="#49303a"/><stop offset=".76" stop-color="#252433"/><stop offset="1" stop-color="#151620"/>
+  </linearGradient>
+  <radialGradient id="neon"><stop stop-color="#ea101e" stop-opacity=".67"/><stop offset=".58" stop-color="#f51014" stop-opacity=".63"/><stop offset="1" stop-color="#ed161b" stop-opacity="0"/></radialGradient>
+  <radialGradient id="lamp"><stop stop-color="#fff5c0"/><stop offset=".21" stop-color="#ffbf4a"/><stop offset="1" stop-color="#ff9411" stop-opacity="0"/></radialGradient>
+  <g id="window">
+   <rect x="0" y="0" width="90" height="66" fill="url(#glass)" stroke="#17131a" stroke-width="6"/>
+   <path d="M0 9H90M45 0V65M0 55H90" stroke="#121527" stroke-width="3"/>
+   <path d="M5 52L41 12H33L5 41M55 46L84 14V8L50 46" fill="#ffeee0" opacity=".14"/>
+   <path d="M-10-7L-3-25H94L101-7V-1H-10Z" fill="url(#awning)" stroke="#221825" stroke-width="3"/>
+   <path d="M-10-6H101" stroke="#8b5361" stroke-width="2"/>
+   <path d="M-4 71H95" stroke="#bc8061" stroke-width="4"/>
+  </g>
+  <path id="arc" d="M190 168Q355 18 520 168"/>
+  <g id="name">
+   <text font-family="Georgia,Times New Roman,serif" font-weight="bold" font-size="63" letter-spacing="1"><textPath xlink:href="#arc" startOffset="50%" text-anchor="middle">CRUSENS</textPath></text>
+   <path d="M155 134Q355 -48 555 134M159 139Q355 -40 551 139M185 173Q355 22 525 173M189 178Q355 31 521 178" fill="none" stroke-width="2.6"/>
+  </g>
+  <g id="bulb">
+   <path stroke="#2b1e24" stroke-width="3" d="M0-6V4"/>
+   <circle cy="5" r="11" fill="url(#lamp)"/><circle cy="5" r="3.2" fill="#fff9ce"/>
+  </g>
+  <g id="pot">
+   <ellipse cy="6" rx="20" ry="6" fill="#211c2b" opacity=".6"/>
+   <path d="M-16-24H16L11 6H-11Z" fill="#29364c"/><path d="M-16-21H16M-11-18L-7 0" stroke="#677b88" stroke-width="4"/>
+   <path d="M0-22L-17-33 -6-30 -6-41 2-31 14-43 9-29 19-32 11-21Z" fill="#559055"/>
+   <g fill="#ffd1b0"><circle cy="-39" r="4"/><circle cx="-11" cy="-32" r="3"/><circle cx="12" cy="-37" r="4"/></g>
+  </g>
  </defs>
- <path fill="url(#brick)" stroke="#321f29" stroke-width="7" d="M35 130H685V351H35z"/>
- <path fill="url(#roof)" stroke="#442333" stroke-width="7" d="M66 73H654L707 164H13z"/>
- <path fill="url(#ribs)" d="M66 73H654L707 164H13z"/>
- <path stroke="#281928" stroke-width="17" d="M12 167H708"/><path stroke="#ffc168" stroke-width="5" d="M8 164H712"/>
- <use href="#window" x="64" y="207"/><use href="#window" x="183" y="207"/><use href="#window" x="442" y="207"/><use href="#window" x="561" y="207"/>
- <path fill="#1c222a" stroke="#d8a572" stroke-width="5" d="M306 194H414V348H306z"/><path fill="url(#glass)" d="M315 203H353V294H315zM367 203H405V294H367z"/>
- <path stroke="#ecbd72" stroke-width="4" d="M346 280V301M374 280V301"/><use href="#lantern" x="292" y="199"/><use href="#lantern" x="428" y="199"/>
- <path stroke="#bfb2a4" stroke-width="9" d="M16 354H704"/><path stroke="#452028" stroke-width="17" d="M44 337H293M427 337H676"/>
- <rect x="118" y="23" width="484" height="125" rx="25" fill="#1c2029" stroke="#501b24" stroke-width="12"/>
- <rect x="121" y="25" width="478" height="120" rx="23" fill="none" stroke="#ffca73" stroke-width="5"/>
- <text x="360" y="105" font-family="Georgia,serif" font-size="86" text-anchor="middle" font-weight="bold" fill="#ffecae" stroke="#c02c32" stroke-width="6" paint-order="stroke">CRUSENS</text>
- <text x="360" y="134" font-family="Arial,sans-serif" font-size="21" letter-spacing="6" text-anchor="middle" fill="#ffbb74" font-weight="bold">WAR DRIVE</text>
- <text x="360" y="189" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" fill="#ffe6ae">426</text>
+ <!-- North elevation and the covered walk, viewed from War Memorial. -->
+ <path fill="#746570" d="M6 353L54 315H673L717 353V360H6Z"/>
+ <path id="front" fill="url(#block)" d="M28 104L354 9 692 104V327H28Z"/>
+ <use xlink:href="#front" fill="none" stroke="#31202c" stroke-width="6"/>
+ <path fill="url(#shade)" d="M28 104L354 9 692 104V327H28Z"/>
+ <path stroke="#201924" stroke-width="17" d="M8 110L354 11 712 110" fill="none"/>
+ <path stroke="#a92729" stroke-width="7" d="M5 104L354 5 715 104" fill="none"/>
+ <path stroke="#f87742" stroke-width="2" d="M5 101L354 2 715 101" fill="none"/>
+ <ellipse cx="355" cy="121" rx="268" ry="111" fill="url(#neon)"/>
+ <use xlink:href="#name" fill="#a8241d" stroke="#dc100b" stroke-width="7" stroke-linejoin="round"/>
+ <use xlink:href="#name" fill="#be131f" stroke="#ffefe0" stroke-width="2.7" stroke-linejoin="round"/>
+ <path d="M157 135Q355-46 553 135M188 177Q355 26 522 177" fill="none" stroke="#ff9685" stroke-width="2"/>
+ <use xlink:href="#window" x="57" y="216"/><use xlink:href="#window" x="180" y="216"/>
+ <use xlink:href="#window" x="454" y="216"/><use xlink:href="#window" x="575" y="216"/>
+ <g fill="none" stroke-width="4" stroke-linejoin="round">
+  <ellipse cx="223" cy="245" rx="27" ry="18" stroke="#42abff"/>
+  <path d="M201 242L240 236 248 250 207 253Z" fill="#ed3130" stroke="#ff8674"/>
+  <path d="M210 247L238 244" stroke="#fff1de"/>
+  <path d="M478 231V242L474 247V262H490V247L485 242V231ZM504 245H527M504 252H522" stroke="#82f04b"/>
+  <path d="M596 249L638 236 630 252 597 256Z" stroke="#ff6260"/>
+ </g>
+ <path d="M327 208H405V329H327Z" fill="url(#glass)" stroke="#151820" stroke-width="8"/>
+ <path d="M333 310V214H401M329 296H404" stroke="#59606b" stroke-width="3" fill="none"/>
+ <path d="M343 270V291" stroke="#ffd39b" stroke-width="4"/>
+ <path id="door" d="M337 257Q364 230 394 257" fill="none"/>
+ <text fill="#fff4dc" font-family="Georgia,serif" font-size="11" font-weight="bold"><textPath xlink:href="#door" text-anchor="middle" startOffset="50%">CRUSENS</textPath></text>
+ <path d="M307 210V341M443 210V341" stroke="#201d27" stroke-width="6"/>
+ <path d="M300 210Q313 151 366 151C408 151 449 167 451 209L451 215H300Z" fill="url(#awning)" stroke="#211b25" stroke-width="4"/>
+ <path d="M309 207Q316 156 373 155Q428 155 441 207M328 205Q337 161 373 155" fill="none" stroke="#ac5e55" stroke-width="2"/>
+ <path d="M301 208H451" stroke="#544457" stroke-width="5"/>
+ <path d="M412 262L704 295V350L412 312Z" fill="url(#block)" stroke="#422c30" stroke-width="5"/>
+ <path d="M412 264L705 298" stroke="#d7aa85" stroke-width="8"/>
+ <path d="M412 278L705 313" stroke="#733f32" stroke-width="3"/>
+ <path d="M451 157Q562 207 707 132" fill="none" stroke="#211a25" stroke-width="3"/>
+ <use xlink:href="#bulb" x="472" y="166"/><use xlink:href="#bulb" x="500" y="173"/>
+ <use xlink:href="#bulb" x="528" y="176"/><use xlink:href="#bulb" x="556" y="176"/>
+ <use xlink:href="#bulb" x="584" y="173"/><use xlink:href="#bulb" x="612" y="168"/>
+ <use xlink:href="#bulb" x="640" y="160"/><use xlink:href="#bulb" x="668" y="150"/>
+ <use xlink:href="#bulb" x="695" y="138"/>
+ <path d="M17 326H286L273 345H7Z" fill="#30232b"/>
+ <path d="M56 339L61 247 36 168 71 232 88 164 72 258 76 339" fill="#35282e"/>
+ <path d="M6 185L22 167 8 142 23 108 16 98 37 63 62 70 78 53 117 61 129 91 144 103 127 127 139 149 112 176 92 167 77 195 50 184 31 200Z" fill="#253939"/>
+ <path d="M17 99L37 63 62 70 78 53 117 61 129 91 144 103 112 128 103 96 79 111 62 90 45 115Z" fill="#637042"/>
+ <path d="M8 144L34 120 48 138 74 124 95 151 65 166 43 154 22 168Z" fill="#41593a"/>
+ <use xlink:href="#pot" x="298" y="341"/><use xlink:href="#pot" x="446" y="341"/>
 </svg>

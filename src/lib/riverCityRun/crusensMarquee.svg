@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="460" height="300" viewBox="0 0 460 300">
+ <defs>
+  <path id="name" d="M35 134Q230-7 425 134"/>
+  <linearGradient id="light" x2="0" y2="1"><stop stop-color="#d3bab2"/><stop offset=".22" stop-color="#fffde0"/><stop offset=".78" stop-color="#fffde0"/><stop offset="1" stop-color="#d8c8be"/></linearGradient>
+ </defs>
+ <rect x="3" y="3" width="454" height="294" rx="5" fill="#111724" stroke="#070b15" stroke-width="6"/>
+ <rect x="12" y="160" width="436" height="126" fill="url(#light)"/>
+ <path d="M14 192H446M14 222H446M14 252H446" stroke="#a19da3" stroke-width="2"/>
+ <path d="M16 89Q230-65 444 89M18 96Q230-58 442 96M42 143Q230 8 418 143M46 149Q230 16 414 149" stroke="#edf5ff" stroke-width="3" fill="none"/>
+ <g fill="#f5f9ff" text-anchor="middle" font-family="Georgia,Times New Roman,serif" font-weight="bold">
+  <text font-size="72"><textPath xlink:href="#name" startOffset="50%">CRUSENS</textPath></text>
+  <text x="230" y="144" font-style="italic" font-size="32">Est. 1986</text>
+ </g>
+ <g font-family="Impact,Arial,sans-serif" text-anchor="middle" fill="#1c1c27" font-weight="900" font-size="43" letter-spacing="3">
+  <text x="230" y="211">TUES TACOS</text>
+  <text x="230" y="265">AND TRIVIA</text>
+ </g>
+</svg>

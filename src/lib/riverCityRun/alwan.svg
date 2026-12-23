@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="800" height="340" viewBox="0 0 800 340">
+ <defs>
+  <pattern id="brick" width="32" height="16" patternUnits="userSpaceOnUse">
+   <rect width="32" height="16" fill="#843f34"/><path fill="#9c4633" d="M0 0H16V8H0Z"/>
+   <path stroke="#d48d63" stroke-width="1.3" fill="none" d="M0 0H32M0 8H32M0 0V8M16 8V16"/>
+  </pattern>
+  <linearGradient id="blue" x2=".3" y2="1"><stop stop-color="#133d79"/><stop offset=".6" stop-color="#629dbe"/><stop offset="1" stop-color="#fbb475"/></linearGradient>
+  <linearGradient id="hide" x2="0" y2="1"><stop stop-color="#adb2b9"/><stop offset=".4" stop-color="#353946"/><stop offset="1" stop-color="#12161d"/></linearGradient>
+  <g id="pane">
+   <path d="M0 0H53V72H0Z" fill="url(#blue)" stroke="#171a27" stroke-width="6"/>
+   <path d="M26 0V72M0 21H53M0 48H53" stroke="#171a27" stroke-width="4"/>
+  </g>
+ </defs>
+ <path d="M12 89H780V333H12Z" fill="url(#brick)" stroke="#402731" stroke-width="6"/>
+ <path d="M21 212H442V305H21Z" fill="#b4764d" opacity=".62"/>
+ <path d="M36 215V305M137 215V305M238 215V305M339 215V305M440 215V305" stroke="#87362b" stroke-width="15"/>
+ <path d="M3 68H458V100H11Z" fill="#f2ceb0" stroke="#362531" stroke-width="6"/>
+ <path d="M444 25H778V330H444Z" fill="url(#brick)" stroke="#502331" stroke-width="5"/>
+ <path d="M425 7H797L780 39H442Z" fill="#f3d0a5" stroke="#28212b" stroke-width="6"/>
+ <path d="M439 39H782M10 101H444" stroke="#542f38" stroke-width="10"/>
+ <rect x="20" y="118" width="411" height="82" fill="#13141e" stroke="#ffe2ae" stroke-width="5"/>
+ <g text-anchor="middle" fill="#fffbe2" font-family="Georgia,Times New Roman,serif" font-weight="bold">
+  <text x="225" y="165" font-size="50">ALWAN &amp; SONS</text>
+  <text x="225" y="190" font-size="21" letter-spacing="5">MEAT COMPANY</text>
+ </g>
+ <use xlink:href="#pane" x="479" y="107"/><use xlink:href="#pane" x="580" y="107"/><use xlink:href="#pane" x="683" y="107"/>
+ <rect x="519" y="51" width="180" height="45" fill="#1f3763" stroke="#2a1a29" stroke-width="6"/>
+ <path d="M525 87Q535 45 578 59L599 73 578 90Z" fill="#b32e26" stroke="#f6986b" stroke-width="4"/>
+ <path d="M550 57L538 83M565 60L554 85M578 66L571 86M618 68H681M613 77H686" stroke="#ffe2c3" stroke-width="4"/>
+ <path d="M466 218H753V331H466Z" fill="url(#blue)" stroke="#201d2b" stroke-width="9"/>
+ <path d="M469 244H749M469 277H749M533 218V331M580 218V331M628 218V331M680 218V331" fill="none" stroke="#151725" stroke-width="9"/>
+ <path d="M425 192H796L787 216H434Z" fill="#16202b" stroke="#161520" stroke-width="6"/>
+ <path d="M438 218H783" stroke="#ffc877" stroke-width="5"/>
+ <!-- Black steer above the entry canopy. -->
+ <path d="M536 159L557 143 555 125 570 133 582 129 590 135Q628 136 663 130Q693 132 693 153L690 180 696 191H678L674 164 664 189H651L655 171Q631 178 598 170L597 192H581L577 167 568 159 553 169 536 165Z" fill="url(#hide)" stroke="#141723" stroke-width="6" stroke-linejoin="round"/>
+ <path d="M568 141L558 134M593 142Q614 146 634 141" stroke="#f2dfbf" stroke-width="4"/>
+ <circle cx="562" cy="149" r="3" fill="#ffda9e"/>
+ <path d="M6 335H790" stroke="#362630" stroke-width="10"/>
+</svg>

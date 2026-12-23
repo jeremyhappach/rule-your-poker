@@ -16,6 +16,17 @@ The Links toolbar keeps the course score, sound and Map together. Back returns t
 
 On iPhone, check the header in portrait and landscape, cancel Abandon, take a shot and resume from the lobby. Confirm Abandon on a disposable round and reload. Swipe up from an 8 iron for a 7 iron, then down to return. Explore below zoom should restore the previous view when closed. Run [Arcade controls](../../dev/hill-country/links-header-browser.mjs) and [touch checks](../../dev/hill-country/mount-hawley/smoke-browser.mjs) with Node.
 
+# River City Run · Westbound landmarks · December 22, 2026 · phone smoke pending
+
+War Drive has individual storefronts, freestanding signs, parked cars and the
+two nearest ballfields. See [reference photos and placement notes](RIVER_WAR_DRIVE.md).
+The route, obstacles, scoring, blackjack and The Boat are unchanged. Run
+`node --test dev/river-city-run/*.test.mjs` for placement and replay checks.
+
+On a phone, approach Emo’s on the left before Prospect. Look for Alwan’s cow
+on the right opposite Leonardo’s and LaGondola before Wisconsin. Check that
+the Crusens marquee clears the arched neon entrance as the view turns left.
+
 # River City Run · War Drive to Crusens · December 22, 2026 · phone smoke pending
 
 Arcade now includes the full-length westbound drive to Crusens, video blackjack

@@ -14,8 +14,15 @@ import './riverCityRun.css';
 import survey from '@/lib/riverCityRun/warSurvey.json';
 import scenery from '@/lib/riverCityRun/warScenery.mjs?url';
 import crusens from '@/lib/riverCityRun/crusens.svg?inline';
+import marquee from '@/lib/riverCityRun/crusensMarquee.svg?inline';
 import emos from '@/lib/riverCityRun/emos.svg?inline';
+import alwan from '@/lib/riverCityRun/alwan.svg?inline';
+import leonardos from '@/lib/riverCityRun/leonardos.svg?inline';
+import leonardosSign from '@/lib/riverCityRun/leonardosSign.svg?inline';
+import walgreens from '@/lib/riverCityRun/walgreens.svg?inline';
+import trees from '@/lib/riverCityRun/warTrees.svg?inline';
 
+const warArt={Crusens:crusens,"Emo's":emos,"Alwan & Sons":alwan,LaGondola:leonardos,Walgreens:walgreens,marquee,leonardosSign,trees};
 const courses={'the-boat':'The Boat','war-drive':'War Drive to Crusens'} as const;
 type Course=keyof typeof courses;
 const initialCourse=new URLSearchParams(location.search).get('course');
@@ -24,7 +31,7 @@ function gameDocument(course:Course){
  const html=presentation.replace('__CORE_URL__',new URL(coreUrl,location.origin).href)
   .replace(/__COURSE_ID__/g,course)
   .replace('__SCENERY__',()=>war?`import {createWarScene} from '${new URL(scenery,location.origin).href}';
-const street=createWarScene(${JSON.stringify(survey)},${JSON.stringify({Crusens:crusens,"Emo's":emos})},{box,plane,polygon,worldText,glow,sprite});`:'const street=null;');
+const street=createWarScene(${JSON.stringify(survey)},${JSON.stringify(warArt)},{box,plane,polygon,worldText,glow,sprite});`:'const street=null;');
  if(!war)return html;
  return html.replace('<body>','<body class="war">')
   .replace(/<div class="dealer-portrait"[\s\S]*?<div class="dealer-hand">/,'<div class="machine-brand">◆ CRUSENS ◆</div><div class="dealer-hand">')

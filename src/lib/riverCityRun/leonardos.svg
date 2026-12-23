@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="620" height="232" viewBox="0 0 620 232">
+ <defs>
+  <pattern id="brick" width="30" height="16" patternUnits="userSpaceOnUse">
+   <rect width="30" height="16" fill="#883c2b"/>
+   <path d="M0 0H30M0 8H30M0 0V8M15 8V16" fill="none" stroke="#ca7752" stroke-width="1.2"/>
+  </pattern>
+  <radialGradient id="light"><stop stop-color="#fff4a8"/><stop offset=".36" stop-color="#ff9a37" stop-opacity=".68"/><stop offset="1" stop-color="#ff8a2b" stop-opacity="0"/></radialGradient>
+  <g id="pane">
+   <rect width="56" height="70" fill="#281826" stroke="#1d161f" stroke-width="6"/>
+   <circle cx="28" cy="21" r="34" fill="url(#light)"/>
+   <path d="M11 15H45L38 25H18Z" fill="#fff19e"/><path d="M0 50H56M28 49V70" stroke="#613332" stroke-width="5"/>
+  </g>
+ </defs>
+ <path d="M10 49L408 23 607 51V225H10Z" fill="url(#brick)" stroke="#371d28" stroke-width="6"/>
+ <path d="M408 23V225H10V49Z" fill="#261522" opacity=".56"/>
+ <path d="M0 44L408 12 620 43V66L408 37 0 65Z" fill="#28202a"/>
+ <path d="M568 34V7H590V37" fill="url(#brick)"/>
+ <path d="M3 45L408 12 616 43" fill="none" stroke="#b96442" stroke-width="5"/>
+ <path d="M39 74L309 52V105L39 119Z" fill="#ffdf40" stroke="#351e21" stroke-width="6"/>
+ <text transform="translate(46 110) skewY(-4)" fill="#2a1d22" font-family="Georgia,Times New Roman,serif" font-weight="bold" font-size="36">LEONARDO’S</text>
+ <use xlink:href="#pane" x="30" y="134"/><use xlink:href="#pane" x="98" y="130"/><use xlink:href="#pane" x="166" y="126"/><use xlink:href="#pane" x="234" y="122"/>
+ <path d="M320 219V137Q348 94 378 137V219Z" fill="#301f2e" stroke="#17121e" stroke-width="7"/>
+ <path d="M328 196V141Q349 105 369 141V196" fill="none" stroke="#ff4a55" stroke-width="5"/>
+ <path d="M440 80L585 93V130L440 117Z" fill="#2a1d22"/>
+ <text transform="translate(449 109) skewY(5)" font-family="Georgia,serif" fill="#ffca5b" font-size="25" font-weight="bold">LaGondola</text>
+ <circle cx="553" cy="63" r="48" fill="url(#light)"/>
+ <path d="M0 226H620" stroke="#3d2833" stroke-width="12"/>
+</svg>

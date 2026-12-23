@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {createRun,applyIntent,recoverRun,projectRun} from '../../src/lib/riverCityRun/authority.mjs';
 import {synchronizeRiver} from '../../server/riverCityRun/service.mjs';
 import {WAR_ID,layoutFor,scoreFor,step,freshState,obstacleX,LANE_WIDTH} from '../../src/lib/riverCityRun/core.mjs';
+import {createWarScene} from '../../src/lib/riverCityRun/warScenery.mjs';
 const paths=JSON.parse(fs.readFileSync(new URL('war-paths.json',import.meta.url)));
 function arrival(path){
  let run=createRun('run','actor',0,WAR_ID);
@@ -64,4 +65,36 @@ test('Survey runs west from the bluff with both landmarks south of the road',()=
  assert.equal(finish[0],2722.5);
  const cars=layoutFor(WAR_ID).COURSE.filter(o=>o.cross);
  for(const car of cars)assert.ok(junctions.some(([m])=>Math.abs(m-car.at*15)<.2));
+});
+test('War Drive draws each storefront on its surveyed side and faces the entrance on arrival',()=>{
+ const survey=JSON.parse(fs.readFileSync(new URL('../../src/lib/riverCityRun/warSurvey.json',import.meta.url)));
+ const {buildings,diamonds}=survey;
+ const noOp=()=>{},sprites=[];
+ // No image decoding in Node. Capture the same world-space calls the camera gets.
+ const street=createWarScene(survey,{},{
+  box:noOp,plane:noOp,polygon:noOp,worldText:noOp,glow:noOp,
+  sprite:(_,x,y,z,w,h)=>sprites.push({x,y,z,w,h})
+ });
+ const sites=buildings.filter(b=>b[5]);
+ assert.deepEqual(sites.map(b=>b[5]),["Emo's",'Walgreens','Alwan & Sons','LaGondola','Crusens']);
+ for(const [at,r,,,,name] of sites){
+  sprites.length=0;
+  street.begin(at-40);
+  street.roadside();
+  const front=sprites.find(s=>s.z===40&&s.y===0);
+  assert.ok(front&&Math.sign(front.x)===Math.sign(r)&&Math.abs(front.x)-front.w/2>4.35,name);
+  if(name==='LaGondola'||name==='Crusens'){
+   const sign=sprites.find(s=>s.y>0);
+   assert.ok(sign&&sign.x<0&&sign.x>front.x&&sign.z>front.z,name);
+  }
+ }
+ const finish=sites.at(-1)[0];
+ assert.equal(diamonds.length,2);
+ for(const [,outline] of diamonds)assert.ok(outline.every(([,r])=>r>0)&&outline.some(([s])=>s<finish));
+ sprites.length=0;
+ street.begin(finish);
+ street.roadside();
+ const entrance=sprites.find(s=>s.z===0&&s.y===0);
+ const [x,,z]=street.project(entrance.x,0,0);
+ assert.ok(Math.abs(x)<.01&&z>0);
 });

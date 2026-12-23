@@ -1,6 +1,6 @@
 // War Drive presentation only. Survey stations are ten meters apart, in local
 // east/north/up meters. Lateral setbacks are scaled to the three playable lanes.
-export function createWarScene({route,buildings,junctions},art,draw){
+export function createWarScene({route,buildings,junctions,diamonds},art,draw){
  const {box,plane,polygon,worldText,glow,sprite}=draw;
  const signs=Object.fromEntries(Object.entries(art).map(([name,url])=>{
   const asset=new Image();asset.src=url;return [name,asset];
@@ -41,8 +41,11 @@ export function createWarScene({route,buildings,junctions},art,draw){
    c.beginPath();c.ellipse((i*153)%w,horizon*(.5+(i*31%42)/100),w*(.045+(i%6)*.03),1+i%4,-.03,0,Math.PI*2);c.fill();
   }
   for(let j=0;j<3;j++){
-   c.fillStyle=['#815565','#514459','#263444'][j];c.beginPath();c.moveTo(0,h);
-   for(let x=0;x<=w+3;x+=3)c.lineTo(x,horizon-9+j*9+Math.sin(x*.019+j*2)*6-Math.sin(x*7)*2);
+   c.fillStyle=['#815565','#514459','#263444'][j];c.beginPath();c.moveTo(-6,h);
+   for(let x=-6;x<=w+6;x+=6){
+    const y=horizon-6+j*9+Math.sin(x*.019+j*2)*6+Math.sin(x*.063)*2;
+    c.quadraticCurveTo(x,y-4-Math.sin(x*7)*3,x+5,y);
+   }
    c.lineTo(w,h);c.fill();
   }
  }
@@ -65,34 +68,93 @@ export function createWarScene({route,buildings,junctions},art,draw){
    box(x+side*w*.4,.68,z-d*.51,.32,.16,.12,side<0&&cross?cream:['#fb4a3e','#ff9981','#6d3232']);
   }
  }
+ // Cars in the lots face the street. They are scenery only. Keep the
+ // moving obstacles visually distinct and on their existing timing.
+ function parked(x,z,color){
+  if(z>76)return car(x,z,true,color);
+  const side=Math.sign(x),nose=x-side*2.16,near=z-.91;
+  plane(x-2.3,x+2.3,z-1.05,z+1.05,.026,'#151924aa',.07);
+  box(x,.27,z,4.3,.72,1.8,[color,color,color]);
+  const glass='#243545',left=x-1.52,right=x+1.52;
+  polygon([[left,.98,near],[left+.64,1.58,near+.15],[right-.64,1.58,near+.15],[right,.98,near]],glass);
+  box(x,.99,z,.11,.59,1.55,steel);
+  plane(x-.88,x+.88,z-.76,z+.76,1.59,color,1);
+  polygon([[x-1.52*side,.99,near],[x-.88*side,1.58,near+.15],[x-.88*side,1.58,z+.76],[x-1.52*side,.99,z+.91]],'#405369');
+  box(nose,.34,z,.14,.14,1.84,steel);
+  box(nose,.62,z,.09,.23,.84,steel);
+  for(const end of [-1,1]){
+   box(nose,.67,z+end*.66,.12,.18,.36,cream);
+   const axle=x+end*1.39;
+   box(axle,.03,z,.58,.55,1.89,['#151923','#252630','#14141a']);
+   box(axle,.16,z-.97,.3,.28,.04,steel);
+  }
+ }
  function signal(z,name){
   for(const side of [-1,1]){
-   box(side*5.4,0,z,.18,6.5,.18,steel);
-   box(side*3.35,6.3,z,4.25,.14,.17,steel);
+   box(side*5.4,0,z,.18,6.71,.18,steel);
+   box(side*3.35,6.38,z,4.25,.25,.17,steel);
    box(side*2.4,5.06,z,.58,1.33,.36,steel);
    for(let j=0;j<3;j++)box(side*2.4,5.18+.39*j,z-.2,.29,.27,.08,j===0?['#69ffb3','#8affe2','#56cead']:['#161c22','#323534','#172a27']);
    glow(side*2.4,5.29,z-.31,.46,.42);
   }
-  box(0,6.17,z,6.4,1.07,.24,cream);
-  box(0,6.23,z-.14,6.26,.95,.1,['#116048','#298273','#123739']);
-  worldText(name,0,6.54,z-.28,.55,'#fffde2','Arial');
+  box(0,6.5,z,6.4,1.32,.24,cream);
+  box(0,6.57,z-.14,6.25,1.18,.1,['#116048','#298273','#123739']);
+  worldText(name,0,6.91,z-.28,.79,'#fffde2','Arial');
+ }
+ // Facades use the measured center station and side. Compress the parking
+ // setbacks for the cart's field of view, retaining room for the foreground.
+ const frontage={
+  "Emo's":{offset:11.4,width:11.5,height:11.4,lot:13},
+  Walgreens:{offset:18,width:23,height:8.45,lot:24},
+  'Alwan & Sons':{offset:17.6,width:22,height:9.35,lot:22},
+  LaGondola:{offset:16.7,width:15.7,height:5.87,lot:16},
+  Crusens:{offset:13.3,width:18.8,height:9.4,lot:18}
+ };
+ const lots=buildings.filter(b=>frontage[b[5]]);
+ function besideLandmark(s,side,padding){
+  return lots.some(([at,r,,,,name])=>Math.sign(r)===side&&Math.abs(s-at)<frontage[name].lot+padding);
+ }
+ function pylon(image,x,z,w,h,base){
+  box(x,0,z,.32,base+.1,.32,['#171d29','#5d5258','#302835']);
+  box(x,0,z,.64,.48,.65,['#8f7f76','#d7b893','#706263']);
+  sprite(image,x,base,z,w,h);
+ }
+ function landmark(name,side,z){
+  const {offset,width,height,lot}=frontage[name];
+  const finish=name==='Crusens',stand=name==="Emo's";
+  // Reveal the north elevation during the left pan. From the east, the
+  // foreshortened gable sits farther back than the sign by the curb.
+  const oblique=finish?cos:0,x=side*(offset+oblique*2.6);
+  plane(side*5.75,side*(offset+width*.7),z-lot,z+lot,.003,'#51505d',.028);
+  for(const end of [-1,1]){
+   const entry=z+end*(lot-4);
+   plane(side*4.36,side*6,entry-2,entry+2,.01,'#797377',.031);
+  }
+  // Leave the stand's walk-up counter and the path to the bar unobstructed.
+  if(!stand){
+   for(let i=-3;i<=3;i++){
+    if(!i&&finish)continue;
+    plane(side*6.4,side*10.7,z+i*3.2,z+i*3.2+.095,.01,'#cabe92',.035);
+   }
+   parked(side*8.7,z+8,'#983d3e');
+   parked(side*8.7,z-8,'#526d89');
+  }else{
+   plane(-17,-6.8,z-4,z+5,.02,'#b6a390',.04);
+   parked(-9,z+8,'#366888');
+  }
+  const span=width*(1-.23*oblique);
+  // Keep the contact shadow along the bottom edge during the turn.
+  const foot=(u,v)=>[x+u*cos-v*sin,.03,z+u*sin+v*cos];
+  const half=span*.45;
+  polygon([foot(-half,-.5),foot(half,-.5),foot(half,.4),foot(-half,.4)],'#241f2d60',.05);
+  sprite(signs[name],x,0,z,span,height*(1-.09*oblique));
+  if(finish)pylon(signs.marquee,-6.8,z+10.6,6.4,4.18,4.7);
+  if(name==='LaGondola')pylon(signs.leonardosSign,-6.9,z+9,6.8,6.8,2.5);
  }
  function block([s,r,len,depth,id,name],z){
   const side=Math.sign(r),x=side*Math.max(8,Math.abs(r)*.42),w=Math.min(18,depth*.36),d=Math.min(27,len*.8);
-  if(name==="Emo's"||name==='Crusens'){
-   const finish=name==='Crusens';
-   const center=finish?-17.6:-13.6;
-   const front=finish?-12.6:-10.8;
-   plane(finish?-26:-19,-4.55,z-(finish?20:13),z+(finish?18:13),.003,'#545264',.028);
-   for(let i=-3;i<=3;i++)plane(-10.7,-6.4,z+i*3.2,z+i*3.2+.095,.01,'#cabe92',.035);
-   if(finish){car(-9,z+7.8,true,'#8b3737');car(-9,z-7.8,true,'#566883')}
-   // The art is independently replaceable. Use its north elevation as the
-   // camera rounds the corner and retain a roof volume behind the facade.
-   if(finish||z>45)box(center,0,z,finish?9:5,finish?4.2:3.2,finish?16:8,['#864537','#ab463a','#834239'],.89);
-   sprite(signs[name],front,0,z,finish?18:10.6,finish?9:11.2);
-   return;
-  }
-  const height=name?5.3:3.2+(id%3)*1.12;
+  if(frontage[name])return landmark(name,side,z);
+  const height=3.2+(id%3)*1.12;
   const brick=['#765251','#825e50','#5f5958','#b18367','#725960'][id%5];
   box(x,0,z,w,height,d,[brick,'#645158','#926c59']);
   box(x,height,z,w+.35,.31,d+.35,['#352f37','#705558','#433c42']);
@@ -103,12 +165,34 @@ export function createWarScene({route,buildings,junctions},art,draw){
    for(let i=-1;i<=1;i++)box(inner,1.04,z+i*d*.266,.14,1.43,d*.16,cream);
    box(x,1.2,z-d/2-.04,w*.58,1.38,.13,['#f8bc75','#ffebbc','#bc8b59']);
   }
-  if(name){
-   const signZ=z-d/2-.2;
-   box(x,height-1.3,signZ,w+1,1.4,.32,['#872e33','#e38d6d','#4e2633']);
-   worldText(name,x,height-.91,signZ-.27,.77,'#fff2c4','Arial','#752629');
+ }
+ // The two closest Peoria Stadium diamonds. The survey starts at the
+ // backstop, then follows the two foul lines and the outfield arc.
+ function ballfields(d){
+  if(d<2350)return;
+  plane(5.8,76,Math.max(-30,2546-d),195,-.04,'#4b6246',-.2);
+  for(const [,outline] of diamonds){
+   if(outline[0][0]-d>260)continue;
+   const field=outline.map(([s,r])=>[r*.42,.014,s-d]);
+   polygon(field,'#52794f',.022);
+   const [x,,z]=field[0],a=field[1],b=field.at(-2);
+   const point=(u,v)=>[x+(a[0]-x)*u+(b[0]-x)*v,.022,z+(a[2]-z)*u+(b[2]-z)*v];
+   polygon([point(0,0),point(.4,0),point(.37,.23),point(.25,.36),point(0,.43)],'#b9774d',.023);
+   polygon([point(.04,.04),point(.23,.04),point(.23,.23),point(.04,.23)],'#557649',.024);
+   for(const [u,v] of [[0,0],[.26,0],[.26,.26],[0,.26]]){
+    const [bx,,bz]=point(u,v);
+    plane(bx-.35,bx+.35,bz-.5,bz+.5,.035,'#fff1cf',.026);
+   }
+   for(let i=1;i<field.length-2;i++){
+    const [x0,,z0]=field[i],[x1,,z1]=field[i+1];
+    if(Math.min(z0,z1)>170||Math.max(z0,z1)<-15)continue;
+    polygon([[x0,0,z0],[x0,1.9,z0],[x1,1.9,z1],[x1,0,z1]],'#142f38a1');
+    polygon([[x0,1.9,z0],[x0,2.03,z0],[x1,2.03,z1],[x1,1.9,z1]],'#ebbe62');
+    for(let u=0;u<1;u+=.25)box(x0+(x1-x0)*u,0,z0+(z1-z0)*u,.1,2,.1,steel);
+   }
   }
  }
+ const northOnly=new Set(['Grand Blvd','Dayton Ave','Ashton Ave','Vincent Ave','Faber Ave','New York Ave']);
  function roadside(){
   const d=distance;
   for(let s=Math.floor((d-30)/5)*5;s<d+190;s+=5){
@@ -116,38 +200,51 @@ export function createWarScene({route,buildings,junctions},art,draw){
    for(const side of [-1,1]){
     plane(4.32*side,76*side,z,z+5,-.13,wooded?'#465745':'#4e5050',-.3);
     plane(4.36*side,5.7*side,z,z+5,-.03,wooded?'#817a6c':'#a99989',-.1);
+    if(s>105&&s%20===0&&z>0&&!besideLandmark(s,side,0)){
+     const h=9+((s/20+side)%5);
+     // Canopy behind the lots, and well back of the ball fields.
+     const setback=side>0&&s>2540?55:wooded?22:31;
+     sprite(signs.trees,side*setback,0,z,h*1.82,h);
+    }
+    if(!wooded&&s%25===0&&s<2540&&!besideLandmark(s,side,6)&&!junctions.some(([at])=>Math.abs(s-at)<10)){
+     plane(side*5.75,side*8,z-3,z+3,.009,'#68724f',.021);
+     if(s%50===0&&!besideLandmark(s,side,52)){
+      const h=3.25+(s/50+side)%3;
+      sprite(signs.trees,side*11,0,z,h*1.8,h);
+     }
+    }
     if(!wooded&&s>1200&&s<2670&&s%30===0&&z<90&&!junctions.some(([at])=>Math.abs(s-at)<13)){
      // Parking is confined to the business frontage, away from crossings.
      const lot=buildings.find(([at,r,len,depth])=>Math.abs(at-s)<len*.55&&Math.sign(r)===side&&Math.abs(r)-depth/2>25&&Math.abs(r)<85);
-     if(lot){
+     if(lot&&!besideLandmark(s,side,9)){
       for(let bay=-3;bay<=3;bay++)plane(side*6.7,side*11,z+bay*3,z+bay*3+.085,.012,'#b0a68f',.03);
-      car(side*8.8,z-1.5,true,side<0?'#5081a2':'#9c3932');
-      car(side*8.8,z+4.5,true,side<0?'#c48656':'#cfc2aa');
+      parked(side*8.8,z-1.5,side<0?'#5081a2':'#9c3932');
+      parked(side*8.8,z+4.5,side<0?'#c48656':'#cfc2aa');
      }
     }
     if(wooded&&s>105&&s%15===0){
      const i=Math.abs(s/15)+(side<0?4:0);
      tree(side*(8+i%6),z,i);tree(side*(15+i%9),z+5,i+2);
     }
-    if(s%45===0&&s>0&&s<2670&&(s<1545||s>1619)&&!crossStreets.some(([at])=>Math.abs(s-at)<14)){
+    if(s%45===0&&s>0&&s<2670&&!crossStreets.some(([at])=>Math.abs(s-at)<14)&&!besideLandmark(s,side,35)){
      box(side*5.5,0,z,.11,6.4,.12,steel);
      box(side*4.88,6.36,z,1.4,.1,.22,steel);
      box(side*4.23,6.22,z,.63,.14,.28,cream);glow(side*4.22,6.22,z,1.8,.72);
     }
    }
   }
-  // The strip opens onto the stadium grounds on the north side.
-  if(d>2350)plane(5.8,72,Math.max(-20,2550-d),190,-.04,'#405c49',-.2);
+  ballfields(d);
   for(const [at,name] of junctions){
    const z=at-d;if(z<-20||z>170)continue;
    const light=crossStreets.some(([s])=>s===at),span=light?7.8:3.4;
-   plane(-46,46,z-span,z+span,.013,'#424650',.035);
+   plane(northOnly.has(name)?-4.35:-46,name==='Indiana Ave'?4.35:46,z-span,z+span,.013,'#424650',.035);
    if(!light)continue;
    for(const side of [-1,1]){
     for(let k=-8;k<=8;k++)plane(k*.52-.15,k*.52+.15,z+side*span-.9,z+side*span+.9,.018,'#f9edc8',.05);
-    plane(side*6,side*36,z-.1,z+.1,.016,'#e8b967',.04);
+    if(side>0||!northOnly.has(name))plane(side*6,side*36,z-.1,z+.1,.016,'#e8b967',.04);
    }
    for(const side of [-1,1]){
+    if(side<0&&northOnly.has(name))continue;
     for(const end of [-1,1]){
      const corner=z+end*(span+1.8);
      box(side*6.3,0,corner,.17,3,.17,steel);
