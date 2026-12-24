@@ -1,0 +1,26 @@
+main{--control-height:clamp(52px,8.5cqh,84px)}
+#results{display:grid;grid-template-columns:repeat(3,1fr);align-items:center;text-align:center;color:var(--muted);font-weight:650;font-size:.83rem}
+#results b{display:block;font-size:1.35rem;color:var(--gold);line-height:1.4}
+#results div+div{border-inline-start:1px solid #ffffff26}
+#controls:has(#results:not([hidden])) #aim{display:none}
+#score{background:linear-gradient(110deg,#142f38,#123f43 50%,#142c38);border-bottom:2px solid #b69953}
+.readout,.slots,.marks,#aim{display:grid;align-items:center;text-align:center}
+.readout{grid-template-columns:1fr 1.25fr 1fr;min-height:clamp(55px,8.6cqh,80px);padding:0 4%;gap:2%}
+.readout strong{font-size:clamp(30px,10cqw,48px);line-height:1;color:var(--gold);letter-spacing:-.04em}
+.readout div{display:flex;justify-content:center;align-items:baseline;gap:6px}
+.readout small,.marks small{color:var(--muted);font-size:.78rem}
+.readout aside{text-align:right;font-size:clamp(12px,3.6cqw,17px);font-weight:650;line-height:1.4}
+#variant{background:#06171c66;border:1px solid #ffffff20;font-weight:750;padding:0 3px}
+.slots{grid-template-columns:repeat(3,1fr);padding:0 3% 1.2cqh;gap:2%;font-weight:700;font-size:clamp(12px,3.6cqw,16px)}
+.slots span{display:flex;align-items:center;justify-content:center;gap:.5em;background:#06181f80;border-radius:.45rem;min-height:clamp(25px,4cqh,36px)}
+.slots i{width:.5em;height:.5em;border-radius:50%}
+.slots:has(small){grid-template-columns:auto repeat(3,1fr)}
+.slots small{color:var(--muted);font-size:.72rem}
+#banner{top:auto;bottom:1%;font-size:clamp(16px,4.75cqw,22px);padding:.35em .75em}
+.marks{grid-template-columns:1.65fr repeat(7,1fr);padding:0 3% .8cqh}
+.marks em{font-style:normal;font-weight:700;font-size:.87rem}
+.marks b{font-size:1.2rem;color:var(--ice)}
+#aim{grid-template-columns:minmax(0,1.6fr) repeat(4,1fr);gap:2%}
+#aim button{font-size:1.4rem;font-weight:500;padding:0;min-height:clamp(44px,6.3cqh,62px)}
+#aim div{font-size:.83rem;color:var(--muted)}
+#aim strong{color:var(--gold);font-size:1.23rem;display:block}
