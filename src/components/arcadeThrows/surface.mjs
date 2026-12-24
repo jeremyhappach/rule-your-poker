@@ -1,0 +1,170 @@
+import * as bowling from '../bowling/play.mjs'
+import * as darts from '../darts/play.mjs'
+import bowlStyle from '../bowling/play.css?inline'
+import dartStyle from '../darts/play.css?inline'
+import sharedStyle from './controls.css?inline'
+import {meter} from './meter.mjs'
+import {throwURL} from '../../lib/arcade/throwMedia.mjs'
+
+// The Arcade route owns the header, navigation and authenticated transport.
+// Only the game-specific controls, scorecard and scene occupy the board slot.
+const markup = `<main>
+  <section id="score" aria-label="Score"></section>
+  <section id="stage"><canvas id="scene"></canvas><div id="banner" hidden></div></section>
+  <section id="tray" data-canonical-felt-interaction-layer>
+    <div id="feedback" role="status"></div>
+    <div id="controls">
+      <div id="aim"></div>
+      <div id="timing" hidden><strong id="meterLabel"></strong><div id="track"><i></i></div><div id="legend"></div></div>
+    </div>
+    <button id="action" class="primary" disabled>Connecting…</button>
+  </section>
+</main>`
+
+export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,setFormat,fast}){
+  const surface=game==='bowling' ? bowling : darts
+  const root=node.shadowRoot??node.attachShadow({mode:'open'})
+  const style=sharedStyle.replaceAll(':root',':host')+(game==='bowling'?bowlStyle:dartStyle)
+  root.innerHTML='<style>'+style+'main{grid-template-rows:auto minmax(0,1fr) auto}</style>'+markup
+  const el=id=>root.getElementById(id)
+  const canvas=el('scene'),action=el('action')
+  const gauge=meter(el('track'),el('meterLabel'))
+  const controller=new AbortController()
+  const {signal}=controller
+  let state,film,frame,clip,step=0,input,loading=true,retry=false
+  const canAim=()=>!!state && !loading && !retry && !film && !step && !state.result
+  const label=t=>el('feedback').textContent=t
+  const button=(t,disabled=false)=>{action.textContent=t;action.disabled=disabled}
+
+  fetch(throwURL(game),{signal}).then(r=>r.arrayBuffer()).then(bytes=>{
+    if(signal.aborted)return
+    return new OfflineAudioContext(1,1,44100).decodeAudioData(bytes)
+  }).then(value=>{clip=value}).catch(()=>{})
+  function impact(shot){
+    if(!clip || document.hidden || !surface.effect(shot) || !node.isConnected)return
+    const buffer=clip
+    platformAudio.request({userId,id:game+':'+runId+':'+shot.key,expiresAt:performance.now()+350,
+      cue:{durationMs:buffer.duration*1000,schedule(context,destination,track){
+        const source=track(context.createBufferSource())
+        source.buffer=buffer
+        source.connect(destination)
+        source.start()
+        return true
+      }}})
+  }
+  function draw(){
+    if(!state||signal.aborted)return
+    const w=canvas.clientWidth,h=canvas.clientHeight,scale=Math.min(3,window.devicePixelRatio)
+    if(!w||!h)return
+    if(canvas.width!==Math.round(w*scale)||canvas.height!==Math.round(h*scale)){
+      canvas.width=Math.round(w*scale)
+      canvas.height=Math.round(h*scale)
+    }
+    const ctx=canvas.getContext('2d')
+    ctx.setTransform(scale,0,0,scale,0,0)
+    ctx.save()
+    surface.draw(ctx,w,h,state,film)
+    ctx.restore()
+  }
+  function resetMeter(){
+    gauge.stop()
+    step=0
+    el('timing').hidden=true
+    el('aim').hidden=false
+  }
+  function ready(){
+    resetMeter()
+    cancelAnimationFrame(frame)
+    film=null
+    loading=false
+    retry=false
+    el('banner').hidden=true
+    if(state.status==='abandoned')return exit(state.variant,false)
+    surface.score(state)
+    surface.reset(state)
+    el('controls').inert=!!state.result
+    label(state.result?surface.summary(state):surface.hint(state))
+    button(state.result?'View results':surface.button)
+    draw()
+  }
+  function play(shot){
+    resetMeter()
+    film={shot,events:[shot],index:0,t:0}
+    loading=false
+    button('Skip')
+    label(surface.delivering(shot))
+    const start=performance.now(),speed=fast()?3:1
+    let hit=false
+    function tick(){
+      film.t=(performance.now()-start)*speed
+      if(!hit && film.t>=surface.contact(shot)){
+        hit=true
+        impact(shot)
+        surface.score(state)
+        el('banner').textContent=surface.feedback(shot)
+        el('banner').hidden=false
+        label(surface.detail(shot))
+      }
+      draw()
+      if(film.t<surface.duration(shot))frame=requestAnimationFrame(tick)
+      else ready()
+    }
+    tick()
+  }
+  async function send(cmd){
+    loading=true
+    el('controls').inert=true
+    button(cmd.op==='state'?'Connecting…':'Saving…',true)
+    try{
+      const saved=await request(cmd)
+      if(signal.aborted)return
+      if(saved.id!==runId || (state && saved.seq<state.seq))throw Error('Review your saved game.')
+      state=saved
+      setFormat(saved.variant)
+      if(saved.delivery?.key===cmd.requestId && cmd.op==='throw' && !document.hidden)play(saved.delivery)
+      else ready()
+    }catch(e){
+      if(signal.aborted)return
+      resetMeter()
+      retry=true
+      loading=false
+      label(e.message)
+      button('Reload saved game')
+    }
+  }
+  function press(t){
+    if(loading || signal.aborted)return
+    if(retry)return send({op:'state'})
+    if(film)return ready()
+    if(state.result)return exit(state.variant,true)
+    if(!step)input=surface.aim()
+    else input[surface.steps[step-1].field]=gauge.lock(t)
+    const next=surface.steps[step++]
+    if(!next)return send({op:'throw',seq:state.seq,input,requestId:crypto.randomUUID()})
+    el('timing').hidden=false
+    el('aim').hidden=true
+    label(next.prompt)
+    el('legend').textContent=next.legend
+    button(next.button)
+    gauge.start(next)
+    draw()
+  }
+  surface.mount({el,draw,label,canAim,choose:()=>{if(canAim())exit(state.variant,false)}})
+  action.onpointerdown=e=>{if(e.isPrimary && e.button===0)press(e.timeStamp)}
+  action.onclick=e=>{if(!e.detail && !e.pointerType)press(performance.now())}
+  el('timing').onpointerdown=e=>{if(step && e.isPrimary && e.button===0)press(e.timeStamp)}
+  const observer=new ResizeObserver(draw)
+  observer.observe(canvas)
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden && !loading && (step||film))ready()
+    if(!document.hidden && !loading && !film && !step)void send({op:'state'})
+  },{signal})
+  void send({op:'state'})
+  return ()=>{
+    controller.abort()
+    cancelAnimationFrame(frame)
+    observer.disconnect()
+    gauge.stop()
+    root.replaceChildren()
+  }
+}

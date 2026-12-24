@@ -1,0 +1,20 @@
+html,body{height:100%;margin:0;overscroll-behavior:none}
+body{background:radial-gradient(ellipse at center,#173a43,#050d16 80%);display:grid;place-items:center;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+header.compact-gameplay-header{border:0;border-bottom:1px solid #ffffff19;background:#112934;border-radius:0;padding-inline:1%}
+header button{background:transparent}
+#fast[aria-pressed=true],#sound[aria-pressed=false]{color:var(--gold)}
+#fast[aria-pressed=true] svg{fill:currentColor}
+#sound[aria-pressed=true] .mute,#sound[aria-pressed=false] .waves{display:none}
+dialog{padding:1.2rem;background:#112933;border:1px solid #40636d;color:var(--paper);border-radius:1.25rem;width:min(92%,390px);max-height:90%;line-height:1.45;box-shadow:0 2rem 6rem #0008}
+dialog::backdrop{background:#031218b8;backdrop-filter:blur(4px)}
+dialog form,#variants{display:flex;align-items:center;justify-content:space-between;gap:.45rem}
+dialog h2,dialog h3{margin:.3rem 0}
+dialog h3{font-size:.9rem;color:var(--muted)}
+dialog small{color:var(--muted);text-align:center}
+dialog a{color:var(--ice);font-weight:700;display:block;padding:.6rem 0}
+dialog input{width:100%;border:0;border-radius:6px;padding:.5rem;background:#0004;user-select:all;-webkit-user-select:all}
+#options{display:grid;gap:.7rem;margin-top:1rem}
+#variants button{flex:1}
+#variants [aria-pressed=true]{background:var(--ice);color:#082c29}
+#resume{width:100%;margin-top:1rem}

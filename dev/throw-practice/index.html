@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en" data-game="GAME_ID">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>P-Town Poker</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/src/lib/canonicalShell/compactGameplayHeader.css">
+  <link rel="stylesheet" href="/src/components/arcadeThrows/controls.css">
+  <link rel="stylesheet" href="/practice.css">
+  <link rel="stylesheet" href="/src/components/GAME_ID/play.css">
+</head>
+<body>
+<main>
+  <header class="compact-gameplay-header">
+    <div class="compact-gameplay-toolbar">
+      <button id="menu" aria-label="Game menu"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="compact-gameplay-heading"><strong id="title">P-Town</strong><small id="mode"></small></div>
+      <nav class="compact-gameplay-tools">
+        <button id="fast" aria-label="Fast Mode" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 5l9 7-9 7zM12 5l9 7-9 7z"/></svg></button>
+        <button id="sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="waves" d="M16 9q3 3 0 6m3-9q6 6 0 12"/><path class="mute" d="M16 9l6 6m0-6l-6 6"/></svg></button>
+        <button id="help" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3q-1 .5-1 2m0 3v.1"/></svg></button>
+      </nav>
+    </div>
+  </header>
+  <section id="score" aria-label="Score"></section>
+  <section id="stage">
+    <canvas id="scene"></canvas>
+    <div id="banner" hidden></div>
+  </section>
+  <section id="tray">
+    <div id="feedback" role="status"></div>
+    <div id="controls" data-canonical-felt-interaction-layer>
+      <div id="aim"></div>
+      <div id="timing" hidden>
+        <strong id="meterLabel"></strong>
+        <div id="track"><i></i></div>
+        <div id="legend"></div>
+      </div>
+    </div>
+    <button id="action" class="primary" disabled>Opening…</button>
+  </section>
+  <dialog id="sheet">
+    <form method="dialog"><h2 id="heading"></h2><button aria-label="Close">✕</button></form>
+    <div id="details"></div>
+    <section id="options">
+      <div id="invite" hidden><p>Open this private link in another tab or share it on your trusted network.</p>
+        <a id="guest" target="_blank" rel="noopener">Open opponent’s view ↗</a>
+        <input id="url" readonly aria-label="Opponent link">
+      </div>
+      <button id="replay" hidden>Replay opponent</button>
+      <h3>New game</h3>
+      <div id="variants"></div>
+      <button id="solo" class="primary">Solo practice</button>
+      <button id="sealed">Async · sealed turns</button>
+      <button id="live">Live · alternate turns</button>
+      <small>Private playtest · No chips or rankings</small>
+    </section>
+    <button id="resume">Resume</button>
+  </dialog>
+</main>
+<script type="module" src="/app.mjs"></script>
+</body>
+</html>

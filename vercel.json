@@ -20,7 +20,7 @@
       "includeFiles": "{src/lib/hillCountry/*.json,dev/frolf/bradley/ledgestone-2025.json}"
     },
     "api/arcade.ts": {
-      "includeFiles": "{src/lib/hillCountry/*.json,dev/frolf/bradley/ledgestone-2025.json,dev/hill-country/mount-hawley/prairie-sky.png,dev/hill-country/mount-hawley/canopy.png,src/components/hillCountry/*.avif}"
+      "includeFiles": "{src/lib/hillCountry/*.json,dev/frolf/bradley/ledgestone-2025.json,dev/hill-country/mount-hawley/prairie-sky.png,dev/hill-country/mount-hawley/canopy.png,src/components/hillCountry/*.avif,src/assets/arcade-throws/*.webp,src/assets/audio/*-impact.wav}"
     },
     "api/delayed-run21.ts": {
       "regions": ["cle1"]

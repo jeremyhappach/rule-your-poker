@@ -9,6 +9,8 @@ import FiveAliveRules from '@/components/rules/FiveAliveRules';
 import audit from '../../../dev/lobby-catalog/rules-audit-20261104.json';
 // Preserve the historical audit and enumerate additions separately.
 const candidates=vi.hoisted(()=>[
+ {game:'bowling',id:'bowling/1',config:{version:'bowling/1'}},
+ {game:'darts',id:'darts/1',config:{version:'darts/1'}},
  {game:'frolf',id:'ptown-frolf/1',config:{version:'ptown-frolf/1'}},
  {game:'charlies-challenge',id:'charlies-challenge/1',config:{version:'charlies-challenge/1'}},
  {game:'five-alive',id:'five-alive/3',config:{version:'five-alive/1',poolVersion:'esdb-five-alive/3'}},

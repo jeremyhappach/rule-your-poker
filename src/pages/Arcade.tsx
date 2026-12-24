@@ -55,12 +55,14 @@ import type {ScoreCelebrationReceipt} from '@/lib/run21/scoreCelebration';
 import '@/lib/arcade/arcade.css';
 import {ArcadeLeaderboardArtwork} from '@/components/arcade/ArcadeLeaderboardArtwork';
 import '@/components/arcade/leaderboardTheme.css';
+const ThrowArcade=lazy(()=>import('@/components/arcadeThrows/ThrowArcade'));
 const FrolfArcade=lazy(()=>import('@/components/frolf/FrolfSurface'));
 const GolfArcade=lazy(()=>import('@/components/hillCountry/GolfArcade'));
 export default function Arcade(){
  const {user,isReady}=useAuthGuard({pageLabel:'Arcade'}),{game,runId}=useParams();
  if(!isReady||!user)return <main className="arcade-page"><p role="status">Connecting…</p></main>;
  if(!game)return <ArcadeSwitchboard userId={user.id}/>;
+ if(game==='bowling'||game==='darts')return <Suspense fallback={<p role="status">Connecting…</p>}><ThrowArcade key={user.id+game+(runId??'board')} game={game} userId={user.id} runId={runId}/></Suspense>;
  if(game==='frolf')return <Suspense fallback={<p role="status">Connecting…</p>}><FrolfArcade key={user.id} id={runId} userId={user.id}/></Suspense>;
  if(game==='hill-country')return <Suspense fallback={<p role="status">Connecting…</p>}><GolfArcade key={user.id} userId={user.id}/></Suspense>;
  if(game==='charlies-challenge')return <CharliesChallengePage key={user.id+':'+(runId??'select')} userId={user.id} runId={runId}/>;
