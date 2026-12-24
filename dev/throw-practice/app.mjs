@@ -115,7 +115,6 @@ function finishFilm() {
   cancelAnimationFrame(animation)
   if (film?.rival) localStorage[key+'.seen.'+auth.id+'.'+auth.grant.slice(-8)] = film.endKey
   film = null
-  el('skip').hidden = true
   banner('')
 }
 function header() {
@@ -174,11 +173,10 @@ function reveal() {
 
 function animate(events, rival = false) {
   idle()
-  header()
+  if (rival) header()
+  el('controls').inert = true
   action.disabled = false
   action.textContent = 'Skip'
-  el('skip').hidden = false
-  el('skip').textContent = 'Skip'
   const complete = () => {
     finishFilm()
     rival ? ready() : reveal()
@@ -196,6 +194,7 @@ function animate(events, rival = false) {
       film.t = (performance.now()-start)*speed
       if (!hit && film.t >= game.contact(shot)) {
         hit = true
+        if (!rival) header()
         impact(game.effect(shot))
         const message = game.feedback(shot)
         banner(message)
@@ -205,14 +204,13 @@ function animate(events, rival = false) {
       if (film.t < duration) animation = requestAnimationFrame(tick)
       else if (++index < events.length) play()
       else if (rival && !fast()) {
-        action.textContent = el('skip').textContent = 'OK'
+        action.textContent = 'OK'
       } else complete()
     }
     tick()
   }
   play()
 }
-el('skip').onclick = () => film?.complete()
 async function deliver(input) {
   busy = true
   action.disabled = true
@@ -251,7 +249,10 @@ el('timing').onpointerdown = e => {if (stage && e.isPrimary && e.button === 0) p
 
 function openMenu(help = false) {
   if (busy) return
-  if (film) film.complete()
+  if (film) {
+    finishFilm()
+    ready()
+  }
   if (stage) ready()
   variant = state?.variant ?? game.variants[0]
   el('heading').textContent = help ? 'How to play' : game.title

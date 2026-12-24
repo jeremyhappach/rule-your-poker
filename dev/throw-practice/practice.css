@@ -31,7 +31,6 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 #track i{z-index:1;background:white;top:-6px;bottom:-6px;width:6px;border-radius:4px;box-shadow:0 1px 4px 1px #071317}
 #banner{position:absolute;left:50%;top:7%;transform:translateX(-50%);background:#061720e8;border:1px solid #ffe7a871;border-radius:.8rem;padding:.45em .85em;font-weight:900;font-style:italic;letter-spacing:.015em;white-space:nowrap;font-size:clamp(16px,5.6cqw,29px);color:var(--gold);pointer-events:none;animation:pop .24s ease-out}
 @keyframes pop{from{scale:.92;opacity:0}}
-#skip{position:absolute;bottom:3%;right:3%;background:#081922e6;box-shadow:0 0 0 1px #ffffff50;min-width:76px}
 dialog{padding:1.2rem;background:#112933;border:1px solid #40636d;color:var(--paper);border-radius:1.25rem;width:min(92%,390px);max-height:90%;line-height:1.45;box-shadow:0 2rem 6rem #0008}
 dialog::backdrop{background:#031218b8;backdrop-filter:blur(4px)}
 dialog form,#variants{display:flex;align-items:center;justify-content:space-between;gap:.45rem}

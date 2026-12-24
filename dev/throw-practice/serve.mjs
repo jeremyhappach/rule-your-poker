@@ -27,7 +27,7 @@ export function serve(game, port, files) {
     res.setHeader('Cache-Control','no-store')
     res.setHeader('Referrer-Policy','no-referrer')
     res.setHeader('X-Content-Type-Options','nosniff')
-    res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
+    res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
     const fail = status => {res.writeHead(status); res.end()}
     const host = req.headers.host
     if (host !== bind+':'+port && host !== 'localhost:'+port) return fail(403)
