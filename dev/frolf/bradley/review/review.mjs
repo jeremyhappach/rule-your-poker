@@ -36,8 +36,8 @@ const memories=[
   'A very short, steep downhill throw through lots of trees.',
   'Possibly a straightforward hole starting close to the ninth basket. Cross the road on the way to 11.',
   'Possibly across the road from 10. Play in the opposite direction to 12, with tree canopy between the two fairways.',
-  'Possibly the return alongside 11. A long walk across and down the road followed the basket. Mark both parts of the walk here.',
-  'After a long walk across and down the road from 12, start the run of four holes with the creek on the left. Mark the walk under Old 12.',
+  'Possibly the return alongside 11. After 12, cross the road for a distinctly long walk along it to 13. A bridge crossing is uncertain.',
+  'A long walk down the road from 12 preceded this tee. A bridge crossing is uncertain. The creek may have been on the left for the next four holes.',
   'Continue in the same direction as 13, with the creek on the left.',
   'Continue along the creek, keeping it to the left as you throw.',
   'The fourth shot in the same direction, with the creek on the left. The route may have turned back after this basket.',
@@ -147,8 +147,8 @@ function choose(key){
     if(walk.length){
       const direct=Math.round(map.distance(walk[0],walk.at(-1)))
       notes.push('Basket 12 to tee 13 · '+direct+' ft direct.')
-      if(walk.length===4)notes.push('Marked walk via the road · '+Math.round(walkLength(walk,map.distance))+' ft.')
-      else notes.push('Mark both road points on Old 12 for the walking estimate.')
+      if(walk.length>2)notes.push('Marked walk via the road · '+Math.round(walkLength(walk,map.distance))+' ft. Bridge use unknown.')
+      else notes.push('A road point under Old 12 adds a walking estimate. No bridge is assumed.')
     }
   }
   if(!key&&(old===11||old===12)&&marks.t11&&marks.b11&&marks.t12&&marks.b12){
@@ -282,7 +282,8 @@ async function select(n,kind='hole'){
 async function openLinkedHole(){
   const n=linkedHole()
   remember(n)
-  await select(n,n<=3?'group':n<=6?'six':n<=9?'nine':n<12?'lower':'finish')
+  $('crossings').checked=n===12
+  await select(n,n<=3?'group':n<=6?'six':n<=9?'nine':n<12?'lower':n===12?'walk':'finish')
   if(location.hash.startsWith('#old'))$('sketch').open=true
 }
 window.addEventListener('hashchange',openLinkedHole)

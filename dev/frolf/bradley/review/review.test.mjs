@@ -3,7 +3,7 @@ import {test} from 'node:test'
 import {readFileSync} from 'node:fs'
 import {once} from 'node:events'
 import {server} from './serve.mjs'
-import {dist,geo,guideMatrix,toMap,contours,heights,sideOf,directionGap,walkTo,walkLength} from './map.mjs'
+import {dist,geo,guideMatrix,toMap,contours,heights,sideOf,directionGap,walkTo,walkLength,betweenBridges} from './map.mjs'
 import {fieldFor,withRoundRules} from '../../../../src/lib/frolf/field.mjs'
 import {PARK_WOODS} from '../../../../src/lib/frolf/identity.mjs'
 const read=path=>JSON.parse(readFileSync(new URL(path,import.meta.url)))
@@ -51,6 +51,9 @@ test('the walk from 12 to 13 keeps both waypoints off the throw',()=>{
   assert.equal(dist(marks.b12,marks.t13),3)
   assert.deepEqual(walkTo(13,{b12:marks.b12}),[])
   assert.deepEqual(walkTo(13,{b12:marks.b12,t13:marks.t13}),[marks.b12,marks.t13])
+  assert.deepEqual(walkTo(13,{...marks,cross13:undefined}),[marks.b12,marks.along13,marks.t13])
+  const withReference={...marks,bridge:betweenBridges[0]}
+  assert.deepEqual(walkTo(13,withReference),walkTo(13,marks))
   assert.equal(sideOf([0,1],[0,0],[-1,0]),-1)
   assert.equal(sideOf([0,0],[0,1],[1,1]),-1)
 })
@@ -61,6 +64,9 @@ test('18 projections, profiles, hole 2 evidence and current field parity',
     const data=read('../../../../test-results/bradley/new/survey.json')
     assert.equal(data.holes.length,18)
     const height=heights(data.relief)
+    const {tee,pin,length}=data.holes[1]
+    const ft=walkLength(betweenBridges)*length/dist(tee,pin)
+    assert.ok(Math.abs(ft-509.2)<2)
     assert.equal(height([-1,2]),null)
     assert.equal(height([4097,4096]),null)
     assert.ok(Number.isFinite(height([4096,4096])))

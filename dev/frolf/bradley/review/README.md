@@ -33,9 +33,24 @@ to 11 and 12, two opposing holes with a canopy between them. Mark the crossing
 under Old 10 and the canopy once under Old 11. The canopy is a shared landmark,
 not evidence of any specific trunk or collision. Compare the distance from 9
 to 10 and the angle between the marked throws independently from the game.
-The player remembers a substantial walk from 12 across and down the road to
-13. Record the two road points in order under Old 12. The walking estimate
-connects the basket, both road points and the next tee with straight segments.
+The player distinctly remembers a long walk down the road from 12 to 13.
+They recall crossing the road and are uncertain whether they crossed a bridge.
+Use the long walk as the stronger clue. Leave both banks open. “Down the road”
+does not establish a compass bearing or an elevation change. The walking
+estimate connects the basket, any marked road points and the next tee in
+sequence. No bridge is required or automatically added.
+
+[12 → 13](http://127.0.0.1:4268/#old12) frames two modern road bridges A and B
+on the 1997 photo. The road between their centers measures about 510 ft.
+This is a scale reference only. Neither the existence of the same structures
+in 1998 nor the player's route is established by present-day map tags.
+The review line uses © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright),
+ODbL 1.0, from the existing Bradley park.json source. It follows ways
+104354007, 104354011, the last three nodes of 70725652, then 104354078 and
+104354079 in reverse. Shared endpoints are merged and vertices projected
+through survey.pixel to 0.1 reference pixel. The two terminal ways carry
+bridge tags. This layer adds no course features or collision geometry.
+
 The direction and landmark recollections for 13–18 are tentative. Holes 13–16
 may have followed the creek in one direction with water on the left. Holes
 17–18 may have returned with a road to the left. Left is the thrower's left.

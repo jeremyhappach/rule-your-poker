@@ -24,6 +24,19 @@ export function directionGap(a,b,c,d){
   const diff=Math.abs(angle(a,b)-angle(c,d))
   return Math.min(diff,2*Math.PI-diff)*180/Math.PI
 }
+// Modern OSM road centerline in county export pixels. See README for the
+// five source ways. Only the end segments are tagged as bridges. This is
+// geographic context, independent of a player's historical sketch.
+export const crossingRoad=[
+  [2700.6,3322.4],[2744.9,3450.6],[2800.2,3604.9],[2807,3658.3],
+  [2918.8,3681.6],[3124.8,3707.5],[3187.8,3667.7],[3316.1,3601.2],[3565.1,3484]
+]
+const midpoint=(a,b)=>a.map((v,i)=>(v+b[i])/2)
+export const betweenBridges=[
+  midpoint(crossingRoad[0],crossingRoad[1]),...crossingRoad.slice(1,-1),
+  midpoint(crossingRoad.at(-2),crossingRoad.at(-1))
+]
+
 // Keep pedestrian links independent of the tee-to-pin routes. A missing
 // waypoint leaves a straight segment. No unmarked road crossing is inferred.
 export function walkTo(n,marks){
@@ -119,13 +132,14 @@ export function atlas(survey,images,mark){
   const world=([x,y])=>[center[0]+(x-w/2)/zoom,center[1]+(y-h/2)/zoom]
   const distance=(a,b)=>dist(a,b)/pxPerFoot
   function indices(kind){
-    const range={group:[0,3],six:[0,6],nine:[0,9],lower:[9,12],finish:[11,18],all:[0,refs.length]}[kind]
+    const range={group:[0,3],six:[0,6],nine:[0,9],lower:[9,12],walk:[11,13],finish:[11,18],all:[0,refs.length]}[kind]
     return range?Array.from({length:range[1]-range[0]},(_,i)=>range[0]+i):[index]
   }
   function fit(kind){
     scope=kind;framed=true
     const list=indices(kind).map(i=>refs[i])
     const bounds=list.flatMap(ref=>[ref.tee,ref.pin])
+    if(kind==='walk')bounds.push(...crossingRoad,...walkTo(13,marks))
     const extent=k=>[Math.min(...bounds.map(v=>v[k])),Math.max(...bounds.map(v=>v[k]))]
     const [l,r]=extent(0),[t,b]=extent(1)
     center=[(l+r)/2,(t+b)/2]
@@ -245,6 +259,22 @@ export function atlas(survey,images,mark){
       }
       parts.push('Numbered tees → ringed baskets · modern estimates')
     }
+    if(checked('crossings')){
+      const road=crossingRoad.map(screen)
+      path(road,'#0a2920bc',6)
+      path(road,'#f5e7c3',2.5)
+      for(const [segment,p,label] of [
+        [road.slice(0,2),betweenBridges[0],'A'],
+        [road.slice(-2),betweenBridges.at(-1),'B']
+      ]){
+        path(segment,'#95e1ff',6)
+        const center=screen(p)
+        disc(center,11,'#0a2920','#95e1ff',2)
+        text(center,label,'#95e1ff')
+      }
+      const length=Math.round(walkLength(betweenBridges,distance)/10)*10
+      parts.push('A and B · modern bridge locations · roughly '+length+' ft by road between centers · historical crossing unknown')
+    }
     if(checked('pad')){
       const [a,b]=survey.pilot.pad
       const dest=a.map((v,k)=>v+(v-b[k])*100*pxPerFoot/dist(a,b))
@@ -324,6 +354,7 @@ export function atlas(survey,images,mark){
   $('nine').onclick=()=>fit('nine')
   $('lower').onclick=()=>fit('lower')
   $('finish').onclick=()=>fit('finish')
+  $('walk').onclick=()=>{$('crossings').checked=true;fit('walk')}
   $('all').onclick=()=>fit('all')
   $('plus').onclick=()=>magnify(1.45)
   $('minus').onclick=()=>magnify(1/1.45)
