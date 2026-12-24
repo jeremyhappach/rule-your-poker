@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bradley Park 1998 · Throw hole 2</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/classic.css">
+<header>
+  <div><small>P-TOWN FROLF &nbsp; / &nbsp; PEORIA, IL &nbsp; / &nbsp; LOCAL PLAYTEST</small>
+    <h1>Bradley Park <em>1998</em></h1></div>
+  <a href="/#old2">Course review ↗</a>
+</header>
+<main>
+  <section class="field">
+    <div class="tools">
+      <div><small>HOLE 02</small><h2>Back to the road</h2></div>
+      <div class="seg" id="views" aria-label="View">
+        <button data-view="play" aria-pressed="true">Throw</button>
+        <button data-view="basket" aria-pressed="false">Basket</button>
+        <button data-view="1997" aria-pressed="false">1997 aerial</button>
+        <button data-view="2024" aria-pressed="false">2024 aerial</button>
+      </div>
+    </div>
+    <div id="land">
+      <canvas id="world" aria-label="Bradley Park 3D reconstruction"></canvas>
+      <canvas id="trace" aria-label="Throw guide"></canvas>
+      <canvas id="photo" hidden aria-label="Aerial with historical throw, estimated trunks and bush"></canvas>
+      <div id="notice" role="status">Preparing the survey…</div>
+    </div>
+    <div class="under">
+      <div><strong id="spec"></strong><div id="caption"></div></div>
+      <label><input type="checkbox" id="guide" checked> Flight guide</label>
+    </div>
+  </section>
+  <section class="bag">
+    <div class="eyebrow"><span id="lie">ON THE TEE</span><span>CALM</span></div>
+    <h2 id="left"></h2>
+    <fieldset id="setup" disabled>
+      <label>Disc<select id="disc"></select></label>
+      <div class="row">
+        <label>Release<select id="style"><option value="backhand">Backhand</option><option value="forehand">Forehand</option></select></label>
+        <label>Bank<select id="angle"><option value="0">Flat</option><option value="-18">Hyzer</option><option value="18">Anhyzer</option></select></label>
+      </div>
+      <label>Aim<input type="range" id="aim" min="-60" max="60" step=".5"><output id="degrees"></output></label>
+      <label>Power<input type="range" id="power" min="1" max="100"><output id="percent"></output></label>
+      <label>Loft<input type="range" id="loft" min="-12" max="30"><output id="pitch"></output></label>
+    </fieldset>
+    <div id="prediction" role="status"></div>
+    <button id="launch" disabled>Throw disc</button>
+    <div class="row actions">
+      <button id="undoShot" disabled>Undo</button>
+      <button id="replay" disabled>Replay</button>
+      <button id="restart" disabled>Restart</button>
+    </div>
+  </section>
+  <section class="notes">
+    <div><small>THE APPROACH</small><h2>Guarded basket</h2>
+    <p>The bush is estimated at about 17 ft wide and 11 ft tall, centered 17 ft short and 5 ft left of the basket. Check the Basket view to see both sides.</p></div>
+    <div><small>FIELD NOTES</small><p>The 1998 route is a reconstruction from memory. Ground heights and tree estimates come from 2022 USGS LiDAR. Trunk positions, diameters and the historical canopy remain uncertain. The roads are landmarks only.</p></div>
+    <div><small>PRIVATE REVIEW</small><p>Play through to the chains or restart from the tee. No scores, saves or replays are written to the game.</p><p>Roads © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · ODbL</p></div>
+  </section>
+</main>
+<script type="module" src="/play.mjs"></script>
+</html>

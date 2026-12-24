@@ -1,5 +1,45 @@
 # Bradley Park · historical layout review
 
+## Throw the 1998 pilot
+
+[Play hole 2](http://127.0.0.1:4268/classic.html) in the local review server.
+Use Throw for the standing view and Basket for the approach. Choose a disc,
+set release, bank, aim, power and loft, then throw through to the chains.
+The flight guide can be disabled. Switch between the two photos to compare
+the same projected lie, trunks, bush and planned line. Both photos face
+down the fairway. Undo, replay and restart operate on this page alone.
+
+The player recognized the approximate routing in `route-98.json` on the
+1997 photo. It preserves all 18 proposed lines and intermediate walk points
+in the existing survey frame. The long walk to 13 is remembered, the route
+over either bridge is conjecture, and the return from 18 remains unknown.
+Only 2 is playable here. Its estimated endpoints give 316.4 ft in the
+Illinois West survey, bearing 167° and a net drop of 8.7 ft on the 2022 DEM.
+The last stretch falls away toward the road. The 2025 course uses a
+different tee, pin and bearing for its second hole.
+
+`classic.py` works across both point cloud tiles before clipping the scene.
+It favors low vertical support, then clusters in at least three height bands
+spanning more than 10 ft, then isolated crown centers. Nearby competing
+peaks are suppressed. For the provisional layout, 114 stems remain after
+excluding the road surface, including 23 inferred from crowns alone. Even a
+return cluster can be a limb. The aerials are for checking the corridor and
+tree stands. They cannot confirm exact historical trunk positions, sizes,
+or individual trees. Height and canopy radius come from the modern cloud.
+Diameter, branching, foliage and tee appearance are visual estimates.
+The road centerlines use OpenStreetMap way IDs recorded with each polyline.
+
+`classic.mjs` projects the ground and paths and supplies collision cylinders
+directly to the shared Frolf simulator. `classic-scene.mjs` renders their
+matching trunks. The guard bush is a memory-based estimate, 17 ft short and
+5 ft left, roughly 17 ft across and 11 ft high. Its overlapping columns
+use ordinary vegetation contact. Test low shots, loft and both sides.
+No historical OB or par is assigned. This is calm, direct-control practice
+with the shared fixed putt and adjustable loft. The private version is absent
+from game admission, round configuration, persistence and server routes.
+
+## Compare modern holes and sketch the old route
+
 Open [the comparison](http://127.0.0.1:4268/) on the PC running the local server.
 The first view shows Peoria County's 1997 aerial and the game's first three
 **modern** lines. Numbered discs are tees. Rings are estimated basket positions.
@@ -88,6 +128,7 @@ checks the PDF and USGS file digests and renders the 18 sheets.
 $python = "$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe"
 & $python -B dev/frolf/bradley/review/fetch.py
 & $python -B dev/frolf/bradley/review/survey.py
+& $python -B dev/frolf/bradley/review/classic.py
 $env:BRADLEY_SURVEY = "1"
 node --test dev/frolf/bradley/review/review.test.mjs dev/frolf/*.test.mjs
 node dev/frolf/bradley/review/serve.mjs

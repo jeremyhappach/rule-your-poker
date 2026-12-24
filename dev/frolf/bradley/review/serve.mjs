@@ -11,6 +11,8 @@ function add(prefix,base,names){
   for(const name of names.split(' '))files.set(prefix+name,new URL(name,base))
 }
 add('/',new URL('./',import.meta.url),'index.html style.css review.mjs map.mjs icon.svg')
+add('/',new URL('./',import.meta.url),'classic.html classic.css classic.mjs classic-scene.mjs play.mjs route-98.json')
+add('/',source,'classic.json')
 add('/',source,'survey.json aerial.jpg 1997.jpg')
 for(let i=2;i<=19;i++)add('/',source,'guide-'+String(i).padStart(2,'0')+'.jpg')
 files.set('/course.json',new URL('../ledgestone-2025.json',import.meta.url))
