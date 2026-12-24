@@ -1,0 +1,26 @@
+main{--control-height:88px}
+#results{display:grid;grid-template-columns:repeat(3,1fr);align-items:center;text-align:center;color:var(--muted);font-weight:650;font-size:.83rem}
+#results b{display:block;font-size:1.35rem;color:var(--gold);line-height:1.4}
+#results div+div{border-inline-start:1px solid #ffffff26}
+#controls:has(#results:not([hidden])) #aim{display:none}
+main:has(#results:not([hidden])) #banner{top:42%;bottom:auto}
+#score{background:linear-gradient(115deg,#14313f,#17464a,#162d3c);box-shadow:0 2px 7px #0004;position:relative;z-index:1}
+.line{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;padding:0 4%;height:clamp(50px,7cqh,65px);font-weight:750;font-size:clamp(15px,4.5cqw,22px)}
+.line small{display:block;color:var(--muted);font-size:.78rem;font-weight:600}
+.line .total{color:var(--gold);font-size:clamp(26px,8cqw,38px);line-height:1;text-align:center}
+.pins{display:grid;gap:2px;justify-self:end}
+.pins div{display:flex;justify-content:center;gap:4px}
+.pins i{height:clamp(7px,1cqh,10px);aspect-ratio:1;border:1px solid #ffffff40;border-radius:100%}
+.pins .up{background:#fff8dc;box-shadow:0 0 4px #ffffff44}
+.card{display:grid;grid-template-columns:repeat(9,1fr) 1.38fr;gap:1px;background:#39525d;text-align:center;border-block:1px solid #39525d}
+.card>div{background:#122432;display:grid;grid-template-rows:1.15fr 1.3fr 1.4fr;align-items:center;height:clamp(54px,7.5cqh,77px);font-size:clamp(11px,3.32cqw,17px);font-weight:650}
+.card .current{background:#195253;box-shadow:inset 0 -3px var(--ice)}
+.card small{color:var(--muted);font-weight:600}
+.card strong{color:var(--gold)}
+.card span{display:inline-block;min-width:1.05em}
+.split{outline:1px solid #ff865d;border-radius:50%}
+#aim label{display:grid;grid-template-columns:3.2rem 1fr 3.6rem;align-items:center;font-size:.94rem;color:var(--paper);font-weight:650}
+#aim output{text-align:right;color:var(--gold);font-size:.85rem}
+#aim input{width:100%;height:44px;cursor:grab;touch-action:none;margin:0;background:transparent;appearance:none;-webkit-appearance:none}
+#aim input::-webkit-slider-runnable-track{background:linear-gradient(90deg,#588898 49%,#ffe292 49% 51%,#588898 51%);height:7px;border-radius:5px}
+#aim input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;border-radius:50%;background:var(--ice);box-shadow:0 2px 5px #001019;width:26px;height:26px;margin-top:-9px;border:3px solid #dcfff2}
