@@ -1,3 +1,4 @@
+import {bowling,darts} from './games/arcadeThrows';
 import frolf from './games/frolf';
 import links from './games/hill-country';
 import charliesChallenge from './games/charlies-challenge';
@@ -34,7 +35,7 @@ import game14 from './games/royal-flash';
 import racePoker from './games/race-poker';
 import type {GameDescriptor, Category, Capability} from './types';
 export type {GameDescriptor, Category, Capability} from './types';
-export const GAME_CATALOG: readonly GameDescriptor[] = [backgammon,chess,fiveAlive,horsesBlitz,drop357,words,game0,game1,game2,game3,game4,game5,game6,game7,game8,game9,game10,game11,game12,game13,game14,canasta,golf,racePoker,battle31,megaGolf,quintzee,cribLab,chuckyShowdown,shipCapVoyage,riverCityRun,charliesChallenge,links,frolf];
+export const GAME_CATALOG: readonly GameDescriptor[] = [backgammon,chess,fiveAlive,horsesBlitz,drop357,words,game0,game1,game2,game3,game4,game5,game6,game7,game8,game9,game10,game11,game12,game13,game14,canasta,golf,racePoker,battle31,megaGolf,quintzee,cribLab,chuckyShowdown,shipCapVoyage,riverCityRun,charliesChallenge,links,frolf,bowling,darts];
 export const CATEGORIES: readonly Category[] = ['cards','dice','other'];
 export const CATEGORY_LABELS: Record<Category,string> = {cards:'Cards',dice:'Dice',other:'Other'};
 export function findGame(id: string | null | undefined) {

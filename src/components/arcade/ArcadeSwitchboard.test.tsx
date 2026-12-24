@@ -7,6 +7,7 @@ import {publicAssets} from '../../../server/publicAssets';
 import {ArcadeSwitchboard} from './ArcadeSwitchboard';
 import {ARCADE_GAMES,findGame} from '@/lib/gameCatalog';
 import {APPROVED_TILE_ARTWORK} from '@/lib/arcade/tileArtwork';
+import {throwURL,throwMedia} from '@/lib/arcade/throwMedia.mjs';
 import type {ArcadeGame} from '@/lib/arcade/artwork';
 vi.mock('@/lib/arcade/artwork',()=>({loadArtwork:async()=>[]}));
 vi.mock('@/lib/arcade/lobbyLayoutClient',()=>({loadLobbyLayout:async()=>({revision:0,layout:{originals:['horses-blitz','357-drop','crib-lab','chucky-showdown'],other:['run21','tri-towers','eleven-up','boxdrop','trip-flip','take-two','royal-flash','mega-card-golf','quintzee']}})}));
@@ -25,12 +26,19 @@ it('shows every approved banner in the compact grid and accounts for every game 
     const banner=APPROVED_TILE_ARTWORK[id as ArcadeGame];
     if(!banner){missing.push(id);continue;}
     const image=link.querySelector<HTMLImageElement>('img.arcade-banner-art')!;
-    const paths='source' in banner ? [banner.source] :
+    const cached=id==='bowling'?'ptown-roll':id==='darts'?'bullseye':null;
+    const paths=cached?[480,960].map(width=>throwURL(cached+'-'+width)):'source' in banner ? [banner.source] :
       [480,960].map(width=>'/arcade/approved-v1/'+banner.slug+'-'+width+'.webp');
     expect(image.getAttribute('src'),id).toBe(paths[0]);
     expect(image.srcset).toBe(paths.length===1?'':paths[0]+' 480w, '+paths[1]+' 960w');
     expect(link.closest('article')?.classList.contains('arcade-tile--embedded-info')).toBe(!!banner.embeddedInfo);
     for(const path of paths){
+      if(cached){
+        const asset=Object.entries<{path:string;type:string}>(throwMedia).find(([key])=>throwURL(key)===path)?.[1];
+        expect(asset?.type).toBe('image/webp');
+        expect(statSync(asset!.path).size).toBeGreaterThan(0);
+        continue;
+      }
       expect(publicAssets.has(path),path).toBe(true);
       expect(statSync('public'+path).size,path).toBeGreaterThan(0);
     }
@@ -63,10 +71,10 @@ it('removes the cancelled Yahtzee placeholder while retaining every existing Arc
  const {container}=render(<MemoryRouter><ArcadeSwitchboard userId="fixture"/></MemoryRouter>);
  const links=await screen.findAllByRole('link',{name:/ leaderboard$/});
  expect(links.map(link=>link.getAttribute('href')).sort()).toEqual([
-  'frolf','hill-country','horses-blitz','357-drop','crib-lab','chucky-showdown','charlies-challenge','five-alive','quintzee','boxdrop','eleven-up','mega-card-golf','royal-flash','run21','take-two','tri-towers','trip-flip','river-city-run','ship-cap-voyage',
+  'darts','bowling','frolf','hill-country','horses-blitz','357-drop','crib-lab','chucky-showdown','charlies-challenge','five-alive','quintzee','boxdrop','eleven-up','mega-card-golf','royal-flash','run21','take-two','tri-towers','trip-flip','river-city-run','ship-cap-voyage',
  ].map(id=>'/arcade/'+id).sort());
- expect(container.querySelectorAll('.midnight-arcade-tile')).toHaveLength(19);
- expect(within(screen.getByRole('region',{name:'P-Town Originals'})).getAllByRole('link').map(link=>link.getAttribute('href'))).toEqual(['horses-blitz','357-drop','crib-lab','chucky-showdown','charlies-challenge','five-alive','frolf','hill-country','river-city-run','ship-cap-voyage'].map(id=>'/arcade/'+id));
+ expect(container.querySelectorAll('.midnight-arcade-tile')).toHaveLength(21);
+ expect(within(screen.getByRole('region',{name:'P-Town Originals'})).getAllByRole('link').map(link=>link.getAttribute('href'))).toEqual(['horses-blitz','357-drop','crib-lab','chucky-showdown','bowling','charlies-challenge','darts','five-alive','frolf','hill-country','river-city-run','ship-cap-voyage'].map(id=>'/arcade/'+id));
  expect(within(screen.getByRole('region',{name:'Other Games'})).getAllByRole('link').map(link=>link.getAttribute('href'))).toEqual(['run21','tri-towers','eleven-up','boxdrop','trip-flip','take-two','royal-flash','mega-card-golf','quintzee'].map(id=>'/arcade/'+id));
  expect(screen.getAllByRole('region').map(region=>region.getAttribute('aria-labelledby'))).toEqual(['arcade-section-originals','arcade-section-other']);
  expect(screen.queryByText('Yahtzee')).toBeNull();

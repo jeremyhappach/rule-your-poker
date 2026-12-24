@@ -13,10 +13,11 @@ export function serve(game, port, files) {
     throw Error('Use an explicit private IPv4 address')
   }
   const routes = new Map()
-  for (const name of ['index.html','practice.css','app.mjs', 'meter.mjs']) {
+  for (const name of ['index.html','practice.css','app.mjs']) {
     routes.set(name === 'index.html' ? '/' : '/'+name, new URL(name, import.meta.url))
   }
-  for (const path of [...files,'src/components/hillCountry/tracking.mjs','src/lib/hillCountry/rules.mjs',
+  for (const path of [...files,'src/components/arcadeThrows/controls.css','src/components/arcadeThrows/meter.mjs',
+    'src/components/hillCountry/tracking.mjs','src/lib/hillCountry/rules.mjs',
     'src/lib/canonicalShell/compactGameplayHeader.css']) {
     routes.set('/'+path, new URL(path, root))
   }

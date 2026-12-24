@@ -1,9 +1,12 @@
 import type {ArcadeGame} from './artwork';
+import {throwURL} from './throwMedia.mjs';
 
 // A slug selects the responsive WebP pair. Standalone releases supply their final file.
 // Only the artwork determines whether the rules button needs a visible face.
 type Banner = ({slug:string} | {source:string; width:number; height:number}) & {embeddedInfo?:boolean};
 export const APPROVED_TILE_ARTWORK: Readonly<Partial<Record<ArcadeGame, Banner>>> = {
+  bowling: {slug:'ptown-roll'},
+  darts: {slug:'bullseye'},
   'hill-country': {slug:'ptown-links', embeddedInfo:true},
   'river-city-run': {source:'/river-city-run/river-city-run.png',width:1466,height:564},
   'ship-cap-voyage': {source:'/arcade/approved-v1/ship-cap-voyage-final.png',width:1466,height:564},
@@ -24,12 +27,13 @@ export const APPROVED_TILE_ARTWORK: Readonly<Partial<Record<ArcadeGame, Banner>>
 
 export function bannerImage(banner:Banner) {
   if ('source' in banner) return {src:banner.source, width:banner.width, height:banner.height};
-  const base = '/arcade/approved-v1/' + banner.slug;
+  const cached=banner.slug==='ptown-roll'||banner.slug==='bullseye';
+  const file=(width:number)=>cached?throwURL(banner.slug+'-'+width):'/arcade/approved-v1/'+banner.slug+'-'+width+'.webp';
   return {
-    src:base + '-480.webp',
-    srcSet:base + '-480.webp 480w, ' + base + '-960.webp 960w',
+    src:file(480),
+    srcSet:file(480)+' 480w, '+file(960)+' 960w',
     sizes:'(min-width: 832px) 387px, 48vw',
-    width:960, height:369,
+    width:960, height:cached?400:369,
   };
 }
 

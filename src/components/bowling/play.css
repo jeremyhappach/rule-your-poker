@@ -1,8 +1,4 @@
 main{--control-height:88px}
-#results{display:grid;grid-template-columns:repeat(3,1fr);align-items:center;text-align:center;color:var(--muted);font-weight:650;font-size:.83rem}
-#results b{display:block;font-size:1.35rem;color:var(--gold);line-height:1.4}
-#results div+div{border-inline-start:1px solid #ffffff26}
-#controls:has(#results:not([hidden])) #aim{display:none}
 main:has(#results:not([hidden])) #banner{top:42%;bottom:auto}
 #score{background:linear-gradient(115deg,#14313f,#17464a,#162d3c);box-shadow:0 2px 7px #0004;position:relative;z-index:1}
 .line{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;padding:0 4%;height:clamp(50px,7cqh,65px);font-weight:750;font-size:clamp(15px,4.5cqw,22px)}

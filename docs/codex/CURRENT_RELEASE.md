@@ -1,3 +1,17 @@
+# P-Town Roll and Bullseye · Arcade · December 23, 2026 · phone smoke pending
+
+The Arcade lobby opens [P-Town Roll](/src/components/bowling/play.mjs)
+and [Bullseye](/src/components/darts/play.mjs). Only Arcade admits these games.
+Each uses the branch's versioned rules from the first delivery through the
+final result. P-Town Roll ranks the ten-frame total. Bullseye ranks fewest
+darts separately for 501, Cricket and 301.
+
+The [Arcade migration](../../supabase/migrations/20261224015108_arcade_bullseye_ptown_roll.sql)
+is installed. The [rollback proof](../../dev/arcade-throws/proof.mjs) passed
+before and after installation, including perfect and zero games, double-outs,
+Cricket, retries, caller isolation, abandon and atomic result recovery.
+See the [verification steps](../../dev/arcade-throws/README.md).
+
 # P-Town Frolf · Loft and approach distance · December 23, 2026 · phone smoke pending
 
 The reported Bradley Park hole 2 lie is 69 ft from the basket and 17 ft below

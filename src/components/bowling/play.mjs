@@ -1,7 +1,7 @@
 import {lane} from './view.mjs'
 import {powerAt,hookAt} from '../../lib/bowling/lane.mjs'
 
-export const title = 'P-Town Bowling'
+export const title = 'P-Town Roll'
 export {variants} from '../../lib/bowling/rules.mjs'
 export const button = 'Start roll'
 export const steps = [
@@ -56,6 +56,7 @@ export function reset(state) {
   }
 }
 export function mount(api) {
+  currentRun=undefined
   ui=api
   const {el,canAim} = ui
   el('controls').insertAdjacentHTML('beforeend','<div id="results" hidden></div>')

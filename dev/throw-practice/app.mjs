@@ -1,4 +1,4 @@
-import {meter} from './meter.mjs'
+import {meter} from '/src/components/arcadeThrows/meter.mjs'
 const id = document.documentElement.dataset.game
 const game = await import('/src/components/'+id+'/play.mjs')
 const el = name => document.getElementById(name)

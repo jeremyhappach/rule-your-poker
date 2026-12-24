@@ -43,6 +43,11 @@ export default async function handler(req:IncomingMessage&{body?:unknown},res:Se
   const rpc=async(name:string,args:Record<string,unknown>)=>{
    const at=performance.now();const {data,error,status}=await db.rpc(name,args);timings.push(`${name};dur=${(performance.now()-at).toFixed(1)}`);if(error){if(!error.code||status>=500)res.statusCode=503;throw Error(error.message.startsWith('arcade:')?error.message:'arcade:database_rejected');}return data;
   };
+  if(body?.game==='bowling'||body?.game==='darts'){
+    const {arcadeThrows}=await import('../server/arcade/throws.mjs');
+    const result=await arcadeThrows(rpc,data.user.id,body);
+    res.statusCode=200;res.end(JSON.stringify(result));return;
+  }
   const profileAt=performance.now();
   const skipProfile=body.game==='chucky-showdown'||boxdropShortcut(body)||quintzeeShortcut(body)||['357-drop','crib-lab','mega-card-golf'].includes(body.game)&&['state','action'].includes(body.op);
   const name=skipProfile||triShortcut(body)||takeTwoShortcut(body)||tripFlipShortcut(body)?Promise.resolve('You'):Promise.resolve(db.from('profiles').select('username').eq('id',data.user.id).single()).then(profile=>{timings.push(`profile;dur=${(performance.now()-profileAt).toFixed(1)}`);return profile.data?.username??'You';});
