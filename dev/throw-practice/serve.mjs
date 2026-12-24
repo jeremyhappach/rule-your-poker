@@ -17,8 +17,7 @@ export function serve(game, port, files) {
     routes.set(name === 'index.html' ? '/' : '/'+name, new URL(name, import.meta.url))
   }
   for (const path of [...files,'src/components/hillCountry/tracking.mjs','src/lib/hillCountry/rules.mjs',
-    'src/lib/canonicalShell/compactGameplayHeader.css','src/assets/audio/peg-wood.wav',
-    'src/assets/audio/dice-land.wav','src/assets/audio/chip-single.wav']) {
+    'src/lib/canonicalShell/compactGameplayHeader.css']) {
     routes.set('/'+path, new URL(path, root))
   }
   const types = {mjs:'text/javascript', html:'text/html; charset=utf-8', css:'text/css', wav:'audio/wav'}

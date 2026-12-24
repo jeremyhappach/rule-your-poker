@@ -50,6 +50,7 @@ export async function browserCheck({port, game, trigger, inspect}) {
     await host.tap('#fast')
     await host.tap('#menu')
     await host.tap('#sealed')
+    await host.waitForSelector('#guest[href]')
     const url = await host.getAttribute('#guest','href')
     await host.tap('#resume')
     const other = await page(url)
