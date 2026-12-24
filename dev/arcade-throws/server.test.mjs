@@ -29,7 +29,9 @@ test('replay cannot compute another delivery against a later revision',async()=>
     if(args.p_op==='throw' && args.p_state)row={...row,revision:1,state:args.p_state}
     return row
   }
-  const start=await arcadeThrows(rpc,actor,{game:'bowling',op:'start',variant:'Ten-pin',requestId})
+  const start=await arcadeThrows(rpc,actor,{game:'bowling',op:'start',variant:'Ten-pin',requestId,controls:2})
+  assert.equal(calls[0].p_state.ruleset,'bowling/2')
+  assert.equal(start.version,'bowling/1') // existing run returned by the lock
   assert.equal(start.seq,0)
   const body={game:'bowling',op:'throw',id,seq:0,requestId:randomUUID(),input:{start:6,aim:0,powerMs:1070,hookMs:725}}
   const first=await arcadeThrows(rpc,actor,body)
@@ -43,7 +45,7 @@ test('replay cannot compute another delivery against a later revision',async()=>
   assert.equal(calls.at(-1).p_state,null)
   assert.equal(calls.at(-1).p_revision,0)
   assert.equal(calls.at(-1).p_request,body.requestId)
-  row={...row,ruleset:'bowling/2'}
+  row={...row,ruleset:'bowling/3'}
   await assert.rejects(arcadeThrows(rpc,actor,{game:'bowling',op:'state',id}),/invalid_action/)
 })
 test('forged landing cannot reach a score write',async()=>{
@@ -56,4 +58,44 @@ test('forged landing cannot reach a score write',async()=>{
   await assert.rejects(arcadeThrows(rpc,actor,{game:'darts',op:'throw',id,requestId,seq:0,
     input:{x:0,y:-103,releaseMs:650,hit:{points:501}}}))
   assert.equal(writes,0)
+})
+
+test('only new controls can start a game and score archive requests never select play rules',async()=>{
+  const calls=[]
+  const rpc=async(name,args)=>{
+    calls.push(args)
+    if(args.p_op==='leaderboard')return {enabled:true,active:null,version:args.p_input.ruleset}
+    return {id,game:'darts',user_id:actor,status:'active',revision:0,ruleset:args.p_state.ruleset,state:args.p_state}
+  }
+  const start={game:'darts',variant:'501',op:'start',requestId}
+  await assert.rejects(arcadeThrows(rpc,actor,start),/stale_action/)
+  await assert.rejects(arcadeThrows(rpc,actor,{...start,controls:2,previous:true}),/invalid_action/)
+  assert.equal(calls.length,0)
+  const board={game:'darts',variant:'501',op:'leaderboard',window:'30',controls:2}
+  assert.equal((await arcadeThrows(rpc,actor,{...board,previous:true})).version,'darts/1')
+  assert.equal((await arcadeThrows(rpc,actor,board)).version,'darts/2')
+  assert.equal((await arcadeThrows(rpc,actor,{...start,controls:2})).version,'darts/2')
+})
+
+test('a saved run selects either the original release or the two locks, rejecting mixed inputs',async()=>{
+  const old={x:0,y:0,releaseMs:650}
+  const tuned={x:0,y:0,verticalMs:520,horizontalMs:470}
+  for(const [version,valid,bad] of [['darts/1',old,tuned],['darts/2',tuned,old]]){
+    let writes=0
+    const row={id,game:'darts',ruleset:version,user_id:actor,status:'active',revision:0,
+      state:{variant:'501',open:[],last:[],card:{score:501,opening:501,visit:1,thrown:0,darts:0}}}
+    const rpc=async(name,args)=>{
+      if(args.p_op==='state')return row
+      writes++
+      assert.equal(args.p_state.ruleset,version)
+      return {...row,state:args.p_state,revision:1}
+    }
+    const command={game:'darts',op:'throw',id,requestId,seq:0,controls:2}
+    await assert.rejects(arcadeThrows(rpc,actor,{...command,input:bad}))
+    if(version==='darts/2')await assert.rejects(arcadeThrows(rpc,actor,{...command,controls:undefined,input:valid}),/stale_action/)
+    assert.equal(writes,0)
+    const saved=await arcadeThrows(rpc,actor,{...command,input:valid})
+    assert.equal(saved.card.score,451)
+    assert.equal(writes,1)
+  }
 })

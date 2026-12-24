@@ -1,4 +1,6 @@
 .throw-leaderboard{max-width:34rem}
+.throw-edition{display:flex;align-items:center;justify-content:space-between;gap:.6rem;font-size:.88rem}
+.throw-edition a{display:flex;align-items:center;min-height:44px;color:#edc56e;text-decoration:underline;text-underline-offset:.2em}
 .throw-nav,.throw-start{display:flex;align-items:center;gap:.55rem;margin-bottom:.65rem}
 .throw-nav a.arcade-back{margin:0 auto 0 0}
 .throw-start .arcade-primary{flex:1}

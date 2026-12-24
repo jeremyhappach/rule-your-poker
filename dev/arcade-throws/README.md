@@ -10,11 +10,13 @@ inputs and the matching rules version reproduce the delivery animation.
 From the repository root with Node 24 and the existing dependencies, run
 
 ```sh
-node --test dev/arcade-throws/server.test.mjs dev/bowling/rules.test.mjs dev/darts/rules.test.mjs dev/throw-practice/store.test.mjs
+node --test dev/arcade-throws/server.test.mjs dev/bowling/rules.test.mjs dev/darts/rules.test.mjs dev/throw-practice/store.test.mjs dev/throw-tuning/precision.test.mjs
 node dev/arcade-throws/browser.mjs
+node dev/arcade-throws/browser.mjs --original
 ```
 
-The second command drives Edge with mobile touch input. It uses the real
+The browser commands drive the current and original controls in Edge with
+mobile touch input. They use the real
 lobby, game surfaces and server engines with in-memory persistence. Screenshots
 go to `test-results/arcade-throws`. The development practice server is separate.
 

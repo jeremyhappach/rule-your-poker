@@ -1,3 +1,22 @@
+# P-Town Roll and Bullseye · December 24, 2026 · phone smoke pending
+
+New Arcade games use `bowling/2` and `darts/2`. P-Town Roll extends the lane
+projection, tightens both meters and reduces pin carry. Bullseye locks height
+and line separately. The [Arcade service](../../server/arcade/throws.mjs)
+scores every delivery with the run's admitted version. Older games keep the
+original controls and results. The leaderboard links both score histories.
+
+The [migration](../../supabase/migrations/20261224205310_arcade_throw_precision.sql)
+is installed. The [rollback test](../../dev/arcade-throws/proof.mjs) passed
+before and after installation for seven games across both versions, including
+reconnect, cross-version rejection, duplicate requests, result isolation,
+rollback and abandon. New rules apply only to new games on the updated service.
+No Async, Live, financial or historical game data changes.
+
+On iPhone, finish or abandon a pre-update run before testing the new controls.
+Verify each type of saved game resumes correctly and its result opens on the
+matching leaderboard. Check the lane depth, hook and both dart locks.
+
 # P-Town Frolf · Bradley Park circa 1998 · December 23, 2026 · phone smoke pending
 
 New Bradley rounds use `park/1998-1` when `classic_bradley` is enabled after publication.

@@ -17,8 +17,10 @@ import './throws.css';
 
 type Game='bowling'|'darts';
 type Props={game:Game;userId:string;runId?:string};
-type Run={id:string;variant:string;seq:number;status:string};
+type Run={id:string;variant:string;seq:number;status:string;version:string};
+const throwRequest=<T,>(cmd:Record<string,unknown>)=>arcadeRequest<T>({...cmd,controls:2});
 type Board={
+  version:string;
   enabled:boolean;
   active:Run|null;
   result:null|{id:string;score:number;record:{kind:string};card:{score:number;frames?:{total:number}[]}};
@@ -33,6 +35,7 @@ function Leaderboard({game}:{game:Game}){
   const formats:string[]=game==='darts'?dartFormats:bowlingFormats;
   const variant=formats.find(v=>v===params.get('variant'))??formats[0];
   const result=params.get('result');
+  const previous=params.get('previous')==='1';
   const [period,setPeriod]=useState('30');
   const [board,setBoard]=useState<Board>();
   const [error,setError]=useState('');
@@ -43,21 +46,22 @@ function Leaderboard({game}:{game:Game}){
   const unit=game==='darts'?'Darts':'Score';
   const resume=board?.active;
   const recent=board?.result;
+  const original=board?.version===game+'/1';
   const own=board?.rows.find(r=>r.self);
   useEffect(()=>{
     let live=true;
     setBoard(undefined);setError('');request.current=undefined;
-    arcadeRequest<Board>({op:'leaderboard',game,variant,window:period,id:result})
+    throwRequest<Board>({op:'leaderboard',game,variant,window:period,id:result,previous})
       .then(value=>{if(live)setBoard(value);})
       .catch(e=>{if(live)setError(e.message);});
     return ()=>{live=false;};
-  },[game,variant,result,period,revision]);
+  },[game,variant,result,period,revision,previous]);
   async function start(){
     if(busy||!board)return;
     setBusy(true);setError('');
     try {
       request.current??=crypto.randomUUID();
-      const run=resume??await arcadeRequest<Run>({game,op:'start',variant,requestId:request.current});
+      const run=resume??await throwRequest<Run>({game,op:'start',variant,requestId:request.current});
       navigate('/arcade/'+game+'/run/'+run.id);
     } catch(e){setError((e as Error).message);setBusy(false);}
   }
@@ -65,7 +69,7 @@ function Leaderboard({game}:{game:Game}){
     if(!resume||busy||!window.confirm('Abandon this saved game? No score will be posted.'))return;
     setBusy(true);
     try {
-      await arcadeRequest({game,op:'abandon',id:resume.id,seq:resume.seq,requestId:crypto.randomUUID()});
+      await throwRequest({game,op:'abandon',id:resume.id,seq:resume.seq,requestId:crypto.randomUUID()});
       refresh(n=>n+1);
     } catch(e){setError((e as Error).message);}
     finally {setBusy(false);}
@@ -74,7 +78,7 @@ function Leaderboard({game}:{game:Game}){
     <div className="throw-nav"><Link className="arcade-back" to="/arcade"><ArrowLeft size={18}/>Arcade</Link>
       <GameplaySoundButton/><NotificationBell/></div>
     <header className="arcade-heading arcade-board-heading">
-      <h1>{name}</h1><ArcadeInfo game={game} name={name}/>
+      <h1>{name}</h1><ArcadeInfo game={game} name={name} ruleset={resume?.version}/>
     </header>
     <img className="throw-art" alt="" {...bannerImage(APPROVED_TILE_ARTWORK[game]!)}/>
     {formats.length>1&&<div className="arcade-tabs" role="group" aria-label="Format">
@@ -92,12 +96,17 @@ function Leaderboard({game}:{game:Game}){
       {resume&&<ArcadeAbandonButton disabled={busy} onClick={abandon}/>}
     </div>
     {resume&&resume.variant!==variant&&<p className="arcade-note">Finish or abandon your saved {resume.variant} game to start {variant}.</p>}
+    {resume?.version===game+'/1'&&<p className="arcade-note">Your saved game uses the original controls and leaderboard.</p>}
     {error&&<p role="alert">{error} <button className="underline" onClick={()=>refresh(n=>n+1)}>Refresh</button></p>}
     {!error&&!board&&<p role="status">Loading scores…</p>}
     <div className="arcade-tabs" role="group" aria-label="Leaderboard period">
       {['30','all'].map(w=><button key={w} disabled={busy} aria-pressed={w===period} onClick={()=>setPeriod(w)}>{w==='30'?'Last 30 days':'All time'}</button>)}
     </div>
     {board&&<>
+      {board.version&&<div className="throw-edition">
+        <strong>{original?'Original scores':'Current scores'}</strong>
+        <Link to={boardUrl(game,variant)+(original?'':'&previous=1')} replace>{original?'View current scores':'View original scores'}</Link>
+      </div>}
       <div className="arcade-summary"><div><span>Your best</span><strong>{own?.score??'—'}</strong></div><div><span>Your rank</span><strong>{own?'#'+own.rank:'—'}</strong></div></div>
       <section className="arcade-leaderboard">
         <h2>{variant} · {game==='darts'?'Fewest darts':'Highest score'}</h2>
@@ -118,10 +127,11 @@ function GameRun({game,runId,userId}:Required<Props>){
   const [fast,setFast]=useState(()=>localStorage.getItem(fastKey)==='on');
   const speed=useRef(fast);
   const [format,setFormat]=useState('');
+  const [version,setVersion]=useState<string>();
   useEffect(()=>{
-    const request=(cmd:Record<string,unknown>)=>arcadeRequest({...cmd,id:runId,game});
+    const request=(cmd:Record<string,unknown>)=>throwRequest({...cmd,id:runId,game});
     const exit=(variant:string,completed:boolean)=>navigate(boardUrl(game,variant,completed?runId:undefined),{replace:true});
-    return mountThrows(root.current!,{game,request,runId,userId,platformAudio,exit,setFormat,fast:()=>speed.current});
+    return mountThrows(root.current!,{game,request,runId,userId,platformAudio,exit,setFormat,setVersion,fast:()=>speed.current});
   },[game,runId,userId,navigate]);
   function toggle(){
     speed.current=!fast;
@@ -133,7 +143,7 @@ function GameRun({game,runId,userId}:Required<Props>){
       navigation={<nav aria-label="Game controls">
         <Link to={boardUrl(game,format)} aria-label="Back to leaderboard"><ArrowLeft size={19}/></Link>
         <button onClick={toggle} aria-label="Fast Mode" aria-pressed={fast}><FastForward size={18}/></button>
-        <ArcadeInfo game={game} name={name}/>
+        <ArcadeInfo game={game} name={name} ruleset={version}/>
       </nav>}>
       <div className="throw-surface" ref={root}/>
     </FullscreenGameShell>

@@ -23,18 +23,19 @@ mkdirSync(out,{recursive:true})
 const logs=[],errors=[]
 p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
 const records=new Map()
+const legacy=process.argv.includes('--original')
 async function rpc(name,a){
   assert.equal(name,'arcade_throw_step')
   const row=records.get(a.p_run)
   if(a.p_op==='leaderboard'){
     const active=Array.from(records.values()).find(r=>r.game===a.p_game&&r.status==='active')
     const result=row?{id:row.id,score:row.score,card:row.state.card,record:{kind:'first'}}:null
-    return {active:active&&{id:active.id,seq:active.revision,variant:active.state.variant},result,
+    return {version:row?.ruleset??a.p_input.ruleset,active:active&&{id:active.id,seq:active.revision,variant:active.state.variant,version:active.ruleset},result,
       rows:result?[{rank:1,self:true,name:'Player',score:result.score}]:[],enabled:true}
   }
   if(a.p_op==='state')return row
   const state=a.p_state
-  const saved={id:row?.id??randomUUID(),game:a.p_game,user_id:a.p_actor,ruleset:a.p_game+'/1',
+  const saved={id:row?.id??randomUUID(),game:a.p_game,user_id:a.p_actor,ruleset:row?.ruleset??(legacy?a.p_game+'/1':state.ruleset),
     revision:row?row.revision+1:0,status:state.complete?'completed':'active',state,score:state.card.darts??state.card.total}
   records.set(saved.id,saved)
   return saved
@@ -79,10 +80,18 @@ try{
     await p.getByRole('link',{name:name+' leaderboard'}).tap()
     if(game==='darts')await p.getByRole('button',{name:'Cricket',exact:true}).tap()
     await expect(p.getByText('Be the first to finish a game.')).toBeVisible()
+    await p.getByRole('link',{name:'View original scores'}).tap()
+    await p.getByRole('link',{name:'View current scores'}).tap()
+    await expect(p.getByText('Current scores',{exact:true})).toBeVisible()
     await screen(game+'-board')
     await p.getByRole('button',{name:launch}).tap()
     const start=game==='darts'?'Start throw':'Start roll'
     await expect(action).toHaveText(start)
+    if(game==='darts'){
+      await p.getByRole('button',{name:'Bullseye rules and info'}).tap()
+      await expect(p.getByRole('dialog')).toContainText(legacy?'release in the center':'Lock height')
+      await p.keyboard.press('Escape')
+    }
     const sound=p.getByRole('button',{name:/^(Mute|Unmute) sounds$/})
     // One toggle per game also verifies that the platform preference
     // follows the player back to the lobby and into the other game.
@@ -99,24 +108,34 @@ try{
       await screen(game+'-'+width)
     }
     let number=0
+    const pos=await action.boundingBox()
+    const press=()=>p.touchscreen.tap(pos.x+pos.width/2,pos.y+pos.height/2)
     while(await action.textContent()===start){
       if(++number>34)throw Error('Progress did not converge')
+      let x=0,y=0
       if(game==='darts'){
         const row=Array.from(records.values()).find(r=>r.game===game)
         const i=row.state.card.marks.findIndex(n=>n<3)
         const angle=sectors.indexOf(targets[i])*Math.PI/10
         const box=await p.locator('#scene').boundingBox()
         const size=Math.min(box.width,box.height)/452
-        await p.touchscreen.tap(box.x+box.width/2+(i===6?0:Math.sin(angle)*103*size),
-          box.y+box.height/2-(i===6?0:Math.cos(angle)*103*size))
+        x=i===6?0:Math.sin(angle)*103
+        y=i===6?0:-Math.cos(angle)*103
+        await p.touchscreen.tap(box.x+box.width/2+x*size,box.y+box.height/2+y*size)
       }
-      await action.tap()
+      await press()
       if(game==='bowling'){
-        await p.waitForTimeout(985)
-        await action.tap()
+        await p.waitForTimeout(legacy?1050:831)
+        await press()
+        await p.waitForTimeout(legacy?705:501)
+      }else if(legacy){
+        await p.waitForTimeout(635)
+      }else{
+        await p.waitForTimeout(520+Math.abs(y)*520/196-11+(number%5)*2)
+        await press()
+        await p.waitForTimeout(470+Math.abs(x)*470/196-11+(number%5)*2)
       }
-      await p.waitForTimeout(game==='bowling'?685:610)
-      await action.tap()
+      await press()
       await expect(action).toHaveText('Skip')
       await action.tap()
       await expect(action).toHaveText(/Start|View results/)
@@ -132,6 +151,8 @@ try{
     const saved=Array.from(records.values()).find(r=>r.game===game)
     assert.equal(saved.revision,number)
     assert.equal(saved.status,'completed')
+    assert.equal(saved.ruleset,game+(legacy?'/1':'/2'))
+    await expect(p.getByText(legacy?'Original scores':'Current scores',{exact:true})).toBeVisible()
     await expect(p.locator('.arcade-result strong')).toHaveText(saved.score+(game==='bowling'?' points':' darts'))
     await screen(game+'-result')
     await p.getByRole('link',{name:'Arcade',exact:true}).tap()

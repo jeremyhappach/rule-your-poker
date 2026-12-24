@@ -9,8 +9,8 @@ import FiveAliveRules from '@/components/rules/FiveAliveRules';
 import audit from '../../../dev/lobby-catalog/rules-audit-20261104.json';
 // Preserve the historical audit and enumerate additions separately.
 const candidates=vi.hoisted(()=>[
- {game:'bowling',id:'bowling/1',config:{version:'bowling/1'}},
- {game:'darts',id:'darts/1',config:{version:'darts/1'}},
+ {game:'bowling',id:'bowling/2',config:{version:'bowling/2'}},
+ {game:'darts',id:'darts/2',config:{version:'darts/2'}},
  {game:'frolf',id:'ptown-frolf/1',config:{version:'ptown-frolf/1'}},
  {game:'charlies-challenge',id:'charlies-challenge/1',config:{version:'charlies-challenge/1'}},
  {game:'five-alive',id:'five-alive/3',config:{version:'five-alive/1',poolVersion:'esdb-five-alive/3'}},
@@ -32,6 +32,11 @@ vi.mock('@/integrations/supabase/client',()=>({supabase:{rpc:vi.fn(async(_name,{
 import {RulesContent} from '../rules/RulesContent';
 import {GameRules} from '../GameRules';
 afterEach(cleanup);
+
+it.each([['darts/1','release in the center'],['darts/2','Lock height']])('shows the admitted controls for %s',async(version,instruction)=>{
+ const ui=render(<RulesContent game="darts" mode="arcade" version={version}/>);
+ await waitFor(()=>expect(ui.container.textContent).toContain(instruction));
+});
 
 it('covers the audited registry and current solo additions exactly',()=>{
  expect(GAME_CATALOG.map(g=>g.defaultsKey).sort()).toEqual([...audit.defaults,...candidates.map(g=>g.game),'backgammon','chess','hill-country'].sort());

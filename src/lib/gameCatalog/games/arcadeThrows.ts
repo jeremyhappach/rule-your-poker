@@ -8,12 +8,12 @@ const solo = {
 
 export const bowling = {
   ...solo, id:'bowling', defaultsKey:'bowling', availability:'bowling', name:'P-Town Roll', order:31,
-  rules:{kind:'versioned',key:'bowling',fixedVersion:'bowling/1',load:()=>import('@/components/rules/BowlingRules')},
+  rules:{kind:'versioned',key:'bowling',fixedVersion:'bowling/2',supportedVersions:['bowling/1','bowling/2'],load:()=>import('@/components/rules/BowlingRules')},
   artwork:'bowling',
 } satisfies GameDescriptor;
 
 export const darts = {
   ...solo, id:'darts', defaultsKey:'darts', availability:'darts', name:'Bullseye', order:32,
-  rules:{kind:'versioned',key:'darts',fixedVersion:'darts/1',load:()=>import('@/components/rules/DartsRules')},
+  rules:{kind:'versioned',key:'darts',fixedVersion:'darts/2',supportedVersions:['darts/1','darts/2'],load:()=>import('@/components/rules/DartsRules')},
   artwork:'darts',
 } satisfies GameDescriptor;

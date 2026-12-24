@@ -22,7 +22,7 @@ const markup = `<main>
   </section>
 </main>`
 
-export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,setFormat,fast}){
+export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,setFormat,setVersion,fast}){
   const surface=game==='bowling' ? bowling : darts
   const root=node.shadowRoot??node.attachShadow({mode:'open'})
   const style=sharedStyle.replaceAll(':root',':host')+(game==='bowling'?bowlStyle:dartStyle)
@@ -125,12 +125,13 @@ export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,s
     try{
       const saved=await request(cmd)
       if(signal.aborted)return
-      if(saved.id!==runId || (state && saved.seq<state.seq))throw Error('Review your saved game.')
+      if(saved.id!==runId || (state && (saved.seq<state.seq || saved.version!==state.version)))throw Error('Review your saved game.')
       state=saved
       steps=timing(state.version,surface.steps)
       axes=game==='darts' && steps.length===2
       el('tray').classList.toggle('precision-lane',game==='bowling' && steps!==surface.steps)
       setFormat(saved.variant)
+      setVersion(saved.version)
       if(saved.delivery?.key===cmd.requestId && cmd.op==='throw' && !document.hidden)play(saved.delivery)
       else ready()
     }catch(e){

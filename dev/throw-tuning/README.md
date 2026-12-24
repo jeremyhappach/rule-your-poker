@@ -45,7 +45,8 @@ node dev/arcade-throws/browser.mjs
 ```
 
 The first browser check exercises the preview on Edge at four portrait sizes.
-The second verifies the released controls with local storage. Inputs are
-versioned per run. Only this local server admits `bowling/2` and `darts/2`.
-Production remains on the original versions, including existing saves.
+The second verifies the integrated Arcade flow with isolated storage.
+The preview shares `bowling/2` and `darts/2` with new Arcade games. Previously
+admitted games retain the original rules. Check them with
+`node dev/arcade-throws/browser.mjs --original`.
 The timing grids in the test are reproducible comparisons, not player statistics.
