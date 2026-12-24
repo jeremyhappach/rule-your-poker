@@ -173,6 +173,7 @@ function reveal() {
 
 function animate(events, rival = false) {
   idle()
+  busy = false
   if (rival) header()
   el('controls').inert = true
   action.disabled = false
