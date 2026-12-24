@@ -14,13 +14,26 @@ export const landmarks={
   2:[['bush','Bush']],4:[['ring','Tree ring']],5:[['bend','Left turn']],
   6:[['tree','Guard tree']],7:[['turn7','Late right']],
   8:[['road8','Road edge'],['mulch8','Mulch bed']],9:[['woods9','Tree stand']],
-  10:[['cross11','Crossing to 11']],11:[['canopy11','11–12 canopy']]
+  10:[['cross11','Crossing to 11']],11:[['canopy11','11–12 canopy']],
+  12:[['cross13','Across road'],['along13','Down road']],
+  ...Object.fromEntries([13,14,15,16,17,18].map(n=>[n,[['side'+n,(n<17?'Creek ':'Road ')+n]]]))
 }
 export function directionGap(a,b,c,d){
   if(!dist(a,b)||!dist(c,d))return null
   const angle=(p,q)=>Math.atan2(q[1]-p[1],q[0]-p[0])
   const diff=Math.abs(angle(a,b)-angle(c,d))
   return Math.min(diff,2*Math.PI-diff)*180/Math.PI
+}
+// Keep pedestrian links independent of the tee-to-pin routes. A missing
+// waypoint leaves a straight segment. No unmarked road crossing is inferred.
+export function walkTo(n,marks){
+  const from=marks['b'+(n-1)],to=marks['t'+n]
+  if(!from||!to)return []
+  const via=n===11?[marks.cross11]:n===13?[marks.cross13,marks.along13]:[]
+  return [from,...via.filter(Boolean),to]
+}
+export function walkLength(points,distance=dist){
+  return points.slice(1).reduce((sum,p,i)=>sum+distance(points[i],p),0)
 }
 export const bendKey={5:'bend',7:'turn7'}
 export function sideOf(a,b,p){
@@ -106,7 +119,7 @@ export function atlas(survey,images,mark){
   const world=([x,y])=>[center[0]+(x-w/2)/zoom,center[1]+(y-h/2)/zoom]
   const distance=(a,b)=>dist(a,b)/pxPerFoot
   function indices(kind){
-    const range={group:[0,3],six:[0,6],nine:[0,9],lower:[9,12],all:[0,refs.length]}[kind]
+    const range={group:[0,3],six:[0,6],nine:[0,9],lower:[9,12],finish:[11,18],all:[0,refs.length]}[kind]
     return range?Array.from({length:range[1]-range[0]},(_,i)=>range[0]+i):[index]
   }
   function fit(kind){
@@ -118,6 +131,11 @@ export function atlas(survey,images,mark){
     center=[(l+r)/2,(t+b)/2]
     const pad=(kind==='hole'?100:kind==='all'?180:290)*pxPerFoot
     zoom=Math.min((w-40)/(r-l+pad),(h-60)/(b-t+pad))
+    // Keep the photo in view when framing the long corridor near its edge.
+    center=center.map((v,i)=>{
+      const margin=Math.min(2048,(i?h:w)/(2*zoom))
+      return Math.min(4096-margin,Math.max(margin,v))
+    })
     draw()
   }
   function resize(){
@@ -236,11 +254,9 @@ export function atlas(survey,images,mark){
       parts.push('White dashed line · estimated modern pad axis')
     }
     for(let n=1;n<=refs.length;n++){
-      const a=marks['t'+n],b=marks['b'+n],prev=marks['b'+(n-1)]
-      if(prev&&a){
-        const walk=n===11&&marks.cross11?[prev,marks.cross11,a]:[prev,a]
-        path(walk.map(screen),'#ffffff',2,[2,5])
-      }
+      const a=marks['t'+n],b=marks['b'+n]
+      const walk=walkTo(n,marks)
+      if(walk.length)path(walk.map(screen),'#ffffff',2,[2,5])
       const bend=marks[bendKey[n]]
       if(a&&b&&bend){
         route(a,bend,sketchColor,'H'+n,true,true)
@@ -307,6 +323,7 @@ export function atlas(survey,images,mark){
   $('six').onclick=()=>fit('six')
   $('nine').onclick=()=>fit('nine')
   $('lower').onclick=()=>fit('lower')
+  $('finish').onclick=()=>fit('finish')
   $('all').onclick=()=>fit('all')
   $('plus').onclick=()=>magnify(1.45)
   $('minus').onclick=()=>magnify(1/1.45)

@@ -33,6 +33,14 @@ to 11 and 12, two opposing holes with a canopy between them. Mark the crossing
 under Old 10 and the canopy once under Old 11. The canopy is a shared landmark,
 not evidence of any specific trunk or collision. Compare the distance from 9
 to 10 and the angle between the marked throws independently from the game.
+The player remembers a substantial walk from 12 across and down the road to
+13. Record the two road points in order under Old 12. The walking estimate
+connects the basket, both road points and the next tee with straight segments.
+The direction and landmark recollections for 13–18 are tentative. Holes 13–16
+may have followed the creek in one direction with water on the left. Holes
+17–18 may have returned with a road to the left. Left is the thrower's left.
+The game turns south on 16. Do not infer a historical turn from this overlay.
+
 No throw over a road or modern hole identity is assumed. Both
 [Ledgestone](https://shopledgestone.com/blogs/news/2021-course-preview-bradley)
 and [UDisc](https://udisc.com/courses/bradley-park-XESG) date a redesign to

@@ -1,4 +1,4 @@
-import {atlas,geo,landmarks,bendKey,sideOf,directionGap} from './map.mjs'
+import {atlas,geo,landmarks,bendKey,sideOf,directionGap,walkTo,walkLength} from './map.mjs'
 import {fieldFor,withRoundRules} from '/src/lib/frolf/field.mjs'
 import {PARK_WOODS,FIXED_PUTT} from '/src/lib/frolf/identity.mjs'
 import {simulate} from '/src/lib/frolf/flight.mjs'
@@ -36,9 +36,16 @@ const memories=[
   'A very short, steep downhill throw through lots of trees.',
   'Possibly a straightforward hole starting close to the ninth basket. Cross the road on the way to 11.',
   'Possibly across the road from 10. Play in the opposite direction to 12, with tree canopy between the two fairways.',
-  'Possibly the return alongside 11. Mark the shared canopy once under Old 11.'
+  'Possibly the return alongside 11. A long walk across and down the road followed the basket. Mark both parts of the walk here.',
+  'After a long walk across and down the road from 12, start the run of four holes with the creek on the left. Mark the walk under Old 12.',
+  'Continue in the same direction as 13, with the creek on the left.',
+  'Continue along the creek, keeping it to the left as you throw.',
+  'The fourth shot in the same direction, with the creek on the left. The route may have turned back after this basket.',
+  'Turn back in the opposite direction from 16. The road may have been on the left.',
+  'Continue in the same direction as 17, with the road on the left.'
 ]
-const initial=Number(location.hash.match(/^#old([1-9]|1[0-8])$/)?.[1])||3
+const linkedHole=()=>Number(location.hash.match(/^#old([1-9]|1[0-8])$/)?.[1])||3
+const initial=linkedHole()
 let old=initial
 for(const h of course)$('old').add(new Option('Old '+h.number,h.number))
 function markerList(){
@@ -49,7 +56,7 @@ function markerList(){
 function remember(n){
   old=n
   $('old').value=String(n)
-  $('confidence').textContent=n>=10&&n<=12?'TENTATIVE MEMORY':'PLAYER MEMORY'
+  $('confidence').textContent=n>=10?'TENTATIVE MEMORY':'PLAYER MEMORY'
   $('memory').textContent=memories[n-1]||'The original route for this hole is still unknown.'
   const ref=survey.holes[n-1]
   $('observation').textContent='Modern '+n+' · '+Math.round(ref.length)+' ft · '+Math.abs(ref.rise).toFixed(1)+' ft '+(ref.rise>0?'uphill':'downhill')+'. Historical placement unverified.'
@@ -58,6 +65,14 @@ function remember(n){
     const a=survey.holes[10],b=survey.holes[11]
     const gap=directionGap(a.tee,a.pin,b.tee,b.pin)
     $('observation').textContent+=' Modern 11 and 12 run '+Math.round(gap)+'° apart. Opposite is 180°.'
+  }
+  if(n===12||n===13){
+    const gap=map.distance(survey.holes[11].pin,survey.holes[12].tee)
+    $('observation').textContent+=' Modern 12 to 13 is '+Math.round(gap)+' ft in a straight line. Walking distance is unknown.'
+  }
+  if(n>=13){
+    const az=Math.round(ref.bearing)%360
+    $('observation').textContent+=' Modern bearing '+az+'°. The modern route turns south at 16, one hole earlier than recalled.'
   }
   $('markers').replaceChildren(...markerList().map(([id,label])=>{
     const button=document.createElement('button')
@@ -98,9 +113,14 @@ function choose(key){
         const turn=sideOf(a,bend,b),last=map.distance(bend,b)
         notes.push(Math.round(map.distance(a,bend)+last)+' ft via the bend · '+(turn<0?'left turn':turn>0?'right turn':'straight')+' with '+Math.round(last)+' ft left.')
       }
-      if(n===8&&marks.road8){
-        const side=sideOf(a,b,marks.road8)
-        notes.push(side===0?'Road marker on the line.':'Road marker on the '+(side>0?'right.':'left.'))
+      const edge=n===8?marks.road8:marks['side'+n]
+      if(edge&&length>0){
+        const side=sideOf(a,b,edge),feature=n>=13&&n<=16?'Creek':'Road'
+        notes.push(feature+' marker '+(side===0?'on the line.':side>0?'on the right.':'on the left.'))
+      }
+      if(n>=14&&marks['t'+(n-1)]&&marks['b'+(n-1)]){
+        const gap=directionGap(marks['t'+(n-1)],marks['b'+(n-1)],a,b)
+        if(gap!==null)notes.push('Change from '+(n-1)+' · '+Math.round(gap)+'° ('+(n===17?'return leg':'same direction recalled')+').')
       }
     }
     if(a||b){
@@ -121,13 +141,22 @@ function choose(key){
   if(!key&&(old===9||old===10)&&marks.b9&&marks.t10)
     notes.push('9 basket to 10 tee · '+Math.round(map.distance(marks.b9,marks.t10))+' ft direct.')
   if(!key&&(old===10||old===11)&&marks.b10&&marks.cross11&&marks.t11)
-    notes.push('Walk to 11 via the crossing · '+Math.round(map.distance(marks.b10,marks.cross11)+map.distance(marks.cross11,marks.t11))+' ft.')
+    notes.push('Walk to 11 via the crossing · '+Math.round(walkLength(walkTo(11,marks),map.distance))+' ft.')
+  if(!key&&(old===12||old===13)){
+    const walk=walkTo(13,marks)
+    if(walk.length){
+      const direct=Math.round(map.distance(walk[0],walk.at(-1)))
+      notes.push('Basket 12 to tee 13 · '+direct+' ft direct.')
+      if(walk.length===4)notes.push('Marked walk via the road · '+Math.round(walkLength(walk,map.distance))+' ft.')
+      else notes.push('Mark both road points on Old 12 for the walking estimate.')
+    }
+  }
   if(!key&&(old===11||old===12)&&marks.t11&&marks.b11&&marks.t12&&marks.b12){
     const gap=directionGap(marks.t11,marks.b11,marks.t12,marks.b12)
     if(gap!==null)notes.push('Marked throws on 11 and 12 · '+Math.round(gap)+'° apart.')
   }
   for(const [id,label] of landmarks[old]??[]){
-    if(id!==bendKey[old]&&!['road8','cross11','canopy11'].includes(id)&&marks[id]&&marks['b'+old])
+    if(['bush','ring','tree','mulch8','woods9'].includes(id)&&marks[id]&&marks['b'+old])
       notes.push(label+' to basket · '+Math.round(map.distance(marks[id],marks['b'+old]))+' ft.')
   }
   $('clear').disabled=!markerList().some(([id])=>marks[id])
@@ -148,7 +177,6 @@ $('save').onclick=()=>{
   link.download='bradley-1998-recollection.geojson';link.click()
   requestAnimationFrame(()=>URL.revokeObjectURL(link.href))
 }
-remember(initial)
 function segment(id,callback){
   const buttons=$(id).querySelectorAll('button')
   for(const b of buttons)b.onclick=()=>{
@@ -251,5 +279,11 @@ async function select(n,kind='hole'){
   }
   preview()
 }
-await select(initial,initial<=3?'group':initial<=6?'six':initial<=9?'nine':initial<=12?'lower':'hole')
-if(location.hash.startsWith('#old'))$('sketch').open=true
+async function openLinkedHole(){
+  const n=linkedHole()
+  remember(n)
+  await select(n,n<=3?'group':n<=6?'six':n<=9?'nine':n<12?'lower':'finish')
+  if(location.hash.startsWith('#old'))$('sketch').open=true
+}
+window.addEventListener('hashchange',openLinkedHole)
+await openLinkedHole()

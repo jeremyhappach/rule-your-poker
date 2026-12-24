@@ -3,7 +3,7 @@ import {test} from 'node:test'
 import {readFileSync} from 'node:fs'
 import {once} from 'node:events'
 import {server} from './serve.mjs'
-import {dist,geo,guideMatrix,toMap,contours,heights,sideOf,directionGap} from './map.mjs'
+import {dist,geo,guideMatrix,toMap,contours,heights,sideOf,directionGap,walkTo,walkLength} from './map.mjs'
 import {fieldFor,withRoundRules} from '../../../../src/lib/frolf/field.mjs'
 import {PARK_WOODS} from '../../../../src/lib/frolf/identity.mjs'
 const read=path=>JSON.parse(readFileSync(new URL(path,import.meta.url)))
@@ -42,6 +42,17 @@ test('opposing fairways use the smaller angle and reject zero-length lines',()=>
   assert.equal(directionGap(origin,[2,0],[4,5],[1,5]),180)
   assert.equal(directionGap(origin,[-1,1],origin,[-1,-1]),90)
   assert.equal(directionGap(origin,origin,[4,5],[1,5]),null)
+})
+
+test('the walk from 12 to 13 keeps both waypoints off the throw',()=>{
+  const marks={b12:[0,0],cross13:[0,4],along13:[3,4],t13:[3,0]}
+  assert.deepEqual(walkTo(13,marks),[marks.b12,marks.cross13,marks.along13,marks.t13])
+  assert.equal(walkLength(walkTo(13,marks)),11)
+  assert.equal(dist(marks.b12,marks.t13),3)
+  assert.deepEqual(walkTo(13,{b12:marks.b12}),[])
+  assert.deepEqual(walkTo(13,{b12:marks.b12,t13:marks.t13}),[marks.b12,marks.t13])
+  assert.equal(sideOf([0,1],[0,0],[-1,0]),-1)
+  assert.equal(sideOf([0,0],[0,1],[1,1]),-1)
 })
 
 // Reference inputs are private. Run this check explicitly after importing.
