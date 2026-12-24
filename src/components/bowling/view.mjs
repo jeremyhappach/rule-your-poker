@@ -75,20 +75,32 @@ function filmFrame(shot,elapsed) {
   return {x:lerp(x,nx),z:lerp(z,nz),moving}
 }
 
+// The aim marker and touch hit testing use the exact same projection as the ball.
+export function camera(w,h,travel,extended){
+  const z=Math.min(775,Math.max(0,travel))
+  const follow=ease(z/775)
+  const unit=extended ? Math.min(w/47,h/34)*(1+.15*follow) : Math.min(w/43,h/40)*(1+.07*follow)
+  // A lower camera trails the release, catching up gently toward the pin deck.
+  // The ball always gains ground on the camera, with no mid-lane reversal.
+  const focus=extended ? .91*(z-162*(1-Math.exp(-z/162))) : follow*555
+  const perspective=extended ? 2.44 : 1.77
+  const foul=extended ? .946 : .88
+  const head=extended ? Math.max(.206, .145+11*unit/h/(1+perspective)) : foul-1.63/2.77
+  return {unit,focus,follow,perspective,foul,slope:(foul-head)*(1+perspective)}
+}
+
 export function lane(c,w,h,state,film,aim) {
   const shot=film?.shot
   const ball=shot ? filmFrame(shot,film.t) : {x:aim.start,z:0,moving:new Map()}
-  const follow=ease(ball.z/775)
-  const zoom=1+.07*follow
-  const focus=follow*555
+  const extended=state.version==='bowling/2'
+  const {unit,focus,follow,perspective,foul,slope}=camera(w,h,ball.z,extended)
   const center=w/2-clamp(ball.z/600)*Math.max(-12,Math.min(12,ball.x))*.003*w
-  const unit=Math.min(w/43,h/40)*zoom
   function at(x,z) {
     const f=(z-focus)/720
-    const depth=1+f*1.77
+    const depth=1+f*perspective
     // Lift the far deck slightly so the rear rows stay legible in portrait.
-    const deck=clamp((z-720)/42)*(.066-.035*follow)
-    return {x:center+unit*x/depth,y:h*(.88-1.63*f/depth-deck),s:unit/depth}
+    const deck=clamp((z-720)/42)*((extended ? .051 : .066)-.035*follow)
+    return {x:center+unit*x/depth,y:h*(foul-slope*f/depth-deck),s:unit/depth}
   }
   const top=at(0,762).y
   const strip=(a,b,near,far,color)=>{
@@ -100,14 +112,14 @@ export function lane(c,w,h,state,film,aim) {
   }
   c.fillStyle=paint(c,[0,0,0,h],['#0a1729','#132e40','#090f19'])
   c.fillRect(0,0,w,h)
-  const signY=top*.36
+  const signY=top*(extended ? .24 : .36)
   c.fillStyle=paint(c,[0,0,0,top],['#101d30','#1c4251','#0b1926','#02070e'])
   c.fillRect(0,0,w,top+1)
   for (let i=-4;i<=4;i++) {
     c.fillStyle=i%2 ? '#00000020' : '#ffffff08'
     c.fillRect(center+i*w/7,0,w/7-2,top)
   }
-  const labelSize=Math.min(top*.22,w*.065)
+  const labelSize=Math.min(top*(extended ? .26 : .22),w*.065)
   c.font='italic 900 '+labelSize+'px system-ui'
   c.textAlign='center'
   c.textBaseline='middle'
@@ -146,6 +158,17 @@ export function lane(c,w,h,state,film,aim) {
   }
   strip(-20.8,20.8,near,762,paint(c,[0,top,0,h],['#fff5bd77','#94533244','#fff3c148','#67391242']))
   for (const x of [-18,-12,10,16]) strip(x,x+2.5,near,762,'#fffbbb30')
+  if(extended){
+    // Range markers and staggered board joints give the tracking shot depth.
+    for(const side of [-1,1]){
+      for(const [x,z] of [[11,408],[16,480]]){
+        if(z+35>near)strip((x-.5)*side,(x+.5)*side,Math.max(near,z),z+35,'#79421f99')
+      }
+      for(let z=120;z<720;z+=120){
+        if(z>near)strip(22*side,28*side,z,z+3,'#78dbd6aa')
+      }
+    }
+  }
   if (near<0) strip(-21,21,-3,0,'#572e1d')
   for (let i=-3;i<=3;i++) {
     const z=200-Math.abs(i)*22
@@ -173,7 +196,7 @@ export function lane(c,w,h,state,film,aim) {
     }
     c.stroke()
     c.restore()
-    const target=at(aim.aim,696)
+    const target=extended ? at(path(aim.start,aim.aim,0,1,660),660) : at(aim.aim,696)
     oval(c,target.x,target.y,9,4,'#044943')
     oval(c,target.x,target.y,6,2.4,'#60ffdc')
   }
@@ -190,7 +213,7 @@ export function lane(c,w,h,state,film,aim) {
     if (o.n) {
       if (o.fall && Math.abs(o.x-center)>o.s*27) continue
       oval(c,o.x,o.y,o.s*3.2,o.s*.65,'#63371f77')
-      pin(c,o.x,o.y,o.s*.91,o.tilt)
+      pin(c,o.x,o.y,o.s*(extended?1:.91),o.tilt)
     } else {
       const r=o.s*4.28
       oval(c,o.x,o.y,r*1.12,r*.32,'#4d281c99')

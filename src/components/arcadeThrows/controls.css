@@ -16,6 +16,13 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 .primary:active{transform:translateY(2px)}
 .primary:disabled{opacity:.75}
 #timing{display:grid;gap:10px}
+#timing:is([data-axis="1"],[data-axis="2"]){grid-template-columns:1fr 1fr;gap:.6rem;align-items:center}
+#timing:is([data-axis="1"],[data-axis="2"]) #track{display:none}
+#timing:is([data-axis="1"],[data-axis="2"]) :is(#meterLabel,#legend){font-size:.9rem;line-height:2.2;color:var(--muted);border:1px solid #385360;border-radius:.65rem;background:#10232d}
+#timing[data-axis="1"] #meterLabel,#timing[data-axis="2"] #legend{color:var(--gold);background:#393326;border-color:#eabb5e}
+#timing[data-axis="2"] #meterLabel{color:var(--ice)}
+.precision-lane #track{background:linear-gradient(90deg,#ae4f3c,#daa249 calc(var(--target) - 9%),#eba94c calc(var(--target) - 3%),#2d9182 calc(var(--target) - 3%),#8dffe2 var(--target),#2d9182 calc(var(--target) + 3%),#eba94c calc(var(--target) + 3%),#daa249 calc(var(--target) + 9%),#ae4f3c)}
+.precision-lane #track i{width:4px}
 #meterLabel,#legend{text-align:center;font-weight:700}
 #legend{color:var(--muted);font-size:.8rem}
 #track{position:relative;height:18px;border-radius:7px;background:repeating-linear-gradient(90deg,#0002 0 1%,transparent 1% 5%),linear-gradient(90deg,#bc574a,#e6af54 calc(var(--target) - 18%),#47d0bc calc(var(--target) - 6%),#9cffe6 var(--target),#47d0bc calc(var(--target) + 6%),#e6af54 calc(var(--target) + 18%),#bc574a);box-shadow:inset 0 2px 5px #0007}

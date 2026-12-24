@@ -67,8 +67,12 @@ export function record(card, left) {
 }
 
 export function deliver(_, card, rival, input) {
+  return resolveRoll(card,input,simulate)
+}
+
+export function resolveRoll(card,input,simulateRoll) {
   if (card.complete) throw Error('Game complete')
-  const trace = simulate(card.pins,input)
+  const trace = simulateRoll(card.pins,input)
   const result = record(card,trace.left)
   return {...result,shot:{...result.shot,...trace}}
 }

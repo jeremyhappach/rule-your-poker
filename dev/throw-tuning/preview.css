@@ -1,0 +1,17 @@
+.tuning-home{max-width:31rem;padding: max(1.2rem,env(safe-area-inset-top)) 1rem max(1.2rem,env(safe-area-inset-bottom))}
+.tuning-home header,.playtest{display:flex;align-items:center;gap:.65rem}
+.tuning-home header{color:#f5c563}
+.tuning-home h1{font-size:1.4rem;font-weight:850;flex:1}
+.playtest{color:#b2c9ce;font-size:.86rem;margin:.75rem 0 1.25rem}
+.playtest span{color:#67f4d3;font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;border:1px solid #387968;padding:.22rem .55rem;border-radius:2rem;background:#153b3a}
+.test-game{display:block;margin:1rem 0;border:1px solid #967337;border-radius:1rem;overflow:hidden;background:linear-gradient(120deg,#193744,#11242e);box-shadow:0 .45rem 1.3rem #0004}
+.test-game img{width:100%;display:block}
+.test-game div{position:relative;padding:.7rem 2.1rem .85rem 1rem}
+.test-game strong,.test-game span{display:block}
+.test-game strong{color:#ffd881;font-size:1.05rem}
+.test-game span{font-size:.86rem;color:#d4e5e9;margin-top:.14rem}
+.test-game svg{position:absolute;right:.8rem;top:calc(50% - .75rem);color:#e5bf75}
+.test-game:active{filter:brightness(.86)}
+.throw-leaderboard{padding-top:max(1rem,env(safe-area-inset-top))}
+.throw-leaderboard .throw-start button{min-height:48px}
+.throw-shell .fullscreen-game-toolbar button{touch-action:manipulation}

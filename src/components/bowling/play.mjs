@@ -1,4 +1,4 @@
-import {lane} from './view.mjs'
+import {lane,camera} from './view.mjs'
 import {powerAt,hookAt} from '../../lib/bowling/lane.mjs'
 
 export const title = 'P-Town Roll'
@@ -25,7 +25,7 @@ export const detail = shot=>shot.left.length ? 'Standing · '+shot.left.join(' '
 export const summary = state=>(state.card.total===300 ? 'Perfect game!' : 'Final score')+'  ·  '+state.card.total+
   (state.rival?'  –  '+state.rival.total:'')
 
-let ui, start=6, target=2
+let ui, start=6, target=2,extended=false
 export const aim = ()=>({start,aim:target})
 export const draw = (ctx,w,h,state,film)=>lane(ctx,w,h,state,film,aim())
 const describe = v=>!v ? 'Center' : (v<0?'L ':'R ')+Math.abs(v)
@@ -40,6 +40,7 @@ function setLine(field,value) {
 }
 let currentRun
 export function reset(state) {
+  extended=state.version==='bowling/2'
   const end=state.result || state.waiting
   ui.el('aim').hidden=!!end
   ui.el('results').hidden=!end
@@ -73,8 +74,11 @@ export function mount(api) {
     if (!canAim() || !e.isPrimary) return
     const {width,height,left,top}=scene.getBoundingClientRect()
     field ??= (e.clientY-top)/height>.68 ? 'start' : 'line'
-    const unit=Math.min(width/43,height/40)
-    setLine(field, (e.clientX-left-width/2)*(field==='start'?1:2.77)/unit)
+    const {unit,perspective}=camera(width,height,0,extended)
+    const lateral=(e.clientX-left-width/2)/unit
+    const fraction=extended ? 660/720 : 1
+    const atMarker=lateral*(1+perspective*fraction)
+    setLine(field,field==='start'?lateral:start+(atMarker-start)/fraction)
   }
   scene.onpointerdown=e=>{field=null;scene.setPointerCapture(e.pointerId);drag(e)}
   scene.onpointermove=e=>{if (scene.hasPointerCapture(e.pointerId)) drag(e)}

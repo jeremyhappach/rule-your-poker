@@ -18,11 +18,22 @@ export function path(start,aim,hook,power,z) {
 }
 
 export function simulate(pins,input) {
+  return rollLane(pins,input,classic)
+}
+
+const classic = Object.freeze({
+  powerAt,hookAt,path,
+  speed:power=>160+180*power,
+  drag:2.9, sweep:2.45, tip:39, ballImpulse:1.48, pinImpulse:1.64,
+})
+
+// Keep the same contact solver and exact v1 constants for historical deliveries.
+export function rollLane(pins,input,model) {
   const {start,aim,powerMs,hookMs} = input
   if (Object.keys(input).length !== 4 || ![start,aim,powerMs,hookMs].every(Number.isSafeInteger) ||
       Math.abs(start)>16 || Math.abs(aim)>22 || Math.min(powerMs,hookMs)<0) throw Error('Invalid delivery')
-  const power = powerAt(powerMs), hook = 2*hookAt(hookMs)-1
-  const speed = 160+180*power
+  const power = model.powerAt(powerMs), hook = 2*model.hookAt(hookMs)-1
+  const speed = model.speed(power)
   const ball = {x:start,z:0,vx:0,vz:speed,mass:15,r:4.28}
   const bodies = [ball,...pins.map(n=>({...positions[n-1],n,vx:0,vz:0,mass:3.35,r:2.38,hit:null}))]
   let gutter = false, contact = null
@@ -36,7 +47,7 @@ export function simulate(pins,input) {
         .map(p=>[p.n,round(p.x),round(p.z),p.hit])])
     }
     if (contact === null) {
-      const target = path(start,aim,hook,power,ball.z+speed*dt)
+      const target = model.path(start,aim,hook,power,ball.z+speed*dt)
       if (!gutter && Math.abs(target)>20.75) gutter = Math.sign(target)
       ball.vx = gutter ? (25*gutter-ball.x)*16 : (target-ball.x)/dt
     }
@@ -44,7 +55,7 @@ export function simulate(pins,input) {
       p.x += p.vx*dt
       p.z += p.vz*dt
       if (p !== ball) {
-        const drag = Math.exp(-2.9*dt)
+        const drag = Math.exp(-model.drag*dt)
         p.vx *= drag
         p.vz *= drag
       }
@@ -56,17 +67,17 @@ export function simulate(pins,input) {
         const q = bodies[b]
         const dx = q.x-p.x, dz = q.z-p.z, distance = Math.hypot(dx,dz)
         // A falling pin sweeps a wider area as it tips onto its side.
-        const reach = body => body.r+(body.hit != null ? Math.min(2.45,(ms-body.hit)*.042) : 0)
+        const reach = body => body.r+(body.hit != null ? Math.min(model.sweep,(ms-body.hit)*.042) : 0)
         if (distance > reach(p)+reach(q) || distance === 0) continue
         const nx = dx/distance, nz = dz/distance
         const closing = (p.vx-q.vx)*nx+(p.vz-q.vz)*nz
         if (closing <= 0) continue
-        const impulse = (p === ball ? 1.48 : 1.64)*closing/(1/p.mass+1/q.mass)
+        const impulse = (p === ball ? model.ballImpulse : model.pinImpulse)*closing/(1/p.mass+1/q.mass)
         if (p === ball && contact === null) contact = ms
         for (const [body,sign] of [[p,-1],[q,1]]) {
           const dv = sign*impulse/body.mass
           if (body.hit === null) {
-            if (Math.abs(dv)<39) continue
+            if (Math.abs(dv)<model.tip) continue
             body.hit = ms
           }
           body.vx += dv*nx

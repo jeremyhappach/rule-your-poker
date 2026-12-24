@@ -8,17 +8,18 @@ export function meter(track, label) {
     cancelAnimationFrame(animation)
     sample = null
   }
-  function start({title, position, target}) {
+  function start({title, position, target},paint) {
     stop()
     label.textContent = title
-    track.style.setProperty('--target', target+'%')
+    if(position)track.style.setProperty('--target', target+'%')
     origin = performance.now()
     frames = []
     function tick() {
       const t = Math.round(performance.now()-origin)
       frames.push(t)
       if (frames.length > 90) frames.shift()
-      needle.style.left = position(t)*100+'%'
+      if(position)needle.style.left = position(t)*100+'%'
+      else paint(t)
       animation = requestAnimationFrame(tick)
     }
     tick()

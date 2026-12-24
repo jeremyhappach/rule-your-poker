@@ -4,6 +4,7 @@ import bowlStyle from '../bowling/play.css?inline'
 import dartStyle from '../darts/play.css?inline'
 import sharedStyle from './controls.css?inline'
 import {meter} from './meter.mjs'
+import {timing,drawLocks} from './precision.mjs'
 import {throwURL} from '../../lib/arcade/throwMedia.mjs'
 
 // The Arcade route owns the header, navigation and authenticated transport.
@@ -32,6 +33,7 @@ export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,s
   const controller=new AbortController()
   const {signal}=controller
   let state,film,frame,clip,step=0,input,loading=true,retry=false
+  let steps=surface.steps,painted=0,axes=false
   const canAim=()=>!!state && !loading && !retry && !film && !step && !state.result
   const label=t=>el('feedback').textContent=t
   const button=(t,disabled=false)=>{action.textContent=t;action.disabled=disabled}
@@ -65,6 +67,11 @@ export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,s
     ctx.save()
     surface.draw(ctx,w,h,state,film)
     ctx.restore()
+    if(axes && step){
+      ctx.save()
+      drawLocks(ctx,w,h,input,step,painted)
+      ctx.restore()
+    }
   }
   function resetMeter(){
     gauge.stop()
@@ -120,6 +127,9 @@ export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,s
       if(signal.aborted)return
       if(saved.id!==runId || (state && saved.seq<state.seq))throw Error('Review your saved game.')
       state=saved
+      steps=timing(state.version,surface.steps)
+      axes=game==='darts' && steps.length===2
+      el('tray').classList.toggle('precision-lane',game==='bowling' && steps!==surface.steps)
       setFormat(saved.variant)
       if(saved.delivery?.key===cmd.requestId && cmd.op==='throw' && !document.hidden)play(saved.delivery)
       else ready()
@@ -138,21 +148,32 @@ export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,s
     if(film)return ready()
     if(state.result)return exit(state.variant,true)
     if(!step)input=surface.aim()
-    else input[surface.steps[step-1].field]=gauge.lock(t)
-    const next=surface.steps[step++]
-    if(!next)return send({op:'throw',seq:state.seq,input,requestId:crypto.randomUUID()})
+    else {
+      painted=gauge.lock(t)
+      input[steps[step-1].field]=painted
+    }
+    const next=steps[step]
+    if(!next){
+      draw()
+      return send({op:'throw',seq:state.seq,input,requestId:crypto.randomUUID()})
+    }
+    step++
+    el('timing').dataset.axis=axes?String(step):''
     el('timing').hidden=false
     el('aim').hidden=true
     label(next.prompt)
     el('legend').textContent=next.legend
     button(next.button)
-    gauge.start(next)
-    draw()
+    gauge.start(next,ms=>{painted=ms;draw()})
+    if(!axes)draw()
   }
   surface.mount({el,draw,label,canAim,choose:()=>{if(canAim())exit(state.variant,false)}})
   action.onpointerdown=e=>{if(e.isPrimary && e.button===0)press(e.timeStamp)}
   action.onclick=e=>{if(!e.detail && !e.pointerType)press(performance.now())}
   el('timing').onpointerdown=e=>{if(step && e.isPrimary && e.button===0)press(e.timeStamp)}
+  canvas.addEventListener('pointerdown',e=>{
+    if(axes && step && e.isPrimary && e.button===0)press(e.timeStamp)
+  },{signal})
   const observer=new ResizeObserver(draw)
   observer.observe(canvas)
   document.addEventListener('visibilitychange',()=>{
