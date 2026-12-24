@@ -7,6 +7,11 @@ replays keep their admitted course. Roll back new admissions by disabling only
 `classic_bradley`. Leave all saved versions and their assets in place.
 
 The Frolf rollback proof passed before and after migration installation.
+Vercel rejected the first build at 95,003,770 bytes. Lossless compression of
+the legacy 512 px app icon preserved its pixels and metadata. The full local
+build passed at 94,852,108 bytes under the original 95 MB limit. Both Bradley
+download tests verify the full course digest. Verify the production manifest
+and both downloads before enabling the revision.
 Check a new full round, the uphill tunnel on 2, the drop on 5 and a saved 2025 round.
 
 # P-Town Roll and Bullseye · Arcade · December 23, 2026 · phone smoke pending
