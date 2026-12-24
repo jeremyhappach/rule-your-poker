@@ -1,16 +1,22 @@
-import {ledgestone,timber,selection,total} from '../../lib/frolf/rounds.mjs'
-import {BRADLEY,TIMBER} from '../../lib/frolf/identity.mjs'
+import {historicHoles} from '../../lib/frolf/historic.mjs'
+import {classic,ledgestone,timber,selection,total} from '../../lib/frolf/rounds.mjs'
+import {BRADLEY,TIMBER,CLASSIC_WOODS} from '../../lib/frolf/identity.mjs'
 import {version,windOptions} from '../../lib/frolf/course.mjs'
 import {linksAssetURL} from '../../lib/hillCountry/assets.mjs'
 
-let download
-async function park(){
-  return download??=fetch(linksAssetURL('bradley')).then(async response=>{
+const downloads=new Map()
+async function park(oldPark){
+  const key=oldPark?'classic':'bradley'
+  if(downloads.has(key))return downloads.get(key)
+  const download=fetch(linksAssetURL(key)).then(async response=>{
     if(!response.ok)throw Error('Course unavailable')
-    const holes=await response.json()
+    const payload=await response.json()
+    const holes=oldPark?historicHoles(payload):payload
     if(holes.length!==18)throw Error('Unknown course version')
     return holes
-  }).catch(e=>{download=undefined;throw e})
+  }).catch(e=>{downloads.delete(key);throw e})
+  downloads.set(key,download)
+  return download
 }
 
 // Keep the command key and Async revision pinned through lost replies.
@@ -83,12 +89,13 @@ export function session({id,userId,send,asyncBoard,liveBoard,onAbandoned}){
     const v=await command(cmd)
     const {h,me,prior=[]}=v
     const {rounds,side,number}=h.round
-    const config=selection(h.hash===BRADLEY?ledgestone:timber,rounds,side,number)
+    const oldPark=h.round.woods===CLASSIC_WOODS
+    const config=selection(oldPark?classic:h.hash===BRADLEY?ledgestone:timber,rounds,side,number)
     const review=v.review==='opened'
     const index=review?config.holes.findIndex(item=>item.number===h.number):prior.length
     if(config.holes[index]?.number!==h.number)throw Error('Hole changed')
     const scores=me.done?[...prior,me.score]:prior
-    const data=h.hash===BRADLEY?(await park())[h.number-1]:null
+    const data=h.hash===BRADLEY?(await park(oldPark))[h.number-1]:null
     return {...me,id,config,data,index,lie:me.ball?.p??[0,0],scores,totals:total(config,scores),
       wind:windOptions[0],review,v}
   }

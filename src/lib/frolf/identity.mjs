@@ -3,6 +3,10 @@
 export const BRADLEY='0504592c7e5982a869fd16e22611f7605e8acbb0265127a0acb4912c3e7fa530'
 export const TIMBER='336a04f44937d7071c8bc59852510186da7f46976404359a4987c11094d57f3c'
 export const isDisc=hash=>hash===BRADLEY||hash===TIMBER
+// Bradley's admission hash identifies the family. The frozen woods revision
+// selects the complete layout, including pin, terrain and obstacles.
+export const CLASSIC_HASH='231fa7035739d00ec6b73854895cc694f197fac8b6571a85150906f47b303157'
+export const CLASSIC_WOODS='park/1998-1'
 export const PARK_WOODS='park/2'
 export const ADJUSTABLE_LOFT='angle/1'
 export const FIXED_PUTT='fixed/2'

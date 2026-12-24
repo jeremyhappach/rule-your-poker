@@ -1,6 +1,6 @@
 import type {Home} from './client';
 import {SEALED_POLICY} from './sealedRounds';
-import {ADJUSTABLE_LOFT,BRADLEY,discConfig,FIXED_PUTT,PARK_WOODS} from '@/lib/frolf/identity.mjs';
+import {ADJUSTABLE_LOFT,CLASSIC_WOODS,BRADLEY,discConfig,FIXED_PUTT,PARK_WOODS} from '@/lib/frolf/identity.mjs';
 import {MOUNT,configuration,lengths} from '@/lib/hillCountry/rounds.mjs';
 import {competitionConfig,type MegaCompetitionConfig} from '@/lib/megaCardGolf/competition';
 import {MEGA_RULESET,MEGA_SEQUENTIAL_RULESET,MEGA_STAND_PAT_RULESET,type CourseConfig} from '@/lib/megaCardGolf/config';
@@ -45,7 +45,7 @@ function effectiveRules(game:string,rules:Rules,realMoney:boolean):Rules{
  // Admission stamps these known profiles again for the new offer.
  if(game==='hill-country'&&rules.course===BRADLEY){
   if(rules.putt===FIXED_PUTT)delete result.putt;
-  if(rules.woods===PARK_WOODS)delete result.woods;
+  if(rules.woods===PARK_WOODS||rules.woods===CLASSIC_WOODS)delete result.woods;
   if(rules.loft===ADJUSTABLE_LOFT)delete result.loft;
  }
  if('version' in result)result.version=family(result.version);

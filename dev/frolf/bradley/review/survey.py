@@ -96,10 +96,10 @@ def smooth(grid, radius):
     return np.apply_along_axis(convolve,1,np.apply_along_axis(convolve,0,grid))
 
 
-def trees(points):
+def trees(points, origin=None, shape=(440,400)):
     # 2 ft canopy-height cells. Never mix in ground, wires, high noise or buildings.
-    origin = np.array([2446860,1471440])
-    shape = (440,400)
+    if origin is None:
+        origin = np.array([2446860,1471440])
     tops = np.zeros(shape)
     pts = points[(points[:,3] == 5)&(points[:,2] > 20)&(points[:,2] < 130)]
     x,y = ((pts[:,:2]-origin)/2).astype(int).T
@@ -114,12 +114,15 @@ def trees(points):
                 peak &= canopy >= np.roll(canopy,(j,i),(0,1))
     candidates = np.argwhere(peak)
     lower = points[(points[:,2] > 2)&(points[:,2] < 18)&(points[:,3] != 2)]
+    lower = lower[lower[:,0].argsort()]
     stems = []
     for j,i in sorted(candidates, key=lambda p:-canopy[tuple(p)]):
         center = origin + np.array([i,j])*2 + 1
         # Favor a vertical run of low returns near the crown. A canopy peak
         # alone is a weaker estimate, never evidence of a measured trunk.
-        low = lower[np.sum((lower[:,:2]-center)**2,axis=1)<12**2]
+        lo,hi = np.searchsorted(lower[:,0],center[0]+np.array([-12,12]))
+        nearby = lower[lo:hi]
+        low = nearby[np.sum((nearby[:,:2]-center)**2,axis=1)<12**2]
         best,stem = 0,center
         for seed in low[low[:,2]<8,:2]:
             cluster = low[np.sum((low[:,:2]-seed)**2,axis=1)<3**2]
@@ -134,7 +137,7 @@ def trees(points):
     pixels = np.argwhere(tops>0)
     xy = origin+pixels[:,::-1]*2+1
     nearest = np.concatenate([np.argmin(((block[:,None,:]-centers)**2).sum(axis=2), axis=1)
-                              for block in np.array_split(xy,64)])
+                              for block in np.array_split(xy,max(64,len(xy)//512))])
     inventory = []
     for index,(stem,center,low) in enumerate(stems):
         here = (nearest==index)&(np.sum((xy-center)**2,axis=1)<26**2)

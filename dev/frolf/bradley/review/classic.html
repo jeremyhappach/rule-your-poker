@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bradley Park 1998 · Throw hole 2</title>
+<title>Bradley Park 1998 · Course comparison</title>
 <link rel="icon" href="/icon.svg">
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/classic.css">
@@ -15,7 +15,7 @@
 <main>
   <section class="field">
     <div class="tools">
-      <div><small>HOLE 02</small><h2>Back to the road</h2></div>
+      <label>Hole <select id="hole" aria-label="Review hole"></select></label>
       <div class="seg" id="views" aria-label="View">
         <button data-view="play" aria-pressed="true">Throw</button>
         <button id="crest" data-view="passage" aria-pressed="false">Passage</button>
@@ -23,6 +23,13 @@
         <button data-view="1997" aria-pressed="false">1997 aerial</button>
         <button data-view="2024" aria-pressed="false">2024 aerial</button>
       </div>
+    </div>
+    <div id="layers" class="layers" hidden>
+      <label><input type="checkbox" id="route" checked>1998 line</label>
+      <label><input type="checkbox" id="trunks" checked>Trees</label>
+      <label><input type="checkbox" id="paths" checked>Paths &amp; creek</label>
+      <label><input type="checkbox" id="terrain">5 ft contours</label>
+      <label><input type="checkbox" id="current">2025 line</label>
     </div>
     <div id="land">
       <canvas id="world" aria-label="Bradley Park 3D reconstruction"></canvas>
@@ -59,7 +66,7 @@
   <section class="notes">
     <div><small id="routeLabel">LOWER TEE</small><h2 id="feature">Through the crest</h2>
     <p id="featureNote">The opening is about 10 ft wide and 10 ft high. Try the preset throw through it, then aim around either side. The location, dimensions and roof are estimates based on memory and the terrain.</p></div>
-    <div><small>FIELD NOTES</small><p>The route and guard bush come from player memory. Ground heights and tree estimates come from 2022 USGS LiDAR. The 1998 canopy and exact trunk positions remain uncertain. Roads are landmarks only.</p></div>
+    <div><small>ESTIMATED LOCATIONS</small><p id="delta"></p><p>The route and guard bush come from player memory. Ground heights and tree estimates come from 2022 USGS LiDAR. The 1998 canopy and exact trunk positions remain uncertain. Roads are landmarks only.</p></div>
     <div><small>PRIVATE REVIEW</small><p>Play through to the chains or restart from the tee. No scores, saves or replays are written to the game.</p><p>Roads © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · ODbL</p></div>
   </section>
 </main>

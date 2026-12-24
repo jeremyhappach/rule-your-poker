@@ -1,11 +1,8 @@
 // Review space is the 4096-wide county export, north up. Each photographic
 // layer has the same Mercator extent, regardless of its native resolution.
 export const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
-export function toMap(ref,[x,y]){
-  const [a,b]=ref.tee,dx=ref.pin[0]-a,dy=ref.pin[1]-b
-  const scale=3/ref.length
-  return [a+scale*(dx*y-dy*x),b+scale*(dy*y+dx*x)]
-}
+import {toMap,heights} from '../../../../src/lib/frolf/historic.mjs'
+export {toMap,heights}
 export function geo([west,,east,north],[x,y]){
   const step=(east-west)/4096
   return [180/Math.PI*(west+x*step)/6378137,180/Math.PI*Math.atan(Math.sinh((north-y*step)/6378137))]
@@ -52,18 +49,6 @@ export const bendKey={5:'bend',7:'turn7'}
 export function sideOf(a,b,p){
   // North is up and image y increases southward.
   return Math.sign((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]))
-}
-
-export function heights({side,step,feet10}){
-  const bytes=Uint8Array.from(atob(feet10),x=>x.charCodeAt(0)),view=new DataView(bytes.buffer)
-  const read=(x,y)=>view.getInt16(2*(y*side+x),true)/10
-  return ([x,y])=>{
-    const u=x/step,v=y/step
-    if(u<0||v<0||u>side-1||v>side-1)return null
-    const i=Math.min(Math.floor(u),side-2),j=Math.min(Math.floor(v),side-2)
-    const row=k=>read(i,k)*(i+1-u)+read(i+1,k)*(u-i)
-    return row(j)*(j+1-v)+row(j+1)*(v-j)
-  }
 }
 
 function reliefLayer({side,step},height){

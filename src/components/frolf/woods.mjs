@@ -23,7 +23,10 @@ function prepareSurface(field){
   }
   for(const points of field.roads)strip(points,.38,'#f6d7a0')
   for(const points of field.water)strip(points,.81,'#afa987')
-  for(const [type,points] of field.lines)strip(points,type==='footway'?1.1:3,type==='footway'?'#cec5a3':'#888b83')
+  for(const [type,points] of field.lines){
+    if(type==='stream')strip(points,2.65,'#598e99')
+    else strip(points,type==='footway'?1.1:3,type==='footway'?'#cec5a3':'#888b83')
+  }
   const water=rgb('#44959c')
   return (x,y)=>{
     if(field.water.some(path=>inside(path,[x,y])))return water
@@ -57,6 +60,7 @@ export function woods(field=timberField){
     const cover=surface(x,y)
     if(cover)return cover
     const n=Math.sin(y*.31+x*.12)+Math.cos(x*.69-y*.14)
+    if(field.mulch&&dist([x,y],field.mulch)<4.3+n*.4)return mul(rgb('#996542'),.85+rng()*.3)
     const apron=dist([x,y],pin)<7+n*.3
     let light=1+rng()*.078+n*.041
     for(const [a,b,r,h] of shade.get(Math.floor(y))??[]){

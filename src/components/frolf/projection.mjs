@@ -4,11 +4,12 @@ import {dist,feet} from '../../lib/frolf/course.mjs'
 // A rising landing is measured at contact, not from the basket's elevation.
 export function contactHint(shot,field){
   const {events,before,hazard}=shot
-  const contact=events.find(e=>['tree','edge','metal','chains'].includes(e.kind))??events[0]
+  const contact=events.find(e=>['tree','wall','roof','edge','metal','chains'].includes(e.kind))??events[0]
   if(!contact)return ''
   const {kind,p}=contact
   const at=feet(dist(before,p))+' ft'
-  const names={tree:'Tree',edge:'Boundary',metal:'Basket metal',chains:'Chains'}
+  const guard=kind==='tree'&&field.bush?.columns.some(([x,y,r])=>Math.hypot(x-p[0],y-p[1])<r+.15)
+  const names={wall:'Passage wall',roof:'Passage roof',tree:guard?'Bush':'Tree',edge:'Boundary',metal:'Basket metal',chains:'Chains'}
   if(names[kind])return names[kind]+' at '+at+(hazard?' · OB +1':'')
   if(hazard)return ({road:'Road',path:'Path',creek:'Creek'})[hazard]+' OB +1'
   const rise=3*(field.height(...p)-field.height(...before))

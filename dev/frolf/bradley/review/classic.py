@@ -9,14 +9,17 @@ assert list(BOX) == layout['box']
 resolution = (BOX[2]-BOX[0])/4096
 
 
-def inventory(points):
+def inventory(points, **extent):
     # Group overlapping peaks before cropping to the hole. Prefer a cluster
     # spanning several height bands to the highest branch of a broad crown.
     low = points[(points[:,3]!=2)&(points[:,2]>2)&(points[:,2]<32)]
     candidates = []
-    for crown in trees(points):
+    low = low[low[:,0].argsort()]
+    for crown in trees(points, **extent):
         p = crown['center']
-        xy = low[np.sum((low[:,:2]-p)**2,axis=1)<20**2]
+        lo,hi = np.searchsorted(low[:,0],p[0]+np.array([-20,20]))
+        nearby = low[lo:hi]
+        xy = nearby[np.sum((nearby[:,:2]-p)**2,axis=1)<20**2]
         location = crown['stem']
         source = 'low' if crown['low'] else 'crown'
         if not crown['low']:

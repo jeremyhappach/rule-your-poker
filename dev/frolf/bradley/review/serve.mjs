@@ -12,15 +12,17 @@ function add(prefix,base,names){
 }
 add('/',new URL('./',import.meta.url),'index.html style.css review.mjs map.mjs icon.svg')
 add('/',new URL('./',import.meta.url),'classic.html classic.css classic.mjs classic-scene.mjs play.mjs route-98.json')
+for(let i=1;i<=18;i++)files.set('/classic.html?hole='+i,files.get('/classic.html'))
 files.set('/classic.html?tee=previous',files.get('/classic.html'))
 add('/',source,'classic.json')
 add('/',source,'survey.json aerial.jpg 1997.jpg')
 for(let i=2;i<=19;i++)add('/',source,'guide-'+String(i).padStart(2,'0')+'.jpg')
+files.set('/1998.json',new URL('src/lib/hillCountry/bradley-1998.json',root))
 files.set('/course.json',new URL('../ledgestone-2025.json',import.meta.url))
 for(const [folder,names] of Object.entries({
-  'lib/frolf':'course.mjs flight.mjs field.mjs rounds.mjs identity.mjs',
+  'lib/frolf':'course.mjs historic.mjs flight.mjs field.mjs rounds.mjs identity.mjs',
   'lib/hillCountry':'rules.mjs rounds.mjs',
-  'components/frolf':'view.mjs mesh.mjs player.mjs woods.mjs',
+  'components/frolf':'view.mjs historic.mjs mesh.mjs player.mjs woods.mjs',
   'components/hillCountry':'tracking.mjs'
 })){
   const path='src/'+folder+'/'

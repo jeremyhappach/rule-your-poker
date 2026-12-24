@@ -1,4 +1,7 @@
 import {classicField,vegetationHit,passageResult} from './classic.mjs'
+import {historicHoles,historicField} from '../../../../src/lib/frolf/historic.mjs'
+import {FIXED_PUTT,ADJUSTABLE_LOFT} from '../../../../src/lib/frolf/identity.mjs'
+import {contours} from './map.mjs'
 import {renderer} from './classic-scene.mjs'
 import {bag,bearing,dist,feet} from '../../../../src/lib/frolf/course.mjs'
 import {simulate,isPutt,aimPower} from '../../../../src/lib/frolf/flight.mjs'
@@ -19,8 +22,12 @@ function aerial(image,field,shot,guide){
   const c=$('photo'),ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight
   c.width=w*2;c.height=h*2
   ctx.scale(2,2)
-  const scale=Math.min(h/(field.pin[1]+33),w/83)
-  const screen=([x,y])=>[w/2+x*scale,h/2+(field.pin[1]/2-y)*scale]
+  const points=[field.tee,field.pin,...($('current').checked?field.modern:[])]
+  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1])
+  const mid=a=>(Math.max(...a)+Math.min(...a))/2
+  const dx=mid(xs),dy=mid(ys)
+  const scale=Math.min(h/(Math.max(...ys)-Math.min(...ys)+33),w/Math.max(83,Math.max(...xs)-Math.min(...xs)+54))
+  const screen=([x,y])=>[w/2+(x-dx)*scale,h/2+(dy-y)*scale]
   const origin=screen(field.local([0,0])),u=screen(field.local([4096,0])),v=screen(field.local([0,4096]))
   ctx.save()
   ctx.transform((u[0]-origin[0])/4096,(u[1]-origin[1])/4096,
@@ -35,9 +42,18 @@ function aerial(image,field,shot,guide){
     for(const pt of points)ctx.lineTo(...screen(pt))
     ctx.setLineDash(dash);ctx.strokeStyle=col;ctx.lineWidth=width;ctx.stroke();ctx.setLineDash([])
   }
-  for(const t of field.inventory)circle(t.collider,Math.max(2.8,t.collider[2]*scale),t.support==='crown'?'#e5ff9a':'#74f3db')
-  line([field.tee,field.pin],'#ffffffaa',2,[4,5])
-  const labels=[[field.tee,'Tee'],[field.pin,'Basket'],[field.bush.center,'Bush']]
+  if($('terrain').checked){
+    field.contours??=contours(field)
+    for(const [a,b,z] of field.contours)line([a,b],z%20===0?'#ffcf6ddb':'#fedba883',z%20===0?1.5:.8)
+  }
+  if($('paths').checked)for(const [kind,p] of field.lines)line(p,kind==='stream'?'#43d9ff':kind==='footway'?'#ffdac4':'#f9b572',kind==='footway'?1.4:2.4)
+  if($('current').checked){
+    line(field.modern,'#ff97cf',3,[6,4]);for(const p of field.modern)circle(p,5,'#ff97cf')
+  }
+  if($('trunks').checked)for(const t of field.inventory)circle(t.collider,Math.max(2.8,t.collider[2]*scale),t.support==='crown'?'#e5ff9a':'#74f3db')
+  if($('route').checked)line(field.route,'#edff91',2,[4,5])
+  const labels=[[field.tee,'Tee'],[field.pin,'Basket']]
+  if(field.bush.columns.length)labels.push([field.bush.center,'Bush'])
   if(field.passage){
     const {walls,x,y,front,back}=field.passage
     for(const [l,r] of walls){
@@ -64,8 +80,18 @@ async function start(){
   const [layout,data,survey,historic,modern]=await Promise.all([
     read('/route-98.json'),read('/classic.json'),read('/survey.json'),picture('/1997.jpg'),picture('/aerial.jpg')
   ])
-  const previous=new URLSearchParams(location.search).get('tee')==='previous'
-  const field=classicField(layout,data,survey,previous)
+  const query=new URLSearchParams(location.search),previous=query.get('tee')==='previous'
+  const n=Number(query.get('hole')||2),route=layout.holes[n-1],ref=survey.holes[n-1]
+  const field=previous?classicField(layout,data,survey,true):historicField(historicHoles(await read('/1998.json'))[n-1])
+  Object.assign(field,{putt:FIXED_PUTT,loft:ADJUSTABLE_LOFT})
+  field.route=previous?[field.tee,field.pin]:route.map(field.local)
+  field.modern=[ref.tee,ref.pin].map(field.local)
+  const delta=field.feet-ref.length
+  $('delta').textContent='Compared with the 2025 layout, the tee is '+feet(dist(field.tee,field.modern[0]))+' ft away and the basket is '+feet(dist(field.pin,field.modern[1]))+' ft away. The direct line is '+Math.abs(delta).toFixed(1)+' ft '+(delta<0?'shorter.':'longer.')
+  for(let i=1;i<=18;i++)$('hole').add(new Option(String(i).padStart(2,'0'),i))
+  $('hole').value=n
+  $('hole').onchange=()=>location.assign('/classic.html?hole='+$('hole').value)
+  $('layers').onchange=()=>draw()
   const paint=renderer($('world'),$('trace'),field)
   const shots=[]
   const last=()=>shots.at(-1),lie=()=>last()?.after??field.tee
@@ -74,8 +100,14 @@ async function start(){
   for(const disc of bag)$('disc').add(new Option(disc.name,disc.id))
   $('notice').hidden=true
   const finish=field.height(...field.pin)*3
-  let grade=(-finish).toFixed(1)+' ft downhill'
-  if(previous){
+  let grade=Math.abs(finish).toFixed(1)+' ft '+(finish>0?'uphill':'downhill')
+  if(n!==2){
+    $('crest').hidden=$('compare').hidden=true
+    $('routeLabel').textContent=n>=10?'TENTATIVE ROUTE':'PLAYER MEMORY'
+    $('feature').textContent='Hole '+n+' · '+field.inventory.length+' tree estimates'
+    const path=field.route.slice(1).reduce((sum,p,i)=>sum+3*dist(p,field.route[i]),0)
+    $('featureNote').textContent=(route.length===3?'The dogleg measures about '+Math.round(path)+' ft along the bend. ':'')+'Compare the green proposed line with the pink modern line on either aerial. Tee and basket placements are estimates.'
+  }else if(previous){
     $('crest').hidden=true
     $('compare').href='/classic.html'
     $('compare').textContent='Try lower tee'
@@ -90,7 +122,7 @@ async function start(){
   function draw(){
     if(!shot)return
     const map=view==='1997'||view==='2024'
-    $('photo').hidden=!map
+    $('layers').hidden=$('photo').hidden=!map
     if(map)aerial(view==='1997'?historic:modern,field,shot,$('guide').checked)
     else paint(shot,elapsed,view,animation===null&&!last()?.holed,$('guide').checked)
   }
@@ -100,9 +132,9 @@ async function start(){
     const credit=key==='1997'?'1997 © Peoria County & Merrick':'2024 © Peoria County, Pictometry, TCRPC & Illinois'
     $('caption').textContent=key==='play'?'Standing view · Adjust aim to look left or right.':
       key==='passage'?'Looking through the opening toward the basket · Estimated passage 150 ft from the tee.':
-      key==='basket'?'Approach from the fairway · Bush placement estimated.':
-      'Basket at top · Blue lie · Lime canopy estimate · Teal lower returns · Gold bush · '+
-      (previous?'':'Orange walls (estimated) · ')+credit
+      key==='basket'?'Approach from the fairway · Estimated basket placement.':
+      'Blue lie · Lime canopy estimate · Teal lower returns · '+(n===2?'Gold bush · ':'')+
+      (field.passage?'Orange walls (estimated) · ':'')+credit
     draw()
   }
   function lock(busy){
@@ -111,7 +143,7 @@ async function start(){
     $('launch').disabled=busy
     $('launch').textContent=busy?'In flight…':done?'Play again':'Throw disc'
     $('undoShot').disabled=$('replay').disabled=busy||!shots.length
-    $('restart').disabled=busy
+    $('hole').disabled=$('restart').disabled=busy
     for(const b of $('views').children)b.disabled=busy
   }
   function result(s){
@@ -152,7 +184,7 @@ async function start(){
     $('lie').textContent=shots.length?'THROW '+(shots.length+1)+' · '+result(last()):'ON THE TEE'
     $('aim').min=shots.length?-180:-60
     $('aim').max=shots.length?180:60
-    $('aim').value=0;$('style').value='backhand';$('angle').value=0
+    $('aim').value=shots.length?0:field.teeAim??0;$('style').value='backhand';$('angle').value=0
     $('disc').value=d<=14?'putter':d<75?'mid':'fairway'
     $('power').value=d<=14?Math.min(100,Math.max(1,Math.round(100*aimPower(lie(),field)))):Math.min(100,Math.round(Math.sqrt(d/100)*100))
     $('loft').value=shots.length?0:4

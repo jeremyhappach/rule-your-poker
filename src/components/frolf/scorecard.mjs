@@ -1,4 +1,4 @@
-import {ledgestone,timber,main} from '../../lib/frolf/rounds.mjs'
+import {classic,ledgestone,timber,main} from '../../lib/frolf/rounds.mjs'
 import {discConfig} from '../../lib/frolf/identity.mjs'
 import {lengths} from '../../lib/hillCountry/rounds.mjs'
 const signed=n=>n>0?'+'+n:n===0?'E':String(n)
@@ -35,10 +35,10 @@ function mark(cell,value,kind,write){
 }
 export function paper(parent,{scores=[],config,totals,index,score,done}){
   const box=node(parent,'section',undefined,'paper')
-  const title=config.course===main.key?'Bradley Park · Main':'Bradley Park Lower · Ledgestone ’25'
+  const title=config.course===classic.key?classic.title:config.course===main.key?'Bradley Park · Main':'Bradley Park Lower · Ledgestone ’25'
   node(box,'h3',title)
   const all=config.holes
-  node(box,'p',all.length+' holes · '+sum(all,'feet').toLocaleString('en-US')+' ft · Par '+sum(all,'par'))
+  node(box,'p',all.length+' holes · '+all.reduce((s,h)=>s+Math.round(h.feet),0).toLocaleString('en-US')+' ft · Par '+sum(all,'par'))
   for(let start=0;start<all.length;start+=9){
     const holes=all.slice(start,start+9)
     const grid=node(box,'table')
@@ -50,7 +50,7 @@ export function paper(parent,{scores=[],config,totals,index,score,done}){
       for(const [i,hole] of holes.entries()){
         const k=start+i,cell=row.insertCell()
         if(k===index)cell.className='today'
-        if(key!=='score')cell.textContent=hole[key]
+        if(key!=='score')cell.textContent=Math.round(hole[key])
         else if(k<scores.length)mark(cell,scores[k],scores[k]<hole.par?'bird':'',k===scores.length-1)
         else if(k===index&&!done&&score)mark(cell,score,'partial',true)
       }
@@ -97,7 +97,7 @@ function sunset(parent){
 }
 
 const catalog=[
-  {name:'Bradley Park Lower',detail:'18 holes · Par 55',description:'Peoria, IL · Ledgestone 2025 · 5,402 ft',art:illustration,config:discConfig,layout:ledgestone},
+  {name:'Bradley Park Lower',detail:'18 holes · Par 54',description:'Peoria, IL · Circa 1998 · 4,483 ft',art:illustration,config:discConfig,layout:classic},
   {name:'McNaughten',detail:'Coming Soon',art:sunset}
 ]
 // Render the same compact chooser in Arcade's shadow root and both match editors.
@@ -192,5 +192,5 @@ export function courses(parent,card,start){
   node(reference,'summary','Main layout · Scorecard only')
   paper(reference,{config:main})
   node(reference,'p','Main uses different baskets. Positions are pending verification.')
-  node(parent,'small','Terrain from USGS 3DEP. Roads and paths © OpenStreetMap contributors, ODbL. Positions are map estimates.')
+  node(parent,'small','1998 reconstruction from player memory and 2022 USGS 3DEP. Estimated tees, baskets, trees and par. Roads, paths and streams © OpenStreetMap contributors, ODbL 1.0.')
 }

@@ -1,6 +1,6 @@
 # Bradley Park · historical layout review
 
-## Throw the 1998 pilot
+## Play and compare all 18 historical holes
 
 [Play hole 2](http://127.0.0.1:4268/classic.html) in the local review server.
 Use Throw for the standing view, Passage for the crest and Basket for the
@@ -15,7 +15,7 @@ The player recognized the approximate routing in `route-98.json` on the
 1997 photo. It preserves all 18 proposed lines and intermediate walk points
 in the existing survey frame. The long walk to 13 is remembered, the route
 over either bridge is conjecture, and the return from 18 remains unknown.
-Only 2 is playable here. Review 2 moves the tee lower to match the remembered
+Select any hole in the local viewer. Hole 2 moves the tee lower to match the remembered
 climb. In the Illinois West survey this line measures 353.1 ft at 180.4°.
 The 2022 DEM rises 9.5 ft in the first 150 ft and drops 9.4 ft to the pin.
 The [previous tee](http://127.0.0.1:4268/classic.html?tee=previous) plays
@@ -31,7 +31,7 @@ and roof only when the field supplies that geometry. The openings are clear
 in both directions. The distance and elevation figures describe the proposed
 line, not a surveyed historical tee.
 
-`classic.py` works across both point cloud tiles before clipping the scene.
+`classic.py` works across both pilot point cloud tiles before clipping the scene.
 It favors low vertical support, then clusters in at least three height bands
 spanning more than 10 ft, then isolated crown centers. Nearby competing
 peaks are suppressed. For the lower tee, 118 stems remain after
@@ -42,15 +42,15 @@ or individual trees. Height and canopy radius come from the modern cloud.
 Diameter, branching, foliage and tee appearance are visual estimates.
 The road centerlines use OpenStreetMap way IDs recorded with each polyline.
 
-`classic.mjs` projects the ground and paths and supplies collision cylinders
-directly to the shared Frolf simulator. `classic-scene.mjs` renders their
+The shared historical field projects the ground and paths and supplies collision cylinders
+directly to the shared Frolf simulator. The historical renderer draws their
 matching trunks. The guard bush stays in its first estimated position on the
 aerial. It is now about 18 ft short and 1 ft left from the lower tee, roughly
 17 ft across and 11 ft high. Its overlapping columns
 use ordinary vegetation contact. Test low shots, loft and both sides.
-No historical OB or par is assigned. This is calm, direct-control practice
-with the shared fixed putt and adjustable loft. The private version is absent
-from game admission, round configuration, persistence and server routes.
+The historical layout uses provisional par 3 throughout and no unverified OB.
+The local viewer uses calm, direct-control practice with fixed putts and adjustable
+loft. Production retains the admitted settings and wind for the round.
 
 ## Compare modern holes and sketch the old route
 
@@ -143,6 +143,8 @@ $python = "$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/python
 & $python -B dev/frolf/bradley/review/fetch.py
 & $python -B dev/frolf/bradley/review/survey.py
 & $python -B dev/frolf/bradley/review/classic.py
+# For a new revision only, supply the original OSM export and use a new output name.
+# & $python -B dev/frolf/bradley/review/park98.py test-results/bradley/park.json
 $env:BRADLEY_SURVEY = "1"
 node --test dev/frolf/bradley/review/review.test.mjs dev/frolf/*.test.mjs
 node dev/frolf/bradley/review/serve.mjs
@@ -172,14 +174,15 @@ node dev/frolf/bradley/review/serve.mjs
   distance from the peak. The rings show crown estimates. Teal indicates
   clustered vertical support, lime indicates a canopy-center approximation.
   Pink low returns may include shrubs or other objects. These data cannot
-  identify the remembered bush or prove a stem existed in 1998. No inferred
-  point affects collisions.
+  identify the remembered bush or prove a stem existed in 1998. The diagnostic rings are independent of the game inventory.
 - The pilot's 2024 pad axis uses the visible long edges in a high-resolution
   county export. Its front is about 11 ft from the game's starting point.
   Comparing from that edge to the same provisional pin gives about 181 ft
   against a printed 192 ft. Different tee reference points may contribute.
   Keep historical and modern endpoints separate.
 
-New gameplay must use its own immutable identity after layout review. Preserve
-the existing Bradley package, both legacy woods configurations, invitations,
-putt and loft settings, and historical playback.
+The published `park/1998-1` asset uses a common inventory of 728 estimated stems
+from four cloud tiles. The 2022 ground and vegetation represent modern evidence.
+Recollections establish the direction and obstacles. All 18 tees and baskets are
+estimates, especially on the back nine. Retain this immutable asset and the 2025
+package for saved rounds and replays. County photography stays in local review.

@@ -1,5 +1,5 @@
 import {isDisc} from '../../src/lib/frolf/identity.mjs'
-import {bradley,timberCourse,freezeDisc} from '../frolf/competition.mjs'
+import {bradley,timberCourse,freezeDisc,discLayout} from '../frolf/competition.mjs'
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {check,version,inside,surface,dist} from '../../src/lib/hillCountry/rules.mjs'
@@ -88,6 +88,7 @@ export function reference({courseId,course,hash,version,rules,number,frontNine,r
 export function resolveHole(h){
   if(!(h.frontNine||h.surveyed)||h.terrain)return h
   const c=courseByHash(h.hash)
-  check(c&&h.courseId===c.id&&h.version===c.version&&h.rules===c.rules,'Unknown course version')
+  const layout=isDisc(h.hash)?discLayout(c,h.round):c
+  check(c&&h.courseId===layout.id&&h.version===layout.version&&h.rules===c.rules,'Unknown course version')
   return freeze(c,h.teeIndex,0,h.number-1,h.round)
 }

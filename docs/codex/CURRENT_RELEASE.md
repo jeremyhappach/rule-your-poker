@@ -1,3 +1,14 @@
+# P-Town Frolf · Bradley Park circa 1998 · December 23, 2026 · phone smoke pending
+
+New Bradley rounds use `park/1998-1` when `classic_bradley` is enabled after publication.
+All 18 holes use the [historical reconstruction](../../dev/frolf/bradley/review/README.md).
+Tee and basket positions are approximate. Par 3 is provisional. Older rounds and
+replays keep their admitted course. Roll back new admissions by disabling only
+`classic_bradley`. Leave all saved versions and their assets in place.
+
+The Frolf rollback proof passed before and after migration installation.
+Check a new full round, the uphill tunnel on 2, the drop on 5 and a saved 2025 round.
+
 # P-Town Roll and Bullseye · Arcade · December 23, 2026 · phone smoke pending
 
 The Arcade lobby opens [P-Town Roll](/src/components/bowling/play.mjs)

@@ -1,10 +1,17 @@
-import {ADJUSTABLE_LOFT,BRADLEY,FIXED_PUTT,PARK_WOODS} from '../../src/lib/frolf/identity.mjs'
+import {readFileSync} from 'node:fs'
+import {historicHoles} from '../../src/lib/frolf/historic.mjs'
+import {CLASSIC_HASH,CLASSIC_WOODS,ADJUSTABLE_LOFT,BRADLEY,FIXED_PUTT,PARK_WOODS} from '../../src/lib/frolf/identity.mjs'
 import {createHash} from 'node:crypto'
 import {check} from '../../src/lib/hillCountry/rules.mjs'
 import {settings,windOptions,version} from '../../src/lib/frolf/course.mjs'
-import {timber,selection,ledgestone,total} from '../../src/lib/frolf/rounds.mjs'
+import {classic,timber,selection,ledgestone,total} from '../../src/lib/frolf/rounds.mjs'
 import {fieldFor,withRoundRules} from '../../src/lib/frolf/field.mjs'
 import {resolveThrow} from '../../src/lib/frolf/throws.mjs'
+
+const historical=JSON.parse(readFileSync(new URL('../../src/lib/hillCountry/bradley-1998.json',import.meta.url)))
+check(createHash('sha256').update(JSON.stringify(historical)).digest('hex')===CLASSIC_HASH,'Bradley 1998 revision changed')
+export const park98=historicHoles(historical)
+export const fields98=park98.map(fieldFor)
 
 // The survey is supplied by the server. One immutable package is used for
 // preview, adjudication, replays and every participant's scorecard.
@@ -14,17 +21,22 @@ export function rules(survey){
   const holes=survey.map(fieldFor)
   function admit({course=timber.key,rounds=1,side='front',number,wind=0}){
     check(Number.isInteger(wind)&&windOptions[wind])
-    check(course===ledgestone.key||course===timber.key)
+    check(course===classic.key||course===ledgestone.key||course===timber.key)
     if(course===timber.key)check(rounds===1&&side==='front')
-    const layout=course===timber.key?timber:ledgestone
+    const layout=course===timber.key?timber:course===classic.key?classic:ledgestone
     const round=selection(layout,rounds,side,layout===timber?1:number)
-    return {...round,putt:FIXED_PUTT,loft:ADJUSTABLE_LOFT,...(layout===ledgestone?{woods:PARK_WOODS}:{}),survey:layout===timber?null:digest,wind:windOptions[wind],
+    return {...round,putt:FIXED_PUTT,loft:ADJUSTABLE_LOFT,...(layout===classic?{woods:CLASSIC_WOODS}:layout===ledgestone?{woods:PARK_WOODS}:{}),
+      survey:layout===timber?null:layout===classic?CLASSIC_HASH:digest,wind:windOptions[wind],
       bag:settings.bag,basket:settings.basket}
   }
   function field(config,index){
     const h=config.holes[index]
     check(h&&config.version===version)
     if(config.course===timber.key)return withRoundRules(fieldFor(),config)
+    if(config.course===classic.key){
+      check(config.survey===CLASSIC_HASH)
+      return withRoundRules(fields98[h.number-1],config)
+    }
     check(config.course===ledgestone.key&&config.survey===digest)
     return withRoundRules(holes[h.number-1],config)
   }
@@ -42,7 +54,7 @@ export function rules(survey){
     const scores=history.filter(e=>e.holed).map(e=>e.score)
     const totals=total(config,scores)
     return {id,rules:version,course:config.course,config,index,number:h.number,
-      data:config.survey?survey[h.number-1]:null,wind:config.wind,shots,score:last?.score??0,
+      data:config.survey===CLASSIC_HASH?park98[h.number-1]:config.survey?survey[h.number-1]:null,wind:config.wind,shots,score:last?.score??0,
       done:!!last?.holed,lie:last?.after??h.tee,scores,totals}
   }
   return {admit,field,apply,view}

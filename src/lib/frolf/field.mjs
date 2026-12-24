@@ -1,7 +1,8 @@
 import {inside,check,elevation,grade} from '../hillCountry/rules.mjs'
 import {dist,pin,trees,bounds,tee,height,slope,rough,par,clamp,courseId} from './course.mjs'
-import {ledgestone} from './rounds.mjs'
-import {ADJUSTABLE_LOFT,FIXED_PUTT,PARK_WOODS} from './identity.mjs'
+import {historicField} from './historic.mjs'
+import {classic,ledgestone} from './rounds.mjs'
+import {CLASSIC_WOODS,ADJUSTABLE_LOFT,FIXED_PUTT,PARK_WOODS} from './identity.mjs'
 
 function parkTrees({trees,pin}){
   // Work in survey yards. Leave the throwing line, pad and basket open,
@@ -21,6 +22,7 @@ function parkTrees({trees,pin}){
 // Survey objects are cached. Never stamp a match's rules on a shared hole.
 export function withRoundRules(field,settings){
   const {putt,woods,loft}=settings??{}
+  check((woods===CLASSIC_WOODS)===(field.course===classic.key),'Bradley revision mismatch')
   if(putt===undefined&&woods===undefined&&loft===undefined)return field
   const result={...field}
   if(loft!==undefined){
@@ -31,7 +33,8 @@ export function withRoundRules(field,settings){
     check(putt===FIXED_PUTT,'Unknown putt version')
     result.putt=putt
   }
-  if(woods!==undefined){
+  if(woods===CLASSIC_WOODS)result.woods=woods
+  else if(woods!==undefined){
     check(woods===PARK_WOODS&&field.course===ledgestone.key,'Unknown tree layout')
     result.woods=woods
     result.trees=parkTrees(field)
@@ -57,6 +60,7 @@ function crosses(line,p){
 }
 export function fieldFor(data){
   if(!data)return timberField
+  if(data.revision===CLASSIC_WOODS)return historicField(data)
   const {number,feet,par,survey,roads,trees,water,lines}=data
   const expected=ledgestone.holes[number-1]
   check(expected&&expected.feet===feet&&par===expected.par)

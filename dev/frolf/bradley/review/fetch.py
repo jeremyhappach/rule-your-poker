@@ -63,6 +63,13 @@ def points():
           '1431b0e5cd7389d96c1f84aa09462b68d5ed4a0c3e2255c18eab84e4b3802cb9', 30502373)
 
 
+def eastern_points():
+    for tile,size,digest in [
+        ('24481470',69999793,'3d6b9e523a8d5485a03d9e0e2a6f99b5c71e05bcd95847b8c75075663c01fa42'),
+        ('24481472',64197727,'d19f9519a7e33281c25108d47b453564502d6eb59ecc94c5321931700b414e8e')]:
+        cache(tile+'.laz',LPC+'USGS_LPC_IL_MidNorth_D22_'+tile+'.laz',digest,size)
+
+
 def terrain():
     tiles = {
         '24461470': '5a82ba4204f47c3bf4cfcef3410f11be82b4d6f9749e0268948fb094e9a201f4',
@@ -98,4 +105,4 @@ def aerial():
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(max_workers=3) as tasks:
-        list(tasks.map(lambda f: f(), [points, terrain, aerial]))
+        list(tasks.map(lambda f: f(), [points, eastern_points, terrain, aerial]))

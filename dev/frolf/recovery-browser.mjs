@@ -9,7 +9,7 @@ import {apply,create,due,recover,view} from '../../server/hillCountry/game.mjs'
 import {hillArcade} from '../../server/hillCountry/arcade.mjs'
 import {linksStep} from '../../server/hillCountry/async.mjs'
 import {throwPair} from './competition.mjs'
-import {discConfig} from '../../src/lib/frolf/identity.mjs'
+import {CLASSIC_WOODS,discConfig} from '../../src/lib/frolf/identity.mjs'
 
 const user=uuid(),errors=[]
 const browser=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader']})
@@ -27,7 +27,12 @@ function open(mode,fault){
   const single={rounds:1,side:'front',putt:'fixed/2',loft:'angle/1'}
   if(fault==='loft')single.woods='park/2'
   if(fault==='legacy')delete single.loft
-  game=create(uuid(),user,mode,bradley,0,0,now,fault==='loft'?1:mode==='arcade'?5:0,
+  if(fault==='classic'){
+    single.woods=CLASSIC_WOODS
+    delete single.loft
+    config.woods=CLASSIC_WOODS
+  }else config.woods='park/2'
+  game=create(uuid(),user,mode,bradley,0,0,now,fault==='loft'||fault==='classic'&&mode==='arcade'?1:mode==='arcade'?5:0,
     mode==='arcade'?single:config)
   if(mode==='live')apply(game,uuid(),{id:game.id,key:uuid(),op:'accept',join:game.invite},now)
   board=mode==='async'?linksStep(null,config,game.id,user,{type:'start'},now,now+86400000):null
@@ -288,6 +293,8 @@ try{
       if(cmd.op==='begin'&&scenario==='stale')await new Promise(resolve=>{beginReply=resolve})
       return route.fulfill({json})
     }
+    if(path==='api/arcade'&&url.searchParams.get('linksAsset')?.startsWith('bradley-1998-'))
+      return route.fulfill({contentType:'application/json',body:readFileSync('src/lib/hillCountry/bradley-1998.json')})
     if(path==='api/arcade')return route.fulfill({json:bradley.holes})
     if(path==='src/components/frolf/private.mjs')return route.fulfill({contentType:'text/javascript',body:bootstrap()})
     if(!path)return route.fulfill({contentType:'text/html',body:readFileSync('src/components/frolf/index.html')})
@@ -295,6 +302,20 @@ try{
       return route.fulfill({contentType:path.endsWith('css')?'text/css':'text/javascript',body:readFileSync(path)})
     return route.abort()
   })
+  for(const mode of ['arcade','async','live']){
+    await enter(mode,'classic')
+    assert.equal((board??game).h.courseId,'bradley-1998')
+    if(mode==='arcade'){
+      assert.equal((await page.locator('.hole').innerText()).trim(),'02')
+      await page.screenshot({path:'test-results/bradley-1998-mobile.png'})
+    }
+    await release()
+    await landing(mode)
+    await page.reload()
+    await (mode==='live'?text('Opponent’s turn'):at('explore')).waitFor()
+    assert.equal(card().shots.length,1)
+    console.log('PASS Bradley 1998',mode,'throw and resume')
+  }
   await loftControls()
   await enter('arcade','stale')
   await page.reload()

@@ -288,7 +288,7 @@ function fresh(){
   zoomReset();map=false
   const remaining=dist(card.lie,pin)
   disc=remaining<56?'putter':remaining<83?'mid':'fairway'
-  angle=0;loft=0;aim=heading()+(card.score===0&&!card.data?-3:0)
+  angle=0;loft=0;aim=card.score===0?(field.teeAim??(card.data?heading():-3)):heading()
   showLoft(false)
   $('countLabel').textContent='Throw'
   $('count').textContent=card.score+1
@@ -317,7 +317,7 @@ function previewTee(){
   cancelAnimationFrame(raf)
   setMode('tour')
   const rise=Math.round(3*(field.height(...pin)-field.height(...field.tee)))
-  $('elevation').textContent=(rise===0?'Level finish':Math.abs(rise)+' ft '+(rise>0?'uphill':'downhill'))+
+  $('elevation').textContent=field.passage?'9.5 ft up to the passage · 9.4 ft down to the basket':(rise===0?'Level finish':Math.abs(rise)+' ft '+(rise>0?'uphill':'downhill'))+
     (field.roads?.length||field.water?.length?' · Red dashes mark OB':'')
   // Compare real preview trajectories on both sides of the fairway.
   const routes=['backhand','forehand'].map(hand=>{
@@ -536,7 +536,7 @@ function present(data,cmd){
     field=withRoundRules(fieldFor(card.data),host?card.v.h.round:card.config)
     pin=field.pin;par=field.par
     root.querySelector('.hole').textContent=String(field.number).padStart(2,'0')
-    root.querySelector('.course small').textContent=(card.data?'Bradley Park':'Timber Hollow')+' · Par '+par
+    root.querySelector('.course small').textContent=(field.inventory?'Bradley Park ’98':card.data?'Bradley Park':'Timber Hollow')+' · Par '+par
     render=createView($('game'),$('guide'),field,registry.signal)
   }
   if(!host){
@@ -680,7 +680,7 @@ $('controls').addEventListener('pointerdown',e=>{
 })
 $('action').onclick=e=>{if(e.detail===0)tap(performance.now())}
 
-const eventName={road:'Road OB +1',creek:'Creek OB +1',path:'Path OB +1',tree:'Tree kick',metal:'Rim',chains:'Chains',caught:'In the basket',edge:'Practice boundary'}
+const eventName={wall:'Passage wall',roof:'Passage roof',road:'Road OB +1',creek:'Creek OB +1',path:'Path OB +1',tree:'Tree kick',metal:'Rim',chains:'Chains',caught:'In the basket',edge:'Practice boundary'}
 // A compact overhead trace keeps the early turn and late fade visible
 // even when the chase camera is directly in line with the flying disc.
 function trackingPanel(shot){

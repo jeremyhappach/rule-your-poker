@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
-import {BRADLEY} from '@/lib/frolf/identity.mjs';
-import {ledgestone,selection} from '@/lib/frolf/rounds.mjs';
+import {BRADLEY,CLASSIC_WOODS} from '@/lib/frolf/identity.mjs';
+import {classic,ledgestone,selection} from '@/lib/frolf/rounds.mjs';
 import {delayedRequest,type Home,type ChildSummary} from '@/lib/delayed/client';
 import {postRoundPath,SEALED_POLICY} from '@/lib/delayed/sealedRounds';
 import {AsyncResultLink} from '@/components/delayed/AsyncResultLink';
@@ -41,14 +41,15 @@ function opponentProgress(holes:Hole[],completed:number,round:number,terminal:bo
 
 function Comparison({data,home,userId}:Omit<Props,'child'>&{data:Card}){
  const other=home.players.find(p=>p.id!==userId)!;
- const holes:Hole[]=selection(ledgestone,data.config.rounds,data.config.side).holes;
+ const layout=(data.config as {woods?:string}).woods===CLASSIC_WOODS?classic:ledgestone;
+ const holes:Hole[]=selection(layout,data.config.rounds,data.config.side).holes;
  const me=player(data,holes,userId,'You'),them=player(data,holes,other.id,other.name);
  const through=Math.min(them.completed,me.completed,data.round-1);
  const ready=holes.find((_,i)=>i<through&&!them.scores.has(i+1));
  const review=data.terminal?'/delayed/'+home.id+'?review='+data.id:postRoundPath(home.id,data.id,me.completed);
  const status=data.held?'Match on hold':opponentProgress(holes,them.completed,data.round,data.terminal);
  return <section className="frolf-card" aria-label="Bradley Park scorecard">
-  <div className="fc-heading"><span>Bradley Park</span><span>{holes.length} holes · Par {holes.reduce((s,h)=>s+h.par,0)}</span></div>
+  <div className="fc-heading"><span>{layout===classic?'Bradley Park · 1998':'Bradley Park'}</span><span>{holes.length} holes · Par {holes.reduce((s,h)=>s+h.par,0)}</span></div>
   {[me,them].map(p=><div className="fc-line" key={p.id}>
    <div><div className="fc-name">{p.name}</div><div className="fc-meta">{p===them?status+' · ':''}{p.completed} of {holes.length} complete</div></div>
    <div className="fc-total">{p.scores.size?p.relative:'—'}<div className="fc-meta">{p.scores.size?p.strokes+(p.strokes===1?' stroke':' strokes')+(p.pending?' · '+p.scores.size+' shown':''):'No scores yet'}</div></div>
@@ -57,7 +58,7 @@ function Comparison({data,home,userId}:Omit<Props,'child'>&{data:Card}){
    const block=holes.slice(start,start+9);
    return <table key={start} aria-label={'Holes '+block[0].number+' to '+block[block.length-1].number}>
     <thead><tr><th scope="col">Hole</th>{block.map((h,i)=><th key={h.number} scope="col" aria-current={!data.terminal&&data.round===start+i+1?'step':undefined}>{h.number}</th>)}</tr></thead>
-    <tbody><tr><th scope="row">Feet</th>{block.map(h=><td key={h.number}>{h.feet}</td>)}</tr>
+    <tbody><tr><th scope="row">Feet</th>{block.map(h=><td key={h.number}>{Math.round(h.feet)}</td>)}</tr>
     <tr><th scope="row">Par</th>{block.map(h=><td key={h.number}>{h.par}</td>)}</tr>
     {[me,them].map(p=><tr className="fc-player" key={p.id}><th scope="row" title={p.name}>{p.name}</th>{block.map((h,i)=>{
      const ordinal=start+i+1,value=p.scores.get(ordinal);

@@ -13,15 +13,15 @@ import type {AsyncBoard,LiveBoard} from '../hillCountry/GolfArcade';
 import {mountFrolf} from './play.mjs';
 import {courses} from './scorecard.mjs';
 import {session} from './session.mjs';
-import {BRADLEY,TIMBER} from '@/lib/frolf/identity.mjs';
+import {BRADLEY,TIMBER,CLASSIC_WOODS} from '@/lib/frolf/identity.mjs';
 import {linksAssetURL} from '@/lib/hillCountry/assets.mjs';
-import {ledgestone,timber} from '@/lib/frolf/rounds.mjs';
+import {classic,timber} from '@/lib/frolf/rounds.mjs';
 import layout from './index.html?raw';
 import css from './play.css?inline';
 
 type Params={userId:string;home?:Home;id?:string;asyncBoard?:AsyncBoard;liveBoard?:LiveBoard};
 type Toolbar={tools:RefObject<HTMLElement>;exit:RefObject<HTMLButtonElement>};
-type Run={id:string;phase:string;revision:number;name:string;settings?:{rounds:number;side:string;number?:number}};
+type Run={id:string;phase:string;revision:number;name:string;settings?:{woods?:string;rounds:number;side:string;number?:number}};
 const solo=<T,>(body:Record<string,unknown>)=>arcadeRequest<T>({...body,game:'hill-country',frolf:true});
 const styles=css.replace(/:root/g,':host').replace(/\bbody\b/g,'.surface')+
  '.surface{padding:0;grid-template-rows:minmax(0,1fr)}.lobby{align-content:start;padding:16px;width:min(100%,440px);height:100%;overflow:auto}.lobby h2{padding:12px 0}.lobby button{width:100%;margin-block:5px}.lobby summary{padding:16px 0}.lobby small{display:block;color:var(--quiet);margin-top:14px}';
@@ -45,12 +45,12 @@ function lobby(el:HTMLElement,open:(id:string)=>void,notice=''){
   el.append(message,retry);
  };
  const start=async({course,rounds,side='front',number=1}:{course:string;rounds:number;side:string;number?:number})=>{
-  if(busy||![ledgestone.key,timber.key].includes(course))return;
+  if(busy||![classic.key,timber.key].includes(course))return;
   busy=true;
   el.querySelectorAll('button').forEach(b=>b.disabled=true);
   try{
    const run=await solo<Run>({op:'create',mode:'arcade',id:crypto.randomUUID(),key:crypto.randomUUID(),
-    course:course===ledgestone.key?BRADLEY:TIMBER,rounds,side,tee:0,pin:0,...(rounds===1?{number}:{})});
+    course:course===classic.key?BRADLEY:TIMBER,rounds,side,tee:0,pin:0,...(rounds===1?{number}:{})});
    if(el.isConnected)open(run.id);
   }catch(e){error(e as Error);}
  };
@@ -64,7 +64,7 @@ function lobby(el:HTMLElement,open:(id:string)=>void,notice=''){
   const add=(g:Run,title:string)=>{
    const b=document.createElement('button');
    const s=g.settings;
-   b.textContent=title+' · '+(g.name==='Bradley Park'?'Bradley Park Lower':g.name)+(s?(s.rounds===1?' · Hole '+s.number:' · '+s.rounds+' / '+s.side):'');
+   b.textContent=title+' · '+(g.name==='Bradley Park'?(s?.woods===CLASSIC_WOODS?'Bradley Park · 1998':'Bradley Park · 2025'):g.name)+(s?(s.rounds===1?' · Hole '+s.number:' · '+s.rounds+' / '+s.side):'');
    b.onclick=()=>open(g.id);el.append(b);
   };
   if(active){
@@ -84,7 +84,7 @@ function lobby(el:HTMLElement,open:(id:string)=>void,notice=''){
   else{
    courses(el,{shots:[]},start);
    const link=document.createElement('a');
-   link.href=linksAssetURL('bradley');link.download='bradley-ledgestone-2025.json';
+   link.href=linksAssetURL('classic');link.download='bradley-1998.json';
    link.style.color='#d5f760';link.textContent='Download adapted course data · ODbL 1.0';
    el.append(link);
   }

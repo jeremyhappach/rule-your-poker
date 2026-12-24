@@ -1,3 +1,10 @@
+## Bradley Park circa 1998
+
+[Inventory](../../dev/frolf/bradley/review/park98.py) generates the versioned course.
+[Field](../../src/lib/frolf/historic.mjs) owns survey projection and contacts.
+[Scene](../../src/components/frolf/historic.mjs) renders the same landmarks.
+[Admission](../../supabase/migrations/20261224020219_frolf_bradley_1998.sql) freezes the revision across modes.
+
 ## P-Town Links · Mount Hawley conditions
 
 [Admission and recovery](../../supabase/migrations/20261222225414_links_terrain_flight.sql) freeze the flight version and seed. [Round cards](../../src/lib/hillCountry/rounds.mjs) resolve geographic wind and [shot rules](../../src/lib/hillCountry/rules.mjs) own preview and flight. [Links controls](../../src/components/hillCountry/client.mjs) opt into directional gestures and [green contours](../../src/components/hillCountry/contours.mjs) use the projected survey.

@@ -1,4 +1,5 @@
 import {add,sub,dot,norm,mul,cross,up,mesh,lerp,tau,display} from './mesh.mjs'
+import {classicMesh,followPassage} from './historic.mjs'
 import {timberField} from '../../lib/frolf/field.mjs'
 import {bag,unit,clamp,dist,feet} from '../../lib/frolf/course.mjs'
 import {woods,drawBasket,basketPoint} from './woods.mjs'
@@ -165,7 +166,7 @@ function beacon(c,cam,target,marker,w,h){
 }
 export function createView(canvas,overlay,field=timberField,signal){
   const {height,pin}=field,target=basketPoint(field)
-  const course=woods(field)
+  const course=field.inventory?classicMesh(field):woods(field)
   let render=display(canvas,course)
   const c=overlay.getContext('2d')
   const chrome=canvas.closest('#scene')?.querySelectorAll('.hud,#tools,#aim,#loftPanel,#scoutHint,#tour')??[]
@@ -201,6 +202,7 @@ export function createView(canvas,overlay,field=timberField,signal){
     const frame=sample(trace,ms),pos=ms<contactMs?hand:frame.slice(0,3)
     const bank=ms<contactMs?(style==='forehand'?-angle:angle):frame[3]
     discMesh(body,pos,bank,aim,col,ms)
+    if(field.passage&&!tour&&!map&&!scout&&ms>contactMs)followPassage(cam,field.passage,shot,pos)
     render(cam,body,pos)
     c.setTransform(ratio,0,0,ratio,0,0)
     c.clearRect(0,0,w,h);c.lineCap='round';c.lineJoin='round'
@@ -254,8 +256,8 @@ export function createView(canvas,overlay,field=timberField,signal){
         if(map){c.fillStyle=col;c.fill()}
       }
     }
-    if(!map&&!scout&&(!shot.holed||ms<contactMs))beacon(c,cam,target,marker,w,h)
-    if(marker&&(plan||map)&&(!putting||map||scout)&&(!scout||scout.stop==='basket')){
+    if((!field.passage||before[1]>=field.passage.front)&&!map&&!scout&&(!shot.holed||ms<contactMs))beacon(c,cam,target,marker,w,h)
+    if(marker&&(!field.passage||map||scout||before[1]>=field.passage.front)&&(plan||map)&&(!putting||map||scout)&&(!scout||scout.stop==='basket')){
       if(map)ring(c,marker[0],marker[1],5,'#ffcb35')
       tags.unshift([marker,'Basket · '+feet(dist(before,pin))+' ft','#ffcf50','#1f2d1c'])
     }
