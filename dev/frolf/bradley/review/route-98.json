@@ -1,10 +1,11 @@
 {
-  "version": "bradley-1998/review-1",
+  "version": "bradley-1998/review-2",
+  "previous": {"version":"bradley-1998/review-1","tee":[1860,2095]},
   "source": "Player-reviewed sketch, circa 1998. Unverified. North-up 4096 survey pixels.",
   "box": [-9977245,4968860,-9976375,4969730],
   "holes": [
     [[2095,2565],[2150,2185]],
-    [[1860,2095],[1995,2680]],
+    [[2000,2010],[1995,2680]],
     [[1890,2920],[1500,2940]],
     [[1215,2830],[1070,3100]],
     [[1345,3070],[1630,3440],[1810,3460]],

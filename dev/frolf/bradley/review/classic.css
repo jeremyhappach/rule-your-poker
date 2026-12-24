@@ -1,6 +1,7 @@
 body{background:linear-gradient(#f8f7ee,#e8eee1);min-height:100%;padding-bottom:15px}
 h1 em{font-style:normal;color:#597961}
 header a,.notes a{font-size:.89rem;font-weight:650;color:#24685a;text-underline-offset:3px}
+header nav{flex-wrap:wrap;column-gap:18px}
 main{grid-template-columns:minmax(0,1fr) 342px}
 .field{display:flex;flex-direction:column}
 .tools{padding:16px 20px}
@@ -36,6 +37,9 @@ output{font-variant-numeric:tabular-nums;min-width:46px;text-align:right}
 }
 @media(max-width:590px){
   .seg{width:100%;justify-content:space-between}
+  #views:has(#crest:not([hidden])){display:grid;grid-template-columns:repeat(6,1fr)}
+  #views button:nth-child(-n+3){grid-column:span 2}
+  #views button:nth-child(n+4){grid-column:span 3}
   #views button{padding:7px 5px;flex:1;white-space:nowrap;font-size:.76rem}
   .tools,.under,.bag{padding:12px}
   .tools{gap:12px}

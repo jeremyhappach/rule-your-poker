@@ -1,4 +1,4 @@
-import {classicField,vegetationHit} from './classic.mjs'
+import {classicField,vegetationHit,passageResult} from './classic.mjs'
 import {renderer} from './classic-scene.mjs'
 import {bag,bearing,dist,feet} from '../../../../src/lib/frolf/course.mjs'
 import {simulate,isPutt,aimPower} from '../../../../src/lib/frolf/flight.mjs'
@@ -37,15 +37,25 @@ function aerial(image,field,shot,guide){
   }
   for(const t of field.inventory)circle(t.collider,Math.max(2.8,t.collider[2]*scale),t.support==='crown'?'#e5ff9a':'#74f3db')
   line([field.tee,field.pin],'#ffffffaa',2,[4,5])
+  const labels=[[field.tee,'Tee'],[field.pin,'Basket'],[field.bush.center,'Bush']]
+  if(field.passage){
+    const {walls,x,y,front,back}=field.passage
+    for(const [l,r] of walls){
+      const axis=[[(l+r)/2,front],[(l+r)/2,back]]
+      line(axis,'#112d26',5)
+      line(axis,'#ff955d',Math.max(2,(r-l)*scale))
+    }
+    labels.push([[x,y],'Passage'])
+  }
   for(const pt of field.bush.columns)circle(pt,pt[2]*scale,'#ffb944','#ffb944')
   if(guide)line(shot.trace.map(row=>row.slice(1,3)),'#e7feff',2.5)
   circle(field.pin,6,'#ffc633')
   circle(field.tee,6,'#fff')
   circle(shot.before,4.5,'#219ceb')
   ctx.font='bold 12px system-ui'
-  for(const [point,label] of [[field.tee,'Tee'],[field.pin,'Basket'],[field.bush.center,'Bush']]){
-    const [x,y]=screen(point),left=label==='Bush'?x-63:x+12,top=label==='Basket'?y-20:y-6
-    ctx.fillStyle='#0c3029ed';ctx.fillRect(left,top-5,55,21)
+  for(const [point,label] of labels){
+    const [x,y]=screen(point),left=label==='Bush'?x-63:x+(label==='Passage'?25:12),top=label==='Basket'?y-20:y-6
+    ctx.fillStyle='#0c3029ed';ctx.fillRect(left,top-5,ctx.measureText(label).width+13,21)
     ctx.fillStyle='#fff';ctx.fillText(label,left+6,top+10)
   }
 }
@@ -54,7 +64,8 @@ async function start(){
   const [layout,data,survey,historic,modern]=await Promise.all([
     read('/route-98.json'),read('/classic.json'),read('/survey.json'),picture('/1997.jpg'),picture('/aerial.jpg')
   ])
-  const field=classicField(layout,data,survey)
+  const previous=new URLSearchParams(location.search).get('tee')==='previous'
+  const field=classicField(layout,data,survey,previous)
   const paint=renderer($('world'),$('trace'),field)
   const shots=[]
   const last=()=>shots.at(-1),lie=()=>last()?.after??field.tee
@@ -62,7 +73,20 @@ async function start(){
   let view='play',shot,animation=null,elapsed=0
   for(const disc of bag)$('disc').add(new Option(disc.name,disc.id))
   $('notice').hidden=true
-  $('spec').textContent=data.feet.toFixed(1)+' ft  ·  '+Math.round(field.bearing)+'°  ·  '+(-field.height(...field.pin)*3).toFixed(1)+' ft downhill'
+  const finish=field.height(...field.pin)*3
+  let grade=(-finish).toFixed(1)+' ft downhill'
+  if(previous){
+    $('crest').hidden=true
+    $('compare').href='/classic.html'
+    $('compare').textContent='Try lower tee'
+    $('routeLabel').textContent='PREVIOUS TEE'
+    $('feature').textContent='First reconstruction'
+    $('featureNote').textContent='The original review starts higher and omits the passage. Compare the same basket and bush from the lower tee.'
+  }else{
+    const rise=field.height(0,field.passage.y)*3
+    grade=rise.toFixed(1)+' ft up to crest · '+(rise-finish).toFixed(1)+' ft down to basket'
+  }
+  $('spec').textContent=field.feet.toFixed(1)+' ft  ·  '+Math.round(field.bearing)+'°  ·  '+grade
   function draw(){
     if(!shot)return
     const map=view==='1997'||view==='2024'
@@ -75,8 +99,10 @@ async function start(){
     for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.view===key)
     const credit=key==='1997'?'1997 © Peoria County & Merrick':'2024 © Peoria County, Pictometry, TCRPC & Illinois'
     $('caption').textContent=key==='play'?'Standing view · Adjust aim to look left or right.':
+      key==='passage'?'Looking through the opening toward the basket · Estimated passage 150 ft from the tee.':
       key==='basket'?'Approach from the fairway · Bush placement estimated.':
-      'Basket at top · Blue lie · Lime canopy estimate · Teal lower returns · Gold bush · '+credit
+      'Basket at top · Blue lie · Lime canopy estimate · Teal lower returns · Gold bush · '+
+      (previous?'':'Orange walls (estimated) · ')+credit
     draw()
   }
   function lock(busy){
@@ -89,7 +115,7 @@ async function start(){
     for(const b of $('views').children)b.disabled=busy
   }
   function result(s){
-    const contacts=[...new Set(s.events.map(e=>vegetationHit(field,e)).filter(Boolean))]
+    const contacts=[...new Set([passageResult(field,s),...s.events.map(e=>vegetationHit(field,e))].filter(Boolean))]
     if(s.events.some(e=>e.kind==='edge'))contacts.push('Survey edge')
     return [s.holed?'Chains!':feet(s.travel)+' ft throw',...contacts].join(' · ')
   }
@@ -130,6 +156,9 @@ async function start(){
     $('disc').value=d<=14?'putter':d<75?'mid':'fairway'
     $('power').value=d<=14?Math.min(100,Math.max(1,Math.round(100*aimPower(lie(),field)))):Math.min(100,Math.round(Math.sqrt(d/100)*100))
     $('loft').value=shots.length?0:4
+    if(field.passage&&!shots.length){
+      $('disc').value='distance';$('aim').value=-1.5;$('loft').value=-1
+    }
     preview()
   }
   function animate(replay){

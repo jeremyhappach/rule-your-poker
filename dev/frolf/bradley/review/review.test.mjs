@@ -6,7 +6,7 @@ import {server} from './serve.mjs'
 import {dist,geo,guideMatrix,toMap,contours,heights,sideOf,directionGap,walkTo,walkLength,betweenBridges} from './map.mjs'
 import {fieldFor,withRoundRules} from '../../../../src/lib/frolf/field.mjs'
 import {PARK_WOODS} from '../../../../src/lib/frolf/identity.mjs'
-import {classicField,vegetationHit} from './classic.mjs'
+import {classicField,vegetationHit,crestPassage,passageResult} from './classic.mjs'
 import {classicMesh} from './classic-scene.mjs'
 import {simulate} from '../../../../src/lib/frolf/flight.mjs'
 import {bearing,discRadius} from '../../../../src/lib/frolf/course.mjs'
@@ -30,6 +30,8 @@ test('private server is read only and excludes raw sources, credentials and dire
   const request=(path,method='GET')=>fetch('http://127.0.0.1:'+local.address().port+path,{method})
   assert.equal((await request('/')).status,200)
   assert.equal((await request('/classic.html')).status,200)
+  assert.equal((await request('/classic.html?tee=previous')).status,200)
+  assert.equal((await request('/classic.html?tee=unknown')).status,404)
   assert.equal((await request('/classic.py')).status,404)
   assert.equal((await request('/classic.json','POST')).status,404)
   for(const path of ['/24461470.laz','/.env','/layout.pdf','/src/','/survey.py','/../.git/config'])
@@ -109,25 +111,28 @@ test('18 projections, profiles, hole 2 evidence and current field parity',
   })
 
 test('the private 1998 layout preserves the reviewed line and walking links',()=>{
-  const {holes:routes,walkViaAfter}=read('route-98.json')
+  const {holes:routes,walkViaAfter,previous}=read('route-98.json')
   assert.equal(routes.length,18)
-  assert.deepEqual(routes[1],[[1860,2095],[1995,2680]])
+  assert.deepEqual(routes[1],[[2000,2010],[1995,2680]])
+  assert.deepEqual(previous.tee,[1860,2095])
   assert.equal(sideOf(...routes[4]),-1)
   assert.equal(sideOf(...routes[6]),1)
   assert.ok(directionGap(...routes[10],...routes[11])>170)
   assert.ok(walkLength([routes[11][1],...walkViaAfter[12],routes[12][0]])>1800)
 })
 
-test('1998 hole 2 uses ground, matching visible trunks and a playable guard',
+test('the previous 1998 tee keeps its original throws, matching visible trunks and playable guard',
   {skip:process.env.BRADLEY_SURVEY!=='1'},()=>{
     const survey=read('../../../../test-results/bradley/new/survey.json')
     const layout=read('route-98.json'),data=read('../../../../test-results/bradley/new/classic.json')
     assert.throws(()=>classicField(layout,{...data,version:'other'},survey))
-    const field=classicField(layout,data,survey),original=fieldFor(holes[1])
+    const field=classicField(layout,data,survey,true),original=fieldFor(holes[1])
     assert.notEqual(field.course,original.course)
+    assert.equal(field.course,'bradley-1998/review-1')
+    assert.equal(field.sweep,undefined)
     assert.equal(original.feet,192)
     assert.equal(original.trees,holes[1].trees)
-    near(field.mapPoint(field.tee),layout.holes[1][0])
+    near(field.mapPoint(field.tee),layout.previous.tee)
     near(field.mapPoint(field.pin),layout.holes[1][1])
     near(field.local(field.mapPoint([9,37])),[9,37])
     assert.ok(Math.abs(field.feet-316.43)<.1)
@@ -161,4 +166,83 @@ test('1998 hole 2 uses ground, matching visible trunks and a playable guard',
     const putt=shot(drive.after,{disc:'putter',aim:bearing(drive.after,field.pin),power:.25})
     assert.ok(putt.holed)
     assert.deepEqual(putt.after,field.pin)
+  })
+
+test('the lower tee climbs to the crest and preserves the pin, bush and common survey stems',
+  {skip:process.env.BRADLEY_SURVEY!=='1'},()=>{
+    const survey=read('../../../../test-results/bradley/new/survey.json')
+    const layout=read('route-98.json'),data=read('../../../../test-results/bradley/new/classic.json')
+    const field=classicField(layout,data,survey),previous=classicField(layout,data,survey,true)
+    assert.throws(()=>classicField(layout,{...data,previous:undefined},survey),/Regenerate/)
+    assert.equal(field.course,'bradley-1998/review-2')
+    assert.ok(Math.abs(field.feet-353.07)<.1)
+    assert.ok(Math.abs(field.bearing-180.43)<.1)
+    near(field.mapPoint(field.tee),layout.holes[1][0])
+    near(field.mapPoint(field.pin),previous.mapPoint(previous.pin))
+    near(field.mapPoint(field.bush.center),previous.mapPoint(previous.bush.center))
+    for(const [i,col] of field.bush.columns.entries()){
+      near(field.mapPoint(col),previous.mapPoint(previous.bush.columns[i]))
+      assert.deepEqual(col.slice(2),previous.bush.columns[i].slice(2))
+    }
+    const {vertices,forest}=classicMesh(field)
+    assert.ok(vertices.every(Number.isFinite))
+    const existing=new Map(previous.inventory.map(t=>[t.id,t.collider]))
+    assert.equal(new Set(field.inventory.map(t=>t.id)).size,forest.length)
+    let common=0
+    for(const [i,{x,y,r,h}] of forest.entries()){
+      assert.deepEqual([x,y,r,h],field.trees[i])
+      const other=existing.get(field.inventory[i].id)
+      if(!other)continue
+      // Survey coordinates are rounded to .01 ft. The two aerial overlays
+      // use different local scales and should agree within one map pixel.
+      assert.ok(3*Math.abs(dist([x,y],field.pin)-dist(other,previous.pin))<.02)
+      near(field.mapPoint([x,y]),previous.mapPoint(other),1)
+      common++
+    }
+    assert.ok(common>70)
+    const profile=Array.from({length:Math.ceil(field.pin[1])},(_,i)=>3*field.height(0,i))
+    const rise=Math.max(...profile)
+    assert.equal(profile.indexOf(rise),field.passage.y)
+    assert.ok(Math.abs(rise-9.48)<.1)
+    assert.ok(Math.abs(rise-3*field.height(...field.pin)-9.43)<.1)
+  })
+
+test('passage has two open ends, solid sides and a roof even between simulation steps',()=>{
+  const {x,y,base,front,back,half,outer,ceiling,ridge,sweep}=crestPassage(()=>3)
+  for(const sign of [-1,1]){
+    assert.equal(sweep(x,sign>0?front-1:back+1,base+1,0,sign*8,0,discRadius),undefined)
+    const wall=sweep(x,y,base+1,sign*4,0,0,discRadius)
+    assert.equal(wall.kind,'wall')
+    assert.equal(wall.normal[0],-sign)
+    assert.ok(Math.abs(wall.fraction*4+discRadius-half)<1e-6)
+    const outside=sweep(x+sign*(outer+1),y,base+1,-sign*3,0,0,discRadius)
+    assert.equal(outside.normal[0],sign)
+  }
+  assert.equal(sweep(x,y,ceiling-1,0,0,2,discRadius).kind,'roof')
+  assert.equal(sweep(x,y,ridge+1,0,0,-2,discRadius).kind,'roof')
+})
+
+test('lower tee supports both bypasses, collisions and a complete drive and putt through the passage',
+  {skip:process.env.BRADLEY_SURVEY!=='1'},()=>{
+    const survey=read('../../../../test-results/bradley/new/survey.json')
+    const field=classicField(read('route-98.json'),read('../../../../test-results/bradley/new/classic.json'),survey)
+    const drive=(aim,loft=-1)=>simulate(field.tee,[0,0],
+      {disc:'distance',style:'backhand',power:1,aim,angle:0,loft},undefined,field)
+    for(const [aim,loft,result] of [[-5,-1,'Left of passage'],[2,-1,'Right of passage'],
+        [-3,-1,'Hit wall'],[1,-1,'Hit wall'],[-1.5,0,'Hit roof'],[-1.5,2,'Over roof']]){
+      const shot=drive(aim,loft)
+      assert.equal(passageResult(field,shot),result)
+      assert.ok(shot.trace.flat().every(Number.isFinite))
+    }
+    const through=drive(-1.5)
+    assert.deepEqual(through,drive(-1.5))
+    assert.equal(passageResult(field,through),'Through passage')
+    assert.ok(through.events.some(e=>vegetationHit(field,e)==='Bush'))
+    const deflected=simulate(field.tee,[0,0],{disc:'mid',style:'backhand',power:.8,
+      aim:-4.5,angle:0,loft:2},undefined,field)
+    assert.deepEqual(deflected.events.map(e=>e.kind),['tree','roof','slide'])
+    const putt=simulate(through.after,[0,0],{disc:'putter',style:'backhand',angle:0,
+      aim:bearing(through.after,field.pin),power:.35},undefined,field)
+    assert.ok(putt.holed)
+    assert.equal(passageResult(field,putt),undefined)
   })

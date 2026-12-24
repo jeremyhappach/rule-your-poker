@@ -6,12 +6,7 @@ from survey import BOX, OUT, cloud, trees, ll, project
 
 layout = json.loads(Path(__file__).with_name('route-98.json').read_text())
 assert list(BOX) == layout['box']
-ends = np.array(layout['holes'][1])
 resolution = (BOX[2]-BOX[0])/4096
-a,b = project(ll([BOX[0],BOX[3]]+ends*[resolution,-resolution]))
-length = np.linalg.norm(b-a)
-forward = (b-a)/length
-axes = np.column_stack(([forward[1],-forward[0]],forward))
 
 
 def inventory(points):
@@ -42,16 +37,30 @@ def inventory(points):
         margin = max(24,crown['radius']*1.65) if source=='crown' else 13
         if any(np.linalg.norm(location-other)<margin for other,_ in kept):
             continue
-        record = dict(id=crown['id'], support=source,
-                      center=((crown['center']-a)@axes).round(2).tolist(),
-                      stem=((location-a)@axes).round(2).tolist(),
+        record = dict(id=crown['id'],support=source,center=crown['center'],stem=location,
                       height=round(crown['height'],1),radius=round(crown['radius'],1))
         kept.append((location,record))
-    return [t for _,t in kept if abs(t['stem'][0])<184 and -108<t['stem'][1]<length+145]
+    return [t for _,t in kept]
+
+
+def frame(items,version,tee):
+    ends = np.array([tee,layout['holes'][1][-1]])
+    a,b = project(ll([BOX[0],BOX[3]]+ends*[resolution,-resolution]))
+    length = np.linalg.norm(b-a)
+    forward = (b-a)/length
+    axes = np.column_stack(([forward[1],-forward[0]],forward))
+    local = []
+    for item in items:
+        stem = ((item['stem']-a)@axes).round(2).tolist()
+        if abs(stem[0])<184 and -108<stem[1]<length+145:
+            center = ((item['center']-a)@axes).round(2).tolist()
+            local.append(dict(item,stem=stem,center=center))
+    return dict(version=version,ends=ends.tolist(),feet=round(length,3),trees=local)
 
 
 if __name__=='__main__':
     items = inventory(cloud())
-    data = dict(version=layout['version'],ends=ends.tolist(),feet=round(length,3),trees=items)
+    data = frame(items,layout['version'],layout['holes'][1][0])
+    data['previous'] = frame(items,**layout['previous'])
     (OUT/'classic.json').write_text(json.dumps(data,separators=(',',':'),allow_nan=False))
-    print(len(items),'modern tree estimates in the historical review area')
+    print(len(data['trees']),'modern tree estimates in the historical review area')

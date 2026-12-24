@@ -1,8 +1,44 @@
-import {add,mul,mesh,rgb,tau,display} from '../../../../src/components/frolf/mesh.mjs'
+import {add,mul,mesh,rgb,tau,display,cross,norm,sub,up} from '../../../../src/components/frolf/mesh.mjs'
 import {camera,sample} from '../../../../src/components/frolf/view.mjs'
 import {discMesh} from '../../../../src/components/frolf/player.mjs'
 import {woods,drawBasket,basketPoint} from '../../../../src/components/frolf/woods.mjs'
 import {bag,seed,unit,clamp} from '../../../../src/lib/frolf/course.mjs'
+
+// The finish and roof shape are illustrative. In particular the gable
+// closes only the roof space, leaving a clear line through both ends.
+function drawPassage(m,{x,base,front,back,outer,walls,ceiling,eave,ridge}){
+  const rng=seed(19982),stone=rgb('#d0b999')
+  function block(a,b,start,end,low,high,col){
+    for(const [l,r] of [[a,b],[b,a]]){
+      const [u,v]=l<r?[start,end]:[end,start]
+      m.quad([l,u,low],[r,u,low],[r,u,high],[l,u,high],col)
+      m.quad([r,u,low],[r,v,low],[r,v,high],[r,u,high],col)
+    }
+  }
+  for(const [a,b] of walls){
+    block(a+.007,b-.007,front+.007,back-.007,base-.5,ceiling,'#776a54')
+    for(let i=0;i<14;i++){
+      const top=ceiling-i*.27
+      for(let y=front-(i%2)*.32;y<back;y+=.64){
+        const tint=(.88+rng()*.18)*(i<2?.8:1)
+        block(a,b,Math.max(y,front),Math.min(y+.63,back),top-.26,top,mul(stone,tint))
+      }
+    }
+  }
+  const l=x-outer,r=x+outer
+  block(l,r,front,back,ceiling,eave,'#8a6040')
+  m.quad([l,front,ceiling],[l,back,ceiling],[r,back,ceiling],[r,front,ceiling],'#60513f')
+  for(const [a,b] of [[front,back],[back,front]]){
+    const [u,v]=a===front?[l,r]:[r,l]
+    m.triangle([u,a,eave],[v,a,eave],[x,a,ridge],'#c09460')
+    for(const t of [u,v]){
+      m.tube([t,a,eave],[x,a,ridge],.055,.055,'#493c2f',6)
+    }
+    m.quad([u,a,eave],[x,a,ridge],[x,b,ridge],[u,b,eave],'#4a6761')
+    for(let y=front+.3;y<back;y+=.3)
+      m.tube([u,y,eave],[x,y,ridge],.018,.018,'#364b48',4)
+  }
+}
 
 // The normal grass, survey surface, tee and path rasterization, with a
 // separate measured canopy instead of the game's illustrative tree model.
@@ -62,6 +98,11 @@ export function classicMesh(field){
     m.oval([u,v,z+h*.88],w*.68,w*.63,h*.12,mul(leaf,1.07),9,5,noisy)
     forest.push({x,y,r,h,start,crown,end:offset()})
   }
+  if(field.passage){
+    const {x,front,back,outer}=field.passage
+    for(let y=front+.5;y<back;y+=1.2)shadow(x+.45,y,outer+.85,.4)
+    drawPassage(m,field.passage)
+  }
   // All guard lobes have a physical footprint. Keep these visible even
   // in the basket camera so the approach and the available gaps are clear.
   for(const [x,y,r,h] of field.bush.columns){
@@ -90,6 +131,30 @@ export function classicMesh(field){
   return {vertices:all,forest,pin}
 }
 
+// Keep the chase camera on the same side of the wall as the disc. The
+// standard offset would fly through the roof and lose the disc at the crest.
+function followPassage(cam,passage,shot,pos){
+  const {x,front,back,ceiling,outer}=passage
+  const t=clamp(Math.min((cam.eye[1]-front+16)/12,(back+10-cam.eye[1])/10),0,1)
+  if(!t)return
+  const entry=shot.trace.find(row=>row[2]>=front)
+  if(!entry||shot.before[1]>=front)return
+  const side=entry[1]-x,blend=t*t*(3-2*t)
+  if(Math.abs(side)>outer+3)return
+  if(Math.abs(side)>outer){
+    const offset=Math.sign(side)*Math.max(Math.abs(side),outer+.9)
+    cam.eye[0]+=(x+offset-cam.eye[0])*blend
+  }else if(entry[3]<ceiling){
+    cam.eye[0]+=(x-cam.eye[0])*blend
+    cam.eye[2]+=(ceiling-.7-cam.eye[2])*blend
+  }else return
+  // Keep the existing projection and the WebGL camera in agreement.
+  const forward=norm(sub(pos,cam.eye)),right=norm(cross(forward,up))
+  cam.forward.splice(0,3,...forward)
+  cam.right.splice(0,3,...right)
+  cam.topAxis.splice(0,3,...cross(right,forward))
+}
+
 export function renderer(canvas,overlay,field){
   const render=display(canvas,classicMesh(field)),target=basketPoint(field)
   const ctx=overlay.getContext('2d')
@@ -102,8 +167,12 @@ export function renderer(canvas,overlay,field){
       if(c.height!==Math.round(h*scale))c.height=Math.round(h*scale)
     }
     const scout=view==='basket'?{stop:'basket',yaw:-shot.aim-38,zoom:1.18}:null
-    const cam=camera(shot,ms,w,h,false,scout,field)
-    if(!scout){
+    const close=view==='passage'&&field.passage
+    const cam=close?camera({...shot,before:[close.x,close.front-9],aim:0,loft:0,putting:false},0,w,h,false,null,field)
+      :camera(shot,ms,w,h,false,scout,field)
+    if(close){
+      cam.eye[1]+=4.15;cam.eye[2]+=.95
+    }else if(!scout){
       // Move from a standing viewpoint into the game's chase camera.
       const shift=(shot.putting?3.15:4.15)*clamp(1-(ms-shot.contactMs)/600,0,1)
       const [x,y]=unit(shot.aim)
@@ -113,6 +182,7 @@ export function renderer(canvas,overlay,field){
     drawBasket(body,chains?ms-chains.ms:-1,target)
     const color=bag.find(d=>d.id===shot.disc).color
     const [x,y,z,bank]=sample(shot.trace,ms),pos=[x,y,z]
+    if(field.passage&&view==='play'&&ms>shot.contactMs)followPassage(cam,field.passage,shot,pos)
     if(!planning&&ms>=shot.contactMs)discMesh(body,pos,bank,shot.aim,color,ms)
     render(cam,body,pos)
     ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,w,h)
@@ -127,7 +197,9 @@ export function renderer(canvas,overlay,field){
       ctx.strokeStyle='#102b2b9c';ctx.lineWidth=4;ctx.stroke()
       ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();ctx.setLineDash([])
     }
-    if(!planning||!guide||scout)return
+    if(!planning||!guide||scout||close)return
+    // The pin is below the skyline here. Its tag would cover the opening.
+    if(field.passage&&shot.before[1]<field.passage.front)return
     const p=cam.project(add(target,[0,0,1.8]))
     if(!p||p[0]<0||p[0]>w)return
     const xx=clamp(p[0],48,w-48),yy=clamp(p[1]-58,20,h-22)

@@ -127,6 +127,22 @@ export function simulate(lie,wind,{disc,style,angle,aim,power,error=0,loft},fore
     const gravity=putting||bounced?g:0
     const dz=grounded?height(x+dx,y+dy)-floor:(vz-gravity*dt/2)*dt
     vz-=gravity*dt
+    // Only fields supplying solid geometry participate. Resolve at the
+    // first contact so a fast throw cannot skip through a thin wall.
+    const solid=field.sweep?.(x,y,z,dx,dy,dz,discRadius)
+    if(solid){
+      const {fraction,normal:[a,b,c]}=solid
+      x+=dx*fraction+a*.001;y+=dy*fraction+b*.001;z+=dz*fraction+c*.001
+      const normal=vx*a+vy*b+vz*c,keep=c>0?.995:.6
+      vx=keep*(vx-normal*a)-.32*normal*a
+      vy=keep*(vy-normal*b)-.32*normal*b
+      vz=keep*(vz-normal*c)-.32*normal*c
+      bank*=.6;bounced=true
+      // A slide down the same surface is one contact in the replay.
+      if(c>0&&events.at(-1)?.kind===solid.kind)mark()
+      else event(solid.kind)
+      continue
+    }
     if(Math.abs(x-pin[0])<1&&Math.abs(y-pin[1])<1){
       const [gap,f]=near(x,y,dx,dy,pin)
       const h=z+f*dz-rootZ

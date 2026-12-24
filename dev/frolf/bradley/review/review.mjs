@@ -26,7 +26,7 @@ const map=atlas(survey,{'1997':historic,'2024':recent},(key,p)=>{
 })
 const memories=[
   'Throw away from the road.',
-  'Turn back toward the road for a longer throw. A huge bush guards the basket.',
+  'Climb through a tight tree corridor toward the road. Throw through or around a solid-sided passage with open ends near the crest, then downhill to a basket guarded by a huge bush.',
   'Cross the road after 2. The third is shorter and climbs uphill.',
   'Cross the road again. A short, straight shot finishes inside a ring of trees.',
   'Cross the road again. This longer hole bends left.',

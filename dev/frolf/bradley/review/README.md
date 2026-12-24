@@ -3,26 +3,39 @@
 ## Throw the 1998 pilot
 
 [Play hole 2](http://127.0.0.1:4268/classic.html) in the local review server.
-Use Throw for the standing view and Basket for the approach. Choose a disc,
-set release, bank, aim, power and loft, then throw through to the chains.
+Use Throw for the standing view, Passage for the crest and Basket for the
+approach. The preset distance drive goes through the opening. Try −5° aim
+to pass on the left, +2° on the right, or −3° to catch the wall. Restore the
+preset with Restart and set loft to 0° to hit the underside of the roof.
 The flight guide can be disabled. Switch between the two photos to compare
-the same projected lie, trunks, bush and planned line. Both photos face
+the same projected lie, trunks, estimated walls, bush and planned line. Both photos face
 down the fairway. Undo, replay and restart operate on this page alone.
 
 The player recognized the approximate routing in `route-98.json` on the
 1997 photo. It preserves all 18 proposed lines and intermediate walk points
 in the existing survey frame. The long walk to 13 is remembered, the route
 over either bridge is conjecture, and the return from 18 remains unknown.
-Only 2 is playable here. Its estimated endpoints give 316.4 ft in the
-Illinois West survey, bearing 167° and a net drop of 8.7 ft on the 2022 DEM.
-The last stretch falls away toward the road. The 2025 course uses a
-different tee, pin and bearing for its second hole.
+Only 2 is playable here. Review 2 moves the tee lower to match the remembered
+climb. In the Illinois West survey this line measures 353.1 ft at 180.4°.
+The 2022 DEM rises 9.5 ft in the first 150 ft and drops 9.4 ft to the pin.
+The [previous tee](http://127.0.0.1:4268/classic.html?tee=previous) plays
+316.4 ft at 167° with a net drop of 8.7 ft and no passage. Both versions
+share the same estimated basket. The 2025 course has a different second hole.
+
+The player recalls solid sides and two open ends near the crest. Neither
+the aerial nor the modern ground model verifies the historical structure.
+The trial passage is 18 ft long, centered 150 ft forward and 9 inches right,
+with a nominal 10 ft square opening. The masonry and pitched roof are
+illustrative. The shared simulator checks swept contact with the two walls
+and roof only when the field supplies that geometry. The openings are clear
+in both directions. The distance and elevation figures describe the proposed
+line, not a surveyed historical tee.
 
 `classic.py` works across both point cloud tiles before clipping the scene.
 It favors low vertical support, then clusters in at least three height bands
 spanning more than 10 ft, then isolated crown centers. Nearby competing
-peaks are suppressed. For the provisional layout, 114 stems remain after
-excluding the road surface, including 23 inferred from crowns alone. Even a
+peaks are suppressed. For the lower tee, 118 stems remain after
+excluding the road surface, including 21 inferred from crowns alone. Even a
 return cluster can be a limb. The aerials are for checking the corridor and
 tree stands. They cannot confirm exact historical trunk positions, sizes,
 or individual trees. Height and canopy radius come from the modern cloud.
@@ -31,8 +44,9 @@ The road centerlines use OpenStreetMap way IDs recorded with each polyline.
 
 `classic.mjs` projects the ground and paths and supplies collision cylinders
 directly to the shared Frolf simulator. `classic-scene.mjs` renders their
-matching trunks. The guard bush is a memory-based estimate, 17 ft short and
-5 ft left, roughly 17 ft across and 11 ft high. Its overlapping columns
+matching trunks. The guard bush stays in its first estimated position on the
+aerial. It is now about 18 ft short and 1 ft left from the lower tee, roughly
+17 ft across and 11 ft high. Its overlapping columns
 use ordinary vegetation contact. Test low shots, loft and both sides.
 No historical OB or par is assigned. This is calm, direct-control practice
 with the shared fixed putt and adjustable loft. The private version is absent
@@ -54,8 +68,8 @@ origin. No account, game server, database or score submission is involved.
 ## What to verify
 
 The player remembers walking away from the road on 1, turning back for a longer
-2, and throwing toward a basket guarded by a large bush around 1998. The
-first two looked OK to the player at review, without a precise pin survey.
+2, climbing through a tight tree corridor, throwing through or around a passage
+at the crest, then descending toward a basket guarded by a large bush.
 From there the player crossed the road to a shorter uphill 3, crossed again
 to a short straight 4 with the pin inside a ring of trees, and crossed again
 to a longer dogleg left on 5. Hole 6 played shorter and uphill with a giant
