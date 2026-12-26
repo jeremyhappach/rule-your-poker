@@ -17,7 +17,7 @@ import {
 } from '@/lib/drop357/fastRound';
 
 type Props = ComponentProps<typeof EnforcedBoard>;
-type Session = { deal: Deal; draft: ReturnType<typeof initialDraft>; moves: Move[] };
+type Session = { deal: Deal; draft: ReturnType<typeof initialDraft>; moves: Move[]; cue?: Props['cue'] };
 class Rejected extends Error {}
 async function request<T>(endpoint: string, op: string, body: Record<string, unknown>): Promise<T> {
   const { child, ...payload } = body;
@@ -185,7 +185,13 @@ export function LocalBoard(props: Props & {
       const draft = advance(session.deal, session.draft, move);
       const log = await journal.append(key, roundId, session.moves, move);
       if (!alive.current) return;
-      const next = { deal: session.deal, draft, moves: log.actions };
+      // Only a fresh append carries audio into the painted board. A restored
+      // prefix, checkpoint or finish receipt must never replay those moves.
+      const next: Session = {
+        deal: session.deal, draft, moves: log.actions,
+        cue: { requestId: key + ':' + log.actions.length, roundId: draft.board.roundId,
+          revision: props.revision, intent: move },
+      };
       current.current = next;
       setView(next);
       if (draft.complete) await submit(next);
@@ -202,6 +208,7 @@ export function LocalBoard(props: Props & {
   const projected = {
     ...props,
     board: view ? { ...props.board, ...view.draft.board } : props.board,
+    cue: view?.cue ?? null,
     canAct: !!view && !error && !saving && !view.draft.complete && props.canAct,
     error: error || props.error,
     reconnect: recover,

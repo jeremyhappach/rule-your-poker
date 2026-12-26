@@ -21,6 +21,7 @@ export interface FiveAliveBoardProps {
   onReconnect?:()=>void;
   reveal?:FiveAliveReveal; onRevealComplete?:(id:string)=>void;
   opponentReview?:boolean;
+  reviewAnswer?:string;
   compactHeader?:boolean;
   headerOpponent?:GameplayOpponent;
 }
@@ -29,7 +30,7 @@ const EMPTY_GUESSES:FiveAliveGuess[]=[];
 const PRIORITY:Record<FiveAliveColor,number>={absent:1,present:2,correct:3};
 
 /** View only: no answer, score, progression, or persistence authority. */
-export function FiveAliveBoard({mode,round,score,opponentScore,opponentName='Opponent',current,pending,error,onSubmit,onBack,onRules,onAbandon,onWrongGuess,onHelperDrop,invalidAttempt,notice,summary,award,scoreRef,onReconnect,reveal,onRevealComplete,opponentReview=false,compactHeader=false,headerOpponent}:FiveAliveBoardProps){
+export function FiveAliveBoard({mode,round,score,opponentScore,opponentName='Opponent',current,pending,error,onSubmit,onBack,onRules,onAbandon,onWrongGuess,onHelperDrop,invalidAttempt,notice,summary,award,scoreRef,onReconnect,reveal,onRevealComplete,opponentReview=false,reviewAnswer,compactHeader=false,headerOpponent}:FiveAliveBoardProps){
   const [draft,setDraft]=useState('');
   const [flip,setFlip]=useState<{id:string;column:number;phase:'close'|'open'}|null>(null);
   const finished=useRef<string|null>(null);
@@ -87,7 +88,7 @@ export function FiveAliveBoard({mode,round,score,opponentScore,opponentName='Opp
     <header className="five-alive-header"><button type="button" onClick={onBack}>{mode==='async'?'‹ Match':'‹ Arcade'}</button>
       {onRules?<button type="button" onClick={onRules} aria-label="Rules and information">ⓘ</button>:<span/>}
       {mode==='arcade'?<button type="button" onClick={onAbandon} disabled={!onAbandon}>Abandon</button>:<span aria-hidden="true"/>}</header>}
-    <div className="five-alive-body">
+    <div className="five-alive-body" data-review={opponentReview||undefined}>
       {!compactHeader&&<><div className="five-alive-title"><span>P-Town Originals</span><h1><FiveAliveLogo/></h1></div>
       <div className="five-alive-scores"><div className="five-alive-score" ref={scoreRef}><span>You</span><strong>{score.toLocaleString()}</strong></div>
         <div className="five-alive-round">Word {round} of 3<div className="five-alive-dots" aria-hidden="true">{[1,2,3].map(i=><i key={i} data-active={i===round}/>)}</div></div>
@@ -135,6 +136,7 @@ export function FiveAliveBoard({mode,round,score,opponentScore,opponentName='Opp
           </div>;
         })}
       </div>}
+      {opponentReview&&reviewAnswer&&<p className="five-alive-review-answer">Target word <strong>{reviewAnswer}</strong></p>}
 
       {!!current&&(!current.completed||!!reveal)&&!opponentReview&&!waiting&&!summary&&<div className="five-alive-keyboard" aria-label="Keyboard">{KEYS.map((line,index)=><div className="five-alive-keys" key={line}>
         {index===2&&<button type="button" onClick={()=>press('ENTER')} disabled={!canPlay} className="five-alive-key-wide">Enter</button>}

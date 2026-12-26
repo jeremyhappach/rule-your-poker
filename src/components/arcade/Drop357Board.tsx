@@ -11,7 +11,7 @@ import {TriScorePill,TriRoundIntro,useTriRoundPresentation} from '@/components/t
 import type {useDrop357} from '@/hooks/useDrop357';
 import {useDrop357Audio} from '@/hooks/useDrop357Audio';
 import {isSoundSurfaceVisible} from '@/lib/audio/presentationSound';
-import {approvedSound} from '@/lib/audio/approvedSounds';
+import {dropActionCue} from '@/lib/drop357/audio';
 import {platformAudio} from '@/lib/audio/platformAudio';
 import './drop357.css';
 import {usePresentedScoreAudio} from '@/hooks/usePresentedScoreAudio';
@@ -37,12 +37,12 @@ export function Drop357Board({game,userId,liveEntry,arcade=true,interactive=true
   if(!arcade||v.status==='active'||done.current)return;
   if(v.status==='abandoned'||game.bornEnded||r&&tally>=8000+bonusDelay){done.current=true;navigate('/arcade/357-drop?result='+runId,{replace:true});}
  },[arcade,v.status,game.bornEnded,r,tally,bonusDelay,navigate,runId]);
+ const hasNextCard=v.current!==null;
  useEffect(()=>{
-  if(!game.cue||game.cue.intent.type==='abandon')return;
-  const cue=approvedSound(game.cue.intent.type!=='pass'?'slide':'flip');
-  platformAudio.present({userId,id:'357-action:'+runId+':'+game.cue.requestId,cue:isSoundSurfaceVisible(surface.current)&&cue?
-   {...cue,policy:{priority:50,group:'357-action',intervalMs:0}}:undefined});
- },[game.cue,runId,userId]);
+  if(!game.cue||game.cue.roundId!==v.roundId||game.cue.intent.type==='abandon'||v.result?.reason==='timeout')return;
+  platformAudio.present({userId,id:'357-action:'+runId+':'+game.cue.requestId,
+   cue:isSoundSurfaceVisible(surface.current)?dropActionCue(game.cue.intent.type,hasNextCard):undefined});
+ },[game.cue,runId,userId,v.roundId,hasNextCard,v.result?.reason]);
  const locked=!interactive||v.phase!=='playing'||v.status!=='active'||game.pending||!game.ready||game.now>=v.deadline;
  const showFinal=arcade&&v.status==='completed'&&!!r&&(game.bornEnded||tally>=5000+bonusDelay);
  if(showFinal){

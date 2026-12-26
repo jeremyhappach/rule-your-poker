@@ -50,6 +50,7 @@ function ReviewPlayback({scoreAfter,event,own,opponent,prior,userId,matchId,oppo
  const finishIntro=useCallback(()=>setIntroduced(true),[]);
  return <>{introduced&&<button type="button" className="async-result-ok async-review-skip" onClick={()=>void onComplete('skip')}>Skip</button>}<FiveAliveBoard mode="async" opponentReview round={event.round} score={scoreAfter?.[0]??prior[0]} opponentScore={opponentScore} opponentName={opponentName} current={{completed:true,guesses:introduced?guesses:[]}} pending onSubmit={()=>{}} onBack={onBack} onRules={onRules}
   notice={!introduced?<FiveAliveIntro inline onSkip={()=>void onComplete('lobby')} identity={event.id+':intro'} title={`Viewing ${opponentName}’s Word ${event.round} results`} matchId={matchId} userId={userId} onDone={finishIntro}/>:<div className="five-alive-review-label" role="status"><strong>Word {event.round} results</strong>{finalDone?<OpponentScore opponentName={opponentName} id={event.id} opponent={opponent} from={prior[1]} to={scoreAfter?.[1]??prior[1]+(opponent.score??0)} userId={userId} onScore={setOpponentScore} onDone={onComplete}/>:<><p>{opponentName}: Revealing…</p><p>You: {fiveAliveOutcome(own)}</p></>}</div>}
+  reviewAnswer={introduced?own.answer:undefined}
   reveal={introduced&&!finalDone?{id:event.id+':row:'+row,row}:undefined} onRevealComplete={finish}
   error={error} onReconnect={error?()=>void onComplete():undefined}/></>;
 }

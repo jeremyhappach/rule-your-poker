@@ -31,8 +31,10 @@ export function Drop357AwardBoard({game,board,userId,playback,controls,opponent}
  const frame=dropReplayFrame(plan,elapsed),step=frame.current,flight=frame.flight;
  usePresentedScoreAudio(userId,audio&&!reduced&&!game.error&&!document.hidden&&step&&step.amount>0&&elapsed>=step.countAt&&elapsed<step.end?scope+':'+step.key:null,
   step?{from:step.from,to:step.to,startedAt:step.countAt,endsAt:step.end}:null,elapsed);
- const presented=reading?{...game,cue:null,now:board.result!.completedAt+playback.elapsed,liveLanes:reduced?[]:[2]}:
-  {...game,now:1_000_000+elapsed,cue:null,liveLanes:!reduced && step?.lane!=null?[step.lane]:[],snapshot:{...game.snapshot!,laneResults:board.laneResults.map((lane,i)=>
+ // Server-enforced play can switch to this board on the final accepted move.
+ const cue=own&&board.result?.reason==='filled'?game.cue:null;
+ const presented=reading?{...game,cue,now:board.result!.completedAt+playback.elapsed,liveLanes:reduced?[]:[2]}:
+  {...game,now:1_000_000+elapsed,cue,liveLanes:!reduced && step?.lane!=null?[step.lane]:[],snapshot:{...game.snapshot!,laneResults:board.laneResults.map((lane,i)=>
   lane?{...lane,completedAt:1_000_000+(plan.steps[i]?.start??0)}:null)}};
  return <Drop357Board game={presented} userId={userId} liveEntry={false} arcade={false} interactive={false} replay controls={controls} ownAward={own} opponent={opponent}
   revealedLanes={reading?3:frame.revealedLanes} visibleCards={own?3:frame.revealedLanes}

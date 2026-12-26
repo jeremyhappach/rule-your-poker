@@ -1,3 +1,20 @@
+# 5Alive opponent results and 357 Drop sounds · December 26, 2026 · phone smoke pending
+
+5Alive shows the viewer’s completed target below the grid throughout the
+opponent replay, including six misses. Incorrect guesses stay hidden and the
+successful row still reveals its letters after the last flip.
+
+357 Drop plays a slide on placement and a flip as the next card turns over.
+Pass plays one flip. A committed carry plays one slide. Fast play uses a fresh
+saved move in Arcade and Async. Restoring a round stays silent. Scores, clocks,
+rules and server state are unchanged.
+
+Local checks passed across 145 focused tests, the full release build and
+isolated browser fixtures. Seven phone layouts kept the target visible.
+Web Audio checks covered the slide and flip together, Pass, staged and confirmed
+carries, mute and restore. Confirm both replays and card sounds on a phone.
+Checkpoint `five-alive-357-drop-presentation-20261226`.
+
 # Bullseye and P-Town Links · December 26, 2026 · owner smoke pending
 
 [Real-money financial gate PASS](BULLSEYE_LINKS_MONEY.md) for two-player

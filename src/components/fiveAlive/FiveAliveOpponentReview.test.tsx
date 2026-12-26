@@ -3,12 +3,13 @@ import {afterEach,expect,it,vi} from 'vitest';
 import {act,cleanup,render,screen} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import {FiveAliveOpponentReview} from './FiveAliveOpponentReview';
+import type {FiveAliveGuess} from './FiveAliveBoard';
 import {endAnimation} from './animationTestEvent';
 const {rpc,audio}=vi.hoisted(()=>({rpc:vi.fn(),audio:vi.fn()}));
 vi.mock('@/lib/delayed/client',()=>({delayedRpc:rpc}));
 vi.mock('./useFiveAliveScoreAudio',()=>({useFiveAliveScoreAudio:audio}));
 afterEach(()=>{cleanup();vi.useRealTimers();vi.restoreAllMocks();rpc.mockReset();audio.mockReset();});
-const wrong={word:'STARE',feedback:['absent','present','absent','absent','correct'] as any};
+const wrong:FiveAliveGuess={word:'STARE',feedback:['absent','present','absent','absent','correct']};
 const right={word:'APPLE',feedback:Array(5).fill('correct')};
 const result={answer:'APPLE',difficulty:1,solved:true,score:800,guesses:[right]};
 const props={childId:'child',matchId:'match',remaining:['review'],event:{id:'review',round:2,seen:false},own:result,opponent:{...result,score:392,guesses:[wrong,wrong,right]},prior:[1600,490] as [number,number],userId:'me',opponentName:'Hap',onDone:vi.fn(async()=>{}),onBack:vi.fn(),onRules:vi.fn()};
@@ -18,7 +19,9 @@ it('introduces the exact word, reveals each row, holds calculations, counts only
  vi.useFakeTimers();rpc.mockResolvedValue({seen:false});let frame:FrameRequestCallback=()=>{};
  vi.spyOn(window,'requestAnimationFrame').mockImplementation(cb=>{frame=cb;return 1;});vi.spyOn(window,'cancelAnimationFrame').mockImplementation(()=>{});
  const ui=mount();await act(async()=>{});expect(screen.getByText('Viewing Hap’s Word 2 results')).toBeTruthy();
+ expect(screen.queryByText('APPLE')).toBeNull();
  await act(async()=>vi.advanceTimersByTime(1800));
+ expect(screen.getByLabelText('Guess board').nextElementSibling?.textContent).toBe('Target word APPLE');
  expect(screen.queryByLabelText('Keyboard')).toBeNull();expect(screen.getByLabelText('Guess board').textContent).not.toContain('STARE');
  row(ui.container);expect(screen.getByLabelText('Guess board').textContent).not.toContain('STARE');
  expect([...ui.container.querySelectorAll('.five-alive-row')[0].querySelectorAll('[data-color]')].map(t=>t.getAttribute('data-color'))).toEqual(wrong.feedback);
@@ -38,6 +41,8 @@ it.each([true,false])('distinguishes sixth-guess solve=%s and retains zero on a 
  expect(screen.queryByText('Hap: '+(solved?'6 guesses':'Failed'))).toBeNull();for(let i=0;i<6;i++){expect(screen.getByLabelText('Guess board').textContent).toBe('');row(ui.container);}
  expect(screen.queryByText('Hap: '+(solved?'6 guesses':'Failed'))).toBeNull();
  expect(screen.getByLabelText('Guess board').textContent).toBe(solved?'APPLE':'');
+ expect(screen.getByLabelText('Guess board').nextElementSibling?.textContent).toBe('Target word APPLE');
+ expect(ui.container.textContent).not.toContain('STARE');
  expect(screen.getByText((_text,el)=>el?.matches('.five-alive-score-line')===true&&el.textContent===(solved?'Hap: 6 = 168 × 0.8 = 134':'Hap: 6 = 0'))).toBeTruthy();
 });
 it('does not acknowledge interruption and skips an already seen receipt',async()=>{
@@ -54,4 +59,5 @@ it('interrupts the first frame for zero points without waiting five seconds',asy
  await act(async()=>vi.advanceTimersByTime(12000));
  expect(rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack')).toHaveLength(1);
  expect(screen.queryByLabelText('Guess board')).toBeNull();
+ expect(screen.queryByText('APPLE')).toBeNull();
 });
