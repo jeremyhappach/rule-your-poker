@@ -1,3 +1,17 @@
+# P-Town Links in Kids Corner · December 26, 2026 · phone smoke pending
+
+The third Kids Corner tile opens solo P-Town Links at `/kids/hill-country`.
+It uses the regular course picker, saved rounds, scorecards and shot rules.
+The [access migration](../../supabase/migrations/20261226223842_kids_links.sql) passed
+the [rollback checks](../../dev/kid-access/links-proof.mjs) before and after
+installation. The local Kids browser check covered all three games, including
+a swing, reload, resume, abandon and return. Regular Links and practice passed
+their existing browser checks.
+
+On a kid account, open Links, take a shot, leave and resume the same round.
+Confirm there are no Live or Practice links and that Back returns to Kids Corner.
+Checkpoint `kids-links-20261226`.
+
 # P-Town Links Async hole results · December 26, 2026 · phone smoke pending
 
 Each pair of completed cards opens one opponent replay in course order.

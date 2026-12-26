@@ -1,13 +1,13 @@
-# Kid-account access — December 2, 2026
+# Kid-account access — December 26, 2026
 
 The authenticated user attribute is `public.account_access.kid`, alongside the
 existing approval authority. It is non-null with a false default; the signup
 trigger omits it and cannot adopt user metadata. Roles, approval, profile data,
 balances, existing obligations, rules and recovery are preserved.
 
-Jeremy explicitly selected only **Charlie’s Challenge** and **River City Run**.
-He confirmed full River City Run, including blackjack using earned game points.
-Neither game writes wallets, stakes or multiplayer settlement. New games require
+Jeremy selected **Charlie’s Challenge**, **River City Run** and **P-Town Links**.
+River City Run includes blackjack using earned game points. Links is solo only.
+None of these games writes wallets, stakes or multiplayer settlement. New games require
 an explicit allowlist change; no catalog category automatically admits a game.
 
 `admin_set_kid` is the admin-only, serialized, idempotent mutation. Existing
@@ -18,7 +18,7 @@ not remove any retained role, but it prevents that role from granting access.
 Database enforcement combines the default-deny PostgREST request guard,
 restrictive RLS on application tables, Storage and private Realtime messages,
 fresh account locks on full-access commands, and explicit game checks on the
-service-only Arcade start/load/commit/leaderboard owners. The only direct reads
+service-only Arcade owners. The only direct reads
 for kids are a redacted access snapshot, their access revision, and their two
 allowlisted games’ revision notices. Auth update, identity-link and MFA triggers
 protect account changes outside PostgREST. Voice transcription and push delivery
@@ -35,10 +35,24 @@ The account gate mounts a separate Kids Arcade tree for kid accounts, before
 normal navigation, notifications, preferences or account controls can mount.
 Realtime changes immediately restrict mounted content. A newer access revision
 also rejects an older initial response and schedules the pending refresh once.
-Focus/reconnect rechecks are event-driven. The two shared game components accept
+Focus/reconnect rechecks are event-driven. The shared game components accept
 navigation/chrome options; their rules and progression are unchanged.
 
-Validation:
+## December 26 · Links
+
+The [Links migration](../../supabase/migrations/20261226223842_kids_links.sql) extends
+the allowlist and scopes the shared golf and Frolf RPC to approved golf course
+hashes for kids. The service checks both the request and the saved card.
+Kids cannot use retained admin privileges to practice. Live and Async still
+require full access. Links resumes from its own service and needs no additional
+direct table reads or Realtime grants.
+
+Run `node dev/kid-access/links-proof.mjs --installed` to generate the rollback
+SQL. Use `--candidate` to include the migration. Both passed for regular and
+restricted accounts, including duplicate actions, terminal state, suspension,
+role preservation, saved Frolf isolation and no multiplayer or ledger writes.
+
+## Original December 2 validation
 
 - Hosted candidate transaction proof passed false signup defaults (including
   forged metadata), admin/nonadmin/raw-write tests, retained-role denial,
@@ -62,12 +76,12 @@ Validation:
   denials, assets and phone sign-in mount passed. Production error/fatal logs
   returned no entries. Signed-in owner gameplay smoke remains pending.
 
-Reproduce SQL artifacts with `node dev/kid-access/build-proof.mjs`; the resulting
-candidate/installed files end in ROLLBACK. UI proof:
+The original `node dev/kid-access/build-proof.mjs` targets Charlie version 1,
+which is no longer open to new games. Run the current browser fixture with
 `node dev/kid-access/browser.mjs`. Local evidence remains under
 `dev/kid-access/evidence/` and is excluded from source control.
 
-Publication/install receipts are recorded in CURRENT_RELEASE. Owner smoke:
-enable Kid mode in Players, sign in or keep that session open, confirm only the
-two games and logout, try `/game/...`, `/arcade`, and an Async deep link, play
-both games, then disable Kid mode and confirm regular access and Kids Corner.
+For owner smoke, enable Kid mode in Players, sign in or keep that session open,
+confirm only the three games and logout, try `/game/...`, `/arcade`, and an
+Async deep link, play all three games, then disable Kid mode and confirm
+regular access and Kids Corner.

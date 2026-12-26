@@ -8,9 +8,34 @@ beforeEach(()=>{vi.restoreAllMocks();process.env.RUN21_SUPABASE_URL='https://xvh
 afterEach(()=>{vi.useRealTimers();vi.unstubAllGlobals();});
 const user='11111111-1111-4111-8111-111111111111';
 function network(kid=true){return vi.fn().mockResolvedValueOnce(Response.json({id:user})).mockResolvedValueOnce(Response.json({userId:user,enabled:true,kid,revision:2}));}
-it('keeps the two explicit allowlists identical',()=>{const sql=readFileSync('supabase/kid-access/core.sql','utf8');expect(KIDS_GAMES).toEqual(['charlies-challenge','river-city-run']);expect(sql).toContain("game IN ('charlies-challenge','river-city-run')");});
+it('keeps the product and database allowlists identical',()=>{
+ const sql=readFileSync('supabase/migrations/20261226223842_kids_links.sql','utf8');
+ expect(KIDS_GAMES).toEqual(['charlies-challenge','river-city-run','hill-country']);
+ expect(sql).toContain("game in ('"+KIDS_GAMES.join("','")+"')");
+});
 it.each(['/game/'+user,'/arcade','/arcade/run21','/kids/../game/'+user,'/kids/run21','/kids/charlies-challenge/admin','/kids/river-city-run/run/'+user])('rejects unauthorized route %s',path=>expect(isKidsPath(path)).toBe(false));
-it.each(['/kids','/kids/','/kids/charlies-challenge','/kids/charlies-challenge/run/'+user,'/kids/river-city-run'])('admits exact kid route %s',path=>expect(isKidsPath(path)).toBe(true));
+it.each(['/kids','/kids/','/kids/charlies-challenge','/kids/charlies-challenge/run/'+user,'/kids/river-city-run','/kids/hill-country'])('admits exact kid route %s',path=>expect(isKidsPath(path)).toBe(true));
+it.each(['/kids/hill-country/practice','/kids/frolf','/arcade/hill-country'])('rejects non-Kids Links routes %s',path=>expect(isKidsPath(path)).toBe(false));
+const links=(body:Record<string,unknown>)=>middleware(new Request('https://app.test/api/arcade',{
+ method:'POST',headers:{authorization:'Bearer jwt'},body:JSON.stringify({game:'hill-country',...body})
+}));
+it.each(['access','lobby','create','read','begin','finish','abandon'])('allows solo Links %s through the kid API gate',async op=>{
+ vi.stubGlobal('fetch',network());
+ const response=await links({op,mode:op==='create'?'arcade':undefined});
+ expect(response.headers.get('x-middleware-next')).toBe('1');
+});
+it.each([
+ {op:'lobby',multiplayer:true},{op:'read',practice:true},{op:'access',frolf:true},
+ {op:'create',mode:'live'},{op:'create',mode:'async'},{op:'create',mode:'arcade',frolf:true},
+ {op:'create'},{op:'preview'},{op:'defaults'},{op:'action'},{op:'commit'},{op:['access']},
+])('rejects unapproved Links request %j',async body=>{
+ vi.stubGlobal('fetch',network());
+ expect((await links(body)).status).toBe(403);
+});
+it('checks account state again before a kid resumes Links',async()=>{
+ vi.stubGlobal('fetch',vi.fn().mockResolvedValueOnce(Response.json({id:user})).mockResolvedValueOnce(Response.json({userId:user,enabled:false,kid:true,revision:3})));
+ expect((await links({op:'read',id:user})).status).toBe(403);
+});
 it('denies forged API game, operations and alternate endpoints',()=>{for(const game of ['run21','boxdrop','five-alive','charlies-challenge/../run21',null])expect(kidApiAllowed('/api/arcade',{op:'start',game})).toBe(false);expect(kidApiAllowed('/api/delayed',{op:'start',game:'charlies-challenge'})).toBe(false);expect(kidApiAllowed('/api/arcade',{op:'settings',game:'river-city-run'})).toBe(false);expect(kidApiAllowed('/api/arcade',{op:'action',game:'river-city-run'})).toBe(true);});
 it('reads account authority after verified Auth and rejects malformed authority',async()=>{const request=network();expect((await readPageAccount('old-jwt','key',request)).kid).toBe(true);expect(JSON.parse(request.mock.calls[1][1].body)).toEqual({p_actor:user});const broken=vi.fn().mockResolvedValueOnce(Response.json({id:user})).mockResolvedValueOnce(Response.json({userId:user,enabled:true}));await expect(readPageAccount('jwt','key',broken)).rejects.toThrow();});
 it('server redirects a signed-in kid direct URL before serving a protected page',async()=>{vi.stubGlobal('fetch',network());const response=await middleware(new Request('https://app.test/game/'+user,{headers:{cookie:'__Host-ptown-page-session=old-jwt'}}));expect(response.status).toBe(307);expect(response.headers.get('location')).toBe('https://app.test/kids');});

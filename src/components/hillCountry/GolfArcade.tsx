@@ -6,6 +6,7 @@ import {Link,Navigate,useSearchParams} from 'react-router-dom';
 import {FullscreenGameShell} from '@/lib/canonicalShell/FullscreenGameShell';
 import {arcadeRequest} from '@/lib/arcade/client';
 import {GameplaySoundButton} from '@/components/GameplaySoundButton';
+import {platformAudio} from '@/lib/audio/platformAudio';
 import {supabase} from '@/integrations/supabase/client';
 import {linksAudio} from './linksAudio';
 import {mountGolf} from './client.mjs';
@@ -79,20 +80,22 @@ export function CourseSurface({userId,practice,matches,mode,asyncBoard,liveBoard
   },[userId,practice,matches,mode,asyncBoard,liveBoard,toolbar]);
   return <div ref={target} style={{position:'absolute',inset:0}}/>;
 }
-export function Board({userId,practice,matches,mode,canPractice,asyncBoard}:SurfaceProps&{canPractice:boolean}){
+export function Board({userId,practice,matches,mode,canPractice,asyncBoard,kidsCorner=false}:SurfaceProps&{canPractice:boolean;kidsCorner?:boolean}){
   const tools=useRef<HTMLElement>(null),exit=useRef<HTMLButtonElement>(null);
   const [caption,setCaption]=useState('');
   const toolbar=useRef({tools,exit,setCaption}).current;
   const solo=!matches&&!practice&&!asyncBoard;
+  // Kids Arcade owns sound locally. The regular toggle reads and writes account preferences.
+  useEffect(()=>{if(kidsCorner)return platformAudio.acquireGameplay();},[kidsCorner]);
   return <main className="arcade-run links-shell" data-shell-presentation-mode="fullscreen">
     <FullscreenGameShell title="P-Town Links" description={caption} gameplay={false} activeTab="cards"
       setActiveTab={()=>{}} navigation={<nav aria-label="Links controls" ref={tools}>
-        <Link className="links-home" aria-label={asyncBoard?'Match home':matches?'Back to lobby':'Back to games'}
-          to={asyncBoard?'/delayed/'+asyncBoard.matchId:matches?'/':'/arcade'}><ChevronLeft size={24}/></Link>
+        <Link className="links-home" aria-label={kidsCorner?'Back to Kids Corner':asyncBoard?'Match home':matches?'Back to lobby':'Back to games'}
+          to={kidsCorner?'/kids':asyncBoard?'/delayed/'+asyncBoard.matchId:matches?'/':'/arcade'}><ChevronLeft size={24}/></Link>
         <button type="button" id="hvBack" aria-label="Back to courses" hidden>‹</button>
-        <GameplaySoundButton/>
+        {!kidsCorner&&<GameplaySoundButton/>}
         <button type="button" id="hvPlan" hidden>Map</button>
-        {!asyncBoard&&<span className="links-destinations">
+        {!kidsCorner&&!asyncBoard&&<span className="links-destinations">
           <Link to={matches?'/arcade/hill-country':'/arcade/hill-country?matches=1&mode=live'}>{matches?'Solo':'Saved Live'}</Link>
           {!matches&&canPractice&&<Link to={practice?'/arcade/hill-country':'/arcade/hill-country?practice=1'}>{practice?'Solo':'Practice'}</Link>}
         </span>}
@@ -101,7 +104,7 @@ export function Board({userId,practice,matches,mode,canPractice,asyncBoard}:Surf
     </FullscreenGameShell>
   </main>;
 }
-export default function GolfArcade({userId}:{userId:string}){
+export default function GolfArcade({userId,kidsCorner=false}:{userId:string;kidsCorner?:boolean}){
   const [params]=useSearchParams();
   const [access,setAccess]=useState<{enabled:boolean;practice?:boolean}>();
   useEffect(()=>{
@@ -110,11 +113,12 @@ export default function GolfArcade({userId}:{userId:string}){
       ()=>{if(active)setAccess({enabled:false});});
     return ()=>{active=false;};
   },[userId]);
-  if(params.get('matches')==='1'&&params.get('mode')==='async')return <Navigate to="/delayed" replace/>;
+  const matches=!kidsCorner&&params.get('matches')==='1';
+  if(matches&&params.get('mode')==='async')return <Navigate to="/delayed" replace/>;
   if(!access)return <main className="arcade-page">Connecting…</main>;
-  if(!access.enabled)return <main className="arcade-page"><p>This game is unavailable.</p><Link to="/arcade">Back to Arcade</Link></main>;
-  const matches=params.get('matches')==='1';
+  if(!access.enabled)return <main className="arcade-page"><p>This game is unavailable.</p>{kidsCorner?<Link to="/kids">Back to Kids Corner</Link>:<Link to="/arcade">Back to Arcade</Link>}</main>;
+  const canPractice=!kidsCorner&&!!access.practice;
   const mode=matches?'live':'';
-  return <Board userId={userId} matches={matches} mode={mode}
-    canPractice={!!access.practice} practice={!!access.practice&&!matches&&params.get('practice')==='1'}/>;
+  return <Board userId={userId} matches={matches} mode={mode} kidsCorner={kidsCorner}
+    canPractice={canPractice} practice={canPractice&&!matches&&params.get('practice')==='1'}/>;
 }

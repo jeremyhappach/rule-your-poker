@@ -27,9 +27,16 @@ export async function readPageAccount(token:string,serviceKey:string,request=fet
 export function kidApiAllowed(path:string,body:unknown):boolean{
  if(path!=='/api/arcade'||!body||typeof body!=='object')return false;
  const input=body as Record<string,unknown>;
+ if(!isKidsGame(input.game)||typeof input.op!=='string')return false;
+ // Links shares its endpoint with Live, admin practice and Frolf.
+ if(input.game==='hill-country'){
+  if(input.multiplayer!==undefined||input.practice!==undefined||input.frolf!==undefined)return false;
+  if(input.op==='create')return input.mode==='arcade';
+  return input.mode===undefined&&['access','lobby','read','begin','finish','abandon'].includes(input.op);
+ }
  // Charlie must read saved difficulty before starting. Other games may use
  // "defaults" for writes, so this read belongs only to Charlie's allowlist.
- return isKidsGame(input.game)&&(['leaderboard','start','state','action'].includes(String(input.op))
-  ||input.game==='charlies-challenge'&&input.op==='defaults');
+ return ['leaderboard','start','state','action'].includes(input.op)
+  ||input.game==='charlies-challenge'&&input.op==='defaults';
 }
 export {isKidsPath};
