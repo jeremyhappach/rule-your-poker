@@ -7,7 +7,7 @@ import {GameArtwork} from '@/components/midnight/GameArtwork';
 import {AsyncWordsLogo} from './AsyncWordsLogo';
 import './asyncGameHeader.css';
 
-export function AsyncGameHeader({game,name,ordinal,stake,disclosure}:{game:string;name:string;ordinal?:number;stake?:number;
+export function AsyncGameHeader({game,name,ordinal,stake,realMoney,disclosure}:{realMoney?:boolean;game:string;name:string;ordinal?:number;stake?:number;
  disclosure?:{expanded:boolean;controls:string;onToggle:()=>void;summary:ReactNode}}){
   const brand=ASYNC_GAME_BRANDING[game];
   const title=name===game?findGame(game)?.name??name:name;
@@ -18,7 +18,7 @@ export function AsyncGameHeader({game,name,ordinal,stake,disclosure}:{game:strin
     <h3>{disclosure?<button type="button" className="async-completed-toggle" aria-expanded={disclosure.expanded} aria-controls={disclosure.controls} onClick={disclosure.onToggle}>
       {titleContent}{disclosure.summary}<ChevronDown aria-hidden="true" size={18}/>
     </button>:<>{ordinal!==undefined&&<span className="async-brand-ordinal">{ordinal}.</span>}{titleContent}</>}</h3>
-    {stake!==undefined&&<span className="async-brand-stake">Stake <strong>{game==='hill-country'?stake+' chips':'$'+stake}</strong></span>}
+    {stake!==undefined&&<span className="async-brand-stake">Stake <strong>{game==='hill-country'&&!realMoney?stake+' chips':'$'+stake}</strong></span>}
   </div>;
 }
 

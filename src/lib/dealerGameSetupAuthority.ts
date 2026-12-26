@@ -1,7 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 
 export type DealerGameType =
-  | 'hill-country' | 'crib-lab' | 'chucky-showdown' | 'mega-card-golf'
+  | 'darts' | 'hill-country' | 'crib-lab' | 'chucky-showdown' | 'mega-card-golf'
   | '3-5-7'
   | 'holm-game'
   | 'cribbage'
@@ -113,7 +113,7 @@ export async function configureDealerGame(
     await assertRun21CreationAccess(params.gameId);
   }
 
-  const { data, error } = await supabase.rpc((params.gameType==='hill-country' ? 'links_configure' : ['crib-lab','chucky-showdown'].includes(params.gameType) ? 'originals_configure' : params.gameType === 'mega-card-golf' ? 'mega_configure' : params.gameType === 'canasta' ? 'canasta_configure' : params.gameType === 'six-card-golf' ? 'golf_configure' : params.gameType === 'race-poker' ? 'race_poker_configure' : params.gameType === 'battle-31' ? 'battle31_configure' : params.gameType === 'quintzee' ? 'quintzee_configure' : params.gameType === 'backgammon' ? 'backgammon_configure' : params.gameType === 'chess' ? 'chess_configure' : params.gameType === 'ptown-words' ? 'ptown_words_configure' : params.gameType === 'boxdrop' ? 'boxdrop_configure' : params.gameType === 'trip-flip' ? 'trip_flip_configure' : params.gameType === 'take-two' ? 'take_two_configure' : params.gameType === 'royal-flash' ? 'royal_flash_configure' : params.gameType === 'eleven-up' ? 'eleven_up_configure' : params.gameType === 'tri-towers' ? 'tri_towers_configure' : params.gameType === 'run21' ? 'run21_configure' : 'configure_dealer_game') as never, {
+  const { data, error } = await supabase.rpc((params.gameType==='hill-country'||params.gameType==='darts' ? 'links_configure' : ['crib-lab','chucky-showdown'].includes(params.gameType) ? 'originals_configure' : params.gameType === 'mega-card-golf' ? 'mega_configure' : params.gameType === 'canasta' ? 'canasta_configure' : params.gameType === 'six-card-golf' ? 'golf_configure' : params.gameType === 'race-poker' ? 'race_poker_configure' : params.gameType === 'battle-31' ? 'battle31_configure' : params.gameType === 'quintzee' ? 'quintzee_configure' : params.gameType === 'backgammon' ? 'backgammon_configure' : params.gameType === 'chess' ? 'chess_configure' : params.gameType === 'ptown-words' ? 'ptown_words_configure' : params.gameType === 'boxdrop' ? 'boxdrop_configure' : params.gameType === 'trip-flip' ? 'trip_flip_configure' : params.gameType === 'take-two' ? 'take_two_configure' : params.gameType === 'royal-flash' ? 'royal_flash_configure' : params.gameType === 'eleven-up' ? 'eleven_up_configure' : params.gameType === 'tri-towers' ? 'tri_towers_configure' : params.gameType === 'run21' ? 'run21_configure' : 'configure_dealer_game') as never, {
     p_game_id: params.gameId,
     p_dealer_player_id: params.dealerPlayerId,
     p_expected_dealer_position: params.expectedDealerPosition,

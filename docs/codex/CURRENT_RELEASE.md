@@ -1,3 +1,11 @@
+# Bullseye and P-Town Links · December 26, 2026 · owner smoke pending
+
+[Real-money financial gate PASS](BULLSEYE_LINKS_MONEY.md) for two-player
+Live and Async. Both installed and candidate rollback checks passed.
+Bullseye alternates visits of up to three darts. Links keeps the $5
+Async stake. Activate the new starts only after production serves the
+matching client.
+
 # P-Town Roll and Bullseye · December 24, 2026 · phone smoke pending
 
 New Arcade games use `bowling/2` and `darts/2`. P-Town Roll extends the lane

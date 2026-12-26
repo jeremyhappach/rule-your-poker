@@ -1,3 +1,5 @@
+import {DartsBoard} from '../darts/DartsMatch';
+import DartsRules from '../rules/DartsRules';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {supabase} from '@/integrations/supabase/client';
 import {FullscreenGameShell} from '@/lib/canonicalShell/FullscreenGameShell';
@@ -13,19 +15,19 @@ import {BRADLEY} from '@/lib/frolf/identity.mjs';
 import {FrolfSurface} from '../frolf/FrolfSurface';
 import {CourseSurface,type LiveBoard} from './GolfArcade';
 
-type Props={dealerGameId:string;userId:string;activeTab:ShellTabId;setActiveTab:(tab:ShellTabId)=>void;
+type Props={darts?:boolean;dealerGameId:string;userId:string;activeTab:ShellTabId;setActiveTab:(tab:ShellTabId)=>void;
  liveEntry?:boolean;sessionEnded:boolean;onTerminalActive:(active:boolean)=>void;onTerminalComplete:(id:string)=>void};
 type Table=NonNullable<Parameters<typeof useMegaFinancial>[0]>&{
- winner:string|null;finished:boolean;stake:number;hostUserId:string;pauseVersion:number;
+ winner:string|null;finished:boolean;stake:number;realMoney:boolean;hostUserId:string;pauseVersion:number;
 };
-type Snapshot={h:{hash?:string;number:number;scorecard?:{number:number;par:number}[];round?:{side:string;rounds:number}};table:Table;paused:boolean;revision:number;me:{score:number};other:{score:number};prior?:number[];peerScores?:number[]};
+type Snapshot={variant?:string;h?:{hash?:string;number:number;scorecard?:{number:number;par:number}[];round?:{side:string;rounds:number}};table:Table;paused:boolean;revision:number;me:{score:number};other:{score:number};prior?:number[];peerScores?:number[]};
 function Balance({player}:{player:Table['players'][number]}){
  const chips=usePresentationPlayerChipBalance(player.id,player.chips);
  return <span data-chip-center={player.seat} data-chip-reaction-target={player.seat}>{player.name} · {chips}</span>;
 }
 
 export function LinksTable(props:Props){
- const {dealerGameId,userId,activeTab,setActiveTab,sessionEnded}=props;
+ const {darts,dealerGameId,userId,activeTab,setActiveTab,sessionEnded}=props;
  const [view,setView]=useState<Snapshot|null>(null),[presented,setPresented]=useState(false);
  const callbacks=useRef(props),done=useRef(false),announced=useRef(false),seen=useRef(!!props.liveEntry);
  callbacks.current=props;
@@ -56,22 +58,27 @@ export function LinksTable(props:Props){
    announced.current=true;
    const winner=v.players.find(p=>p.id===v.winner);
    announcements.emit({id:'links:'+resultId,type:'match_win',scope:{dealerGameId:sessionId,roundId},
-    payload:{text:(winner?winner.name+' wins the ':'Tied ')+(view.prior?'round':'hole')},ttlMs:3000});
+    payload:{text:(winner?winner.name+' wins the ':'Tied ')+(darts?'game':view.prior?'round':'hole')},ttlMs:3000});
    celebrateCanonicalWinner(resultId,v.players.find(p=>p.userId===userId)?.id??'',v.winner?[v.winner]:[],seen.current,false);
   }
   if(!ready||!v.finished)return;
   done.current=true;
-  callbacks.current.onTerminalComplete(['hill-country','winseq',sessionId,v.id,1,resultId,roundId].join('|'));
+  callbacks.current.onTerminalComplete([darts?'darts':'hill-country','winseq',sessionId,v.id,1,resultId,roundId].join('|'));
   callbacks.current.onTerminalActive(false);
- },[v,presented,view?.paused,ready,announcements,sessionEnded,userId]);
- const disc=view?.h.hash===BRADLEY;
+ },[darts,v,presented,view?.paused,ready,announcements,sessionEnded,userId]);
+ const disc=view?.h?.hash===BRADLEY;
  const panel=activeTab==='chat'?<MobileChatPanel messages={chat.allMessages} onSend={chat.sendMessage} isSending={chat.isSending} currentUserId={userId}/>:
-  activeTab==='history'&&view?<div>{[...view.prior??[],view.me.score].map((score,i)=><p key={i}>Hole {1+((i+(view.h.round?.side==='back'?9:0))%18)} · You {score} · Opponent {view.peerScores?.[i]??view.other.score}</p>)}</div>:disc?<section><h3>P-Town Frolf</h3><p>Drag to aim. Tap the disc, flight or hand to change your line. Tap once to start, once for power and again in teal to release. Use a single power tap for putts.</p><p>Lowest total wins. Road and creek OB cost one stroke. Leaving the table keeps the match and stake active. Only the host can pause. A missed turn costs one stroke. Two consecutive missed turns pick up the disc for at least eight strokes.</p></section>:<LinksRules/>;
+  darts?(activeTab==='history'&&view?<p>{view.variant} · You {view.me.score} · Opponent {view.other.score}</p>:<DartsRules version="darts/2" mode="multiplayer"/>):
+  activeTab==='history'&&view?<div>{[...view.prior??[],view.me.score].map((score,i)=><p key={i}>Hole {1+((i+(view.h?.round?.side==='back'?9:0))%18)} · You {score} · Opponent {view.peerScores?.[i]??view.other.score}</p>)}</div>:disc?<section><h3>P-Town Frolf</h3><p>Drag to aim. Tap the disc, flight or hand to change your line. Tap once to start, once for power and again in teal to release. Use a single power tap for putts.</p><p>Lowest total wins. Road and creek OB cost one stroke. Leaving the table keeps the match and stake active. Only the host can pause. A missed turn costs one stroke. Two consecutive missed turns pick up the disc for at least eight strokes.</p></section>:<LinksRules/>;
  const scores=v&&<div style={{display:'flex',justifyContent:'space-around',gap:8,fontSize:13}}>
   {v.players.map(p=><Balance player={p} key={p.id}/>)}
  </div>;
- return <FullscreenGameShell title={disc?'P-Town Frolf':'P-Town Links'} description={v?v.stake+' play chips':''}
-  activeTab={activeTab} setActiveTab={setActiveTab} panel={panel} scores={scores} sessionEnded={sessionEnded}>
-  {!sessionEnded&&(disc?<FrolfSurface {...{userId,liveBoard}}/>:<CourseSurface {...{userId,liveBoard}} matches mode="live" practice={false}/>)}
+ return <FullscreenGameShell className={darts?'throw-shell':''} title={darts?'Bullseye':disc?'P-Town Frolf':'P-Town Links'} description={v?(v.realMoney?'$'+v.stake:v.stake+' play chips'):''}
+  activeTab={activeTab} setActiveTab={setActiveTab} panel={panel} scores={scores} sessionEnded={sessionEnded}
+  actions={darts&&view&&view.table.hostUserId===userId&&!view.table.settlement?
+   <button type="button" onClick={()=>void liveBoard.pause(view)}>{view.paused?'Resume':'Pause'}</button>:undefined}>
+  {!sessionEnded&&(darts?<DartsBoard id={dealerGameId} userId={userId}
+   onView={next=>liveBoard.snapshot({table:next.table as Table,revision:next.seq,variant:next.variant,me:next.card,other:next.rival,paused:next.paused})}
+   onPresented={next=>{if(next.result)liveBoard.presented();}}/>:disc?<FrolfSurface {...{userId,liveBoard}}/>:<CourseSurface {...{userId,liveBoard}} matches mode="live" practice={false}/>)}
  </FullscreenGameShell>;
 }

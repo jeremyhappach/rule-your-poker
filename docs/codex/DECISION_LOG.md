@@ -1,3 +1,13 @@
+# December 26, 2026 · Bullseye multiplayer
+
+Live and Async alternate complete visits with one 72-hour deadline per
+visit. The next player reviews the previous darts and presses OK before
+throwing. The server saves this acknowledgement against the current
+revision. Review, reconnect and throws share the same deadline. The existing
+[precision rules](../../src/lib/darts/precision.mjs) own scoring and visit
+endings. [Settlement and recovery](BULLSEYE_LINKS_MONEY.md) use the shared
+two-player Live and Async infrastructure.
+
 # December 23, 2026 · Frolf launch angle
 
 Admission freezes the optional `loft: angle/1` profile independently of tree

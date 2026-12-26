@@ -15,9 +15,17 @@ export function resolveExactRunBackConfig(gameType: string, value: unknown, deal
     return { ante_amount: config.ante_amount, runBackDealerGameId: id };
   }
   if (gameType === 'quintzee') return config.theme === 'classic' || config.theme === 'modern' ? { ante_amount: config.ante_amount, theme: config.theme } : null;
+  if(gameType==='darts'){
+    const rules=config.rules as Record<string,unknown>|undefined;
+    return rules?.version==='darts/2'&&['501','301','Cricket'].includes(String(rules.variant))
+      ?{ante_amount:config.ante_amount,variant:rules.variant}:null;
+  }
   if (gameType === 'hill-country') {
     const frozen=(config.rules??config) as Record<string,unknown>;
-    const {tee,pin}=frozen;
+    const {tee,pin,course,rounds,side}=frozen;
+    if(frozen.version==='ptown-golf/1'&&typeof course==='string'&&[3,6,9,18].includes(Number(rounds))&&
+      (side==='front'||side==='back')&&[0,1,2,3].includes(Number(tee))&&pin===0)
+      return {ante_amount:config.ante_amount,course,tee,pin,rounds,side};
     return (tee===0||tee===1)&&(pin===0||pin===1)?{ante_amount:config.ante_amount,tee,pin}:null;
   }
   if (gameType === 'six-card-golf') {

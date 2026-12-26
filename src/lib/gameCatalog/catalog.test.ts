@@ -35,10 +35,11 @@ describe('integrated catalog parity',()=>{
  it('retains only existing geometry keys with real descriptors',()=>{const keys=GAME_CATALOG.flatMap(g=>g.geometry?[g.geometry]:[]);expect(keys.sort()).toEqual([...GAME_KEYS].sort());for(const key of keys)expect(enumerateAnchoredArtifacts(key as GameKey).length).toBeGreaterThan(0);});
  it.each(GAME_CATALOG)('$id fails closed on invalid roster and unavailable capability',game=>{
  const access=Object.fromEntries(GAME_CATALOG.map(g=>[g.availability,true]));
- if(!game.modes.includes('multiplayer')){expect(['charlies-challenge','river-city-run','ship-cap-voyage','horses-blitz','357-drop','mega-card-golf','chucky-showdown','crib-lab','five-alive','frolf','bowling','darts']).toContain(game.id);expect(eligibility(game,{players:1,humans:1},access)).toBe('Arcade only');expect(isDiscovered(game,{})).toBe(false);return;}
+ if(!game.modes.includes('multiplayer')){expect(['charlies-challenge','river-city-run','ship-cap-voyage','horses-blitz','357-drop','mega-card-golf','chucky-showdown','crib-lab','five-alive','frolf','bowling']).toContain(game.id);expect(eligibility(game,{players:1,humans:1},access)).toBe('Arcade only');expect(isDiscovered(game,{})).toBe(false);return;}
  expect(eligibility(game,{players:0,humans:0},access)).not.toBeNull();
  expect(eligibility(game,{players:game.players.max+1,humans:2},access)).not.toBeNull();
- expect(eligibility(game,{players:game.players.min,humans:game.players.min,realMoney:false},access)).toBeNull();
+ expect(eligibility(game,{players:game.players.min,humans:game.players.min,realMoney:game.id==='darts'},access)).toBeNull();
+ if(game.id==='darts')expect(eligibility(game,{players:2,humans:2,realMoney:false},access)).toBe('Real money only');
  if(game.availability!=='existing-setup'){expect(isDiscovered(game,{})).toBe(false);expect(eligibility(game,{players:2,humans:2},{})).toBe('Currently unavailable');}
  });
  it('allows exactly one bot at a two-seat play-money Backgammon table',()=>{

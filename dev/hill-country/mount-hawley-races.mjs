@@ -11,6 +11,8 @@ import {asyncHole} from './mount-hawley/strokes.mjs'
 import {bradley,discField} from '../../server/frolf/competition.mjs'
 import {aimPower} from '../../src/lib/frolf/flight.mjs'
 const disc=process.env.LINKS_DISC==='1',course=disc?bradley:mount
+const real=process.env.LINKS_MONEY==='real'
+assert(!(real&&disc))
 const config={tee:disc?0:3,pin:0,rounds:3,side:'back',course:course.hash}
 const club={disc:'putter',style:'backhand',angle:0}
 const {default:pg}=await import(pathToFileURL(process.env.PTOWN_LOCAL_PG))
@@ -29,8 +31,9 @@ const play=(client,user,cmd)=>hillMatch(async(name,args)=>{
  return (await client.query('select public.hill_country_match($1,$2,$3,$4,$5,$6,$7,$8) v',params)).rows[0].v
 },user,{game:'hill-country',multiplayer:true,...cmd})
 async function setup(){
+ if(real)await sql("update private.game_recovery_dispatch_state set last_completed_at=clock_timestamp(),last_outcome='completed' where singleton")
  const [g,x,y]=[id(),id(),id()]
- await sql("insert into public.games(id,status,real_money,dealer_position,config_deadline,pot,is_paused,pending_session_end) values($1,'game_selection',false,4,clock_timestamp()+interval '10 minutes',0,false,false)",[g])
+ await sql("insert into public.games(id,status,real_money,dealer_position,config_deadline,pot,is_paused,pending_session_end) values($1,'game_selection',$2,4,clock_timestamp()+interval '10 minutes',0,false,false)",[g,real])
  await sql('insert into public.players(id,game_id,user_id,position,chips,is_bot) values($1,$3,$4,4,0,false),($2,$3,$5,2,0,false)',[x,y,g,a,b])
  await sql("select set_config('request.jwt.claim.sub',$1,false),set_config('request.jwt.claim.role','authenticated',false)",[a])
  const {d}=await one(`select public.links_configure(id,$2,4,'hill-country',$3,config_deadline)#>>'{dealer_game,id}' d from public.games where id=$1`,[g,x,{...config,ante_amount:13}])
@@ -40,6 +43,7 @@ async function setup(){
  assert.deepEqual(va.h,freeze(course,config.tee,0,9,config))
  assert.deepEqual(va.h,vb.h)
  assert.equal(va.table.stake,13)
+ if(real)assert.equal(va.table.realMoney,true)
  assert.deepEqual(va.table.players.map(p=>p.chips),[0,0])
  return d
 }
@@ -53,6 +57,7 @@ async function verify(d,tie){
 try{
  await Promise.all(clients.map(c=>c.connect()))
  await sql("update private.links_admission set enabled=true")
+ if(real)await sql("update private.links_admission set links_real=true")
  for(const user of [a,b]){
   await sql("insert into auth.users(id) values($1)",[user])
   await sql("insert into public.account_access(user_id,enabled,ever_enabled) values($1,true,true) on conflict(user_id) do update set enabled=true,ever_enabled=true",[user])
@@ -106,7 +111,7 @@ try{
  const claim=user=>sql("select set_config('request.jwt.claim.sub',$1,false),set_config('request.jwt.claim.role','authenticated',false)",[user])
  await claim(a)
  const cfg={...config,version:course.rules}
- const {mid}=await one("select public.delayed_create($1,$2,false,$3) mid",[id(),b,JSON.stringify([{game:'hill-country',stake:5,config:cfg}])])
+ const {mid}=await one("select public.delayed_create($1,$2,$4,$3) mid",[id(),b,JSON.stringify([{game:'hill-country',stake:5,config:cfg}]),real])
  await claim(b)
  await sql("select public.delayed_respond(id,$2,offer_hash,'accept') from private.delayed_matches where id=$1",[mid,id()])
  const {cid}=await one("select id cid from private.delayed_children where match_id=$1",[mid])
@@ -131,5 +136,6 @@ try{
   (select count(*)::int from public.gameplay_transfer_batches where game_id=$1 and unmatched_deltas='{}') batches,
   count(*)::int snaps,max(chips)-min(chips) spread from public.session_player_snapshots where game_id=$1`,[mid])
  assert.deepEqual([results,batches,snaps,Number(spread)],[1,1,2,10])
+ if(real)assert.deepEqual((await sql("select amount::int delta from public.player_transactions where source_game_id=$1 and transaction_type='SessionResult' order by amount",[mid])).map(r=>r.delta),[-5,5])
  console.log('PASS six racing Async submissions and one balanced transfer')
 }finally{await Promise.all(clients.map(c=>c.end()))}

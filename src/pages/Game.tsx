@@ -549,6 +549,7 @@ interface Player {
 }
 
 interface AnteDialogIdentity {
+  matchDetails?: string;
   dealerGameId: string;
   gameType: string;
   playerId: string;
@@ -2107,7 +2108,7 @@ const [anteAnimationTriggerId, setAnteAnimationTriggerId] = useState<string | nu
   // unmount the presentation owner. A fresh terminal mount never observed
   // `in_progress`, so it has no scope and still redirects to the lobby.
   const liveTerminalGameType =
-    game?.game_type === 'run21' || game?.game_type === 'tri-towers' || game?.game_type === 'canasta' || game?.game_type === 'six-card-golf' || game?.game_type === 'race-poker' || game?.game_type === 'battle-31' || game?.game_type === 'quintzee' || game?.game_type === 'hill-country' || game?.game_type === 'backgammon' || game?.game_type === 'chess' || game?.game_type === 'ptown-words' || game?.game_type === 'crib-lab' || game?.game_type === 'chucky-showdown' || game?.game_type === 'mega-card-golf' || game?.game_type === 'boxdrop' || game?.game_type === 'trip-flip' || game?.game_type === 'take-two' || game?.game_type === 'royal-flash' || game?.game_type === 'eleven-up' ||
+    game?.game_type === 'run21' || game?.game_type === 'tri-towers' || game?.game_type === 'canasta' || game?.game_type === 'six-card-golf' || game?.game_type === 'race-poker' || game?.game_type === 'battle-31' || game?.game_type === 'quintzee' || game?.game_type === 'darts' || game?.game_type === 'hill-country' || game?.game_type === 'backgammon' || game?.game_type === 'chess' || game?.game_type === 'ptown-words' || game?.game_type === 'crib-lab' || game?.game_type === 'chucky-showdown' || game?.game_type === 'mega-card-golf' || game?.game_type === 'boxdrop' || game?.game_type === 'trip-flip' || game?.game_type === 'take-two' || game?.game_type === 'royal-flash' || game?.game_type === 'eleven-up' ||
     game?.game_type === 'cribbage' ||
     game?.game_type === 'gin-rummy' ||
     game?.game_type === 'yahtzee' ||
@@ -5718,7 +5719,7 @@ const [anteAnimationTriggerId, setAnteAnimationTriggerId] = useState<string | nu
         // AUTO-ANTE: If player has auto_ante enabled, automatically accept ante (no dialog)
         // OR if player has auto_ante_runback enabled AND this is a run-it-back scenario
         // CRITICAL: We now check isRunBack (local variable) which is guaranteed to be resolved
-        const shouldAutoAnte = !['canasta','six-card-golf','battle-31','race-poker','quintzee','hill-country','backgammon','chess','ptown-words','crib-lab','chucky-showdown','mega-card-golf','boxdrop','trip-flip','take-two', 'royal-flash', 'eleven-up', 'tri-towers', 'run21'].includes(game.game_type ?? '') && (freshCurrentPlayer?.auto_ante || (freshCurrentPlayer?.auto_ante_runback && isRunBack));
+        const shouldAutoAnte = !['canasta','six-card-golf','battle-31','race-poker','quintzee','darts','hill-country','backgammon','chess','ptown-words','crib-lab','chucky-showdown','mega-card-golf','boxdrop','trip-flip','take-two', 'royal-flash', 'eleven-up', 'tri-towers', 'run21'].includes(game.game_type ?? '') && (freshCurrentPlayer?.auto_ante || (freshCurrentPlayer?.auto_ante_runback && isRunBack));
         
         // ── Ante latch check for auto-ante path too ──
         const autoLatchKey = `${gameId}|${game?.current_game_uuid ?? ''}|${freshCurrentPlayer?.id ?? ''}`;
@@ -5782,7 +5783,11 @@ const [anteAnimationTriggerId, setAnteAnimationTriggerId] = useState<string | nu
             auto_ante_runback: freshCurrentPlayer.auto_ante_runback,
             isRunBack
           });
+          const matchRules=(currentDealerGame?.config as {rules?:{variant?:string;rounds?:number;side?:string;version?:string}}|null)?.rules;
           setAnteDialogIdentity(anteGameType ? {
+            matchDetails:anteGameType==='darts'?matchRules?.variant:
+              anteGameType==='hill-country'&&matchRules?.version==='ptown-golf/1'&&matchRules.side
+                ? 'Mt. Hawley · '+matchRules.rounds+' holes · '+(matchRules.side==='back'?'Back':'Front'):undefined,
             dealerGameId: game.current_game_uuid,
             gameType: anteGameType,
             playerId: freshCurrentPlayer.id,
@@ -6246,13 +6251,20 @@ const [anteAnimationTriggerId, setAnteAnimationTriggerId] = useState<string | nu
         anteAmount: game.ante_amount ?? 0, dealerPosition: game.dealer_position ?? 1,
       } : null,'battle-31');
   const heldBattle31 = battle31Terminal.pending?.snapshot ?? null;
+  const dartsTerminal = useRun21PresentationRetention(gameId ?? null,
+    game?.game_type === 'darts' && game.status === 'in_progress' && game.current_game_uuid
+      && currentRound?.dealer_game_id === game.current_game_uuid ? {
+        dealerGameId: game.current_game_uuid, firstRoundId: currentRound.id, players,
+        anteAmount: game.ante_amount ?? 0, dealerPosition: game.dealer_position ?? 1,
+      } : null,'darts');
   const linksTerminal = useRun21PresentationRetention(gameId ?? null,
     game?.game_type === 'hill-country' && game.status === 'in_progress' && game.current_game_uuid
       && currentRound?.dealer_game_id === game.current_game_uuid ? {
         dealerGameId: game.current_game_uuid, firstRoundId: currentRound.id, players,
         anteAmount: game.ante_amount ?? 0, dealerPosition: game.dealer_position ?? 1,
       } : null,'hill-country');
-  const heldLinks = linksTerminal.pending?.snapshot ?? null;
+  const heldLinks = dartsTerminal.pending?.snapshot ?? linksTerminal.pending?.snapshot ?? null;
+  const heldLinksType = dartsTerminal.pending ? 'darts' : 'hill-country';
   const backgammonTerminal = useRun21PresentationRetention(gameId ?? null,
     game?.game_type === 'backgammon' && game.status === 'in_progress' && game.current_game_uuid
       && currentRound?.dealer_game_id === game.current_game_uuid ? {
@@ -13313,7 +13325,7 @@ const [anteAnimationTriggerId, setAnteAnimationTriggerId] = useState<string | nu
   const enableOuterShell =
     import.meta.env.VITE_CANONICAL_SHELL_LIFT !== 'off';
   const presentationMode = enableOuterShell
-    ? resolvePresentationMode(presentationCatalog, heldDice ? heldDice.gameType : heldCanasta ? 'canasta' : heldGolf ? 'six-card-golf' : heldRacePoker ? 'race-poker' : heldBattle31 ? 'battle-31' : heldQuintzee ? 'quintzee' : heldLinks ? 'hill-country' : heldBackgammon ? 'backgammon' : heldChess ? 'chess' : heldWords ? 'ptown-words' : heldCribLab ? 'crib-lab' : heldChuckyShowdown ? 'chucky-showdown' : heldMega ? 'mega-card-golf' : heldBoxdrop ? 'boxdrop' : heldTripFlip ? 'trip-flip' : heldTakeTwo ? 'take-two' : heldRoyal ? 'royal-flash' : heldEleven ? 'eleven-up' : heldRun21 ? 'run21' : game.game_type, heldCanasta?.dealerGameId ?? heldGolf?.dealerGameId ?? heldRacePoker?.dealerGameId ?? heldBattle31?.dealerGameId ?? heldQuintzee?.dealerGameId ?? heldLinks?.dealerGameId ?? heldBackgammon?.dealerGameId ?? heldChess?.dealerGameId ?? heldWords?.dealerGameId ?? heldCribLab?.dealerGameId ?? heldChuckyShowdown?.dealerGameId ?? heldMega?.dealerGameId ?? heldBoxdrop?.dealerGameId ?? heldTripFlip?.dealerGameId ?? heldTakeTwo?.dealerGameId ?? heldRoyal?.dealerGameId ?? heldEleven?.dealerGameId ?? heldRun21?.dealerGameId ?? game.current_game_uuid, heldDice || heldCanasta || heldGolf || heldRacePoker || heldBattle31 || heldQuintzee || heldLinks || heldBackgammon || heldChess || heldWords || heldMega || heldCribLab || heldChuckyShowdown || heldBoxdrop || heldTripFlip || heldTakeTwo || heldRoyal || heldEleven || heldRun21 ? 'game_over' : game.status, _sessionEndedTableActive)
+    ? resolvePresentationMode(presentationCatalog, heldDice ? heldDice.gameType : heldCanasta ? 'canasta' : heldGolf ? 'six-card-golf' : heldRacePoker ? 'race-poker' : heldBattle31 ? 'battle-31' : heldQuintzee ? 'quintzee' : heldLinks ? heldLinksType : heldBackgammon ? 'backgammon' : heldChess ? 'chess' : heldWords ? 'ptown-words' : heldCribLab ? 'crib-lab' : heldChuckyShowdown ? 'chucky-showdown' : heldMega ? 'mega-card-golf' : heldBoxdrop ? 'boxdrop' : heldTripFlip ? 'trip-flip' : heldTakeTwo ? 'take-two' : heldRoyal ? 'royal-flash' : heldEleven ? 'eleven-up' : heldRun21 ? 'run21' : game.game_type, heldCanasta?.dealerGameId ?? heldGolf?.dealerGameId ?? heldRacePoker?.dealerGameId ?? heldBattle31?.dealerGameId ?? heldQuintzee?.dealerGameId ?? heldLinks?.dealerGameId ?? heldBackgammon?.dealerGameId ?? heldChess?.dealerGameId ?? heldWords?.dealerGameId ?? heldCribLab?.dealerGameId ?? heldChuckyShowdown?.dealerGameId ?? heldMega?.dealerGameId ?? heldBoxdrop?.dealerGameId ?? heldTripFlip?.dealerGameId ?? heldTakeTwo?.dealerGameId ?? heldRoyal?.dealerGameId ?? heldEleven?.dealerGameId ?? heldRun21?.dealerGameId ?? game.current_game_uuid, heldDice || heldCanasta || heldGolf || heldRacePoker || heldBattle31 || heldQuintzee || heldLinks || heldBackgammon || heldChess || heldWords || heldMega || heldCribLab || heldChuckyShowdown || heldBoxdrop || heldTripFlip || heldTakeTwo || heldRoyal || heldEleven || heldRun21 ? 'game_over' : game.status, _sessionEndedTableActive)
     : 'table';
   const isFullscreenPresentation = presentationMode === 'fullscreen';
 
@@ -13334,7 +13346,7 @@ const [anteAnimationTriggerId, setAnteAnimationTriggerId] = useState<string | nu
   // canonical-route by default — every game family currently selectable
   // in the setup modal is a canonical-shell family, so this is safe.
   const _routeShellGameType =
-    heldDice ? heldDice.gameType : heldCanasta ? 'canasta' : heldGolf ? 'six-card-golf' : heldRacePoker ? 'race-poker' : heldBattle31 ? 'battle-31' : heldQuintzee ? 'quintzee' : heldLinks ? 'hill-country' : heldBackgammon ? 'backgammon' : heldChess ? 'chess' : heldWords ? 'ptown-words' : heldCribLab ? 'crib-lab' : heldChuckyShowdown ? 'chucky-showdown' : heldMega ? 'mega-card-golf' : heldBoxdrop ? 'boxdrop' : heldTripFlip ? 'trip-flip' : heldTakeTwo ? 'take-two' : heldRoyal ? 'royal-flash' : heldEleven ? 'eleven-up' : heldRun21 ? 'run21' : heldFarkle ? 'farkle' : heldYahtzee ? 'yahtzee' : game.game_type ?? lastKnownGameTypeRef.current ?? previousGameConfig?.game_type ?? null;
+    heldDice ? heldDice.gameType : heldCanasta ? 'canasta' : heldGolf ? 'six-card-golf' : heldRacePoker ? 'race-poker' : heldBattle31 ? 'battle-31' : heldQuintzee ? 'quintzee' : heldLinks ? heldLinksType : heldBackgammon ? 'backgammon' : heldChess ? 'chess' : heldWords ? 'ptown-words' : heldCribLab ? 'crib-lab' : heldChuckyShowdown ? 'chucky-showdown' : heldMega ? 'mega-card-golf' : heldBoxdrop ? 'boxdrop' : heldTripFlip ? 'trip-flip' : heldTakeTwo ? 'take-two' : heldRoyal ? 'royal-flash' : heldEleven ? 'eleven-up' : heldRun21 ? 'run21' : heldFarkle ? 'farkle' : heldYahtzee ? 'yahtzee' : game.game_type ?? lastKnownGameTypeRef.current ?? previousGameConfig?.game_type ?? null;
   const _routeShellAnteAmount =
     heldDice?.anteAmount ?? heldCanasta?.anteAmount ?? heldGolf?.anteAmount ?? heldRacePoker?.anteAmount ?? heldBattle31?.anteAmount ?? heldQuintzee?.anteAmount ?? heldLinks?.anteAmount ?? heldBackgammon?.anteAmount ?? heldChess?.anteAmount ?? heldWords?.anteAmount ?? heldCribLab?.anteAmount ?? heldChuckyShowdown?.anteAmount ?? heldMega?.anteAmount ?? heldBoxdrop?.anteAmount ?? heldTripFlip?.anteAmount ?? heldTakeTwo?.anteAmount ?? heldRoyal?.anteAmount ?? heldEleven?.anteAmount ?? heldRun21?.anteAmount ?? heldFarkle?.anteAmount ?? heldYahtzee?.anteAmount ?? game.ante_amount ?? previousGameConfig?.ante_amount ?? 0;
   const _isConfiguringContext =
@@ -14148,7 +14160,7 @@ const [anteAnimationTriggerId, setAnteAnimationTriggerId] = useState<string | nu
           // within a continuously-mounted gameplay phase.
           <PlayfieldSlotController
             desiredIdentity={(() => {
-              if (heldLinks) return { gameType: 'hill-country', dealerGameId: heldLinks.dealerGameId };
+              if (heldLinks) return { gameType: heldLinksType, dealerGameId: heldLinks.dealerGameId };
               if (heldBackgammon) return { gameType: 'backgammon', dealerGameId: heldBackgammon.dealerGameId };
               if (heldChess) return { gameType: 'chess', dealerGameId: heldChess.dealerGameId };
               if (yahtzeeTerminal.pending) return { gameType: 'yahtzee', dealerGameId: yahtzeeTerminal.pending.scope.dealerGameId };
@@ -14335,7 +14347,7 @@ const [anteAnimationTriggerId, setAnteAnimationTriggerId] = useState<string | nu
           >
             {(() => {
           const isInProgress = !heldDice && !heldCanasta && !heldGolf && !heldRacePoker && !heldBattle31 && !heldQuintzee && !heldLinks && !heldBackgammon && !heldChess && !heldWords && !heldMega && !heldCribLab && !heldChuckyShowdown && !heldBoxdrop && !heldTripFlip && !heldTakeTwo && !heldRoyal && !heldEleven && !heldRun21 && !heldFarkle && !heldYahtzee && game.status === 'in_progress';
-          const renderGameType = heldDice ? heldDice.gameType : heldCanasta ? 'canasta' : heldGolf ? 'six-card-golf' : heldRacePoker ? 'race-poker' : heldBattle31 ? 'battle-31' : heldQuintzee ? 'quintzee' : heldLinks ? 'hill-country' : heldBackgammon ? 'backgammon' : heldChess ? 'chess' : heldWords ? 'ptown-words' : heldCribLab ? 'crib-lab' : heldChuckyShowdown ? 'chucky-showdown' : heldMega ? 'mega-card-golf' : heldBoxdrop ? 'boxdrop' : heldTripFlip ? 'trip-flip' : heldTakeTwo ? 'take-two' : heldRoyal ? 'royal-flash' : heldEleven ? 'eleven-up' : heldRun21 ? 'run21' : heldFarkle ? 'farkle' : heldYahtzee ? 'yahtzee' : game.game_type;
+          const renderGameType = heldDice ? heldDice.gameType : heldCanasta ? 'canasta' : heldGolf ? 'six-card-golf' : heldRacePoker ? 'race-poker' : heldBattle31 ? 'battle-31' : heldQuintzee ? 'quintzee' : heldLinks ? heldLinksType : heldBackgammon ? 'backgammon' : heldChess ? 'chess' : heldWords ? 'ptown-words' : heldCribLab ? 'crib-lab' : heldChuckyShowdown ? 'chucky-showdown' : heldMega ? 'mega-card-golf' : heldBoxdrop ? 'boxdrop' : heldTripFlip ? 'trip-flip' : heldTakeTwo ? 'take-two' : heldRoyal ? 'royal-flash' : heldEleven ? 'eleven-up' : heldRun21 ? 'run21' : heldFarkle ? 'farkle' : heldYahtzee ? 'yahtzee' : game.game_type;
           const isYahtzeeGameOver =
             !!heldYahtzee || (renderGameType === 'yahtzee' &&
             (game.status === 'game_over' || _terminalPresentationHold));
@@ -14595,7 +14607,7 @@ const [anteAnimationTriggerId, setAnteAnimationTriggerId] = useState<string | nu
           if (renderGameType === 'race-poker' && !isAnteDecision && (heldRacePoker?.dealerGameId??game.current_game_uuid)) return <RacePokerTable liveEntry={triLiveEntry} key={heldRacePoker?.dealerGameId??game.current_game_uuid} dealerGameId={(heldRacePoker?.dealerGameId??game.current_game_uuid)!} userId={user?.id??''} activeTab={mobileActiveTab} setActiveTab={setMobileActiveTabWithTrace} sessionEnded={_sessionEndedTableActive} onTerminalActive={handleTerminalPresentationActiveChange} onTerminalComplete={token=>{markTerminalPresentationComplete(token);racePokerTerminal.complete(token);}}/>;
           if (renderGameType === 'battle-31' && !isAnteDecision && (heldBattle31?.dealerGameId??game.current_game_uuid)) return <Battle31Table liveEntry={triLiveEntry} key={heldBattle31?.dealerGameId??game.current_game_uuid} dealerGameId={(heldBattle31?.dealerGameId??game.current_game_uuid)!} userId={user?.id??''} activeTab={mobileActiveTab} setActiveTab={setMobileActiveTabWithTrace} sessionEnded={_sessionEndedTableActive} onTerminalActive={handleTerminalPresentationActiveChange} onTerminalComplete={token=>{markTerminalPresentationComplete(token);battle31Terminal.complete(token);}}/>;
           if (renderGameType === 'quintzee' && !isAnteDecision && (heldQuintzee?.dealerGameId??game.current_game_uuid)) return <QuintzeeTable liveEntry={triLiveEntry} key={heldQuintzee?.dealerGameId??game.current_game_uuid} dealerGameId={(heldQuintzee?.dealerGameId??game.current_game_uuid)!} userId={user?.id??''} activeTab={mobileActiveTab} setActiveTab={setMobileActiveTabWithTrace} sessionEnded={_sessionEndedTableActive} onTerminalActive={handleTerminalPresentationActiveChange} onTerminalComplete={token=>{markTerminalPresentationComplete(token);quintzeeTerminal.complete(token);}}/>;
-          if (renderGameType === 'hill-country' && (heldLinks || isInProgress || game.status === 'game_over') && (heldLinks?.dealerGameId??game.current_game_uuid)) return <LinksTable liveEntry={triLiveEntry} key={heldLinks?.dealerGameId??game.current_game_uuid} dealerGameId={(heldLinks?.dealerGameId??game.current_game_uuid)!} userId={user?.id??''} activeTab={mobileActiveTab} setActiveTab={setMobileActiveTabWithTrace} sessionEnded={_sessionEndedTableActive} onTerminalActive={handleTerminalPresentationActiveChange} onTerminalComplete={token=>{markTerminalPresentationComplete(token);linksTerminal.complete(token);}}/>;
+          if ((renderGameType === 'darts'||renderGameType === 'hill-country') && (heldLinks || isInProgress || game.status === 'game_over') && (heldLinks?.dealerGameId??game.current_game_uuid)) return <LinksTable darts={renderGameType==='darts'} liveEntry={triLiveEntry} key={heldLinks?.dealerGameId??game.current_game_uuid} dealerGameId={(heldLinks?.dealerGameId??game.current_game_uuid)!} userId={user?.id??''} activeTab={mobileActiveTab} setActiveTab={setMobileActiveTabWithTrace} sessionEnded={_sessionEndedTableActive} onTerminalActive={handleTerminalPresentationActiveChange} onTerminalComplete={token=>{markTerminalPresentationComplete(token);(renderGameType==='darts'?dartsTerminal:linksTerminal).complete(token);}}/>;
           if (renderGameType === 'backgammon' && (heldBackgammon || isInProgress || game.status === 'game_over') && (heldBackgammon?.dealerGameId??game.current_game_uuid)) return <BackgammonTable liveEntry={triLiveEntry} key={heldBackgammon?.dealerGameId??game.current_game_uuid} dealerGameId={(heldBackgammon?.dealerGameId??game.current_game_uuid)!} userId={user?.id??''} activeTab={mobileActiveTab} setActiveTab={setMobileActiveTabWithTrace} sessionEnded={_sessionEndedTableActive} onTerminalActive={handleTerminalPresentationActiveChange} onTerminalComplete={token=>{markTerminalPresentationComplete(token);backgammonTerminal.complete(token);}}/>;
           if (renderGameType === 'chess' && (heldChess || isInProgress || game.status === 'game_over') && (heldChess?.dealerGameId??game.current_game_uuid)) return <ChessTable liveEntry={triLiveEntry} key={heldChess?.dealerGameId??game.current_game_uuid} dealerGameId={(heldChess?.dealerGameId??game.current_game_uuid)!} userId={user?.id??''} activeTab={mobileActiveTab} setActiveTab={setMobileActiveTabWithTrace} sessionEnded={_sessionEndedTableActive} onTerminalActive={handleTerminalPresentationActiveChange} onTerminalComplete={token=>{markTerminalPresentationComplete(token);chessTerminal.complete(token);}}/>;
           if (renderGameType === 'ptown-words' && !isAnteDecision && (heldWords?.dealerGameId??game.current_game_uuid)) return <PtownWordsTable liveEntry={triLiveEntry} key={heldWords?.dealerGameId??game.current_game_uuid} dealerGameId={(heldWords?.dealerGameId??game.current_game_uuid)!} userId={user?.id??''} activeTab={mobileActiveTab} setActiveTab={setMobileActiveTabWithTrace} sessionEnded={_sessionEndedTableActive} onTerminalActive={handleTerminalPresentationActiveChange} onTerminalComplete={token=>{markTerminalPresentationComplete(token);wordsTerminal.complete(token);}}/>;
@@ -15285,6 +15297,8 @@ const [anteAnimationTriggerId, setAnteAnimationTriggerId] = useState<string | nu
               dealerGameId={exactAnteIdentity.dealerGameId}
               playerId={exactAnteIdentity.playerId}
               gameType={exactAnteIdentity.gameType}
+              matchDetails={exactAnteIdentity.matchDetails}
+              realMoney={game.real_money === true}
               anteAmount={game.ante_amount}
               legValue={game.leg_value ?? 0}
               pussyTaxEnabled={game.pussy_tax_enabled ?? true}

@@ -14,7 +14,11 @@ export function useLinksAccess(sessionId:string){
   return useBoardGameAccess('links_capabilities',sessionId);
 }
 
-function useBoardGameAccess(rpc:'links_capabilities'|'chess_capabilities'|'backgammon_capabilities',sessionId: string | null): boolean {
+export function useDartsAccess(sessionId:string){
+  return useBoardGameAccess('darts_capabilities',sessionId);
+}
+
+function useBoardGameAccess(rpc:'darts_capabilities'|'links_capabilities'|'chess_capabilities'|'backgammon_capabilities',sessionId: string | null): boolean {
   const [access, setAccess] = useState<{ sessionId: string | null; allowed: boolean } | null>(null);
   useEffect(() => {
     let disposed = false;

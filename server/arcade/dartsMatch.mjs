@@ -1,0 +1,48 @@
+import {deliver, start, version, winner} from '../../src/lib/darts/precision.mjs'
+
+const uuid=value=>typeof value==='string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value)
+function check(ok){ if(!ok)throw Error('arcade:invalid_action') }
+
+// The browser submits only aim and the two lock times. Never accept a card,
+// computed hit, participant, award, or replay from the request.
+export async function dartsMatch(rpc,actor,body){
+  const {op,id,mode,requestId,seq,input}=body
+  check(uuid(id)&&uuid(actor)&&['live','async'].includes(mode)&&['state','throw','review'].includes(op))
+  check(Object.keys(body).every(k=>['game','multiplayer','presentationVersion','mode','id','op','requestId','seq','input'].includes(k)))
+  const call=(command,params={})=>rpc('darts_step',{p_id:id,p_actor:actor,p_mode:mode,p_op:command,...params})
+  const cards=s=>s.cards.map(card=>card??start(s.rules.variant))
+  let row=await call('state')
+  const state=row.state
+  check(state.id===id&&state.mode===mode&&state.rules.version===version&&state.users[row.side]===actor)
+  if(op!=='state'){
+    check(uuid(requestId)&&Number.isSafeInteger(seq)&&seq>=0)
+    let play=null
+    if(op==='throw'){
+      check(input&&typeof input==='object'&&!Array.isArray(input))
+      // A stale request can only recover an already committed receipt.
+      if(seq===row.revision){
+        check(!row.paused&&!row.outcome&&state.phase==='play'&&state.turn===row.side&&!state.review)
+        const pair=cards(state)
+        play=deliver(state.rules.variant,pair[row.side],pair[1-row.side],input)
+        pair[row.side]=play.card
+        check(play.shot.finish===(winner(state.rules.variant,pair)===row.side))
+      }
+    }else check(input===undefined)
+    row=await call(op,{p_revision:seq,p_request:requestId,p_input:input??null,p_play:play})
+    // Financial transfer batches are journaled at transaction commit.
+    if(row.table?.winner&&!row.table.financial?.batch){
+      const {delivery}=row
+      row={...await call('state'),delivery}
+    }
+  }
+  const {state:s,side,revision,paused,table,deadline,matchId,stake,delivery}=row
+  const final=row.outcome??(s.phase==='complete'?s:null)
+  const ours=s.turn===side
+  const review=ours&&s.review&&!final
+  const pair=cards(s)
+  return {id,seq:revision,version,variant:s.rules.variant,card:pair[side],rival:pair[1-side],
+    visit:s.visit,open:ours?s.open:[],last:!ours||final?s.last:[],replay:review?s.last:null,
+    waiting:!ours&&!final,paused,deadline,table,matchId,stake,delivery,
+    result:final?(final.winner===actor?'You won':final.winner?'Opponent won':'Tie'):null,
+    reason:final?.reason}
+}

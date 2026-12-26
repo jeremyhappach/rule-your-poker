@@ -43,6 +43,11 @@ export default async function handler(req:IncomingMessage&{body?:unknown},res:Se
   const rpc=async(name:string,args:Record<string,unknown>)=>{
    const at=performance.now();const {data,error,status}=await db.rpc(name,args);timings.push(`${name};dur=${(performance.now()-at).toFixed(1)}`);if(error){if(!error.code||status>=500)res.statusCode=503;throw Error(error.message.startsWith('arcade:')?error.message:'arcade:database_rejected');}return data;
   };
+  if(body?.game==='darts'&&body.multiplayer===true){
+    const {dartsMatch}=await import('../server/arcade/dartsMatch.mjs');
+    const result=await dartsMatch(rpc,data.user.id,body);
+    res.statusCode=200;res.end(JSON.stringify(result));return;
+  }
   if(body?.game==='bowling'||body?.game==='darts'){
     const {arcadeThrows}=await import('../server/arcade/throws.mjs');
     const result=await arcadeThrows(rpc,data.user.id,body);

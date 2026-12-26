@@ -1,3 +1,12 @@
+## Bullseye and P-Town Links multiplayer
+
+[Dealer setup](../../src/lib/dealerGameSetupAuthority.ts) and the
+[Async lineup](../../src/components/delayed/AsyncLineupEditor.tsx) select both games.
+[Bullseye](../../src/components/darts/DartsMatch.tsx) uses the
+[trusted throw service](../../server/arcade/dartsMatch.mjs) and the
+[shared Live table](../../src/components/hillCountry/LinksTable.tsx).
+[Financial qualification](BULLSEYE_LINKS_MONEY.md) links the migration and proofs.
+
 ## Bradley Park circa 1998
 
 [Inventory](../../dev/frolf/bradley/review/park98.py) generates the versioned course.

@@ -137,3 +137,27 @@ it('requires course selection before configuring an Async Frolf invitation',asyn
  const {discConfig}=await import('@/lib/frolf/identity.mjs');
  expect(sends()[0][1]).toMatchObject({p_real_money:false,p_lineup:[{game:'hill-country',stake:5,config:discConfig(18,'back')}]});
 });
+
+it('admits Bullseye and Links together with frozen format, course, stakes and real-money consent',async()=>{
+ const prior=mock.rpc.getMockImplementation()!;
+ mock.rpc.mockImplementation(async(name:string,args:any)=>name==='delayed_capabilities'?
+  {enabled:true,fake_money_only:false,max_children:32,games:[{id:'run21',stake:5},
+   {id:'darts',stake:5,realQualified:true,realOnly:true,rules:{version:'darts/2',variant:'501'}},
+   {id:'hill-country',stake:5,fixedStake:true,realQualified:true,rules:{version:'ptown-golf/1'}}]}:prior(name,args));
+ await mount();
+ expect(screen.queryByText('P-Town Frolf')).toBeNull();
+ pick('darts');
+ fireEvent.change(screen.getByLabelText('Bullseye format'),{target:{value:'301'}});
+ fireEvent.change(screen.getByLabelText('Stake 1'),{target:{value:'7'}});
+ ok();fireEvent.click(screen.getByRole('button',{name:'Add Game'}));
+ pick('hill-country');
+ expect(screen.getByText('$5')).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:/Mt. Hawley/}));
+ ok();opponent();
+ fireEvent.click(screen.getByRole('button',{name:'Send Invite'}));
+ await waitFor(()=>expect(sends()).toHaveLength(1));
+ expect(sends()[0][1]).toMatchObject({p_real_money:true,p_lineup:[
+  {game:'darts',stake:7,config:{version:'darts/2',variant:'301'}},
+  {game:'hill-country',stake:5,config:{version:'ptown-golf/1',course:(await import('@/lib/hillCountry/rounds.mjs')).MOUNT}}
+ ]});
+});

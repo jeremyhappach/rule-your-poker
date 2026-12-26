@@ -22,7 +22,7 @@ const markup = `<main>
   </section>
 </main>`
 
-export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,setFormat,setVersion,fast}){
+export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,setFormat,setVersion,fast,match=null}){
   const surface=game==='bowling' ? bowling : darts
   const root=node.shadowRoot??node.attachShadow({mode:'open'})
   const style=sharedStyle.replaceAll(':root',':host')+(game==='bowling'?bowlStyle:dartStyle)
@@ -34,7 +34,8 @@ export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,s
   const {signal}=controller
   let state,film,frame,clip,step=0,input,loading=true,retry=false
   let steps=surface.steps,painted=0,axes=false
-  const canAim=()=>!!state && !loading && !retry && !film && !step && !state.result
+  let refreshPending=false,reviewedSeq=null
+  const canAim=()=>!!state && !state.waiting && !state.replay && !state.paused && !loading && !retry && !film && !step && !state.result
   const label=t=>el('feedback').textContent=t
   const button=(t,disabled=false)=>{action.textContent=t;action.disabled=disabled}
 
@@ -65,7 +66,8 @@ export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,s
     const ctx=canvas.getContext('2d')
     ctx.setTransform(scale,0,0,scale,0,0)
     ctx.save()
-    surface.draw(ctx,w,h,state,film)
+    const reviewed=state.replay&&reviewedSeq===state.seq
+    surface.draw(ctx,w,h,reviewed?{...state,open:state.replay,waiting:true}:state,film)
     ctx.restore()
     if(axes && step){
       ctx.save()
@@ -86,20 +88,49 @@ export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,s
     loading=false
     retry=false
     el('banner').hidden=true
+    if(refreshPending){refreshPending=false;void send({op:'state'});return}
     if(state.status==='abandoned')return exit(state.variant,false)
     surface.score(state)
     surface.reset(state)
+    if(match){
+      const locked=!!(state.paused||state.result||state.waiting||state.replay)
+      el('controls').inert=locked
+      el('aim').hidden=locked
+      el('variant').disabled=true
+      if(state.paused){label('Game paused');button('Paused',true);draw();return}
+      if(state.result||state.waiting){
+        label(state.result?(state.result+(state.reason==='timeout_forfeit'?' · Forfeit':'')):'Waiting for opponent')
+        button(match.async?'Back to match':state.result?'Game over':'Opponent’s turn',!match.async)
+        draw()
+        match.presented(state)
+        return
+      }
+      if(state.replay){
+        if(reviewedSeq!==state.seq)return play(state.replay[0],state.replay)
+        label('Opponent’s visit · Clear the board to throw')
+        button('OK')
+        surface.score({...state,open:state.replay})
+        draw()
+        return
+      }
+    }
     el('controls').inert=!!state.result
     label(state.result?surface.summary(state):surface.hint(state))
     button(state.result?'View results':surface.button)
     draw()
   }
-  function play(shot){
+  function play(shot,events=null,index=0){
     resetMeter()
-    film={shot,events:[shot],index:0,t:0}
+    if(match)el('aim').hidden=true
+    film={shot,events:events??[shot],index,t:0,rival:!!events}
     loading=false
-    button('Skip')
-    label(surface.delivering(shot))
+    if(events){
+      button('Opponent’s throw',true)
+      label('Opponent · '+surface.delivering(shot))
+    }else{
+      button('Skip')
+      label(surface.delivering(shot))
+    }
     const start=performance.now(),speed=fast()?3:1
     let hit=false
     function tick(){
@@ -107,14 +138,18 @@ export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,s
       if(!hit && film.t>=surface.contact(shot)){
         hit=true
         impact(shot)
-        surface.score(state)
+        surface.score(events?{...state,open:events.slice(0,index+1)}:state)
         el('banner').textContent=surface.feedback(shot)
         el('banner').hidden=false
         label(surface.detail(shot))
       }
       draw()
       if(film.t<surface.duration(shot))frame=requestAnimationFrame(tick)
-      else ready()
+      else if(events&&index+1<events.length)play(events[index+1],events,index+1)
+      else {
+        if(events)reviewedSeq=state.seq
+        ready()
+      }
     }
     tick()
   }
@@ -127,6 +162,7 @@ export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,s
       if(signal.aborted)return
       if(saved.id!==runId || (state && (saved.seq<state.seq || saved.version!==state.version)))throw Error('Review your saved game.')
       state=saved
+      match?.snapshot(saved)
       steps=timing(state.version,surface.steps)
       axes=game==='darts' && steps.length===2
       el('tray').classList.toggle('precision-lane',game==='bowling' && steps!==surface.steps)
@@ -146,7 +182,13 @@ export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,s
   function press(t){
     if(loading || signal.aborted)return
     if(retry)return send({op:'state'})
+    if(film?.rival||state?.paused)return
     if(film)return ready()
+    if(match&&(state.result||state.waiting)){if(match.async)exit();return}
+    if(state.replay){
+      if(reviewedSeq===state.seq)void send({op:'review',seq:state.seq,requestId:crypto.randomUUID()})
+      return
+    }
     if(state.result)return exit(state.variant,true)
     if(!step)input=surface.aim()
     else {
@@ -168,7 +210,7 @@ export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,s
     gauge.start(next,ms=>{painted=ms;draw()})
     if(!axes)draw()
   }
-  surface.mount({el,draw,label,canAim,choose:()=>{if(canAim())exit(state.variant,false)}})
+  surface.mount({el,draw,label,canAim,choose:()=>{if(!match&&canAim())exit(state.variant,false)}})
   action.onpointerdown=e=>{if(e.isPrimary && e.button===0)press(e.timeStamp)}
   action.onclick=e=>{if(!e.detail && !e.pointerType)press(performance.now())}
   el('timing').onpointerdown=e=>{if(step && e.isPrimary && e.button===0)press(e.timeStamp)}
@@ -178,9 +220,17 @@ export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,s
   const observer=new ResizeObserver(draw)
   observer.observe(canvas)
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden && !loading && (step||film))ready()
+    if(document.hidden && !loading && (step||film)){
+      if(match){cancelAnimationFrame(frame);film=null;resetMeter()}
+      else ready()
+    }
     if(!document.hidden && !loading && !film && !step)void send({op:'state'})
   },{signal})
+  match?.subscribe(()=>{
+    if(signal.aborted||document.hidden)return
+    if(loading||film){refreshPending=true;return}
+    void send({op:'state'})
+  })
   void send({op:'state'})
   return ()=>{
     controller.abort()

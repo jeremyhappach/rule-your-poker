@@ -516,7 +516,7 @@ function scorecard(){
   showTapReport(panel)
   if(r.expired)add('p',r.reason==='draw'?'Neither player finished before the deadline.':'Hole decided by forfeit at the deadline.')
   if(host?.liveBoard){
-    add('p',r.reason==='draw'?'No chips moved':(r.won?'+':'−')+v.table.stake+' play chips')
+    add('p',r.reason==='draw'?'No chips moved':(r.won?'+':'−')+(v.table.realMoney?'$'+v.table.stake:v.table.stake+' play chips'))
     host.liveBoard.presented()
     return
   }

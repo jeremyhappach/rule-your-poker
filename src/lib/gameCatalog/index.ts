@@ -52,7 +52,7 @@ export function isDiscovered(game:GameDescriptor, access:Availability) {
 export function eligibility(game:GameDescriptor, roster:Roster, access:Availability): string | null {
  if(!isDiscovered(game,access)) return 'Currently unavailable';
  if(!game.modes.includes('multiplayer')) return 'Arcade only';
- if(game.moneyModes&&!game.moneyModes.includes(roster.realMoney===false?'fake':'real')) return 'Fake money only';
+ if(game.moneyModes&&!game.moneyModes.includes(roster.realMoney===false?'fake':'real')) return game.moneyModes.includes('real')?'Real money only':'Fake money only';
  if(roster.humans<1||roster.humans>roster.players) return 'A human player is required';
  if(roster.players<game.players.min||roster.players>game.players.max)
   return game.players.min===game.players.max?'Exactly '+game.players.min+' players':game.players.min+'–'+game.players.max+' players';

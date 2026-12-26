@@ -4,7 +4,7 @@ import {connectivityCaptureActive,connectivityMark} from '@/lib/connectivity/dia
 import {run21CaptureAttempt} from '@/lib/run21/localCapture';
 import {invalidateAsyncActivity} from './activityUpdates';
 import {validChessTurnSeconds} from '@/lib/chess/rules';
-export interface ChildSummary {triMode?:import("@/lib/triTowers/fastMode").TriMode;holeResults?:{actor:string;hole:number;score:number;at:number}[];id:string;ordinal:number;game:'hill-country'|'357-drop'|'five-alive'|'backgammon'|'chess'|'crib-lab'|'chucky-showdown'|'run21'|'tri-towers'|'ptown-words'|'quintzee'|'boxdrop'|'mega-card-golf'|'take-two';stake:number;config:any;starter:string|null;actor:string|null;
+export interface ChildSummary {triMode?:import("@/lib/triTowers/fastMode").TriMode;holeResults?:{actor:string;hole:number;score:number;at:number}[];id:string;ordinal:number;game:'darts'|'hill-country'|'357-drop'|'five-alive'|'backgammon'|'chess'|'crib-lab'|'chucky-showdown'|'run21'|'tri-towers'|'ptown-words'|'quintzee'|'boxdrop'|'mega-card-golf'|'take-two';stake:number;config:any;starter:string|null;actor:string|null;
  flowVersion?:string;completedRounds?:Record<string,number>;round?:number;roundSubmitted?:boolean;roundEligible?:boolean;bonusAvailable?:boolean;regularRounds?:number;regularComplete?:boolean;
  segment:number;revision:number;terminal:boolean;availableAt:string|null;lastCallAt:string|null;expiresAt:string|null;startedAt:string|null;untimed?:boolean;playable?:boolean;opponentPlayable?:boolean;playableDeadline?:string|null;opponentPlayableDeadline?:string|null;scores?:Record<string,number|null>;pendingResults?:Record<string,number>;reviewCount?:number;progress?:Record<string,string>;bagCount?:number;reviewId?:string;viewed?:boolean;lastMove?:{action:string;points:number};
  result:{reason:string;winner:string|null;delta:number;at:string}|null}
@@ -24,7 +24,7 @@ export async function realChessTimer(){
  if(error||!data||typeof data.chess_timer_enabled!=='boolean'||!validChessTurnSeconds(data.chess_turn_seconds))throw Error('Chess timer unavailable.');
  return {version:'ptown-chess/2',timerEnabled:data.chess_timer_enabled,turnMs:data.chess_turn_seconds*1000};
 }
-export const gameName=(game:string)=>game==='hill-country'?'P-Town Links':game==='357-drop'?'357 Drop':game==='five-alive'?'Five Alive':game==='backgammon'?'Backgammon':game==='chess'?'P-Town Chess':game==='crib-lab'?'Crib Lab':game==='chucky-showdown'?'Chucky Showdown':game==='take-two'?'Take 2':game==='mega-card-golf'?'Mega Card Golf':game==='ptown-words'?'Ptown Words':game==='run21'?'Run 21':game==='tri-towers'?'Tri Towers':game==='quintzee'?'Quintzee':game==='boxdrop'?'Box Drop':game;
+export const gameName=(game:string)=>game==='darts'?'Bullseye':game==='hill-country'?'P-Town Links':game==='357-drop'?'357 Drop':game==='five-alive'?'Five Alive':game==='backgammon'?'Backgammon':game==='chess'?'P-Town Chess':game==='crib-lab'?'Crib Lab':game==='chucky-showdown'?'Chucky Showdown':game==='take-two'?'Take 2':game==='mega-card-golf'?'Mega Card Golf':game==='ptown-words'?'Ptown Words':game==='run21'?'Run 21':game==='tri-towers'?'Tri Towers':game==='quintzee'?'Quintzee':game==='boxdrop'?'Box Drop':game;
 export const signed=(amount:number)=>amount>0?'+'+amount:amount<0?'−'+Math.abs(amount):'0';
 
 export class DelayedRequestError extends Error {constructor(message:string,readonly status:number){super(message);}}
