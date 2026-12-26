@@ -1,7 +1,7 @@
 import type {LobbyCard} from './lobbyPresentation';
 import {delayedRpc,type Home} from './client';
 import {latestTurnReview,mayViewFinale,type Reviews} from './reviews';
-import {returnToLobbyPath} from './sealedRounds';
+import {isLinksRound,returnToLobbyPath} from './sealedRounds';
 import boxingWinner from '@/assets/async-finale/boxing-winner-cash-v1.jpg';
 import boxingDraw from '@/assets/async-finale/boxing-draw-v1.jpg';
 import {wordsRpc} from '@/lib/ptownWords/client';
@@ -45,8 +45,11 @@ export async function prepareAsyncTransition(path:string,userId:string):Promise<
   data.entry=game==='ptown-words'?await wordsRpc<WordsSnapshot>('delayed_words_inspect',{p_child:childId}):await inspectAsyncChess(childId!);
   if(data.entry.identity.sessionId!==matchId||data.entry.identity.dealerGameId!==childId||data.entry.viewerId!==userId)throw Error('Match identity mismatch.');
  }else if(childId&&(!playChild||game!=='five-alive'&&game!=='backgammon')){
-  const r=await delayedRpc<Reviews>('delayed_reviews',{p_child:childId});
   const child=home.lineup.find(c=>c.id===childId);
+  // Links revalidates receipts on arrival, including restored browser history.
+  // Do not start a replay or persist its shot list on the way to the tee.
+  if(isLinksRound(child))return {asyncPrepared:data};
+  const r=await delayedRpc<Reviews>('delayed_reviews',{p_child:childId});
   const through=!r.orderedReviews?Infinity:playChild?(Number(url.searchParams.get('round'))||child?.round||1)-1:
    child?.game==='hill-country'&&child.terminal?Infinity:child?.completedRounds?.[userId]??(Number(url.searchParams.get('postRound'))||Infinity);
   // A submitted round can have no eligible opponent result. Resolve the same

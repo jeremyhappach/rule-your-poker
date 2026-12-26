@@ -24,6 +24,8 @@ export interface AsyncBoard {
   request:(input:Record<string,unknown>)=>Promise<unknown>;
   stamp:()=>{revision:number;segment:number}|undefined;
   exit:()=>void;
+  afterHole?:(ordinal:number)=>void;
+  replayId?:string;
 }
 type Toolbar={tools:RefObject<HTMLElement>;exit:RefObject<HTMLButtonElement>;setCaption:(title:string)=>void};
 type SurfaceProps={asyncBoard?:AsyncBoard;userId:string;practice:boolean;matches:boolean;mode:string};

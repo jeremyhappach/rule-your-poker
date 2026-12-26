@@ -22,6 +22,8 @@ export function reviewScoreContext(event:ReviewEvent,events:ReviewEvent[],home:H
 /** Rebase saved timestamps only; use the frozen game's existing presentation schedule. */
 export function reviewSchedule(event:ReviewEvent,opponentPlayback=false){
  const b=event.board,r=b?.result,rules=b?.rules??event.receipt.rules;
+ // Links drives playback from its saved shot traces, including manual replays.
+ if(event.receipt.game==='hill-country')return {duration:0,countStart:0,countEnd:1,presentationEnd:0,medal:0};
  if(event.receipt.game==='357-drop'&&opponentPlayback&&b){const plan=dropReplayPlan(b,0,event.score??0);return {duration:plan.end,countStart:plan.steps[0].countAt,countEnd:plan.steps.at(-1)!.end,presentationEnd:plan.end,medal:0};}
  if(event.receipt.game==='357-drop'){const bonus=r?.allBonus>0?(b.allFilledMs??0):0;return {duration:5000+bonus,countStart:bonus,countEnd:bonus+2800,presentationEnd:5000+bonus,medal:0};}
  if(event.receipt.game==='crib-lab'&&r){

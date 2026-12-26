@@ -21,6 +21,10 @@ vi.mock('@/integrations/supabase/client',()=>({supabase:{channel:()=>{const c={o
 vi.mock('canvas-confetti',()=>({default:vi.fn()}));
 vi.mock('@/components/GameplaySoundButton',()=>({GameplaySoundButton:()=>null}));
 vi.mock('@/components/fiveAlive/FiveAliveSession',()=>({FiveAliveSession:()=> <h1>Five Alive review owner</h1>}));
+vi.mock('@/components/hillCountry/AsyncLinks',()=>({default:({event,offset,onDone}:any)=><div>
+ <p>Shot replay {event.board.h.number} at {offset}</p>
+ <button onClick={()=>onDone(false)}>Finish replay</button><button onClick={()=>onDone(true)}>Skip</button>
+</div>}));
 vi.mock('./DelayedTurn',()=>({DelayedTurn:({onComplete,entryConfirmed}:any)=><button data-entry-confirmed={entryConfirmed} onClick={onComplete}>Bonus gameplay owner</button>}));
 vi.mock('@/lib/audio/platformAudio',()=>({platformAudio:{request:vi.fn(()=>vi.fn()),follow:vi.fn(()=>vi.fn())}}));
 const event={id:'event',kind:'attempt',actor:'other',round:1,score:100,at:'2026-10-29T00:00:00Z',receipt:{game:'run21'},board:null,seen:false};
@@ -33,6 +37,114 @@ beforeEach(()=>{vi.useFakeTimers();vi.setSystemTime(new Date('2026-10-29T15:00:0
 afterEach(()=>{if(mock.home.policyVersion!=='delayed/sealed/1'){expect(platformAudio.request).not.toHaveBeenCalled();expect(platformAudio.follow).not.toHaveBeenCalled();}cleanup();vi.clearAllMocks();vi.useRealTimers();vi.unstubAllGlobals();});
 const flush=async()=>act(async()=>{await Promise.resolve();await Promise.resolve();});
 const advance=async(ms:number)=>act(async()=>{await vi.advanceTimersByTimeAsync(ms);});
+function linksFixture(pairs:number,terminal=false){
+ const child=mock.home.lineup[0];
+ const config={rounds:3,version:'ptown-golf/1',side:'front',course:'saved'};
+ Object.assign(child,{game:'hill-country',config,flowVersion:'delayed/sealed/1',terminal,playable:!terminal,round:pairs+1,
+  completedRounds:{me:pairs,other:pairs},reviewCount:pairs+Number(terminal),reviewId:terminal?'final':undefined,
+  holeResults:Array.from({length:pairs},(_,i)=>({actor:'me',hole:i+1,score:5-i})),pendingResults:{other:pairs}});
+ Object.assign(mock.home,{status:terminal?'settled':'active',policyVersion:child.flowVersion,reviewsComplete:false,receipt:null});
+ Object.assign(mock.state,{orderedReviews:true,terminal,events:Array.from({length:pairs},(_,i)=>({...event,
+  id:'peer-'+(i+1),round:i+1,receipt:{game:child.game},score:null})).reverse()});
+ if(terminal)mock.state.events.push({id:'final',kind:'child',receipt:{game:child.game},seen:false});
+ const original=mock.rpc.getMockImplementation()!;
+ mock.rpc.mockImplementation(async(name,args)=>{
+  if(name==='delayed_review_begin')return {elapsed:0,board:{h:{number:Number(args.p_event.slice(-1))}}};
+  if(name==='delayed_review_ack'&&args.p_event!=='final'){
+   const hole=Number(args.p_event.slice(-1));
+   child.holeResults.push({actor:'other',hole,score:hole===1?4:6});
+   child.pendingResults.other--;child.reviewCount--;
+  }
+  return original(name,args);
+ });
+ return child;
+}
+const linksScreen=(through:number)=>mount(<ChildResults matchId="match" childId="child" userId="me"/>,'/review?review=child&postRound='+through);
+const holeAcks=()=>mock.rpc.mock.calls.filter(([name])=>name==='delayed_review_ack').map(([,args])=>args.p_event);
+it('runs Links replays in hole order, skips only one and updates the standings after watching the next',async()=>{
+ linksFixture(2);
+ linksScreen(2);await flush();
+ expect(screen.getByText("Showing Other's Hole 1 results")).toBeTruthy();
+ const skip=screen.getByRole('button',{name:'Skip'});
+ act(()=>{skip.click();skip.click();});await flush();
+ expect(holeAcks()).toEqual(['peer-1']);
+ expect(screen.getByText('You trail by 1 through hole 1')).toBeTruthy();
+ expect(screen.getByText("Showing Other's Hole 2 results")).toBeTruthy();
+ await advance(3100);await flush();
+ expect(screen.getByText('Shot replay 2 at 0')).toBeTruthy();
+ fireEvent.click(screen.getByText('Finish replay'));await flush();
+ expect(holeAcks()).toEqual(['peer-1','peer-2']);
+ expect(screen.getByText('You lead by 1 through hole 2')).toBeTruthy();
+ expect(screen.getByText('Play hole 3')).toBeTruthy();
+ expect([...document.querySelectorAll('.links-running b')].map(e=>e.textContent)).toEqual(['9','10']);
+ cleanup();linksScreen(2);await flush();
+ expect(screen.getByText('Play hole 3')).toBeTruthy();
+ expect(mock.rpc.mock.calls.filter(([name])=>name==='delayed_review_begin')).toHaveLength(2);
+});
+it('resumes an interrupted Links replay and never bulk-skips other holes or the terminal receipt',async()=>{
+ linksFixture(3,true);
+ const original=mock.rpc.getMockImplementation()!;
+ mock.rpc.mockImplementation((name,args)=>name==='delayed_review_begin'&&args.p_event==='peer-1'
+  ?Promise.resolve({board:{h:{number:1}},elapsed:320}):original(name,args));
+ linksScreen(3);await flush();
+ expect(screen.getByText('Shot replay 1 at 320')).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'Skip'}));await flush();
+ expect(holeAcks()).toEqual(['peer-1']);
+ expect(screen.getByText("Showing Other's Hole 2 results")).toBeTruthy();
+ expect(mock.rpc.mock.calls.some(([name])=>name==='delayed_skip_final')).toBe(false);
+});
+it('continues past an event viewed on another device before opening its shots',async()=>{
+ linksFixture(2);
+ const original=mock.rpc.getMockImplementation()!;
+ mock.rpc.mockImplementation(async(name,args)=>{
+  if(name==='delayed_review_begin'&&args.p_event==='peer-1'){
+   mock.state.events.find((e:any)=>e.round===1).seen=true;
+   return {seen:true,elapsed:0};
+  }
+  return original(name,args);
+ });
+ linksScreen(2);await flush();
+ expect(screen.getByText("Showing Other's Hole 2 results")).toBeTruthy();
+ expect(holeAcks()).toEqual([]);
+});
+it('allows Skip while Links shots are still loading and ignores a late begin response',async()=>{
+ linksFixture(1);
+ const original=mock.rpc.getMockImplementation()!;
+ let respond!:(v:any)=>void;
+ mock.rpc.mockImplementation((name,args)=>name==='delayed_review_begin'?new Promise(resolve=>{respond=resolve;}):original(name,args));
+ linksScreen(1);await flush();
+ fireEvent.click(screen.getByRole('button',{name:'Skip'}));await flush();
+ respond({board:{h:{number:1}},elapsed:500});await flush();
+ expect(holeAcks()).toEqual(['peer-1']);
+ expect(screen.getByText('Play hole 2')).toBeTruthy();
+ expect(screen.queryByText(/Shot replay/)).toBeNull();
+});
+it('restores the same Links checkpoint after reconnect without recording an early view',async()=>{
+ linksFixture(1);
+ const original=mock.rpc.getMockImplementation()!;
+ let offset=500;
+ mock.rpc.mockImplementation((name,args)=>name==='delayed_review_begin'
+  ?Promise.resolve({board:{h:{number:1}},elapsed:offset}):original(name,args));
+ linksScreen(1);await flush();
+ expect(screen.getByText('Shot replay 1 at 500')).toBeTruthy();
+ Object.defineProperty(navigator,'onLine',{configurable:true,value:false});
+ await act(async()=>window.dispatchEvent(new Event('offline')));
+ expect(screen.queryByText(/Shot replay/)).toBeNull();
+ offset=2300;
+ Object.defineProperty(navigator,'onLine',{configurable:true,value:true});
+ await act(async()=>window.dispatchEvent(new Event('online')));
+ await flush();
+ expect(screen.getByText('Shot replay 1 at 2300')).toBeTruthy();
+ expect(holeAcks()).toEqual([]);
+});
+it('returns the first finisher to match home without opening an unplayed Links hole',async()=>{
+ const child=linksFixture(1);
+ Object.assign(child,{playable:false,reviewCount:0,round:1,completedRounds:{me:1,other:0}});
+ mock.state.events=[];
+ linksScreen(1);await flush();
+ expect(screen.getByText('Match home destination')).toBeTruthy();
+ expect(mock.rpc.mock.calls.some(([name])=>name==='delayed_review_begin')).toBe(false);
+});
 const gate=()=> <ReviewGate home={mock.home} childId='child' matchId='match' userId='me'>{(_reviews,confirmed)=> <h1 data-confirmed={confirmed}>Gameplay owner</h1>}</ReviewGate>;
 it.each([0,2999])('OK starts the full replay at %i ms without acknowledging or skipping frames',async delay=>{
  mount(gate());await flush();expect(screen.getByText("Showing Other's results")).toBeTruthy();

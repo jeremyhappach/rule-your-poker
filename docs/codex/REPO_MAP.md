@@ -1,3 +1,11 @@
+## P-Town Links Async hole results
+
+[AsyncLinks](../../src/components/hillCountry/AsyncLinks.tsx) hands the submitted
+ordinal to [Async review](../../src/components/delayed/ResultReview.tsx).
+[LinksScorecard](../../src/components/hillCountry/LinksScorecard.tsx) displays the
+viewer’s [paired hole projection](../../supabase/migrations/20261226210656_links_hole_review.sql)
+from match home. Existing event and viewer keys own playback offsets and receipts.
+
 ## Bullseye and P-Town Links multiplayer
 
 [Dealer setup](../../src/lib/dealerGameSetupAuthority.ts) and the

@@ -101,7 +101,8 @@ async function send(cmd) {
   const body={id:game?.id,key:uuid(),...host?.asyncBoard?.stamp(),...cmd}
   if((host?.liveBoard&&game?.h?.frontNine||game?.h?.round&&!host?.asyncBoard)&&['begin','finish'].includes(body.op))body.hole=game.h.number
   const name='stroke:'+body.id
-  const retry=!host?.practice&&['begin','finish','viewed'].includes(body.op)
+  // Async review retries belong to the exact event, never the next hole.
+  const retry=!host?.practice&&['begin','finish','viewed'].includes(body.op)&&!(host?.asyncBoard&&body.op==='viewed')
   if(retry)saved.setItem(name,JSON.stringify(body))
   try {
     const v=await request(body)
@@ -364,8 +365,9 @@ function invite(v){
   button('Cancel invitation',async()=>{await send({op:'cancel'});await lobby()},'small-act')
 }
 async function open(id){
-  const pending=saved.getItem('stroke:'+id)
-  if(pending)try{await request(JSON.parse(pending));saved.removeItem('stroke:'+id)}catch(e){
+  const pending=!host?.asyncBoard?.replayId&&saved.getItem('stroke:'+id)
+  if(pending&&host?.asyncBoard&&JSON.parse(pending).op==='viewed')saved.removeItem('stroke:'+id)
+  else if(pending)try{await request(JSON.parse(pending));saved.removeItem('stroke:'+id)}catch(e){
     if(e.status!==409)throw e
     saved.removeItem('stroke:'+id)
   }
@@ -423,6 +425,7 @@ function render(v){
   ticket++;game=v;saved.golfCurrent=v.id
   cancelAnimationFrame(animation);shot=null;film=null
   if(host?.asyncBoard&&v.phase==='closed')return host.asyncBoard.exit()
+  if(host?.asyncBoard?.afterHole&&v.phase==='submitted')return host.asyncBoard.afterHole(v.completedHole)
   if(v.phase==='invitation')return invite(v)
   if(v.phase==='expired'){
     delete saved.golfCurrent;panelView('Invitation closed');button('Back to Links',lobby);return
@@ -446,6 +449,7 @@ function render(v){
   if(fresh)return playback([foregroundShot(e,!!v.h.round)],0,false,'Your shot')
   if(e&&now()-at<e.ms)return playback([e],Math.max(0,now()-at),false,last&&!last.mine?'Opponent':'Your shot')
   if(host?.asyncBoard&&v.phase==='play'&&v.me.done){
+    if(host.asyncBoard.afterHole&&v.completedHole)return host.asyncBoard.afterHole(v.completedHole)
     if(v.h.round){
       panelView('Hole '+v.h.number+' complete')
       paper(panel,v.h,[...v.prior,v.me.score])
@@ -1030,7 +1034,7 @@ function endMovie(skipped=false){
       const e=events.at(-1)
       const result=side==='self'&&shotSummary(e,game.h)
       const id=game.id
-      if(host?.asyncBoard&&game.h?.round&&game.me.done){
+      if(host?.asyncBoard&&(game.h?.round||host.asyncBoard.afterHole)&&game.me.done){
         // Use the submitted card even if the other player has already
         // unlocked the next hole. Never start their next segment here.
         render(game)
@@ -1121,7 +1125,18 @@ async function boot(){
     host.subscribe(refresh)
     return open(host.liveBoard.id)
   }
-  if(host?.asyncBoard)return open(host.asyncBoard.childId)
+  if(host?.asyncBoard){
+    // The saved course may still be downloading after the replay prompt.
+    if(host.asyncBoard.replayId){
+      panelView('Opponent replay')
+      const skip=add('button','Skip','gold')
+      skip.onclick=()=>{
+        skip.disabled=true
+        request({op:'viewed',id:host.asyncBoard.childId,skipped:true}).catch(fail)
+      }
+    }
+    return open(host.asyncBoard.childId)
+  }
   if(host?.practice){
     q('Back').setAttribute('aria-label','Choose another shot')
     if(study)return render(await send({op:'preview',id:uuid(),tee:study.tee,pin:0}))

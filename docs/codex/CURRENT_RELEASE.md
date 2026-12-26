@@ -1,3 +1,23 @@
+# P-Town Links Async hole results · December 26, 2026 · phone smoke pending
+
+Each pair of completed cards opens one opponent replay in course order.
+Watch or skip the current hole to update the scorecard. The lead compares
+only holes with both scores disclosed. If the other player finishes later,
+open **View hole results** from the match. Existing unseen pairs are eligible.
+Turn admission, shot rules, stakes, deadlines and settlement are unchanged.
+
+The [installed migration](../../supabase/migrations/20261226210656_links_hole_review.sql)
+keeps partial and unpaired holes private even on timeout and in history.
+The [rollback checks](../../dev/hill-country/hole-review-proof.mjs) passed in
+both money modes before and after installation. The [local browser fixture](../../dev/hill-country/hole-review-browser.mjs)
+exercised the last putt, automatic replay, Skip, a mid-replay reload, watched
+completion and the next tee.
+
+On two phones, check the saved match first. Watch one hole and skip the next.
+Confirm both totals, the lead and no duplicate on reopen. Reverse finishing
+order on another hole and check the first finisher's results link.
+Checkpoint `links-async-hole-reveal-20261226`.
+
 # 5Alive opponent results and 357 Drop sounds · December 26, 2026 · phone smoke pending
 
 5Alive shows the viewer’s completed target below the grid throughout the

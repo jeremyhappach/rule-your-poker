@@ -162,6 +162,29 @@ it('refreshes the game mix and opponent counts from the new lineup without dropp
  expect(screen.getByLabelText('Match game mix').textContent).toBe('Run21, Tri-Towers, quintzee');
 });
 
+it('makes a late Links result available before the next tee and labels the Back hole by course number',async()=>{
+ const {configuration}=await import('@/lib/hillCountry/rounds.mjs');
+ Object.assign(mock.home,{status:'active',acceptedAt:new Date().toISOString(),policyVersion:'delayed/sealed/1'});
+ const child={...mock.home.lineup[0],game:'hill-country',config:configuration(1,18,'back'),flowVersion:mock.home.policyVersion,
+  round:1,playable:false,completedRounds:{me:1,other:0},holeResults:[{actor:'me',hole:1,score:5}],pendingResults:{other:0},reviewCount:0};
+ mock.home.lineup=[child];
+ mount();await screen.findByLabelText('Links scorecard');
+ expect(screen.queryByText('View hole results')).toBeNull();
+ Object.assign(child,{round:2,playable:true,completedRounds:{me:1,other:2},pendingResults:{other:2},reviewCount:1});
+ mock.home.revision++;
+ await act(async()=>mock.changed());
+ const link=await screen.findByRole('link',{name:'View hole results'});
+ expect(link.getAttribute('href')).toBe('/delayed/match?review=child-0&postRound=1');
+ expect(screen.queryByText('Tee Off')).toBeNull();
+ expect(screen.getByLabelText('Replay ready')).toBeTruthy();
+ expect(screen.getByLabelText('Sealed')).toBeTruthy();
+ child.holeResults.push({actor:'other',hole:1,score:4});
+ Object.assign(child,{reviewCount:0,pendingResults:{other:1}});mock.home.revision++;
+ await act(async()=>mock.changed());
+ await screen.findByText('You trail by 1 through hole 10');
+ expect(screen.getByText('Tee Off')).toBeTruthy();
+});
+
 it.each([false,true])('preserves the Async Links route for a started=%s card',async started=>{
  Object.assign(mock.home,{status:'active',realMoney:false,acceptedAt:new Date().toISOString()});
  mock.home.lineup=[{...mock.home.lineup[0],game:'hill-country',config:{tee:0,pin:0},playable:true,startedAt:started?new Date().toISOString():null}];

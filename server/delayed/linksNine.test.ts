@@ -10,6 +10,29 @@ import {discConfig} from '../../src/lib/frolf/identity.mjs';
 import {MOUNT_HAWLEY} from '../../src/lib/hillCountry/front';
 import {reviewConfiguration} from '../../src/lib/delayed/runback';
 
+it.each(['front','back'].flatMap(side=>[3,6,9,18].map(length=>configuration(2,length,side))))(
+ 'restores only paired, unseen Links holes and excludes ahead or partial scores for %j',async config=>{
+ const viewer=randomUUID(),peer=randomUUID(),id=randomUUID();
+ const row:Child={id,match_id:randomUUID(),game_type:'hill-country',config,starter:viewer,organizer:viewer,
+  actor:viewer,opponent:peer,segment:1,revision:1,terminal:false,sealed:true,server_at:1,
+  available_at:new Date(0).toISOString(),expires_at:new Date(86400000).toISOString(),reviewed:[],state:null};
+ const state=initial(row);row.state=state;
+ const card=(actor:string,round:number,score:number,done=true)=>({actor,round,score,at:round,board:{card:{done,score,shots:[actor===viewer?'my shot':'peer shot']}}});
+ const read=()=>project(row,viewer,async()=>{throw Error('unexpected RPC');});
+ state.attempts.push(card(peer,1,4));
+ expect(await read()).toMatchObject({hasHoleReview:false,totals:{[peer]:0}});
+ state.attempts.push(card(viewer,1,5),card(peer,2,3));state.round=2;
+ const paired=await read();
+ expect(paired).toMatchObject({hasHoleReview:true,totals:{[viewer]:5,[peer]:0}});
+ expect(JSON.stringify(paired)).not.toContain('peer shot');
+ row.reviewed=[peer+':1'];
+ expect(await read()).toMatchObject({hasHoleReview:false,totals:{[peer]:4}});
+ state.round=3;row.terminal=true;
+ state.attempts.push(card(viewer,2,1,false));
+ row.reviewed.push(peer+':2');
+ expect(await read()).toMatchObject({hasHoleReview:false,totals:{[peer]:4}});
+});
+
 it('offers a new draw for Run It Back without forwarding the saved wind seed',()=>{
  const rules=configuration(2,6,'back');
  const game='hill-country';

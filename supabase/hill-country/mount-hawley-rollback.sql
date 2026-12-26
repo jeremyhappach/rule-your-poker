@@ -363,20 +363,30 @@ begin
   delta:=case scenario when 2 then -5 when 3 then 0 when 5 then 0 else 5 end;
   if scenario not in (4,5) then
    for ordinal in 1..2 loop
-    perform pg_temp.links_submit(d,a,3,gen_random_uuid());
-    perform pg_temp.links_user(b);
+    perform pg_temp.links_submit(d,case ordinal when 1 then a else b end,3,gen_random_uuid());
+    perform pg_temp.links_user(case ordinal when 1 then b else a end);
     perform pg_temp.links_ok(not exists(select from jsonb_array_elements(public.delayed_reviews(d)->'events') t where t->>'round'=ordinal::text and t->>'kind'='attempt'),'sealed hole');
-    perform pg_temp.links_submit(d,b,3,gen_random_uuid());
+    perform pg_temp.links_submit(d,case ordinal when 1 then b else a end,3,gen_random_uuid());
     perform pg_temp.links_ok(not exists(select from private.delayed_settlements where match_id=m),'no early payout');
     foreach viewer in array array[a,b] loop
      perform pg_temp.links_user(viewer);
      select id into strict e from private.delayed_current_review_events where child_id=d and round=ordinal and actor<>viewer and kind='attempt';
+     r:=public.delayed_home(m)->'lineup'->0;
+     perform pg_temp.links_ok((r->>'reviewCount')::int=1 and jsonb_array_length(r->'holeResults')=2*ordinal-1
+      and exists(select from private.async_match_attention(viewer,m) where ('review:'||e)=any(result_keys))
+      and exists(select from jsonb_array_elements(public.delayed_reviews(d)->'events') t
+       where t->>'id'=e::text and t->>'seen'='false' and not (t ?| array['board','score'])),'paired review available before next tee');
      perform pg_temp.links_ok(public.delayed_review_begin(e)#>>'{board,h,number}'=(9+ordinal)::text,'back nine replay');
      perform pg_temp.links_ok(public.delayed_review_begin(e)#>'{board,h,round,flight}'=
        (select config->'flight' from private.delayed_children where id=d),'paired replay weather');
      perform public.delayed_review_checkpoint(e,320);
      perform pg_temp.links_ok(public.delayed_review_begin(e)->>'elapsed'='320','paired checkpoint');
-     perform public.delayed_review_ack(e);
+     perform public.delayed_review_ack(e);perform public.delayed_review_ack(e);
+     r:=public.delayed_home(m)->'lineup'->0;
+     perform pg_temp.links_ok((r->>'reviewCount')::int=0 and jsonb_array_length(r->'holeResults')=2*ordinal
+      and (r->'scores'->>a::text)::int=ordinal*3 and (r->'scores'->>b::text)::int=ordinal*3
+      and not exists(select from private.async_match_attention(viewer,m) where ('review:'||e)=any(result_keys)),
+      'viewer receipt removes one review and updates both running totals once');
     end loop;
    end loop;
   end if;
@@ -431,7 +441,14 @@ begin
   perform pg_temp.links_user(b);
   perform pg_temp.links_ok(public.delayed_home(m)->>'receipt' is null and public.delayed_home(m)#>>'{lineup,0,result}' is null
    and not private.links_financial_visible(m) and exists(select from private.async_match_attention(b,m) where cardinality(result_keys)>0),'sealed totals');
-  if scenario<>5 then
+  if scenario=4 then
+   select id into strict e from private.delayed_current_review_events where child_id=d and actor=a and round=1 and kind='attempt';
+   rejected:=false;
+   begin perform public.delayed_review_begin(e);
+   exception when insufficient_privilege then rejected:=true;end;
+   perform pg_temp.links_ok(rejected and not exists(select from jsonb_array_elements(public.delayed_reviews(d)->'events') t
+     where t->>'kind'='attempt') and public.delayed_home(m)#>'{lineup,0,holeResults}'='[]','timeout cannot unlock unplayed hole');
+  elsif scenario<>5 then
    select id into strict e from private.delayed_current_review_events where child_id=d and actor=a and round=case when scenario=4 then 1 else 3 end and kind='attempt';
    perform pg_temp.links_ok(exists(select from jsonb_array_elements(public.delayed_reviews(d)->'events') item where item->>'id'=e::text and item->>'score' is null and item->>'board' is null) and public.delayed_reviews(d)::text not like '%organizerDelta%','hidden until replay');
    perform pg_temp.links_ok(not exists(select from jsonb_array_elements(public.delayed_reviews(d)->'events') item where item->>'id'=e::text and item::text like '%"shots"%') and
@@ -442,6 +459,11 @@ begin
   end if;
   select id into strict final_event from private.delayed_current_review_events where child_id=d and kind='child';
   perform public.delayed_review_ack(final_event);
+  if scenario=4 then
+   r:=public.delayed_match_record(m,d);
+   perform pg_temp.links_ok(r#>'{detail,attempts}'='[]' and r#>'{home,lineup,0,holeResults}'='[]'
+    and (r#>'{home,lineup,0,scores}'->>a::text)::int=0,'history still hides the unplayed opponent hole');
+  end if;
   perform pg_temp.links_user(a);
   perform pg_temp.links_ok(public.delayed_home(m)#>>'{lineup,0,viewed}'='false','independent review');
   perform public.delayed_skip_final(m,d,final_event);
