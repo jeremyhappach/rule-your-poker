@@ -1,3 +1,16 @@
+# Async Tri-Towers opponent timeouts · December 27, 2026 · phone smoke pending
+
+Round review uses the saved completion reason. A timeout before the first
+move or during play shows “Opponent timed out” with the recorded round points.
+Skip and automatic completion use the existing viewer acknowledgment. Played
+boards keep their replay, with distinct labels for taking the score and running
+out of moves. A game forfeit names the player who timed out. A void is distinct
+from a draw. Scoring, completed rounds and settlement are unchanged.
+
+On a phone, review an opponent’s ready timeout after finishing Round 1.
+Check for 0 points, tap Skip and choose Play Round 2. Verify the lobby still
+counts the completed round. Checkpoint `async-tri-timeout-review-20261227`.
+
 # Shootin’ Stick · December 27, 2026 · phone smoke pending
 
 [Financial release gate PASS](SHOOTIN_STICK_QUALIFICATION.md) for two eligible

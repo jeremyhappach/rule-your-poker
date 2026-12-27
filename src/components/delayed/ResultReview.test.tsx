@@ -202,6 +202,74 @@ function postRoundFixture(){
  Object.assign(mock.home.lineup[0],{terminal:false,regularComplete:false,flowVersion:'delayed/sealed/1',playable:true,round:3,completedRounds:{me:2,other:3}});
  mock.state.orderedReviews=true;
 }
+function triRoundReview(reason:string,score=0){
+ postRoundFixture();
+ const rules={...triRules,version:'tri-towers/5',clearCelebrationMs:3000};
+ const result={reason,scoreBefore:0,score,stageScore:score,timeBonus:0,stockBonus:0};
+ const board={rules,result,phase:'stage_complete',score,cards:Array.from({length:28},(_,i)=>i),removed:[],waste:28,stockRemaining:23,run:0,highRun:0};
+ Object.assign(mock.home.lineup[0],{game:'tri-towers',config:rules,round:2,completedRounds:{me:1,other:1},scores:{me:2820,other:0}});
+ mock.state.events=[{...event,actorName:'Other',score,receipt:{game:'tri-towers',rules,result},board}];
+ return mock.state.events[0];
+}
+async function showTriRound(){
+ const ui=mount(<ChildResults childId="child" matchId="match" userId="me"/>,'/review?postRound=1');
+ await flush();
+ fireEvent.click(screen.getByRole('button',{name:'OK'}));await flush();
+ return ui;
+}
+it('shows a completed Tri-Towers ready timeout at zero and skips once to Play Round 2',async()=>{
+ triRoundReview('ready_timeout');
+ const ui=await showTriRound();
+ expect(screen.getByText('Opponent timed out')).toBeTruthy();
+ expect(screen.getByText(/Round 1 · 0 points/)).toBeTruthy();
+ expect(screen.queryByText(/round not started/i)).toBeNull();
+ expect(ui.container.querySelector('[data-tri-towers]')).toBeNull();
+ const skip=screen.getByRole('button',{name:'Skip'});
+ act(()=>{skip.click();skip.click();});await flush();
+ expect(screen.getByRole('link',{name:'Play Round 2'})).toBeTruthy();
+ expect(mock.rpc.mock.calls.filter(([name])=>name==='delayed_review_ack').map(([,args])=>args.p_event)).toEqual(['event']);
+ expect(mock.home.lineup[0]).toMatchObject({scores:{me:2820,other:0},completedRounds:{me:1,other:1}});
+});
+it.each(['receipt','board'])('uses the Tri-Towers timeout %s, preserves points and continues automatically',async source=>{
+ const saved=triRoundReview('timeout',425);
+ if(source==='receipt')saved.board=null;
+ else delete saved.receipt.result;
+ const ui=await showTriRound();
+ expect(screen.getByText('Opponent timed out')).toBeTruthy();
+ expect(screen.getByText(/Round 1 · 425 points/)).toBeTruthy();
+ expect(ui.container.querySelector('[data-tri-towers]')).toBeNull();
+ await advance(11000);await flush();
+ expect(screen.getByRole('link',{name:'Play Round 2'})).toBeTruthy();
+});
+it('distinguishes an explicit Tri-Towers forfeit from a timeout',async()=>{
+ triRoundReview('forfeit');
+ const ui=await showTriRound();
+ expect(screen.getByText('Opponent forfeited')).toBeTruthy();
+ expect(ui.container.querySelector('[data-tri-towers]')).toBeNull();
+});
+it.each([['take_score','Score taken'],['exhausted','No moves left'],['give_up','Opponent ended the turn'],['cleared','All towers cleared']])('retains Tri-Towers board playback for %s',async(reason,label)=>{
+ const saved=triRoundReview(reason,reason==='cleared'?35000:0);
+ if(reason==='cleared')saved.board.removed=Array.from({length:28},(_,i)=>i);
+ const ui=await showTriRound();
+ if(reason==='cleared')await advance(3200);
+ expect(ui.container.querySelector('[data-tri-towers]')).toBeTruthy();
+ expect(screen.getByText(label)).toBeTruthy();
+ expect(screen.queryByText('Opponent timed out')).toBeNull();
+});
+it.each([
+ ['timeout_forfeit','me','Other timed out'],
+ ['timeout_forfeit','other','Hap timed out'],
+ ['void',null,'Game voided · $0'],
+ ['draw',null,'Tie · $0'],
+])('shows the Tri-Towers game result for %s with winner %s',async(reason,winner,label)=>{
+ mock.home.lineup[0].game='tri-towers';
+ mock.home.lineup[0].result={winner,reason};
+ mock.state.terminal=true;
+ mock.state.events=[{id:'final',kind:'child',receipt:{game:'tri-towers',winner,reason},seen:false}];
+ mount(<ChildResults childId="child" matchId="match" userId="me"/>);await flush();
+ expect(screen.getByText(label)).toBeTruthy();
+ expect(screen.getByRole('button',{name:'OK'})).toBeTruthy();
+});
 function requiredBonusFixture(game='quintzee'){
  postRoundFixture();Object.assign(mock.home.lineup[0],{game,regularComplete:true,regularRounds:2,round:3,segment:7,completedRounds:{me:2,other:2}});
  mock.state.segment=3;mock.state.events[0].round=2;

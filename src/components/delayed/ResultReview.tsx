@@ -95,6 +95,17 @@ export function ReviewGate({childId,matchId,userId,home,children,expectedRound}:
 }
 
 type Completion='watched'|'skip'|'lobby';
+// The receipt outlives the saved board. A zero score alone says nothing about how play ended.
+function triAttemptStatus(event:ReviewEvent){
+ if(event.kind!=='attempt'||event.receipt.game!=='tri-towers')return;
+ const reason=event.receipt.result?.reason??event.receipt.reason??event.board?.result?.reason;
+ switch(reason){
+  case 'ready_timeout':
+  case 'timeout':
+  case 'timeout_forfeit':return 'Opponent timed out';
+  case 'forfeit':return 'Opponent forfeited';
+ }
+}
 const LinksReplay=lazy(()=>import('@/components/hillCountry/AsyncLinks'));
 function AttemptReview({initialPrior,event,events,home,onDone,childId,matchId,userId,acknowledgeEvents,remaining,skipFinalId,onInterrupt,restart=false,activeTurn=false}:Identity&{
  initialPrior?:number;event:ReviewEvent;events:ReviewEvent[];home:Home;onDone:(skipped:boolean)=>void|Promise<void>;
@@ -109,9 +120,10 @@ function AttemptReview({initialPrior,event,events,home,onDone,childId,matchId,us
  const [prior,setPrior]=useState<number|null>(initialPrior??null),activeView=useVisible(),busy=useRef(false),[error,setError]=useState(''),[beginRetry,setBeginRetry]=useState(0);
  const {acknowledge,skipToMatch}=useReviewReceipts(userId,matchId,childId);
  const shotReplay=event.receipt.game==='hill-country',links=shotReplay&&isLinksRound(reviewChild);
+ const status=triAttemptStatus(event);
  const schedule=reviewSchedule(event,true),reduced=useReduced(),intro=event.receipt.game==='ptown-words'||playNow||shotReplay&&prior>0?0:3000;
  // OK starts at the first frame even when the introduction was almost over.
- const offset=playNow||shotReplay?0:prior??0,total=shotReplay?intro:intro+(reduced?0:schedule.presentationEnd)+ASYNC_SCORE_HOLD_MS;
+ const offset=playNow||shotReplay?0:prior??0,total=shotReplay?intro:intro+(reduced||status?0:schedule.presentationEnd)+ASYNC_SCORE_HOLD_MS;
  const {elapsed,done,active}=usePlayback(Math.max(ASYNC_SCORE_HOLD_MS,total-offset),event.id+':'+prior+':'+playNow,presentationActive&&!interrupted&&prior!==null,true);
  // Allow Skip during the board fetch. A device may have acknowledged the
  // same event since the list was read. In that case refresh without playing it.
@@ -142,7 +154,7 @@ function AttemptReview({initialPrior,event,events,home,onDone,childId,matchId,us
  useEffect(()=>()=>{generation.current++;},[]);
  const finish=useCallback(async(mode:Completion)=>{
   if(busy.current||!activeView||document.hidden||!navigator.onLine)return;
-  if(mode==='watched'&&(prior===null||boardFailed||restart&&!event.board||!active))return;
+  if(mode==='watched'&&(prior===null||boardFailed||restart&&!event.board&&!status||!active))return;
   busy.current=true;
   if(mode!=='watched'){onInterrupt?.();setInterrupted(mode);}
   const ticket=generation.current;
@@ -165,7 +177,7 @@ function AttemptReview({initialPrior,event,events,home,onDone,childId,matchId,us
    setCompleting(false);
    setError(acknowledged.current?'Unable to load the next screen.':'Result saved. Unable to confirm viewing; retry safely.');
   }
- },[event.id,event.board,event.seen,restart,boardFailed,active,links,acknowledgeEvents,remaining,skipFinalId,onInterrupt,onDone,prior,activeView,acknowledge,skipToMatch]);
+ },[event.id,event.board,event.seen,restart,status,boardFailed,active,links,acknowledgeEvents,remaining,skipFinalId,onInterrupt,onDone,prior,activeView,acknowledge,skipToMatch]);
  useEffect(()=>{if(!shotReplay&&prior!==null&&done&&!error)void finish('watched');},[shotReplay,prior,done,error,finish]);
  if(interrupted)return <AsyncTurnStage matchId={matchId} title={error?undefined:'Continuing…'}>
   {error&&<p role="alert">{error} <button disabled={!activeView||completing} onClick={()=>void finish(interrupted)}>Retry</button></p>}
@@ -180,13 +192,18 @@ function AttemptReview({initialPrior,event,events,home,onDone,childId,matchId,us
   <Suspense fallback={<AsyncTurnStage matchId={matchId}>{links&&<button type="button" className="async-result-ok" disabled={!activeView||completing} onClick={()=>void finish('skip')}>Skip</button>}</AsyncTurnStage>}>
    <LinksReplay {...{childId,matchId,userId}} event={shotEvent??event} offset={prior} onDone={skipped=>finish(skipped?'skip':'watched')}/>
   </Suspense>;
- const skip=<button type="button" className="async-result-ok async-review-skip" disabled={!activeView||completing} onClick={()=>void finish('skip')}>Skip</button>;
+ const skip=<button type="button" className={status?'async-result-ok':'async-result-ok async-review-skip'} disabled={!activeView||completing} onClick={()=>void finish('skip')}>Skip</button>;
+ const feedback=<>{!active&&<p role="status">Return online to finish reviewing.</p>}{error&&<p role="alert">{error}<button type="button" disabled={!active||completing} onClick={()=>void finish('watched')}>Retry</button></p>}</>;
+ if(status)return <AsyncTurnStage matchId={matchId} title={status}>
+  <p>{event.actorName??'Opponent'} · Round {event.round}{event.score!=null&&` · ${event.score.toLocaleString()} ${event.score===1?'point':'points'}`}</p>
+  {skip}{feedback}
+ </AsyncTurnStage>;
  const shown=Math.max(0,elapsed+offset-intro);
  const modal=event.receipt.game==='ptown-words'&&event.receipt.move&&nonWordTurn(event.receipt.move);
  return <div className="async-result-review async-turn"><div className="delayed-turn-nav"><Link aria-label="Match home" to={'/delayed/'+matchId}><AsyncSessionName realMoney={home.realMoney}>{home.players.map(p=>p.name).join(' vs. ')}</AsyncSessionName></Link><span>{event.receipt.game==='ptown-words'?(event.receipt.move?`${event.actorName??'Opponent'} · ${turnLabel(event.receipt.move)} · `:'Final board'): <>{event.actorName??'Opponent'} · {event.receipt.game==='mega-card-golf'?'Hole':'Round'} {event.round} · </>}{event.receipt.game!=='357-drop'&&(event.receipt.game!=='ptown-words'||event.receipt.move?.action==='place')&&Math.round((event.score??0)*(reduced?1:Math.max(0,Math.min(1,(shown-schedule.countStart)/(schedule.countEnd-schedule.countStart))))).toLocaleString()}</span>
   </div>
   {!modal&&skip}
-  {!active&&<p role="status">Return online to finish reviewing.</p>}{error&&<p role="alert">{error}<button type="button" disabled={!active||completing} onClick={()=>void finish('watched')}>Retry</button></p>}
+  {feedback}
   <SnapshotBoundary onFailure={()=>setBoardFailed(true)}><SavedBoard dialogSkip={skip} reviewAudio={sealedReview&&!event.seen} onActiveChange={sealedReview?setPresentationActive:undefined} activeTurn={activeTurn} key={event.id+':'+prior} event={event} scores={scores} holeResults={home.lineup.find(c=>c.id===childId)?.holeResults??[]} childId={childId} userId={userId} elapsed={reduced?schedule.duration:Math.min(schedule.duration,shown)}/></SnapshotBoundary>
  </div>;
 }
@@ -342,10 +359,11 @@ export function ChildResults({childId,matchId,userId}:Identity){
  if(state.orderedReviews&&(child.bonusAvailable||state.bonusAvailable||!child.terminal&&child.playable))return <DelayedTurn key={childId+':continuation:'+child.round} {...{childId,matchId,userId}} expectedRound={child.round} players={home.players} headerOpponent={gameplayOpponent(home,childId,userId)} realMoney={home.realMoney} autoStart entryConfirmed={!played.current||admittedBonus===bonusKey} onComplete={completeContinuation}/>;
  if(wordsFinal&&!wordsAdjusted)return <div className="async-words-turn"><button type="button" className="async-result-ok async-review-skip" onClick={()=>setWordsAdjusted(true)}>Skip</button><PtownWordsView gameplay={false} view={wordsFinal} displayScores={Object.keys(wordsScores).length?wordsScores:wordsFinal.preAdjustmentScores??wordsFinal.scores} terminalContent={<WordsEndSequence view={wordsFinal} mode="async" active={wordsTab==='cards'} onScores={setWordsScores} onComplete={()=>setWordsAdjusted(true)}/>} now={wordsFinal.serverAt} pending={false} connected error="" activeTab={wordsTab} setActiveTab={setWordsTab} panel={<p>Remaining tiles and final score adjustments</p>} navigation={<Link to={'/delayed/'+matchId}>Match home</Link>} sessionEnded={false} onIntent={async()=>false} onReconnect={noop}/></div>;
  return <div className="arcade-run" data-shell-presentation-mode="fullscreen"><FullscreenGameShell gameplay={false} title="Game result" description="" activeTab="cards" setActiveTab={noop} navigation={<>{child.game==='chess'&&<ChessHistoryButton mode="async" matchId={matchId} onOpenChange={setHistoryOpen}/>}<Link aria-label="Match home" to={'/delayed/'+matchId}><AsyncSessionName realMoney={home.realMoney}>{home.players.map(p=>p.name).join(' vs. ')}</AsyncSessionName></Link></>} panel={<p>Saved game result</p>} announcement={false}><div className="async-winner-overlay" data-winner={won||undefined}>
-  {!confirmed&&won&&!reduced&&play.elapsed<3000&&<Confetti identity={'child:'+childId+(final?.seen?':replay:'+playId:'')} userId={userId} winner={winner!}/>}<strong>Game Complete</strong>{child.game==='chess'&&(final?.receipt.reason??child.result?.reason)==='timeout_forfeit'&&<p>{home.players.find(p=>p.id!==winner)?.name??'Player'} timed out</p>}
+  {!confirmed&&won&&!reduced&&play.elapsed<3000&&<Confetti identity={'child:'+childId+(final?.seen?':replay:'+playId:'')} userId={userId} winner={winner!}/>}<strong>Game Complete</strong>{(child.game==='chess'||child.game==='tri-towers')&&(final?.receipt.reason??child.result?.reason)==='timeout_forfeit'&&<p>{home.players.find(p=>p.id!==winner)?.name??'Player'} timed out</p>}
   {isLinksRound(child)&&<LinksScorecard {...{home,child,userId}}/>}
   {child.game==='hill-country'&&<p>{home.players.map(p=>p.name+' '+(child.scores?.[p.id]||'—')).join(' · ')}{final?.receipt.reason==='timeout_forfeit'?' · Forfeit':''}</p>}
-  <strong>{child.game==='hill-country'?(winner?(home.players.find(p=>p.id===winner)?.name??'Winner')+' won '+(home.realMoney?'$'+child.stake:child.stake+' play chips'):'Tie · No chips moved'):child.game==='backgammon'&&winner?
+  <strong>{child.game==='tri-towers'&&(final?.receipt.reason??child.result?.reason)==='void'?'Game voided · $0':
+    child.game==='hill-country'?(winner?(home.players.find(p=>p.id===winner)?.name??'Winner')+' won '+(home.realMoney?'$'+child.stake:child.stake+' play chips'):'Tie · No chips moved'):child.game==='backgammon'&&winner?
     (home.players.find(p=>p.id===winner)?.name??'Winner')+' won · '+backgammonOutcome(child.stake,
       final?.receipt.organizerDelta??child.result?.delta,final?.receipt.reason??child.result?.reason):
     winner?(home.players.find(p=>p.id===winner)?.name??'Winner')+(child.game==='five-alive'?' won the $':' banked the $')+child.stake+' stake':'Tie · $0'}</strong>

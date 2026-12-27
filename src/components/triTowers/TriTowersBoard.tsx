@@ -22,6 +22,17 @@ import tower from '@/assets/cartoon/tower.webp';
 import './triTowersScene.css';
 const ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K'] as const;
 const suits=['♠','♥','♦','♣'] as const;
+function roundSummary(reason:string|undefined,replay:boolean){
+ switch(reason){
+  case 'cleared':return 'All towers cleared';
+  case 'ready_timeout':return 'Round not started';
+  case 'timeout':return 'Time expired';
+  case 'take_score':if(replay)return 'Score taken';break;
+  case 'exhausted':if(replay)return 'No moves left';break;
+  case 'give_up':if(replay)return 'Opponent ended the turn';break;
+ }
+ return 'Round complete';
+}
 // Keep unchanged cards out of the presentation clock's render work.
 const TowerCard=memo(function TowerCard({card,tableau=false,stockCount}:{card:number|null;tableau?:boolean;stockCount?:number}){
  const ref=useRef<HTMLSpanElement>(null),[width,setWidth]=useState(32);
@@ -124,7 +135,7 @@ export function TriTowersBoard({asyncCapture=false,captureRequestId,pendingStock
    <div className="tri-waste" aria-label={clickStart&&!openingVisible?'Empty discard pile':`Waste ${cardName(v.waste)}`}>{clickStart&&!openingVisible?<div className="tri-discard-outline">{v.phase==='ready'&&<span>Click deck to start.</span>}</div>:<div className="tri-upcard-flip" style={{visibility:flip===0?'hidden':'visible',transform:`scaleX(${Math.abs(1-flip*2)})`}}><TowerCard card={flip<.5?null:v.waste}/></div>}</div>
    <button className="tri-stock" style={{opacity:deal('stock')}} data-empty={displayStock===0} data-pending={pendingStock||undefined} aria-busy={pendingStock||undefined} disabled={!canAttempt||openingVisible} onClick={()=>{if(!canAttempt||openingVisible)return;if(clickStart){setOpening(roundKey);presentSound('flip',roundKey+':opening-upcard',root.current);onIntent({type:'draw'});}else if(v.stockRemaining===0)invalid();else onIntent({type:'draw'});}} aria-label={`Draw stock, ${displayStock} stock cards remaining`}><TowerCard card={null} stockCount={displayStock}/></button>
   </div>
-  {modern&&result&&(!motion.admitted||result.reason!=='cleared'||motion.elapsed>=(v.rules.clearCelebrationMs??0))&&<div className="tri-round-summary" role="status"><strong>{result.reason==='cleared'?'All towers cleared':result.reason==='ready_timeout'?'Round not started':result.reason==='timeout'?'Time expired':'Round complete'}</strong><span>{result.timeBonus>0&&`Time +${result.timeBonus.toLocaleString()}`}{result.timeBonus>0&&!!result.stockBonus?' · ':''}{!!result.stockBonus&&`Stock +${result.stockBonus.toLocaleString()}`}</span></div>}
+  {(modern||replay)&&result&&(!motion.admitted||result.reason!=='cleared'||motion.elapsed>=(v.rules.clearCelebrationMs??0))&&<div className="tri-round-summary" role="status"><strong>{roundSummary(result.reason,replay)}</strong><span>{result.timeBonus>0&&`Time +${result.timeBonus.toLocaleString()}`}{result.timeBonus>0&&!!result.stockBonus?' · ':''}{!!result.stockBonus&&`Stock +${result.stockBonus.toLocaleString()}`}</span></div>}
   {modern&&motion.admitted&&result?.reason==='cleared'&&motion.elapsed<(v.rules.clearCelebrationMs??4000)&&<TriAllClear root={root} elapsed={motion.elapsed} opacity={motion.timeline.crest} reduced={motion.reduced}/>}
   {sequencing&&sequence?.flight&&<TriBonusFlight root={root} {...sequence.flight}/>}
   {showRoundIntro&&v.phase==='intro'&&<div className="tri-deal-title"><TriRoundIntro key={roundKey} remaining={remaining} roundLabel={roundLabel} turnLabel={turnLabel} paused={paused}/></div>}
