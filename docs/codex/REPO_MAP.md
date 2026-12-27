@@ -219,6 +219,11 @@ platform limits: [ASYNC_MATCH_BADGE_COUNT.md](ASYNC_MATCH_BADGE_COUNT.md).
 `public.delayed_lobby()` in `supabase/delayed/lobby-activity.sql` projects all
 participant-owned current work. `AsyncActivity.tsx` and `matchLobbyStatus` share
 one state for LobbyBanner counts and MatchList links, including unread finales.
+`src/components/delayed/MatchList.tsx` renders independently of the lazy match
+and gameplay routes. Live and Async share the current account's lobby read.
+Leaving both routes retires that read and starts a separate activity queue.
+In `Delayed.tsx`, Links lobby rows use `LinksLobbyScores`. Full scorecards
+in `ResultReview.tsx` use the same disclosed holes.
 `activityUpdates.ts` invalidates after successful commands/ACKs. Chucky's
 `presentationV2.ts` retains exact committed rabbit faces through banking, and
 `ChuckyRoundTable.tsx` keeps the viewer's folded faces readable in place.
@@ -465,8 +470,9 @@ Local audition/browser qualification: `dev/sound-lab/`; coverage and smoke:
 `src/lib/launchSplash.ts` captures one document's standalone lobby eligibility.
 `src/components/FreshLaunchSplash.tsx`/CSS owns the optional decorative overlay and
 reads only the existing current recovery lease; no account membership query.
-Index mounts the live GameLobby independently;
-`useLobbyGames` reports initial successful loading. Approved immutable assets:
+Index mounts GameLobby independently and releases the cover after playback.
+`useLobbyGames` and `src/lib/lobbyFetch.ts` read the selected Live tab only.
+Successful Active loading still controls onboarding. Approved immutable assets:
 `public/launch-splash/`. Proof: `dev/launch-splash/browser.mjs`; qualification:
 `FRESH_LAUNCH_SPLASH_CORRECTION.md`. No recovery, routing, audio or financial ownership.
 

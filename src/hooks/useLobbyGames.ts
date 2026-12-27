@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { fetchLobbyGames, LobbyFetchAbortedError, type LobbyGame } from '@/lib/lobbyFetch';
+import { fetchLobbyGames, LobbyFetchAbortedError, type LobbyGame, type LobbyTab } from '@/lib/lobbyFetch';
 import { PerfSession } from '@/lib/perf';
 import { useToast } from '@/hooks/use-toast';
 
@@ -9,10 +9,10 @@ const HEALTHY_REFRESH_MS = 60_000;
 const RECOVERY_REFRESH_MS = 10_000;
 
 /** One mounted lobby owns its reads; realtime only invalidates the DB projection. */
-export function useLobbyGames(userId: string) {
-  const [games, setGames] = useState<LobbyGame[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadedForUser, setLoadedForUser] = useState<string | null>(null);
+export function useLobbyGames(userId: string, tab: LobbyTab = 'active') {
+  const [result, setResult] = useState<{
+    userId: string; tab: LobbyTab; games: LobbyGame[]; succeeded: boolean;
+  } | null>(null);
   const { toast } = useToast();
   const refreshRef = useRef<() => void>(() => {});
   const refresh = useCallback(() => refreshRef.current(), []);
@@ -27,9 +27,7 @@ export function useLobbyGames(userId: string) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let lastErrorKey: string | null = null;
     const visible = () => document.visibilityState !== 'hidden';
-    setGames([]);
-    setLoading(true);
-    setLoadedForUser(null);
+    setResult(null);
 
     const scheduleReconciliation = () => {
       clearTimeout(timer);
@@ -47,6 +45,7 @@ export function useLobbyGames(userId: string) {
         return;
       }
       clearTimeout(timer);
+      if (readFailed) setResult(previous => previous?.succeeded ? previous : null);
       const controller = new AbortController();
       active = controller;
       let timedOut = false;
@@ -56,18 +55,18 @@ export function useLobbyGames(userId: string) {
       }, FETCH_TIMEOUT_MS);
       const perf = new PerfSession('GameLobby.fetchGames', 300);
       try {
-        const result = await perf.step('lobby.fetch', () =>
-          fetchLobbyGames({ userId, signal: controller.signal }));
+        const rows = await perf.step('lobby.fetch', () =>
+          fetchLobbyGames({ userId, tab, signal: controller.signal }));
         if (disposed) return;
-        setGames(result);
-        setLoadedForUser(userId);
+        setResult({ userId, tab, games: rows, succeeded: true });
         readFailed = false;
         lastErrorKey = null;
-        perf.done({ gameCount: result.length });
+        perf.done({ gameCount: rows.length });
       } catch (error) {
         if (disposed) return;
         if (!timedOut && (error instanceof LobbyFetchAbortedError || controller.signal.aborted)) return;
         readFailed = true;
+        setResult(previous => previous ?? { userId, tab, games: [], succeeded: false });
         const detail = error as { code?: string; message?: string };
         const key = timedOut ? 'lobby-fetch-timeout' : detail?.code || detail?.message || 'unknown';
         if (lastErrorKey !== key) {
@@ -83,7 +82,6 @@ export function useLobbyGames(userId: string) {
         clearTimeout(timeout);
         if (disposed) return;
         active = null;
-        setLoading(false);
         if (queued) {
           queued = false;
           requestRefresh();
@@ -106,20 +104,21 @@ export function useLobbyGames(userId: string) {
     refreshRef.current = requestRefresh;
     requestRefresh();
 
-    // Watch every table contributing to the list, including completed-session
-    // counts and display names, so their freshness does not depend on polling.
-    const channel = supabase.channel('games-lobby-channel')
+    // Only completed sessions use snapshots. Subscribe concurrently with the read.
+    const channel = supabase.channel('games-lobby-channel:' + tab)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'games' }, requestRefresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'players' }, requestRefresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'session_player_snapshots' }, requestRefresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, requestRefresh)
-      .subscribe(status => {
-        if (disposed) return;
-        subscribed = status === 'SUBSCRIBED';
-        // Includes cold subscribe and rejoin: close the fetch/subscribe gap.
-        if (subscribed) requestRefresh();
-        else scheduleReconciliation();
-      });
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, requestRefresh);
+    if (tab === 'historical') {
+      channel.on('postgres_changes', { event: '*', schema: 'public', table: 'session_player_snapshots' }, requestRefresh);
+    }
+    channel.subscribe(status => {
+      if (disposed) return;
+      subscribed = status === 'SUBSCRIBED';
+      // Includes cold subscribe and rejoin: close the fetch/subscribe gap.
+      if (subscribed) requestRefresh();
+      else scheduleReconciliation();
+    });
     const handleVisibility = () => {
       if (visible()) requestRefresh();
       else clearTimeout(timer);
@@ -138,7 +137,9 @@ export function useLobbyGames(userId: string) {
       window.removeEventListener('online', requestRefresh);
       void supabase.removeChannel(channel);
     };
-  }, [userId, toast]);
+  }, [userId, tab, toast]);
 
-  return { games, loading, refresh, initialLoadSucceeded: loadedForUser === userId };
+  // A route or account switch can render before the old effect is disposed.
+  const current = result?.userId === userId && result.tab === tab ? result : null;
+  return { games: current?.games ?? [], loading: !current, refresh, initialLoadSucceeded: !!current?.succeeded };
 }

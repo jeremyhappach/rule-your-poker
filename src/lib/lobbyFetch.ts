@@ -7,7 +7,7 @@
  * caused lobby saturation / "Failed to load games" toasts.
  *
  * Bounded shape:
- *   1. `games` — explicit column list, hard `LIMIT 50`, newest first.
+ *   1. `games` — selected tab only, explicit columns, newest 50.
  *   2. `session_player_snapshots` — only for the ended `game_id`s
  *      returned by step 1 (for the historical player count).
  *   3. `players` — one `.in('game_id', <returned ids>)` query with
@@ -90,9 +90,15 @@ export const LOBBY_PLAYER_COLUMNS =
   'id, user_id, game_id, chips, legs, is_bot, sitting_out, created_at, profiles(username)';
 
 export const LOBBY_GAMES_HARD_LIMIT = 50;
+export type LobbyTab = 'active' | 'historical';
+const ACTIVE_STATUSES = [
+  'waiting', 'dealer_selection', 'game_selection', 'configuring',
+  'dealer_announcement', 'ante_decision', 'in_progress', 'game_over',
+];
 
 export interface FetchLobbyGamesOptions {
   userId: string;
+  tab?: LobbyTab;
   signal?: AbortSignal;
   client?: typeof defaultClient;
 }
@@ -118,6 +124,7 @@ function isAbort(signal?: AbortSignal, err?: unknown): boolean {
 
 export async function fetchLobbyGames({
   userId,
+  tab = 'active',
   signal,
   client = defaultClient,
 }: FetchLobbyGamesOptions): Promise<LobbyGame[]> {
@@ -125,6 +132,7 @@ export async function fetchLobbyGames({
   let gamesQuery: any = client
     .from('games')
     .select(LOBBY_GAME_COLUMNS)
+    .in('status', tab === 'active' ? ACTIVE_STATUSES : ['session_ended'])
     .or('game_type.is.null,game_type.neq.delayed-head-to-head')
     .order('created_at', { ascending: false })
     .limit(LOBBY_GAMES_HARD_LIMIT);

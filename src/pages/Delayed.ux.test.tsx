@@ -162,16 +162,18 @@ it('refreshes the game mix and opponent counts from the new lineup without dropp
  expect(screen.getByLabelText('Match game mix').textContent).toBe('Run21, Tri-Towers, quintzee');
 });
 
-it('makes a late Links result available before the next tee and labels the Back hole by course number',async()=>{
+it('shows only disclosed Links scores to par in the lobby and keeps late review before the next tee',async()=>{
  const {configuration}=await import('@/lib/hillCountry/rounds.mjs');
  Object.assign(mock.home,{status:'active',acceptedAt:new Date().toISOString(),policyVersion:'delayed/sealed/1'});
  const child={...mock.home.lineup[0],game:'hill-country',config:configuration(1,18,'back'),flowVersion:mock.home.policyVersion,
   round:1,playable:false,completedRounds:{me:1,other:0},holeResults:[{actor:'me',hole:1,score:5}],pendingResults:{other:0},reviewCount:0};
  mock.home.lineup=[child];
- mount();await screen.findByLabelText('Links scorecard');
- const leaders=()=>[...screen.getByLabelText('Links leaderboard').querySelectorAll('tbody tr')]
-  .map(row=>[...row.querySelectorAll('th span,td')].map(cell=>cell.textContent));
- expect(leaders()).toEqual([['Viewer','+1','1'],['Opponent','—','0']]);
+ mount();await screen.findByLabelText('Links scores');
+ const leaders=()=>[...screen.getByLabelText('Links scores').querySelectorAll('[data-player-id]')]
+  .map(row=>[...row.querySelectorAll('span,strong,em')].map(cell=>cell.textContent));
+ expect(screen.queryByLabelText('Links scorecard')).toBeNull();
+ expect(screen.queryByRole('table')).toBeNull();
+ expect(leaders()).toEqual([['Viewer','+1'],['Opponent','—']]);
  expect(screen.queryByText('View hole results')).toBeNull();
  Object.assign(child,{round:2,playable:true,completedRounds:{me:1,other:2},pendingResults:{other:2},reviewCount:1});
  mock.home.revision++;
@@ -179,14 +181,12 @@ it('makes a late Links result available before the next tee and labels the Back 
  const link=await screen.findByRole('link',{name:'View hole results'});
  expect(link.getAttribute('href')).toBe('/delayed/match?review=child-0&postRound=1');
  expect(screen.queryByText('Tee Off')).toBeNull();
- expect(screen.getByLabelText('Replay ready')).toBeTruthy();
- expect(screen.getByLabelText('Sealed')).toBeTruthy();
- expect(leaders()).toEqual([['Viewer','+1','1'],['Opponent','—Sealed','2']]);
+ expect(leaders()).toEqual([['Viewer','+1'],['Opponent','—','Sealed']]);
  child.holeResults.push({actor:'other',hole:1,score:4});
  Object.assign(child,{reviewCount:0,pendingResults:{other:1}});mock.home.revision++;
  await act(async()=>mock.changed());
- await screen.findByText('You trail by 1 through hole 10');
- expect(leaders()).toEqual([['Opponent','E1 shown','2'],['Viewer','+1','1']]);
+ await screen.findByText('E');
+ expect(leaders()).toEqual([['Opponent','E','Sealed'],['Viewer','+1']]);
  expect(screen.getByText('Tee Off')).toBeTruthy();
 });
 

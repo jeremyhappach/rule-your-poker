@@ -1,5 +1,7 @@
+import {MatchList} from '@/components/delayed/MatchList';
+export {MatchList};
 import {BRADLEY} from '@/lib/frolf/identity.mjs';
-import {LinksScorecard} from '@/components/hillCountry/LinksScorecard';
+import {LinksLobbyScores} from '@/components/hillCountry/LinksScorecard';
 import {MatchScorecard} from '@/components/frolf/AsyncScorecard';
 import {holeNumber} from '@/lib/hillCountry/rounds.mjs';
 import {lazy,Suspense} from 'react';
@@ -9,10 +11,6 @@ import {AsyncResultLink} from '@/components/delayed/AsyncResultLink';
 import {preparedTransition} from '@/lib/delayed/preparedTransition';
 import {isLinksRound,postRoundPath,SEALED_POLICY,simultaneousCard,newSimultaneousCard,finalReviewAvailable,finalReviewLabel,bonusRoundAvailable} from '@/lib/delayed/sealedRounds';
 import {AdminBoardUndo} from '@/components/admin/AdminBoardUndo';
-import {GameArtwork} from '@/components/midnight/GameArtwork';
-import {AsyncHistory} from '@/components/delayed/AsyncHistory';
-import {MatchActionSummary} from '@/components/delayed/MatchActionSummary';
-import {Tabs,TabsList,TabsTrigger,TabsContent} from '@/components/ui/tabs';
 import {ChessHistoryButton} from '@/components/chess/ChessHistory';
 import {CompletedMatchRecord} from '@/components/delayed/CompletedMatchRecord';
 import {matchRecordPath} from '@/lib/delayed/matchRecord';
@@ -29,8 +27,7 @@ import {RealMoneyWarningDialog} from '@/components/RealMoneyWarningDialog';
 import {AsyncGameHeader} from '@/components/delayed/AsyncGameHeader';
 import {gameplayOpponent} from '@/lib/delayed/gameplayOpponent';
 import {MatchInfo} from '@/components/delayed/MatchInfo';
-import {availableBonus,isReviewedGame,orderedLobbyGames,lobbyGameGroup,matchGameMix} from '@/lib/delayed/lobbyPresentation';
-import {AsyncActivityProvider,useAsyncActivity} from '@/components/delayed/AsyncActivity';
+import {availableBonus,isReviewedGame,orderedLobbyGames,lobbyGameGroup} from '@/lib/delayed/lobbyPresentation';
 import {AsyncTurnEntry} from '@/components/delayed/AsyncTurnEntry';
 import {turnEntryHint,turnDeadline,opponentTurnDeadline} from '@/lib/delayed/notifications';
 import {AsyncInvite} from '@/components/delayed/AsyncInvite';
@@ -70,25 +67,6 @@ function useUpdates(userId:string,matchId:string,refresh:()=>void|Promise<unknow
   return()=>{active=false;void supabase.removeChannel(channel);window.removeEventListener('online',focus);document.removeEventListener('visibilitychange',focus);};
  },[userId,matchId,refresh,enabled]);
 }
-export function MatchList({userId}:{userId:string}){
- const activity=useAsyncActivity();
- return activity?<MatchListContent userId={userId}/>:<AsyncActivityProvider userId={userId}><MatchListContent userId={userId}/></AsyncActivityProvider>;
-}
-function MatchListContent({userId}:{userId:string}){
- const {matches,error,loaded,refresh}=useAsyncActivity()!;
- return <div className="space-y-4"><Link className="midnight-create" to="/delayed/new">New Match</Link><Tabs defaultValue="active"><TabsList className="grid grid-cols-2"><TabsTrigger value="active">Active ({matches.length})</TabsTrigger><TabsTrigger value="completed">Completed</TabsTrigger></TabsList><TabsContent value="active">
-  {error&&<p role="alert">{error} <button onClick={refresh}>Retry</button></p>}{!loaded&&!error&&<p role="status">Loading matches…</p>}
-  {loaded&&!matches.length&&<p>No active async matches.</p>}
-  <ul className="delayed-lineup">{(loaded?matches:[]).map(status=>{const {home:row,opponent,own,other,invitation,accepts,actionable}=status;return <li className="midnight-match" key={row.id} data-match-id={row.id} data-turn={actionable?'own':'opponent'} data-acceptance={invitation?(accepts?'own':'opponent'):undefined}>
-   <GameArtwork game={row.lineup[0]?.game??'holm-game'}/><Link className="delayed-card-link" to={'/delayed/'+row.id}><strong><AsyncSessionName realMoney={row.realMoney}>vs. {opponent}</AsyncSessionName></strong></Link>
-   <p>{!invitation&&<>{row.status} · </>}{row.completed}/{row.lineup.length} complete · {row.realMoney?'Real money':'Play money'}</p>
-   <p className="delayed-game-mix" aria-label="Match game mix">{matchGameMix(row.lineup)}</p>
-   {invitation?<strong className="midnight-pending">Pending acceptance</strong>:
-    row.status==='active'&&(row.held?<strong>On hold</strong>:<strong>Turns - You: {own}, {opponent}: {other}</strong>)}
-   <MatchActionSummary status={status}/>
-   </li>;})}</ul>
-  <Link to="/?sessions=completed">Live session archive</Link></TabsContent><TabsContent value="completed"><AsyncHistory profileId={userId} showGameMix/></TabsContent></Tabs></div>;
-}
 function MatchHome({id,userId}:{id:string;userId:string}){
  const navigate=useNavigate();
  const location=useLocation(),notificationEvent=location.state?.asyncPushEventId,prepared=preparedTransition(location.state,id,undefined,userId);
@@ -127,7 +105,7 @@ function MatchHome({id,userId}:{id:string;userId:string}){
    const links=isLinksRound(c);
    const holeReview=links&&!c.terminal&&!historical&&!home.removedAt&&!home.held&&hasPendingReview(c,userId);
    const card=frolf&&home.acceptedAt&&!historical&&!home.removedAt&&<MatchScorecard home={home} child={c} userId={userId}/>;
-   const scores=links&&home.acceptedAt&&c.holeResults?<LinksScorecard home={home} child={c} userId={userId}/>:c.game!=='chess'&&c.game!=='five-alive'&&home.acceptedAt&&c.scores&&<div className="delayed-scoreboard" aria-label="Game scores">{cardPlayers.map(p=><div key={p.id} data-player-id={p.id}><span>{p.name}{simultaneous&&(p.id===userId?' · You':' · Opponent')}{c.game!=='ptown-words'&&<small>{c.completedRounds?<>{c.completedRounds[p.id]??0} {frolf?'of '+c.config.rounds+' holes':(c.completedRounds[p.id]??0)===1?'round':'rounds'} completed</>:c.progress?.[p.id]??(c.terminal?'Complete':'')}</small>}</span><div className="async-score-value"><strong data-pending={c.scores?.[p.id]===null||undefined}>{c.scores?.[p.id]===null?'—':c.scores?.[p.id]?.toLocaleString()??'—'}</strong>{!!c.pendingResults?.[p.id]&&<em className="async-pending">{simultaneous?'Result sealed':'Pending'}</em>}</div></div>)}</div>;
+   const scores=links&&home.acceptedAt?<LinksLobbyScores home={home} child={c} userId={userId}/>:c.game!=='chess'&&c.game!=='five-alive'&&home.acceptedAt&&c.scores&&<div className="delayed-scoreboard" aria-label="Game scores">{cardPlayers.map(p=><div key={p.id} data-player-id={p.id}><span>{p.name}{simultaneous&&(p.id===userId?' · You':' · Opponent')}{c.game!=='ptown-words'&&<small>{c.completedRounds?<>{c.completedRounds[p.id]??0} {frolf?'of '+c.config.rounds+' holes':(c.completedRounds[p.id]??0)===1?'round':'rounds'} completed</>:c.progress?.[p.id]??(c.terminal?'Complete':'')}</small>}</span><div className="async-score-value"><strong data-pending={c.scores?.[p.id]===null||undefined}>{c.scores?.[p.id]===null?'—':c.scores?.[p.id]?.toLocaleString()??'—'}</strong>{!!c.pendingResults?.[p.id]&&<em className="async-pending">{simultaneous?'Result sealed':'Pending'}</em>}</div></div>)}</div>;
    return <li className="delayed-game-card" data-child-id={c.id} data-group={lobbyGameGroup(c,home,userId,now)} data-completed={reviewed||undefined} data-unviewed={needsChildReview(c,userId)||undefined} data-reviewable={hasPendingReview(c,userId)||undefined} key={c.id}>
     {reviewed?<><AsyncGameHeader game={c.game} name={c.game==='hill-country'&&c.config.course===BRADLEY?'P-Town Frolf':gameName(c.game)} disclosure={{expanded,controls:panelId,onToggle:()=>setExpandedGame(old=>old===c.id?null:c.id),summary:
      <span className={'async-completed-outcome '+(c.result&&c.result.delta>0?'delayed-win':c.result&&c.result.delta<0?'delayed-loss':'')}>

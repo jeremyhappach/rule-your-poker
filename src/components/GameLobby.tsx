@@ -2,6 +2,7 @@ import { requestSessionEnd } from "@/lib/sessionLifecycleAuthority";
 import {findGame} from "@/lib/gameCatalog";
 import { useLayoutEffect, useState } from "react";
 import { useLobbyGames } from "@/hooks/useLobbyGames";
+import type { LobbyTab } from "@/lib/lobbyFetch";
 import { cancelOnboardingEntry } from '@/lib/mobileOnboarding';
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -84,16 +85,19 @@ interface Game {
 interface GameLobbyProps {
   userId: string;
   isMaintenanceMode: boolean;
+  maintenanceLoading: boolean;
   onInitialLoad?: (ready: boolean) => void;
   onOnboardingBlocked?: (blocked: boolean) => void;
 }
 
-export const GameLobby = ({ userId, isMaintenanceMode, onInitialLoad, onOnboardingBlocked }: GameLobbyProps) => {
+export const GameLobby = ({ userId, isMaintenanceMode, maintenanceLoading, onInitialLoad, onOnboardingBlocked }: GameLobbyProps) => {
   // Prevent screen from dimming in the lobby
   useWakeLock(true);
   
-  const { games, loading, refresh: fetchGames, initialLoadSucceeded } = useLobbyGames(userId);
-  useLayoutEffect(() => { onInitialLoad?.(!loading && initialLoadSucceeded); }, [loading, initialLoadSucceeded, onInitialLoad]);
+  const [tab, setTab] = useState<LobbyTab>(() =>
+    new URLSearchParams(window.location.search).get('sessions') === 'completed' ? 'historical' : 'active');
+  const { games, loading, refresh: fetchGames, initialLoadSucceeded } = useLobbyGames(userId, tab);
+  useLayoutEffect(() => { onInitialLoad?.(tab === 'active' && initialLoadSucceeded); }, [tab, initialLoadSucceeded, onInitialLoad]);
   const [deleteGameId, setDeleteGameId] = useState<string | null>(null);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [selectedSession, setSelectedSession] = useState<Game | null>(null);
@@ -194,18 +198,12 @@ export const GameLobby = ({ userId, isMaintenanceMode, onInitialLoad, onOnboardi
     }
   };
 
-  const activeGames = games.filter(g => 
-    ['waiting', 'dealer_selection', 'game_selection', 'configuring', 'dealer_announcement', 'ante_decision', 'in_progress', 'game_over'].includes(g.status)
-  );
-  
-  const historicalGames = games.filter(g => g.status === 'session_ended');
-
-  if (loading) {
-    return <div className="text-center">Loading games...</div>;
-  }
-
-  // Check if user is blocked (maintenance mode + not superuser)
-  const isBlocked = isMaintenanceMode && !isSuperuser;
+  const isBlocked = maintenanceLoading || (isMaintenanceMode && !isSuperuser);
+  const listStatus = loading ? (
+    <p role="status">{tab === 'active' ? 'Loading games…' : 'Loading completed sessions…'}</p>
+  ) : !initialLoadSucceeded ? (
+    <p role="alert">Unable to load sessions. <Button size="sm" onClick={fetchGames}>Retry</Button></p>
+  ) : null;
 
   return (
     <div className="space-y-6">
@@ -225,24 +223,24 @@ export const GameLobby = ({ userId, isMaintenanceMode, onInitialLoad, onOnboardi
       )}
       <button className="midnight-create" onClick={()=>setShowCreateDialog(true)} disabled={isBlocked}>Create New Game</button>
 
-      <Tabs defaultValue={new URLSearchParams(window.location.search).get('sessions')==='completed'?'historical':'active'} className="w-full">
+      <Tabs value={tab} onValueChange={value => setTab(value === 'historical' ? 'historical' : 'active')} className="w-full">
         <TabsList className="grid w-full grid-cols-2 bg-slate-800/50 border border-amber-700/30">
           <TabsTrigger 
             value="active" 
             className="text-xs sm:text-sm data-[state=active]:bg-gradient-to-r data-[state=active]:from-amber-500/20 data-[state=active]:to-amber-600/20 data-[state=active]:text-amber-400 data-[state=active]:border-b-2 data-[state=active]:border-amber-500"
           >
-            Active ({activeGames.length})
+            Active{tab === 'active' && initialLoadSucceeded && ` (${games.length})`}
           </TabsTrigger>
           <TabsTrigger 
             value="historical"
             className="text-xs sm:text-sm data-[state=active]:bg-gradient-to-r data-[state=active]:from-amber-500/20 data-[state=active]:to-amber-600/20 data-[state=active]:text-amber-400 data-[state=active]:border-b-2 data-[state=active]:border-amber-500"
           >
-            Completed ({historicalGames.length})
+            Completed{tab === 'historical' && initialLoadSucceeded && ` (${games.length})`}
           </TabsTrigger>
         </TabsList>
         
         <TabsContent value="active" className="space-y-3 mt-4">
-          {activeGames.length === 0 ? (
+          {listStatus ?? (games.length === 0 ? (
             <Card className="bg-gradient-to-br from-slate-900/90 via-slate-800/90 to-slate-900/90 border-2 border-amber-600/30">
               <CardContent className="pt-8 pb-8">
                 <div className="text-center space-y-3">
@@ -254,7 +252,7 @@ export const GameLobby = ({ userId, isMaintenanceMode, onInitialLoad, onOnboardi
               </CardContent>
             </Card>
           ) : (
-            activeGames.map(game=><article key={game.id} className="midnight-session">
+            games.map(game=><article key={game.id} className="midnight-session">
               <div className="midnight-session-heading"><h3>{game.name||`Game #${game.id.slice(0,8)}`}{game.real_money&&<span className="text-green-400 ml-1">$</span>}</h3>
                 <Button size="sm" onClick={()=>joinGame(game.id)} disabled={(game.player_count>=7&&!game.is_player)||isBlocked}>{game.is_player?'Re-Join':'Join'}</Button></div>
               <p>Host: {game.host_username} · Duration: {game.duration_minutes} min · Players: {game.player_count}</p>
@@ -262,12 +260,12 @@ export const GameLobby = ({ userId, isMaintenanceMode, onInitialLoad, onOnboardi
               <div className="midnight-session-status"><span>{game.is_paused?'Paused':game.status==='waiting'?'Waiting':'Active'}</span>{game.is_player&&<span>· Yours</span>}
                 {game.is_creator&&game.status==='waiting'&&<Button size="sm" variant="destructive" onClick={()=>setDeleteGameId(game.id)}>Delete</Button>}</div>
             </article>)
-          )}
+          ))}
         </TabsContent>
         
         <TabsContent value="historical" className="space-y-2 mt-4">
           <AsyncHistory profileId={userId}/>
-          {historicalGames.length === 0 ? (
+          {listStatus ?? (games.length === 0 ? (
             <Card className="bg-gradient-to-br from-slate-900/90 via-slate-800/90 to-slate-900/90 border-2 border-amber-600/30">
               <CardContent className="pt-8 pb-8">
                 <div className="text-center space-y-3">
@@ -279,7 +277,7 @@ export const GameLobby = ({ userId, isMaintenanceMode, onInitialLoad, onOnboardi
               </CardContent>
             </Card>
           ) : (
-            historicalGames.filter(game=>game.game_type!=='delayed-head-to-head').map((game) => (
+            games.map((game) => (
               <Card 
                 key={game.id} 
                 className="bg-gradient-to-br from-slate-900/80 via-slate-800/80 to-slate-900/80 border border-amber-700/30 hover:border-amber-600/50 transition-all"
@@ -328,7 +326,7 @@ export const GameLobby = ({ userId, isMaintenanceMode, onInitialLoad, onOnboardi
                 </CardContent>
               </Card>
             ))
-          )}
+          ))}
         </TabsContent>
       </Tabs>
 

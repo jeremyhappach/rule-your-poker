@@ -30,11 +30,71 @@ it.each(['me','different-user'])('admits prepared lobby cards only for their acc
  expect(!!screen.queryByText('vs. prepared')).toBe(seedUser==='me');
  expect(!!screen.queryByText('Loading matches…')).toBe(seedUser!=='me');
 });
-it('first reveals the Async count and styling together after a delayed authoritative response',async()=>{
+it('keeps all tabs visible without claiming zero while the first response is pending',async()=>{
  let release!:(v:any)=>void;mock.rpc.mockImplementation(()=>new Promise(resolve=>release=resolve));render(<Fixture/>);await act(async()=>{});
- expect(screen.queryByRole('link',{name:'Async'})).toBeNull();expect(document.querySelector('.midnight-match')).toBeNull();
+ for(const name of ['Live','Async','Arcade'])expect(screen.getByRole('link',{name})).toBeTruthy();
+ expect(screen.getByRole('tab',{name:'Active'})).toBeTruthy();
+ expect(screen.getByRole('status').textContent).toMatch(/Loading matches/);
+ expect(screen.queryByText('No active async matches.')).toBeNull();
+ expect(document.querySelector('.midnight-match')).toBeNull();
  await act(async()=>release({data:{serverAt:Date.now(),matches:[],badge:{basis:'actionable-matches/1',count:2,version:100}},error:null}));
  expect(screen.getByRole('link',{name:'Async (2)'}).getAttribute('data-activity')).toBe('true');
+});
+it('does not turn a failed read into an empty list or hide navigation, and supports retry',async()=>{
+ mock.rpc.mockRejectedValueOnce(Error('offline'));
+ render(<Fixture/>);
+ await screen.findByRole('alert');
+ expect(screen.getByRole('link',{name:'Async'})).toBeTruthy();
+ expect(screen.queryByText('No active async matches.')).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'Retry'}));
+ await screen.findByText('No active async matches.');
+ expect(screen.getByRole('tab',{name:'Active (0)'})).toBeTruthy();
+ expect(screen.queryByRole('alert')).toBeNull();
+});
+it('shares a pending Live read with Async without queuing a duplicate or showing false empty',async()=>{
+ function Visit(){return useLocation().pathname==='/delayed'?<MatchList userId="me"/>:null;}
+ let release!:(value:any)=>void;
+ mock.rpc.mockImplementationOnce(()=>new Promise(r=>{release=r;}));
+ render(<MemoryRouter><AsyncActivityProvider userId="me"><LobbyBanner/><Visit/></AsyncActivityProvider></MemoryRouter>);
+ await act(async()=>{});
+ fireEvent.click(screen.getByRole('link',{name:'Async'}));
+ expect(screen.getByRole('status').textContent).toMatch(/Loading matches/);
+ expect(screen.queryByText('No active async matches.')).toBeNull();
+ await act(async()=>release({data:{serverAt:Date.now(),matches:[home('pending')],badge:{basis:'actionable-matches/1',count:0,version:3000}}}));
+ expect(screen.getByText('vs. pending')).toBeTruthy();
+ expect(mock.rpc.mock.calls.map(([name])=>name)).toEqual(['delayed_lobby']);
+});
+it('shows the live lobby snapshot immediately on a direct tab switch and revalidates',async()=>{
+ function Visit(){return useLocation().pathname==='/delayed'?<MatchList userId="me"/>:null;}
+ mock.homes=[home('current')];
+ render(<MemoryRouter><AsyncActivityProvider userId="me"><LobbyBanner/><Visit/></AsyncActivityProvider></MemoryRouter>);
+ await act(async()=>{});
+ let release!:(value:any)=>void;
+ mock.rpc.mockImplementationOnce(()=>new Promise(r=>{release=r;}));
+ fireEvent.click(screen.getByRole('link',{name:'Async'}));
+ expect(screen.getByText('vs. current')).toBeTruthy();
+ await act(async()=>{});
+ await act(async()=>release({data:{serverAt:Date.now(),matches:[],badge:{basis:'actionable-matches/1',count:0,version:3000}}}));
+ expect(screen.getByText('No active async matches.')).toBeTruthy();
+});
+it.each([false,true])('loads the lobby before an old badge request completes (late failure %s)',async fail=>{
+ function Visit(){
+  const navigate=useNavigate();
+  return useLocation().pathname==='/delayed'?<MatchList userId="me"/>:<button onClick={()=>navigate('/delayed')}>Back</button>;
+ }
+ let release!:(v:any)=>void;
+ mock.rpc.mockImplementationOnce(()=>new Promise(resolve=>{release=resolve;}));
+ mock.homes=[home('fresh')];
+ render(<MemoryRouter initialEntries={['/delayed/m']}><AsyncActivityProvider userId="me"><Visit/></AsyncActivityProvider></MemoryRouter>);
+ await act(async()=>{});
+ expect(mock.rpc.mock.calls[0][0]).toBe('delayed_activity');
+ act(()=>mock.changed());
+ fireEvent.click(screen.getByText('Back'));
+ await screen.findByText('vs. fresh');
+ await act(async()=>release(fail?{error:{message:'offline'}}:{data:{serverAt:Date.now(),badge:{basis:'actionable-matches/1',count:3,version:6000}}}));
+ expect(screen.getByText('vs. fresh')).toBeTruthy();
+ expect(screen.queryByRole('alert')).toBeNull();
+ expect(mock.rpc.mock.calls.map(([name])=>name)).toEqual(['delayed_activity','delayed_lobby']);
 });
 it('does not paint old actionable card colors when returning from gameplay before a delayed list refresh',async()=>{
  function Visit(){const route=useLocation(),navigate=useNavigate();return <><button onClick={()=>navigate(route.pathname==='/delayed'?'/delayed/m/play/c':'/delayed')}>Switch</button>{route.pathname==='/delayed'?<MatchList userId="me"/>:<div>Playing</div>}</>;}
@@ -134,5 +194,6 @@ it('rejects an older in-flight list and does not expose the previous account whi
  await act(async()=>old({data:{serverAt:Date.now(),matches:[home('stale',{lineup:[child({actor:'me',playable:true})]})]}}));
  await screen.findByRole('link',{name:'Async'});expect(screen.queryByText('vs. stale')).toBeNull();
  mock.rpc.mockImplementation(()=>new Promise(()=>{}));view.rerender(<Fixture userId="other-user"/>);
- expect(screen.queryByRole('link',{name:'Async'})).toBeNull();expect(screen.queryByText('vs. work')).toBeNull();
+ expect(screen.getByRole('link',{name:'Async'})).toBeTruthy();expect(screen.queryByText('vs. work')).toBeNull();
+ expect(screen.getByRole('status').textContent).toMatch(/Loading matches/);
 });

@@ -81,7 +81,10 @@ function makeClient(opts: {
         rec.aborted = true;
         return { data: null, error: { name: 'AbortError', message: 'aborted' } };
       }
-      if (table === 'games') return { data: games, error: gamesError };
+      if (table === 'games') return {
+        data: rec.inColumn === 'status' ? games.filter(g => rec.inValues?.includes(g.status)) : games,
+        error: gamesError,
+      };
       if (table === 'players') return { data: players, error: playersError };
       if (table === 'session_player_snapshots') return { data: snapshots, error: snapshotsError };
       return { data: null, error: { message: `unexpected table ${table}` } };
@@ -115,10 +118,13 @@ describe('fetchLobbyGames — bounded query shape', () => {
     // Hard bound.
     expect(gamesReq!.limit).toBe(LOBBY_GAMES_HARD_LIMIT);
     expect(gamesReq!.or).toBe('game_type.is.null,game_type.neq.delayed-head-to-head');
+    expect(gamesReq!.inColumn).toBe('status');
+    expect(gamesReq!.inValues).toEqual(['waiting', 'dealer_selection', 'game_selection', 'configuring',
+      'dealer_announcement', 'ante_decision', 'in_progress', 'game_over']);
     expect(gamesReq!.order?.column).toBe('created_at');
   });
 
-  it('fetches players via a single bounded .in(game_id, ids) query — not per historical game', async () => {
+  it('limits the player read to active IDs even with history', async () => {
     const { client, recorded } = makeClient({
       games: [
         { id: 'a', status: 'session_ended', created_at: '2025-01-02T00:00:00Z' },
@@ -131,7 +137,23 @@ describe('fetchLobbyGames — bounded query shape', () => {
     const playersReqs = recorded.filter((r) => r.table === 'players');
     expect(playersReqs).toHaveLength(1);
     expect(playersReqs[0].inColumn).toBe('game_id');
-    expect(new Set(playersReqs[0].inValues)).toEqual(new Set(['a', 'b']));
+    expect(playersReqs[0].inValues).toEqual(['b']);
+    expect(recorded.some(r => r.table === 'session_player_snapshots')).toBe(false);
+  });
+
+  it('finishes empty Live in one query and enriches ended rows only for Completed', async () => {
+    const { client, recorded } = makeClient({
+      games: [{ id: 'a', status: 'session_ended', created_at: '2026-01-02T00:00:00Z' }],
+      snapshots: [{game_id:'a',user_id:'u1'}, {game_id:'a',user_id:'u2'}],
+    });
+    expect(await fetchLobbyGames({userId:'u1',client})).toEqual([]);
+    expect(recorded.map(r=>r.table)).toEqual(['games']);
+    const history = await fetchLobbyGames({userId:'u1',client,tab:'historical'});
+    expect(recorded[1].inValues).toEqual(['session_ended']);
+    expect(recorded.slice(2).map(r=>[r.table,r.inValues])).toEqual([
+      ['session_player_snapshots',['a']],['players',['a']],
+    ]);
+    expect(history[0].player_count).toBe(2);
   });
 
   it('short-circuits when no games are returned — no players/snapshot queries', async () => {

@@ -1,3 +1,38 @@
+# Live and Async lobby loading · December 27, 2026 · phone smoke pending
+
+The previous Async optimization shortened the list query. A gameplay badge
+read could still keep the list waiting in the same queue. The two now run
+independently across navigation. Live and Async share the current lobby
+response until the player leaves both routes. An empty Live list needs one
+active session query. Completed loads history on demand. The three-second
+installed intro still plays in full. Match data no longer extends it.
+
+Three paired local Edge runs per build at 390 × 844, with a signed-in
+fixture, six Async matches and 50 ended Live sessions, gave these medians.
+The old build was `8d7d86ff6`. Both builds used the same simulated response
+times from production logs, including 3,206 ms for activity, 532 ms for the
+list and 1,139 ms for games. Realtime was disconnected for this comparison.
+
+| First visible frame | Before | After |
+| --- | ---: | ---: |
+| Back to Lobby tap to Async cards | 3,736 ms | 649 ms |
+| Live to Async tap with data available | 620 ms | 28 ms |
+| Browser launch to stable mode tabs | 1,862 ms | 1,237 ms |
+| Browser launch to Active and Completed | 2,815 ms | 1,237 ms |
+| Browser launch to confirmed empty Live | 2,815 ms | 2,476 ms |
+| Direct Async launch to confirmed empty list | 1,816 ms | 1,806 ms |
+| Installed launch through full intro | 4,586 ms | 4,552 ms |
+
+The fixed delay excludes the database speedup. A separate read-only
+production query returned 50 ended rows in 455 ms and the active filter
+returned zero rows in 0.05 ms. No migration or production writes.
+
+Build, 5,302 app tests, 241 harness tests, 47 tooling checks and browser
+checks passed. On a phone, check empty Live, switch to Completed and back,
+then return to Async from a match. Check current turn colors, names and
+disclosed Links scores to par. Review should retain the full scorecard.
+Checkpoint `lobby-loading-20261227`.
+
 # Shootin’ Stick power control · December 27, 2026 · phone smoke pending
 
 The arrow at the top of PULL points down in Arcade, Live and Async.

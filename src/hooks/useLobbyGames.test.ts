@@ -64,7 +64,7 @@ describe('mounted lobby refresh ownership', () => {
   it('refreshes every contributing table and collapses synchronous invalidations', async () => {
     const { unmount } = renderHook(() => useLobbyGames('u1'));
     await flush();
-    expect([...mocks.changes.keys()]).toEqual(['games', 'players', 'session_player_snapshots', 'profiles']);
+    expect([...mocks.changes.keys()]).toEqual(['games', 'players', 'profiles']);
     for (const callback of mocks.changes.values()) {
       const before = mocks.fetch.mock.calls.length;
       await signal(callback);
@@ -73,6 +73,27 @@ describe('mounted lobby refresh ownership', () => {
     const before = mocks.fetch.mock.calls.length;
     await signal(() => mocks.changes.forEach(callback => callback()));
     expect(mocks.fetch).toHaveBeenCalledTimes(before + 1);
+    unmount();
+  });
+
+  it('isolates tab identity, failed initial reads, empty success and late history', async () => {
+    let resolve!: (rows: unknown[]) => void;
+    mocks.fetch.mockImplementationOnce(() => new Promise(r => {resolve = r;}));
+    const { result, rerender, unmount } = renderHook(
+      ({history}) => useLobbyGames('u1',history?'historical':'active'), {initialProps:{history:true}});
+    await flush();
+    expect(mocks.fetch.mock.calls[0][0].tab).toBe('historical');
+    expect(mocks.changes.has('session_player_snapshots')).toBe(true);
+    expect(result.current.loading).toBe(true);
+    mocks.fetch.mockRejectedValueOnce(new Error('offline'));
+    rerender({history:false});
+    await flush();
+    expect(mocks.fetch.mock.calls[0][0].signal.aborted).toBe(true);
+    expect(result.current).toMatchObject({loading:false,initialLoadSucceeded:false});
+    mocks.fetch.mockResolvedValueOnce([]);
+    await signal(result.current.refresh);
+    await signal(()=>resolve([{id:'late'}]));
+    expect(result.current).toMatchObject({loading:false,initialLoadSucceeded:true,games:[]});
     unmount();
   });
 
