@@ -1,3 +1,17 @@
+# Timed Async Pause layout · December 27, 2026 · phone smoke pending
+
+Both gameplay headers reserve the Pause button’s space throughout timed
+Async play. The inactive button is hidden and disabled. Busy actions keep
+their existing disabled state. Untimed games, Live, Arcade, play clocks
+and pause/resume rules are unchanged.
+
+Local phone-sized Chrome checks measured no board movement in Quintzee,
+Boxdrop, Run21, timed Chess or timed Words. Untimed Chess and Words had
+no slot. Run21 also stayed in place from intro to play in portrait and
+landscape. On a phone, watch the board as Pause appears, open and close
+Rules, then pause and resume. Check an untimed game for its original header.
+Checkpoint `async-pause-layout-20261227`.
+
 # Live and Async lobby loading · December 27, 2026 · phone smoke pending
 
 The previous Async optimization shortened the list query. A gameplay badge

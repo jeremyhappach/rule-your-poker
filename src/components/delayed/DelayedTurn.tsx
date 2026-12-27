@@ -1,4 +1,4 @@
-import {TimedTurn,runningRound,turnLabel} from './AsyncTurnPause';
+import {TimedTurn,hasRoundClock,runningRound,turnLabel} from './AsyncTurnPause';
 import {journal as dropJournal,scope as dropScope,type Receipt as DropReceipt} from '@/lib/drop357/fastRound';
 import {run21Journal} from '@/lib/run21/durableAction';
 import {useRun21Fast} from '@/hooks/useRun21Fast';
@@ -397,7 +397,7 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
  </>}
  </AsyncTurnStage>;
  const running=turnAvailable&&snapshot.actor===userId&&tab==='cards'&&runningRound(snapshot.game,board,now);
- return <TimedTurn running={running} revision={snapshot.revision} label={turnLabel(snapshot.game,displayRound??undefined)}
+ return <TimedTurn timed={hasRoundClock(snapshot.game)} running={running} revision={snapshot.revision} label={turnLabel(snapshot.game,displayRound??undefined)}
    busy={!canAct||!!request.current||!!runFast.controller?.pending||!!triController.current?.busy||(isFast&&(fast.controller.pending||fast.controller.syncing))}>
    {renderBoard(snapshot)}
  </TimedTurn>;

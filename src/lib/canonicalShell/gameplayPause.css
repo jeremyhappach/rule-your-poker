@@ -9,8 +9,8 @@
 }
 .gameplay-pause>span {padding-block-end:.15rem}
 .gameplay-pause>button[aria-label] {
-  min-block-size:2.5rem;
-  min-inline-size:2.75rem;
+  block-size:2.5rem;
+  inline-size:2.75rem;
   display:grid;
   place-items:center;
   padding:0;
@@ -20,6 +20,7 @@
   border-radius:.5rem;
   touch-action:manipulation;
 }
+.gameplay-pause>button[aria-hidden=true] {visibility:hidden;pointer-events:none}
 .gameplay-pause>button:disabled {opacity:.55}
 .gameplay-pause>button:focus-visible {outline:2px solid currentColor;outline-offset:-3px}
 .gameplay-pause>button:active {background:#ffe19a24}

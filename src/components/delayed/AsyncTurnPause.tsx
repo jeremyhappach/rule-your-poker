@@ -16,9 +16,12 @@ export function turnLabel(game:string,round?:number){
   return (game==='mega-card-golf'?'Hole ':'Round ')+(round??1);
 }
 
+const timedRounds=new Set(['run21','tri-towers','357-drop','boxdrop','take-two','quintzee','crib-lab','mega-card-golf','chucky-showdown']);
+export const hasRoundClock=(game:string)=>timedRounds.has(game);
+
 /** Timers used for entry, animation, scoring or review are not play clocks. */
 export function runningRound(game:string,board:unknown,now:number){
-  if(!board||typeof board!=='object')return false;
+  if(!hasRoundClock(game)||!board||typeof board!=='object')return false;
   const b=board as {result?:unknown;phase?:string;status?:string;deadline?:number;due?:number;startedAt?:number;phaseUntil?:number|null;transition?:unknown};
   if(b.result)return false;
   if(game==='chucky-showdown')return ['choose','fold_stay'].includes(b.phase??'')&&typeof b.due==='number'&&now<b.due;
@@ -27,15 +30,15 @@ export function runningRound(game:string,board:unknown,now:number){
   if(game==='run21')return typeof b.startedAt==='number'&&Number.isFinite(b.startedAt)&&now>=b.startedAt;
   if(game==='crib-lab')return !b.transition&&b.phaseUntil==null&&['discard','stock','cut','swap'].includes(b.phase??'');
   if(game==='mega-card-golf')return b.status==='active'&&['opening','playing'].includes(b.phase??'');
-  return ['tri-towers','357-drop','boxdrop','take-two','quintzee'].includes(game)&&b.phase==='playing';
+  return b.phase==='playing';
 }
 
-export function TimedTurn({running,revision,label,busy,children}:{
-  running:boolean;revision:number;label:string;busy:boolean;children:ReactNode;
+export function TimedTurn({timed,running,revision,label,busy,children}:{
+  timed:boolean;running:boolean;revision:number;label:string;busy:boolean;children:ReactNode;
 }){
   const send=useContext(RequestPause);
-  const action=send&&running?{label,disabled:busy,pause:(detail:Detail={})=>send({revision,label,pause:true,detail})}:null;
-  return <GameplayPauseContext.Provider value={action}>{children}</GameplayPauseContext.Provider>;
+  const action=send&&running?{disabled:busy,pause:(detail:Detail={})=>send({revision,label,pause:true,detail})}:null;
+  return <GameplayPauseContext.Provider value={send&&timed?{label,action}:null}>{children}</GameplayPauseContext.Provider>;
 }
 
 function PauseScreen({title,status,backTo,action,busy,warning}:{

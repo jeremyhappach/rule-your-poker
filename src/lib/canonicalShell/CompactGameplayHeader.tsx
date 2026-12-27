@@ -61,7 +61,7 @@ export function CompactGameplayHeader({title,round,leading,own,opponent,detail,c
     <div className="compact-gameplay-scores" aria-label="Game scores">
       <div className="compact-gameplay-own" ref={slotRefs?.own}>{own}</div>
       <div className="compact-gameplay-round">
-        <GameplayPause compact helper={round}/>
+        <GameplayPause helper={round}/>
         <div ref={slotRefs?.detail}>{detail}</div>
       </div>
       <div className="compact-gameplay-peer">{opponent&&<GameplayScore {...opponent}/>}</div>

@@ -1,11 +1,11 @@
-import { useContext,useRef,useState, type ReactNode } from 'react';
+import { useRef,useState, type ReactNode } from 'react';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { ShellAnnouncementRail } from './ShellHudChrome';
 import type { ShellTabId } from './ShellTabBar';
 import './fullscreenGameShell.css';
 import {usePresentationSurfaceReady} from './CinematicPresentation';
 import {GameplaySoundButton} from '@/components/GameplaySoundButton';
-import {GameplayPause,GameplayPauseContext} from './GameplayPause';
+import {GameplayPause} from './GameplayPause';
 import {CompactGameplayHeader,GameplayHeaderSlots,type CompactGameplayHeaderOptions} from './CompactGameplayHeader';
 
 interface Props {
@@ -38,7 +38,6 @@ export function FullscreenGameShell({className="", ready = true, title, descript
   const [ownSlot,setOwnSlot]=useState<HTMLDivElement|null>(null);
   const [detailSlot,setDetailSlot]=useState<HTMLDivElement|null>(null);
   const [clockSlot,setClockSlot]=useState<HTMLDivElement|null>(null);
-  const pause=useContext(GameplayPauseContext);
   const useCompact=!!compactHeader&&gameplay&&!sessionEnded;
   const gameNavigation=navigation??<nav aria-label="Game information">
     <button ref={sessionButton} onClick={() => setActiveTab('lobby')}>{sessionLabel}</button>
@@ -46,7 +45,7 @@ export function FullscreenGameShell({className="", ready = true, title, descript
     <button onClick={() => setActiveTab('history')}>History</button>
   </nav>;
   const toolbar = <>
-    <div className="fullscreen-game-heading"><strong>{title}</strong>{pause&&gameplay&&ready&&!sessionEnded?<GameplayPause helper={description}/>:<span>{description}</span>}</div>
+    <div className="fullscreen-game-heading"><strong>{title}</strong>{sessionEnded?<span>{description}</span>:<GameplayPause helper={description} available={gameplay&&ready}/>}</div>
     {gameplay && ready && !sessionEnded && <GameplaySoundButton />}
     {gameNavigation}
   </>;

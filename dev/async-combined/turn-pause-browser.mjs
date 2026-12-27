@@ -61,6 +61,21 @@ try{
   const die=page.getByRole('button',{name:/^Die 1:/});
   await page.goto('http://127.0.0.1:'+port+'/delayed/match/play/child?round=1',{waitUntil:'domcontentloaded'});
   await expect(pause).toBeEnabled({timeout:30000});
+  // Opening Rules withdraws the action while the same board stays mounted.
+  const geometry=()=>page.locator('.compact-gameplay-header,.fullscreen-game-toolbar,[data-fullscreen-board-slot],.gameplay-pause').evaluateAll(
+   nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
+  const before=await geometry();
+  expect(before).toHaveLength(3);
+  await page.locator('.compact-gameplay-tools nav button,.fullscreen-game-toolbar nav button').first().tap();
+  await expect(page.locator('.fullscreen-game-panel')).toBeVisible();
+  const hidden=page.locator('.gameplay-pause button');
+  await expect(hidden).toHaveCSS('visibility','hidden');
+  await expect(hidden).toBeDisabled();
+  expect(await geometry()).toEqual(before);
+  await page.keyboard.press('Escape');
+  await expect(pause).toBeEnabled();
+  expect(await geometry()).toEqual(before);
+  expect(writes).toBe(0);
   if(game==='quintzee'){
    await expect(die).toBeEnabled();await die.tap();await expect(die).toHaveAttribute('aria-pressed','true');
   }

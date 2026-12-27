@@ -63,10 +63,12 @@ function ActiveChessTurn({childId,matchId,userId,entry,transport,onRestored}:Pro
  if(v&&v.identity.sessionId!==matchId)return <p role="alert">Match identity mismatch.</p>;
  // Guard rendering too: never paint a later opponent move while navigation commits.
  if(corrected)return <p role="status">Restoring Chess…</p>;
- if(leftTurn)return <SubmittedChessTurn snapshot={v!} entry={entry} matchId={matchId} childId={childId}/>;
- return <TimedTurn running={!!current&&presented&&tab==='cards'&&!!v?.canAct&&v.opened&&chessPlayTimerEnabled(v)&&!v.paused&&v.deadline!=null&&game.now<v.deadline}
-   revision={v.revision} label={pauseTurnLabel('chess',v.turn)} busy={game.pending||!!game.error||!game.connected}>
+ const timed=chessPlayTimerEnabled(entry);
+ return <TimedTurn timed={timed} running={!leftTurn&&!!current&&presented&&tab==='cards'&&!!v?.canAct&&v.opened&&chessPlayTimerEnabled(v)&&!v.paused&&v.deadline!=null&&game.now<v.deadline}
+   revision={v.revision} label={pauseTurnLabel('chess',entry.turn)} busy={game.pending||!!game.error||!game.connected}>
+   {leftTurn?<SubmittedChessTurn snapshot={v} entry={entry} matchId={matchId} childId={childId}/>:
    <div className="async-words-turn"><ChessView {...game} now={game.snapshot?game.now:entry.serverAt} continuousHandoff turnEntryPending={!presented||!current} onMovePresentationComplete={complete} announceOpponentMove view={v} activeTab={tab} setActiveTab={setTab} onIntent={game.act} onReconnect={game.reconnect} navigation={historyButton=><nav aria-label="Chess information"><Link aria-label="Match Home" title="Match Home" to={'/delayed/'+matchId}><ChevronLeft size={20} aria-hidden="true"/></Link>{historyButton}</nav>} panel={null}/></div>
+   }
  </TimedTurn>;
 }
 
