@@ -37,7 +37,11 @@ export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,s
   let refreshPending=false,reviewedSeq=null
   const canAim=()=>!!state && !state.waiting && !state.replay && !state.paused && !loading && !retry && !film && !step && !state.result
   const label=t=>el('feedback').textContent=t
-  const button=(t,disabled=false)=>{action.textContent=t;action.disabled=disabled}
+  const button=(t,disabled=false)=>{
+    action.textContent=t
+    action.disabled=disabled
+    el('tray').classList.toggle('locking',axes && step>0 && !disabled)
+  }
 
   fetch(throwURL(game),{signal}).then(r=>r.arrayBuffer()).then(bytes=>{
     if(signal.aborted)return
@@ -201,11 +205,10 @@ export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,s
       return send({op:'throw',seq:state.seq,input,requestId:crypto.randomUUID()})
     }
     step++
-    el('timing').dataset.axis=axes?String(step):''
-    el('timing').hidden=false
+    el('timing').hidden=axes
     el('aim').hidden=true
-    label(next.prompt)
-    el('legend').textContent=next.legend
+    label(next.prompt??'')
+    el('legend').textContent=next.legend??''
     button(next.button)
     gauge.start(next,ms=>{painted=ms;draw()})
     if(!axes)draw()

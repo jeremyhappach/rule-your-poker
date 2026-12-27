@@ -3,8 +3,8 @@ export default function DartsRules({version,mode}:{version?:string;mode?:string}
     <h3>How to play</h3>
     <p>Tap or drag on the board. The arrows move the sight 1 mm at a time.</p>
     {version!=='darts/1'?<>
-      <p>Tap Start throw. When the gold marker reaches your sight, tap Lock height. Your height stays marked in teal.</p>
-      <p>Tap Lock line &amp; throw as the marker moves sideways. The dart lands at the crossing. You can tap the board for either lock, or wait for another pass.</p>
+      <p>Tap Start throw. When the gold marker reaches your sight, tap Lock Height. Your height stays marked in teal.</p>
+      <p>Tap Lock Aim and Throw as the marker moves sideways. The dart lands at the crossing. You can tap the board for either lock, or wait for another pass.</p>
     </>:<p>Start a throw and release in the center of the teal band. Early releases drift high and left. Late releases drift low and right.</p>}
     <p>Each visit lasts up to three darts. The narrow outer ring doubles a number. The narrow inner ring triples it. The outer bull scores 25 and the center scores 50.</p>
     <h3>What scores</h3>

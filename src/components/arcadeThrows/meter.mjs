@@ -8,7 +8,7 @@ export function meter(track, label) {
     cancelAnimationFrame(animation)
     sample = null
   }
-  function start({title, position, target},paint) {
+  function start({title = '', position, target},paint) {
     stop()
     label.textContent = title
     if(position)track.style.setProperty('--target', target+'%')

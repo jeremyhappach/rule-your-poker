@@ -33,7 +33,7 @@ export const summary = state => state.card.darts+' darts  ·  '+state.card.score
 export function hint(state) {
   const {score,thrown} = state.card
   if (state.last?.at(-1)?.bust && !thrown) return 'Bust · Visit restored to '+score
-  if (state.variant==='Cricket') return 'Close 20–15 and bull · Three marks each'
+  if (state.variant==='Cricket') return ''
   if (score === 50) return 'Finish on the inner bull'
   if (score<=40 && score%2 === 0) return 'Finish on double '+score/2
   if (score<=41) return 'Set up a double · Leave an even score'

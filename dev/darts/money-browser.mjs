@@ -33,7 +33,7 @@ export async function checkHandoff({start,play,left,right,a,b}){
    const waiting=mode==='live'?await page(second,right):null
    if(waiting)await waiting.getByText('Waiting for opponent',{exact:true}).waitFor()
    const throwOne=async p=>{
-    for(const name of ['Start throw','Lock height','Lock line & throw'])await p.getByRole('button',{name,exact:true}).tap()
+    for(const name of ['Start throw','Lock Height','Lock Aim and Throw'])await p.getByRole('button',{name,exact:true}).tap()
    }
    for(let i=0;i<3;i++){
     await throwOne(firstPage)

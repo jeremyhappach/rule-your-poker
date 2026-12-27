@@ -33,9 +33,10 @@ import {RulesContent} from '../rules/RulesContent';
 import {GameRules} from '../GameRules';
 afterEach(cleanup);
 
-it.each([['darts/1','release in the center'],['darts/2','Lock height']])('shows the admitted controls for %s',async(version,instruction)=>{
+it.each([['darts/1','release in the center'],['darts/2','Lock Height']])('shows the admitted controls for %s',async(version,instruction)=>{
  const ui=render(<RulesContent game="darts" mode="arcade" version={version}/>);
  await waitFor(()=>expect(ui.container.textContent).toContain(instruction));
+ if(version==='darts/2')expect(ui.container.textContent).toContain('Lock Aim and Throw');
 });
 
 it('covers the audited registry and current solo additions exactly',()=>{

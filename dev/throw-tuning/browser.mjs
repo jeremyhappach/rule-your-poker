@@ -30,7 +30,7 @@ try{
     await p.getByRole('link',{name:title,exact:true}).tap()
     await button(title+' rules and info').tap()
     const dialog=p.getByRole('dialog')
-    await expect(dialog).toContainText(game==='bowling'?'strike':'Lock height')
+    await expect(dialog).toContainText(game==='bowling'?'strike':'Lock Height')
     await p.keyboard.press('Escape')
     if(game==='darts')await button('Cricket').tap()
     const launch=button(game==='bowling'?'Start bowling':'Play Cricket')
@@ -38,12 +38,14 @@ try{
     await screen(game+'-board')
     await launch.tap()
     await expect(action).toHaveText(start)
+    const layouts=[]
     for(const [width,height] of [[320,568],[375,667],[430,932],[390,844]]){
       await p.setViewportSize({width,height})
       const box=await action.boundingBox()
       const stage=await scene.boundingBox()
       assert.ok(box.height>=44 && box.y+box.height<=height+1,JSON.stringify(box))
       assert.ok(stage.height>=175,JSON.stringify(stage))
+      layouts.push({width,height,stage,box})
       await screen(game+'-'+width)
     }
     if(game==='bowling'){
@@ -60,25 +62,40 @@ try{
       assert.deepEqual(shot.left,simulate(rack,shot.input).left)
       console.log('Bowling',shot.input,shot.mark,shot.left)
     }else{
+      await expect(p.locator('#feedback')).toBeEmpty()
+      async function checkLock(name){
+        await expect(action).toHaveText(name)
+        await expect(p.locator('#tray')).toHaveText(name,{useInnerText:true})
+        for(const {width,height,stage,box} of layouts){
+          await p.setViewportSize({width,height})
+          assert.deepEqual(await scene.boundingBox(),stage)
+          const lock=await action.boundingBox()
+          assert.equal(lock.width,box.width)
+          assert.ok(Math.abs(lock.y-(stage.y+stage.height))<1)
+          assert.ok(Math.abs(lock.y+lock.height-(box.y+box.height))<1)
+        }
+      }
       const rect=await scene.boundingBox()
       await p.touchscreen.tap(rect.x+rect.width/2,rect.y+rect.height/2)
       await expect(p.locator('#target')).toHaveText('Bull')
       for(let i=0;i<3;i++){
         await tap(start)
-        if(i===0){await p.waitForTimeout(235);await screen('vertical')}
+        if(i===0){await checkLock('Lock Height');await screen('vertical')}
         else await p.waitForTimeout(480)
         if(i===1){
           await scene.tap()
-          await expect(action).toHaveText('Lock line & throw')
-        }else await tap('Lock height')
-        if(i===0){await p.waitForTimeout(205);await screen('horizontal')}
+          await expect(action).toHaveText('Lock Aim and Throw')
+        }else if(i===0)await action.tap({position:{x:25,y:15}})
+        else await tap('Lock Height')
+        if(i===0){await checkLock('Lock Aim and Throw');await screen('horizontal')}
         else await p.waitForTimeout(430)
         if(i===1)await scene.tap()
-        else await tap('Lock line & throw')
+        else await tap('Lock Aim and Throw')
         await expect(action).toHaveText('Skip')
         if(i===0){await p.waitForTimeout(480);await screen('dart')}
         await tap('Skip')
         await expect(action).toHaveText(start)
+        await expect.poll(()=>action.boundingBox()).toEqual(layouts.at(-1).box)
         const shot=shots.at(-1),check=land(shot.input)
         assert.equal(shot.dart,i+1)
         assert.deepEqual([shot.x,shot.y,shot.hit],[check.x,check.y,check.hit])

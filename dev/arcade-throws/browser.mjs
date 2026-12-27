@@ -89,7 +89,7 @@ try{
     await expect(action).toHaveText(start)
     if(game==='darts'){
       await p.getByRole('button',{name:'Bullseye rules and info'}).tap()
-      await expect(p.getByRole('dialog')).toContainText(legacy?'release in the center':'Lock height')
+      await expect(p.getByRole('dialog')).toContainText(legacy?'release in the center':'Lock Height')
       await p.keyboard.press('Escape')
     }
     const sound=p.getByRole('button',{name:/^(Mute|Unmute) sounds$/})

@@ -1,3 +1,15 @@
+# Bullseye throw controls · December 27, 2026 · phone smoke pending
+
+In Arcade, Live and Async, **Lock Height** fills all three rows below the board.
+The same button switches to **Lock Aim and Throw** in place. The Height and
+Line indicators, lock prompts and Cricket reminder are gone. Board taps,
+throw timing and scoring are unchanged.
+
+The [mobile preview](../../dev/throw-tuning/browser.mjs) passed at four portrait
+sizes. On a phone, start a Cricket throw, lock height near the top of the button
+and throw near the bottom. Check that the board stays still and the next dart
+returns to the usual aiming controls.
+
 # P-Town Links in Kids Corner · December 26, 2026 · phone smoke pending
 
 The third Kids Corner tile opens solo P-Town Links at `/kids/hill-country`.

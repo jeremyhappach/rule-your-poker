@@ -3,8 +3,8 @@ import {powerAt,hookAt,version as bowlVersion} from '../../lib/bowling/precision
 import {scaleFor} from '../darts/view.mjs'
 
 const locks=[
-  {field:'verticalMs',title:'↕  Height',prompt:'Stop the gold marker at your aim height',button:'Lock height',legend:'↔  Line'},
-  {field:'horizontalMs',title:'✓  Height',prompt:'Height set · Stop at the teal ticks',button:'Lock line & throw',legend:'↔  Line'},
+  {field:'verticalMs',button:'Lock Height'},
+  {field:'horizontalMs',button:'Lock Aim and Throw'},
 ]
 
 export function timing(version,steps){
