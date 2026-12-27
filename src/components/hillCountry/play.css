@@ -244,6 +244,7 @@ button:disabled{cursor:default}
 #hvWind,#hvRead{display:flex;align-items:center;gap:.46em;white-space:nowrap}
 #hvWind[hidden],#hvRead[hidden]{display:none}
 #hvCompass{width:1.8em;height:1.8em;color:var(--au)}
-#hvRead{font:700 clamp(11px,3.3cqw,15px)/1 system-ui;letter-spacing:0}
-#hvHill{color:var(--au)}
+#hvRead,#hvElevation{font:700 clamp(11px,3.3cqw,15px)/1 system-ui;letter-spacing:0}
+#hvHill,#hvElevation{color:var(--au)}
+.hdr:has(#hvElevation:not([hidden])){padding-inline:2.5%;white-space:nowrap}
 #hvBreak{color:var(--aqua);border-left:1px solid var(--line);padding-left:.46em}

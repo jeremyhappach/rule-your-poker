@@ -116,5 +116,38 @@ if(process.argv.includes('--atomic')){
   exception when sqlstate 'PT001' then null;end;`)
 }
 console.log("begin; set local lock_timeout='1500ms'; set local statement_timeout='30s';")
+if(process.argv.includes('--wind')){
+  assert(!disc&&process.argv.includes('--atomic'))
+  if(process.argv.includes('--candidate'))console.log(readFileSync('supabase/migrations/20261227230518_links_wind_elevation.sql','utf8'))
+  console.log(`
+    update private.links_admission set wind_elevation=false,terrain_flight=true where singleton;
+    do $weather$
+    declare previous jsonb:=private.links_new_flight(); current_flight jsonb; invalid jsonb;
+    begin
+      update private.links_admission set wind_elevation=true where singleton;
+      current_flight:=private.links_new_flight();
+      if previous#>>'{flight,version}' is distinct from 'terrain/2'
+        or current_flight#>>'{flight,version}' is distinct from 'terrain/3'
+        or private.links_saved_flight(previous) is distinct from previous
+        or private.links_saved_flight(current_flight) is distinct from current_flight
+        or private.links_saved_flight('{}') is distinct from '{}'::jsonb
+        or has_function_privilege('authenticated','private.links_new_flight()','execute')
+        or has_function_privilege('authenticated','private.links_saved_flight(jsonb)','execute')
+      then raise exception 'Links admission or recovery changed'; end if;
+      foreach invalid in array array[
+        jsonb_set(current_flight,'{flight,version}','"terrain/4"'),
+        current_flight #- '{flight,seed}',current_flight #- '{flight,version}',
+        jsonb_set(current_flight,'{flight,mph}','20')
+      ] loop
+        begin
+          perform private.links_saved_flight(invalid);
+          raise exception 'Forged flight accepted';
+        exception when others then if sqlerrm<>'links:flight' then raise;end if;end;
+      end loop;
+    end $weather$;
+  `)
+  assert.equal(sql.split("'terrain/2'").length,4)
+  sql=sql.replaceAll("'terrain/2'","'terrain/3'")
+}
 console.log(sql)
 console.log("rollback; select 'PASS' as shot_integrity, count(*) as leaked_users from public.profiles where username like 'Links proof %';")

@@ -1,5 +1,5 @@
 import {BRADLEY} from '../frolf/identity.mjs'
-import {bearing} from './rules.mjs'
+import {bearing,isTerrainFlight} from './rules.mjs'
 export const MOUNT='02072c3e6f8bdd66a1167808f1b10976631b01ef8b8389291164adf601858361'
 export const tees=['Black','White','Gold','Red']
 export const lengths=[3,6,9,18]
@@ -27,7 +27,7 @@ export function localWind(scene,mph,heading){
 // One prevailing breeze per round. Smooth neighboring samples so a change
 // of hole can shift the breeze without drawing a completely new weather system.
 export function roundWind(flight,ordinal){
-  if(flight?.version!=='terrain/2'||!/^([\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12})$/i.test(flight.seed))
+  if(!isTerrainFlight(flight?.version)||!/^([\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12})$/i.test(flight.seed))
     throw Error('Invalid flight settings')
   let state=0
   for(const c of flight.seed)state=(Math.imul(31,state)+c.charCodeAt(0))>>>0

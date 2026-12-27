@@ -1,3 +1,26 @@
+# P-Town Links wind and elevation · December 27, 2026 · phone smoke pending
+
+New Mount Hawley rounds use `terrain/3` across Arcade, Kids, Live and Async.
+The header shows feet up or down to the pin beside the yardage. Aimed shots
+use the survey under the ball, so a layup can land below an uphill pin.
+Wind follows the displayed speed and direction, with more drift at greater
+carry and loft. Putts retain their break, rise in inches and wind-free roll.
+Saved rounds, invitations and replays retain their flight rules.
+
+In a level 15 MPH crosswind a centered driver drifts 29.64 yards and a
+14-yard lob wedge drifts 0.31 yards. The [hole 10 test](../../dev/hill-country/terrain-flight.test.mjs)
+shows a 9 ft climb at 149 yards. Without wind the same 7-iron carries
+142.06 yards, previously 145.95. The [phone fixture](../../dev/hill-country/mount-hawley/smoke-browser.mjs)
+checks that approach, a downhill drive, a fringe club switch and putts.
+
+The [migration](../../supabase/migrations/20261227230518_links_wind_elevation.sql)
+leaves the new version off until [activation](../../supabase/hill-country/activate-wind-elevation.sql)
+after deployment. Both candidate and installed rollback runs passed with
+zero proof users using `node dev/hill-country/shot-integrity-proof.mjs --atomic --wind`
+(add `--candidate` before installation). On a phone start a fresh Back
+round, compare a drive, the approach into 10 and a chip, then check the
+putt read. Checkpoint `links-wind-elevation-20261227`.
+
 # 357 Drop action sounds · December 27, 2026 · phone smoke pending
 
 Arcade and Async now play one slide when a card is placed. The next card

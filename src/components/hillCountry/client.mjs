@@ -7,7 +7,7 @@ import {totals,order,MOUNT} from '../../lib/hillCountry/rounds.mjs'
 import {illustrate} from './art.mjs'
 import {map} from './course.mjs'
 
-import {target,windRead,puttRead,greenPreview} from './contours.mjs'
+import {target,windRead,pinElevation,puttRead,greenPreview} from './contours.mjs'
 import {playImpact,preloadSounds,holeOut,scoreName} from './impact.mjs'
 import {courseGestures,minSurveyZoom,maxSurveyZoom} from './gestures.mjs'
 import {shotSummary,sampleShotClock,meterFrame,powerOffset,foregroundShot} from './tracking.mjs'
@@ -632,7 +632,8 @@ function round(v){
   q('Game').querySelector('.hdr span').textContent=h.number+' · PAR '+h.par
   say('Distance',rangeText(h,ball))
   const green=ball.ground==='green'
-  show(q('Wind'),!green);show(q('Read'),green)
+  show(q('Read'),green)
+  if(!green)say('Elevation',pinElevation(h,ball.p))
   if(green){
     const {hill,side,rise}=puttRead(h,ball.p)
     const change=Math.abs(rise)*36
@@ -669,9 +670,9 @@ function draw(){
   if(disposed||screen!=='round')return
   const {h,display:b}=game
   const single=powerOnly(h,k)
+  show(q('Wind'),!putter(k))
+  show(q('Elevation'),!putter(k))
   if(h.round){
-    show(q('Wind'),!single)
-    show(q('Read'),b.ground==='green')
     if(!btn.disabled&&!shot)say('Tap',single?'Putt':'Swing')
   }
   const landing=camera==='landing'||camera==='shot',aerial=camera==='map',wide=magnification<1

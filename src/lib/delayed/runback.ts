@@ -2,6 +2,7 @@ import type {Home} from './client';
 import {SEALED_POLICY} from './sealedRounds';
 import {ADJUSTABLE_LOFT,isHistoricBradley,BRADLEY,discConfig,FIXED_PUTT,PARK_WOODS} from '@/lib/frolf/identity.mjs';
 import {MOUNT,configuration,lengths} from '@/lib/hillCountry/rounds.mjs';
+import {isTerrainFlight} from '@/lib/hillCountry/rules.mjs';
 import {competitionConfig,type MegaCompetitionConfig} from '@/lib/megaCardGolf/competition';
 import {MEGA_RULESET,MEGA_SEQUENTIAL_RULESET,MEGA_STAND_PAT_RULESET,type CourseConfig} from '@/lib/megaCardGolf/config';
 
@@ -44,7 +45,7 @@ const family=(value:unknown)=>typeof value==='string'?value.replace(/\/\d+$/,'')
 function effectiveRules(game:string,rules:Rules,realMoney:boolean):Rules{
  const result={...rules};
  // Weather is drawn on each new offer, never copied into Run It Back.
- if(game==='hill-country'&&rules.course===MOUNT&&record(rules.flight)&&rules.flight.version==='terrain/2')delete result.flight;
+ if(game==='hill-country'&&rules.course===MOUNT&&record(rules.flight)&&isTerrainFlight(rules.flight.version))delete result.flight;
  // Admission stamps these known profiles again for the new offer.
  if(game==='hill-country'&&rules.course===BRADLEY){
   if(rules.putt===FIXED_PUTT)delete result.putt;

@@ -16,7 +16,10 @@ export const clubs = [
 const longBag=[0,1,8,9,10,11,12,2,13,3,14,15,4,16,17]
 export const putter=k=>k>=5&&k<=7
 export const graduated=h=>h?.shotModel==='contact/1'
-const terrainFlight=h=>h?.round?.flight?.version==='terrain/2'
+export const windElevation='terrain/3'
+export const isTerrainFlight=version=>version==='terrain/2'||version===windElevation
+const flightVersion=h=>h?.round?.flight?.version??h?.practiceFlight
+const terrainFlight=h=>isTerrainFlight(flightVersion(h))
 export const tealCenter=12
 export const lies = {
   tee:['Tee',100,100,9], fairway:['Fairway',95,100,8],
@@ -174,7 +177,7 @@ export function contact(b,k,T,powerTap,accuracyTap,h) {
     return {error,bend:0,power,length:clubs[k][1]*power*.15,duff:true}
   }
   const accuracyDistance=Math.min(1,distance/width)
-  const gain=terrainFlight(h)&&!putter(k)?1+.20*accuracyDistance**2:1
+  const gain=isTerrainFlight(h?.round?.flight?.version)&&!putter(k)?1+.20*accuracyDistance**2:1
   const bend=distance<1e-8?0:clubs[k][2]*error/width*gain
   const multiplier=max-accuracyDistance*(max-min)
   const power=selected*multiplier/100
@@ -193,18 +196,32 @@ export function puttResistance(b,ground){
 function trajectory(h,b,k,aim,length,bend=0,duff=false){
   const origin=elevation(h,b.p)
   const high=length*(duff?.055:.074+clubs[k][4]*.00435)
+  const enhanced=flightVersion(h)===windElevation
+  // The wind vector points downwind in the hole's coordinate system.
+  // Scale yards per MPH by the actual carry after power and lie.
+  // Below a full 7 iron, halving carry quarters displacement at equal loft.
+  const loft=duff?0:clubs[k][4]
+  const exposure=(.006+.00016*loft)*Math.min(1,length/150)
+  const drift=(mph,f)=>enhanced?mph*length*exposure*f*f:mph*length*.005*f
   const position=f=>{
     const p=move(b.p,aim+bend*f,length*f)
-    return [p[0]+h.wind[0]*length*.005*f,p[1]+h.wind[1]*length*.005*f]
+    return [p[0]+drift(h.wind[0],f),p[1]+drift(h.wind[1],f)]
   }
-  const clearance=f=>4*high*f*(1-f)-(elevation(h,position(f))-origin)
+  // Flatten the descent more for steeply landing clubs. Level carry stays
+  // at f=1. A rise intercepts the arc sooner and a drop extends it. Sample
+  // the ground under the moving ball only, even on a layup or a dogleg.
+  const descent=enhanced?loft/30:0
+  const clearance=f=>{
+    const z=4*high*f*(1-f)/(1+descent*Math.min(1,f)**2)
+    return z-(elevation(h,position(f))-origin)
+  }
   // Bracket first contact on the one-yard survey, including rising ground
   // before the nominal target. Grid samples are bounded beyond its edges.
   const steps=Math.max(16,Math.ceil(length))
   let i=1
   // The signed survey spans less than 64 yards vertically. Beyond this
   // time even the bottom of the survey is above the falling ball.
-  const limit=Math.ceil(steps*(1+Math.sqrt(16/high)))
+  const limit=Math.ceil(steps*(1+Math.sqrt(16*(1+descent)/high)))
   while(i<limit&&clearance(i/steps)>0)i++
   let low=(i-1)/steps,highTime=i/steps
   for(let j=0;j<18;j++){

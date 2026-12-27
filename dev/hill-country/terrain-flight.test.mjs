@@ -6,10 +6,11 @@ import {create,apply,view} from '../../server/hillCountry/game.mjs'
 import {linksStep,compactBoard,hydrateBoard} from '../../server/hillCountry/async.mjs'
 import {configuration,roundCard,order,roundWind,localWind} from '../../src/lib/hillCountry/rounds.mjs'
 import {rest,legal,putter,contact,band,swingDuration,dist,elevation,bearing,project,strike} from '../../src/lib/hillCountry/rules.mjs'
-import {target,windRead,closeApproach} from '../../src/components/hillCountry/contours.mjs'
+import {target,windRead,pinElevation,closeApproach} from '../../src/components/hillCountry/contours.mjs'
 
 const flight={version:'terrain/2',seed:'83fb1da3-32ce-44be-b863-f9ac29269fff'}
 const cfg={...configuration(1,18),flight}
+const updated={...cfg,flight:{...flight,version:'terrain/3'}}
 const tee=h=>rest(h,h.tee.at,()=>0,true)
 const center={club:0,aim:0,powerTap:1200,accuracyTap:2256}
 const play=(h,b,input=center)=>strike(h,b,input,()=>0)
@@ -40,12 +41,12 @@ test('prevailing wind is geographic, including doglegs and back-nine wrap',()=>{
   assert.throws(()=>roundCard(mount,1,1,{...cfg,flight:{...flight,version:'future'}}))
 })
 
-test('Arcade, both Live seats and separately started Async boards retain one flight and replay',()=>{
+for(const config of [cfg,updated])test(config.flight.version+' Arcade, both Live seats and separately started Async boards retain one flight and replay',()=>{
   const [a,b,id]=Array.from({length:3},()=>randomUUID())
-  const h=roundCard(mount,1,1,cfg)
+  const h=roundCard(mount,1,1,config)
   const expected=play(h,tee(h))
   for(const mode of ['arcade','live']){
-    const s=create(id,a,mode,mount,1,0,0,0,cfg)
+    const s=create(id,a,mode,mount,1,0,0,0,config)
     if(mode==='live')apply(s,b,{id,key:randomUUID(),op:'accept',join:s.invite},1)
     for(const user of s.users)assert.deepEqual(view(s,user).h.wind,h.wind)
     const key=randomUUID()
@@ -58,11 +59,11 @@ test('Arcade, both Live seats and separately started Async boards retain one fli
     if(mode==='live')assert.deepEqual(view(s,b).other.shots[0].trace,expected.trace)
   }
   for(const [user,at] of [[a,1000],[b,501000]]){
-    const step=(board,intent,t)=>linksStep(board,cfg,id,user,intent,at+t,999999)
+    const step=(board,intent,t)=>linksStep(board,config,id,user,intent,at+t,999999)
     const start=step(null,{type:'start'},0)
     const key=randomUUID()
     const active=compactBoard(step(start,{type:'begin',key,seq:0,club:0,aim:0},10),1)
-    assert.deepEqual(active.timeout.h.round.flight,flight)
+    assert.deepEqual(active.timeout.h.round.flight,config.flight)
     const resumed=hydrateBoard(JSON.parse(JSON.stringify(active)))
     const end=step(resumed,{type:'finish',attempt:key,key:randomUUID(),powerTap:1200,accuracyTap:2256},2270)
     assert.deepEqual(end.card.shots[0].trace,expected.trace)
@@ -81,9 +82,11 @@ test('same driver, surveyed uphill, level and downhill, first contact follows te
   assert(carries[0]<254&&Math.abs(carries[1]-260)<.25&&carries[2]>266)
 })
 
-test('all 18 holes and all long clubs use the same wind and terrain for preview and contact',()=>{
-  for(const n of order(cfg)){
-    const h=roundCard(mount,1,n,cfg),b=tee(h)
+for(const config of [cfg,updated])test(config.flight.version+' all 18 holes and all long clubs use the same wind and terrain for preview and contact',()=>{
+  for(const n of order(config)){
+    const h=roundCard(mount,1,n,config),b=tee(h)
+    assert.deepEqual(h.wind,roundCard(mount,1,n,cfg).wind)
+    assert.deepEqual(resolveHole(reference(h,1)),h)
     const aim=bearing(b.p,h.scene.dogleg?h.scene.route[1]:h.pin)
     for(const club of legal(b,h).filter(k=>!putter(k))){
       const hit=play(h,b,{...center,aim,club})
@@ -123,7 +126,7 @@ test('center, small, moderate and edge stops retain lie power, return cadence, s
 })
 
 test('historical wind and rolls are stable, including all putters on and off the green',()=>{
-  const h=roundCard(mount,1,1,cfg),old=freeze(mount,1)
+  const h=roundCard(mount,1,1,cfg),old=freeze(mount,1),newer=roundCard(mount,1,1,updated)
   assert.deepEqual(old.wind,[4.24264,4.24264])
   assert.deepEqual(resolveHole(reference(old,1)),old)
   for(const p of [[6,320],[6,314],[6,307],[-6.6785,298.8108]]){
@@ -132,6 +135,68 @@ test('historical wind and rolls are stable, including all putters on and off the
     for(const club of [5,6,7]){
       const input={club,aim:2,powerTap:817}
       assert.deepEqual(play(h,b,input),play(old,b,input))
+      assert.deepEqual(play({...newer,wind:[-12,9]},b,input),play(old,b,input))
     }
   }
+})
+
+// A planar profile isolates wind and grade from changes in the landing surface.
+function slope(grade=0,wind=[0,0],config=updated){
+  const h=roundCard(mount,1,10,config)
+  return {...h,surveyed:false,wind,trees:[],slope:[0,0],terrain:{mounds:[],green:[0,0,0,0,1]},
+    elevation:[[0,0],[500,5*grade]]}
+}
+
+test('MPH and direction change carry and drift with loft and actual distance',()=>{
+  const b=tee(slope())
+  const land=(wind,club=0,powerTap=1200,aim=0,config=updated)=>
+    play(slope(0,wind,config),b,{...center,club,powerTap,aim}).land.map((x,i)=>x-b.p[i])
+  const cross=mph=>land([mph,0])[0]
+  near(cross(0),0)
+  near(cross(15),cross(5)*3)
+  near(cross(-15),-cross(15))
+  near(land([15,0])[1],260)
+  near(land([0,-15])[1],260-cross(15))
+  near(land([0,15])[1],260+cross(15))
+  near(land([15,0],0,1200,90)[0],260+cross(15))
+  near(land([15,0],0,1200,0,cfg)[0],19.5)
+  const iron=land([15,0],3)[0],chip=land([15,0],17,240)[0]
+  assert(cross(15)>28&&cross(15)<33&&iron>22&&iron<cross(15))
+  assert(chip>0&&chip<.4)
+  // The more lofted of two equal-distance shots drifts farther.
+  assert(land([15,0],4,900)[0]>land([15,0],3,660)[0])
+  near(land([15,0],17,120)[0],chip/4)
+})
+
+test('signed elevation scales drive, approach and chip carry on the actual line of flight',()=>{
+  for(const [club,powerTap] of [[0,1200],[3,1200],[17,240]]){
+    const input={...center,club,powerTap}
+    const at=grade=>{
+      const h=slope(grade),b=tee(h)
+      const hit=play(h,b,input)
+      assert.equal(hit.hitTree,false)
+      return dist(b.p,hit.land)
+    }
+    const [drop,down,level,up,rise]=[-5,-2,0,2,5].map(at)
+    assert(drop>down&&down>level&&level>up&&up>rise)
+    assert(drop-level>level*.08&&level-rise>level*.08)
+    const h=slope(5),b=tee(h)
+    near(dist(b.p,play(h,b,{...input,aim:90}).land),level)
+    assert.equal(pinElevation(slope(),b.p),'Level')
+    assert.match(pinElevation(slope(-2),b.p),/^↓ .* ft downhill$/)
+  }
+})
+
+test('Mount Hawley 10 shows the climb and leaves a centered 149-yard approach short after rollout',()=>{
+  const h={...roundCard(mount,1,10,updated),wind:[0,0]}
+  const b=rest(h,[-48.6026,192.0034],()=>0)
+  const input={...center,club:3,powerTap:1195,aim:bearing(b.p,h.pin)}
+  assert.equal(b.ground,'fairway')
+  assert.equal(pinElevation(h,b.p),'↑ 9 ft uphill')
+  near(dist(b.p,h.pin),149.4,.01)
+  const old=play({...h,round:cfg},b,input),hit=play(h,b,input)
+  near(dist(b.p,old.land),145.95,.01)
+  near(dist(b.p,hit.land),142.06,.01)
+  assert(dist(b.p,hit.after.p)<147)
+  near(dist(project(h,b,3,input.aim,149.375),hit.land),0)
 })

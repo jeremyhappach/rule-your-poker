@@ -120,10 +120,11 @@ test('all four tee cards complete through the shared Practice handler with recor
     play(4,bearing(b.p,h.pin)-1.4,Math.round(1200*(dist(b.p,h.pin)-4)/110*100/b.range[1]))
     const green=v.me.ball
     assert.equal(green.ground,'green')
-    // Find a playable putt through the real reducer. No fixture completion.
+    // Wind and uphill carry can leave a longer putt. Search the full
+    // legal meter through the real reducer, including the last third.
     search:for(let n=-25;n<=25;n++){
       const aim=bearing(green.p,h.pin)+n
-      for(let powerTap=220;powerTap<=800;powerTap+=5){
+      for(let powerTap=5;powerTap<=h.meterMs;powerTap+=5){
         if(strike(h,green,{club:5,aim,powerTap},()=>0).holed){
           play(5,aim,powerTap)
           break search

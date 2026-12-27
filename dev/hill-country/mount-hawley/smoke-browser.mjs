@@ -12,7 +12,7 @@ import {foregroundShot} from '../../../src/components/hillCountry/tracking.mjs'
 const browser=await chromium.launch({channel:'msedge',headless:true})
 const dir='src/components/hillCountry/',study='dev/hill-country/mount-hawley/'
 const user=randomUUID(),game=randomUUID(),settings={...configuration(1,18),
-  flight:{version:'terrain/2',seed:'83fb1da3-32ce-44be-b863-f9ac29269fff'}}
+  flight:{version:'terrain/3',seed:'83fb1da3-32ce-44be-b863-f9ac29269fff'}}
 const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
 page.setDefaultTimeout(13000)
 const errors=[]
@@ -35,6 +35,7 @@ await page.exposeFunction('read',cmd=>{
   assert.equal(cmd.op,'read')
   const h=roundCard(mount,1,number,settings)
   const ball=puttFeet?rest(h,[h.pin[0],h.pin[1]-puttFeet/3],()=>0):
+    number===10&&approachYards===149?rest(h,[-48.6026,192.0034],()=>0):
     number===1?rest(h,approachYards===206?[5,120]:approachYards===12?[6,314]:approachYards===30?[-6.6785,298.8108]:[-2.5476,307.9186],()=>0):rest(h,h.tee.at,()=>0,true)
   if(puttFeet)assert.equal(ball.ground,'green')
   else if(number===1)assert(Math.abs(dist(ball.p,h.pin)-approachYards)<.01&&ball.ground===(approachYards===12?'rough':'fairway'))
@@ -147,6 +148,21 @@ async function swipe(dy,second=false,horizontal=false){
   await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
 }
 try{
+  approachYards=149
+  for(const [hole,label] of [[10,'↑ 9 ft uphill'],[4,'↓ 10 ft downhill']]){
+    number=hole
+    for(const [width,height] of [[320,568],[390,844],[844,390]]){
+      await page.setViewportSize({width,height})
+      await page.goto('http://links.test/')
+      await q('Tap').waitFor()
+      assert.equal(await q('Elevation').innerText(),label)
+      assert(await q('Elevation').isVisible()&&await q('Wind').isVisible())
+      if(number===10)assert.equal(await q('Distance').innerText(),'149 YD')
+      assert(await q('Elevation').evaluate(el=>el.parentElement.scrollWidth<=el.parentElement.clientWidth))
+      await capture('conditions-'+number+'-'+width)
+    }
+  }
+  console.log('PASS hole 10 approach and downhill tee, including narrow and landscape headers')
   approachYards=206
   for(number of [1,2]){
     for(const [width,height] of [[390,844],[844,390]]){
@@ -186,6 +202,8 @@ try{
     await page.goto('http://links.test/')
     await q('Tap').waitFor()
     assert.equal(await view(),'Putting green')
+    assert(await q('Elevation').isHidden()&&await q('Wind').isHidden())
+    assert(await q('Hill').isVisible()&&await q('Break').isVisible())
     await checkGuide()
     await capture('putt-straight-'+width)
     await q('R').evaluate(button=>{for(let i=0;i<12;i++)button.click()})
@@ -214,11 +232,13 @@ try{
   await page.reload()
   await q('Tap').waitFor()
   await gridAfter(()=>q('Club').selectOption('6',{force:true}))
+  assert(await q('Elevation').isHidden()&&await q('Wind').isHidden())
   await capture('fringe-putt')
   await gridAfter(()=>q('Scout').tap())
   await capture('fringe-explore')
   await gridAfter(()=>q('Scout').tap())
   await gridAfter(()=>q('Club').selectOption('17',{force:true}))
+  assert(await q('Elevation').isVisible()&&await q('Wind').isVisible())
   await capture('fringe-chip')
   await gridAfter(()=>q('Zoom').tap())
   console.log('PASS off-green putt and chip grid in player, Explore and landing views')

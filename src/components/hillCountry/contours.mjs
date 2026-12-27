@@ -190,6 +190,16 @@ export function windRead([x,y],aim){
   return {mph,angle:mph?(bearing([0,0],[x,y])-aim+720)%360:0}
 }
 
+// Pair the pin's rise with its yardage, independent of the full-club
+// landing marker. A partial wedge can have its marker well past the green.
+export function pinElevation(h,p){
+  const feet=3*(elevation(h,h.pin)-elevation(h,p))
+  const amount=Math.abs(feet)
+  if(amount<.05)return 'Level'
+  const value=amount<1?Number(amount.toFixed(1)):Math.round(amount)
+  return feet>0?'↑ '+value+' ft uphill':'↓ '+value+' ft downhill'
+}
+
 // Older cards used a constant putting grade, independent of the approach profile.
 export function greenHeight(h,from,p){
   return graduated(h)?elevation(h,p)-elevation(h,from):
