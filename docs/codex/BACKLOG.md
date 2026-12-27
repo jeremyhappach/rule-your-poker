@@ -1,3 +1,13 @@
+## Queued · P-Town Links shot traveled too far from rough · December 27, 2026
+
+Jeremy reported a shot out of the rough that traveled much farther than he
+expected while playing Links during the wind and elevation work, before the
+new flight rules were published. Verify that the displayed lie range and
+actual carry agree for the selected club, power and accuracy, accounting for
+wind, elevation and rollout. This concerns distance, separate from the
+December 20 timing window report. Production status, device, mode, round,
+hole, club and shot measurements were unspecified.
+
 ## Implemented · P-Town Frolf Async opponent scores · December 22, 2026
 
 Jeremy reported seeing only his own row after finishing a hole. Both players now appear on the scorecard with progress, revealed totals and a replay action. See [phone smoke steps](CURRENT_RELEASE.md).
