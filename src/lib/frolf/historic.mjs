@@ -1,4 +1,4 @@
-import {dist,bearing as aimBearing} from './course.mjs'
+import {discRadius,dist,bearing as aimBearing} from './course.mjs'
 import {CLASSIC_WOODS} from './identity.mjs'
 import {classic} from './rounds.mjs'
 import {check} from '../hillCountry/rules.mjs'
@@ -102,24 +102,63 @@ export function passageResult({passage},shot){
   if(start===end)return start
 }
 
+function surveyFrame({ends:[tee,end],feet}){
+  const units=dist(tee,end),dx=(end[0]-tee[0])/units,dy=(end[1]-tee[1])/units
+  const k=(feet/3)/units
+  const local=([x,y])=>[(-(x-tee[0])*dy+(y-tee[1])*dx)*k,((x-tee[0])*dx+(y-tee[1])*dy)*k]
+  return {local,dx,dy}
+}
+
+// park/1998-2. Half-widths in feet along the reviewed routes, including
+// both legs of 5 and 7. Keep the passage on 2, the ring on 4, the guarded
+// green on 6 and the wooded drop on 9. Hole 10 opens out after the drop.
+const fairwayFeet=[30,5,14,12,14,11,12,15,6,20,15,15,17,14,14,14,14,15]
+function fairwayExclusions(holes){
+  // A stem can appear in several holes. Decide once across the whole park
+  // before a client selects a single hole or a back-nine start.
+  const excluded=new Set()
+  for(const h of holes){
+    const {local}=surveyFrame(h)
+    const path=h.route.map(p=>local(p).map(n=>3*n))
+    const width=fairwayFeet[h.number-1]
+    function clearance([x,y]){
+      let gap=Infinity
+      for(let i=1;i<path.length;i++){
+        const [u,v]=path[i-1],a=path[i][0]-u,b=path[i][1]-v
+        const t=Math.max(0,Math.min(1,((x-u)*a+(y-v)*b)/(a*a+b*b)))
+        gap=Math.min(gap,Math.hypot(x-u-a*t,y-v-b*t))
+      }
+      return gap
+    }
+    for(const tree of h.trees){
+      if(h.number===6&&dist(tree.stem,[0,h.feet])<12)continue
+      // Reserve room for trunk and disc. On 1 allow for offset crown
+      // centers and the full modeled spread over the tee and approach.
+      if(clearance(tree.stem)<width+3*(trunkRadius(tree)+discRadius)||
+         h.number===1&&clearance(tree.center)<width+1.55*tree.radius)excluded.add(tree.id)
+    }
+  }
+  return excluded
+}
+const trunkRadius=t=>Math.min(.39,Math.max(.14,t.radius/60))
+
 // A single grid is shared by all 18 views. The course file is independent
 // of imagery and each saved round selects its revision before loading it.
 export function historicHoles({holes,relief,previous}){
   check(holes.length===18&&relief&&previous,'Missing Bradley survey')
   const second=holes[1]
   const landmarks={previous,second:{tee:second.ends[0],pin:second.ends[1],length:second.feet},mulch:holes[7].ends[1]}
+  const excluded=fairwayExclusions(holes)
   return holes.map((h,i)=>{
     check(h.number===i+1&&h.revision===CLASSIC_WOODS&&h.feet===classic.holes[i].feet&&h.par===classic.holes[i].par,'Unknown Bradley survey')
-    return {...h,relief,landmarks}
+    return {...h,relief,landmarks,cleared:h.trees.filter(t=>excluded.has(t.id)).map(t=>t.id)}
   })
 }
 
 export function historicField(data){
   const {number,par,lines,ends:[tee,end],landmarks:{previous,second,mulch}}=data
   const feet=data.feet,pin=[0,feet/3],ref={tee,pin:end,length:feet}
-  const units=dist(tee,end),dx=(end[0]-tee[0])/units,dy=(end[1]-tee[1])/units
-  const k=pin[1]/units
-  const local=([x,y])=>[(-(x-tee[0])*dy+(y-tee[1])*dx)*k,((x-tee[0])*dx+(y-tee[1])*dy)*k]
+  const {local,dx,dy}=surveyFrame(data)
   const mapPoint=p=>toMap(ref,p)
   const ground=surface(data.relief),datum=ground(tee)
   function height(x,y){
@@ -130,7 +169,7 @@ export function historicField(data){
   const slope=([x,y])=>[(height(x+.1,y)-height(x-.1,y))*500,(height(x,y+.1)-height(x,y-.1))*500]
   const visible=([x,y])=>Math.abs(x)<68&&y>-41&&y<pin[1]+50
   const inventory=data.trees.map(t=>{
-    const r=Math.min(.39,Math.max(.14,t.radius/60))
+    const r=trunkRadius(t)
     return {...t,collider:[t.stem[0]/3,t.stem[1]/3,r,t.height/3]}
   })
   const guard=p=>local(toMap(previous,p))
@@ -161,5 +200,5 @@ export function historicField(data){
   const teeAim=data.route.length>2?aimBearing([0,0],local(data.route[1])):0
   return {course:classic.key,teeAim,number,par,feet,pin,tee:[0,0],ref,bearing,mapPoint,local,
     passage:number===2?structure:null,structure,sweep,mulch:local(mulch),
-    lines,roads:[],water:[],height,slope,bounds,trees,inventory,bush,rough:()=>false}
+    lines,roads:[],water:[],height,slope,bounds,trees,inventory,cleared:data.cleared,bush,rough:()=>false}
 }

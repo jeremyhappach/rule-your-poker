@@ -4,12 +4,13 @@ import {readFileSync} from 'node:fs'
 import {randomUUID} from 'node:crypto'
 import {hillArcade} from '../../server/hillCountry/arcade.mjs'
 import {bradley,discField,freezeDisc,timberCourse} from '../../server/frolf/competition.mjs'
-import {BRADLEY,PARK_WOODS,CLASSIC_WOODS} from '../../src/lib/frolf/identity.mjs'
+import {BRADLEY,PARK_WOODS,CLASSIC_WOODS,OPEN_FAIRWAYS} from '../../src/lib/frolf/identity.mjs'
 import {practiceStore} from '../../server/frolf/practice.mjs'
 import {fieldFor,withRoundRules} from '../../src/lib/frolf/field.mjs'
 import {classic,main,ledgestone,selection,total} from '../../src/lib/frolf/rounds.mjs'
 import {resolveThrow,centerMs} from '../../src/lib/frolf/throws.mjs'
-import {bearing,dist} from '../../src/lib/frolf/course.mjs'
+import {bearing,discRadius,dist,windOptions} from '../../src/lib/frolf/course.mjs'
+import {classicMesh} from '../../src/components/frolf/historic.mjs'
 import {resolveHole} from '../../server/hillCountry/import.mjs'
 import {fields98,park98} from '../../server/frolf/round.mjs'
 import {simulate} from '../../src/lib/frolf/flight.mjs'
@@ -58,7 +59,7 @@ test('separate layouts and wraparound scorecards',()=>{
     }
   }
 })
-for(const [layout,woods,par] of [[ledgestone,PARK_WOODS,55],[classic,CLASSIC_WOODS,54]])
+for(const [layout,woods,par] of [[ledgestone,PARK_WOODS,55],[classic,OPEN_FAIRWAYS,54]])
 test(layout.key+' play all 18 from 10, resume, replay and finish every basket',()=>{
   const store=practiceStore()
   const request=cmd=>store.request('player',cmd)
@@ -168,4 +169,93 @@ test('1998 freezes 18 surveyed pins and preserves the same tree identities acros
   assert.ok(fields98[4].height(...fields98[4].pin)*3< -44)
   assert.ok(fields98[8].height(...fields98[8].pin)*3< -35)
   assert.ok(fields98.slice(12,16).every(h=>h.lines.some(([kind])=>kind==='stream')))
+})
+
+const openSettings={rounds:18,side:'front',woods:OPEN_FAIRWAYS,putt:'fixed/2',loft:'angle/1'}
+const openField=i=>discField(freezeDisc(bradley,0,0,i,openSettings))
+
+test('Lower 1 has a clear 60-foot lane through the tee, basket and full canopy',()=>{
+  const h=openField(0),{vertices,forest}=classicMesh(h)
+  assert.equal(forest.length,h.inventory.length)
+  for(const [index,{x,y,r,h:height,start,end}] of forest.entries()){
+    assert.deepEqual([x,y,r,height],h.trees[index])
+    // Distance from each complete tree bounding box to the tee-pin segment.
+    // Include branches and leaves even though they have no collision cylinder.
+    let left=Infinity,right=-Infinity,front=Infinity,back=-Infinity
+    for(let j=6*start;j<6*end;j+=6){
+      left=Math.min(left,vertices[j]);right=Math.max(right,vertices[j])
+      front=Math.min(front,vertices[j+1]);back=Math.max(back,vertices[j+1])
+    }
+    assert.ok(Math.hypot(Math.max(0,left,-right),Math.max(0,front-h.pin[1],-back))>=10,h.inventory[index].id)
+  }
+  // Both throws used to clip a stem before reaching the green.
+  const saved=discField(freezeDisc(bradley,0,0,0,{...openSettings,woods:CLASSIC_WOODS}))
+  for(const [style,aim,power] of [['backhand',3,.74],['forehand',-5,.82]]){
+    const input={disc:'fairway',style,angle:0,loft:0,aim,powerMs:power*1200,releaseMs:centerMs}
+    const shoot=field=>resolveThrow(field.tee,windOptions[0],input,field)
+    assert.ok(shoot(saved).events.some(e=>e.kind==='tree'))
+    const shot=shoot(h)
+    assert.ok(!shot.events.some(e=>e.kind==='tree'))
+    assert.ok(shot.remaining*3<10)
+  }
+})
+
+test('Lower 13 no longer catches every flat drive just 36 feet from the tee',()=>{
+  const field=openField(12)
+  const previous=discField(freezeDisc(bradley,0,0,12,{...openSettings,woods:CLASSIC_WOODS}))
+  for(const style of ['backhand','forehand'])for(const disc of ['mid','fairway','distance']){
+    const args=[field.tee,windOptions[0],{disc,style,angle:0,aim:0,power:1},undefined]
+    const before=simulate(...args,previous).events.find(e=>e.kind==='tree')
+    assert.ok(before&&Math.abs(before.p[1]*3-36)<1)
+    assert.ok(!simulate(...args,field).events.some(e=>e.kind==='tree'&&e.p[1]<field.pin[1]))
+  }
+})
+
+test('revised Bradley keeps one survey across views, legal throws and all 18 resumed holes',()=>{
+  const visible=new Map()
+  const minFeet=[30,5,14,12,14,5,12,15,6,20,15,15,17,14,14,14,14,15]
+  for(const [i,data] of park98.entries()){
+    const saved=freezeDisc(bradley,0,0,i,openSettings)
+    const h=discField(resolveHole(structuredClone(saved)))
+    const client=withRoundRules(fieldFor(data),saved.round)
+    assert.deepEqual(client.trees,h.trees)
+    assert.deepEqual(h.trees,[...h.inventory.map(t=>t.collider),...h.bush.columns])
+    assert.deepEqual(h.pin,fields98[i].pin)
+    assert.deepEqual(h.bush,fields98[i].bush)
+    assert.equal(fields98[i].inventory.length,data.trees.length)
+    const kept=new Set(h.inventory.map(t=>t.id))
+    for(const {id} of data.trees){
+      if(visible.has(id))assert.equal(kept.has(id),visible.get(id),id)
+      visible.set(id,kept.has(id))
+    }
+    // Independent clearance check in simulator yards, including the turns on 5 and 7.
+    const path=data.route.map(h.local)
+    for(const {collider:[x,y,r],id} of h.inventory){
+      for(let j=1;j<path.length;j++){
+        const [a,b]=path[j-1],[c,d]=path[j],length=dist(path[j-1],path[j])
+        const u=(c-a)/length,v=(d-b)/length
+        const t=Math.max(0,Math.min(length,(x-a)*u+(y-b)*v))
+        const gap=dist([x,y],[a+t*u,b+t*v])-r-discRadius
+        assert.ok(gap*3>=minFeet[i],'Hole '+h.number+' '+id)
+      }
+    }
+    for(const style of ['backhand','forehand']){
+      const args=[h.tee,windOptions[0],{disc:'fairway',style,angle:0,aim:h.teeAim,power:.85},undefined]
+      const shot=simulate(...args,h)
+      assert.deepEqual(shot,simulate(...args,client))
+      assert.ok(!shot.events.some(e=>e.kind==='tree'&&e.p[1]<h.pin[1]),'Hole '+h.number+' '+style)
+    }
+  }
+  assert.equal(visible.size,728)
+  assert.equal([...visible.values()].filter(Boolean).length,633)
+  const second=openField(1)
+  const drive=simulate(second.tee,[0,0],{disc:'distance',style:'backhand',power:.9,angle:0,aim:0},undefined,second)
+  assert.equal(passageResult(second,drive),'Through passage')
+  // Keep the ring on 4, the guard on 6 and both sides of the wooded drop on 9.
+  for(const [i,radius] of [[3,14],[5,4]]){
+    const prior=fields98[i].inventory.filter(t=>dist(t.collider,fields98[i].pin)<=radius)
+    assert.ok(prior.length>=2)
+    assert.deepEqual(openField(i).inventory.filter(t=>dist(t.collider,fields98[i].pin)<=radius),prior)
+  }
+  for(const side of [-1,1])assert.ok(openField(8).inventory.some(({stem:[x,y]})=>x*side>0&&x*side<10&&y>0&&y<144))
 })

@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs'
 import {historicHoles} from '../../src/lib/frolf/historic.mjs'
-import {CLASSIC_HASH,CLASSIC_WOODS,ADJUSTABLE_LOFT,BRADLEY,FIXED_PUTT,PARK_WOODS} from '../../src/lib/frolf/identity.mjs'
+import {CLASSIC_HASH,OPEN_FAIRWAYS,ADJUSTABLE_LOFT,BRADLEY,FIXED_PUTT,PARK_WOODS} from '../../src/lib/frolf/identity.mjs'
 import {createHash} from 'node:crypto'
 import {check} from '../../src/lib/hillCountry/rules.mjs'
 import {settings,windOptions,version} from '../../src/lib/frolf/course.mjs'
@@ -25,7 +25,7 @@ export function rules(survey){
     if(course===timber.key)check(rounds===1&&side==='front')
     const layout=course===timber.key?timber:course===classic.key?classic:ledgestone
     const round=selection(layout,rounds,side,layout===timber?1:number)
-    return {...round,putt:FIXED_PUTT,loft:ADJUSTABLE_LOFT,...(layout===classic?{woods:CLASSIC_WOODS}:layout===ledgestone?{woods:PARK_WOODS}:{}),
+    return {...round,putt:FIXED_PUTT,loft:ADJUSTABLE_LOFT,...(layout===classic?{woods:OPEN_FAIRWAYS}:layout===ledgestone?{woods:PARK_WOODS}:{}),
       survey:layout===timber?null:layout===classic?CLASSIC_HASH:digest,wind:windOptions[wind],
       bag:settings.bag,basket:settings.basket}
   }

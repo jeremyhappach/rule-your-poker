@@ -1,6 +1,6 @@
 import {historicHoles} from '../../lib/frolf/historic.mjs'
 import {classic,ledgestone,timber,selection,total} from '../../lib/frolf/rounds.mjs'
-import {BRADLEY,TIMBER,CLASSIC_WOODS} from '../../lib/frolf/identity.mjs'
+import {BRADLEY,TIMBER,isHistoricBradley} from '../../lib/frolf/identity.mjs'
 import {version,windOptions} from '../../lib/frolf/course.mjs'
 import {linksAssetURL} from '../../lib/hillCountry/assets.mjs'
 
@@ -89,7 +89,7 @@ export function session({id,userId,send,asyncBoard,liveBoard,onAbandoned}){
     const v=await command(cmd)
     const {h,me,prior=[]}=v
     const {rounds,side,number}=h.round
-    const oldPark=h.round.woods===CLASSIC_WOODS
+    const oldPark=isHistoricBradley(h.round.woods)
     const config=selection(oldPark?classic:h.hash===BRADLEY?ledgestone:timber,rounds,side,number)
     const review=v.review==='opened'
     const index=review?config.holes.findIndex(item=>item.number===h.number):prior.length

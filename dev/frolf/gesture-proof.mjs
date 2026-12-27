@@ -6,13 +6,16 @@ import {readFileSync} from 'node:fs'
 import {chromium,devices} from '@playwright/test'
 import {apply,create,view} from '../../server/hillCountry/game.mjs'
 import {bradley} from '../../server/frolf/competition.mjs'
+import {OPEN_FAIRWAYS,PARK_WOODS,ADJUSTABLE_LOFT} from '../../src/lib/frolf/identity.mjs'
+import {centerMs} from '../../src/lib/frolf/throws.mjs'
 import {throwPair} from './competition.mjs'
 
 const user=randomUUID()
+const woods=process.argv.includes('--2025')?PARK_WOODS:OPEN_FAIRWAYS
 let now=Date.now(),game,prior=[],revision=0
 function open(mode,index){
   game=create(index&&mode==='arcade'?game.id:randomUUID(),user,mode,bradley,0,0,now,index,
-    {rounds:mode==='arcade'?18:1,side:'front',putt:'fixed/2',woods:'park/2'})
+    {rounds:mode==='arcade'?18:1,side:'front',putt:'fixed/2',woods,loft:ADJUSTABLE_LOFT})
   if(mode!=='arcade')apply(game,randomUUID(),{id:game.id,key:randomUUID(),op:'accept',join:game.invite},now)
 }
 function command(cmd){
@@ -108,28 +111,36 @@ async function ready(n){
 }
 async function throwDisc(){
   const top=(await at('meter').boundingBox()).y
+  // Advance by exact painted meter frames, independent of WebGL or CI load.
+  await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now()+1000)))
   await tap('action')
   await page.getByText('Lock power',{exact:true}).waitFor()
   await pressed('zoom',false)
-  await page.waitForTimeout(370)
-  await tap('action')
+  const lock=()=>at('action').evaluate(button=>button.click())
+  await page.clock.fastForward(720)
+  await lock()
   await page.getByText('Release',{exact:true}).waitFor()
   const mark=await at('powerLock').boundingBox()
   assert.ok(mark.width>=6)
   assert.equal((await at('meter').boundingBox()).y,top)
-  await page.waitForTimeout(950)
+  await page.clock.fastForward(centerMs-720)
   assert.deepEqual(await at('powerLock').boundingBox(),mark)
-  await tap('action')
-  await at('flight').waitFor()
+  await lock()
+  await page.clock.resume()
+  // On a short uphill throw the landing can already be on screen by
+  // the first frame the browser driver observes after Release.
+  await page.locator('#flight:visible,#watch:visible').first().waitFor()
   if(game.h.number===2){
     await page.clock.fastForward(1200)
     await page.screenshot({path:'test-results/bradley-2-flight.png'})
   }
-  if(game.h.number!==4)await page.clock.fastForward(16000)
+  if(game.h.number!==4&&!await at('watch').isVisible())await page.clock.fastForward(16000)
   assert.equal(game.cards[0].shots.length,1)
+  assert.equal(game.cards[0].shots[0].power,.6)
+  assert.equal(game.cards[0].shots[0].error,0)
 }
 async function replay(){
-  await at('flight').waitFor()
+  await at('flight').or(page.getByText('Replay overhead',{exact:true})).filter({visible:true}).first().waitFor()
   await page.clock.fastForward(16000)
   await page.getByText('Replay overhead',{exact:true}).waitFor()
   await page.getByText('Back to card',{exact:true}).tap()
@@ -148,11 +159,14 @@ try{
     const req=route.request(),url=new URL(req.url()),path=url.pathname.slice(1)
     if(url.hostname!=='127.0.0.1')return route.abort()
     if(path==='command')return route.fulfill({json:command(req.postDataJSON())})
+    if(path==='api/arcade'&&url.searchParams.get('linksAsset')?.startsWith('bradley-1998-'))
+      return route.fulfill({contentType:'application/json',body:readFileSync('src/lib/hillCountry/bradley-1998.json')})
     if(path==='api/arcade')return route.fulfill({json:bradley.holes})
     if(path==='src/components/frolf/private.mjs')return route.fulfill({contentType:'text/javascript',body:bootstrap()})
     if(!path)return route.fulfill({contentType:'text/html',body:readFileSync('src/components/frolf/index.html')})
-    if(/^src\/(components|lib)\/(frolf|hillCountry)\/[A-Za-z]+\.(css|mjs)$/.test(path))
+    if(path==='src/lib/arcade/throwMedia.mjs'||/^src\/(components|lib)\/(frolf|hillCountry)\/[A-Za-z]+\.(css|mjs)$/.test(path))
       return route.fulfill({contentType:path.endsWith('css')?'text/css':'text/javascript',body:readFileSync(path)})
+    if(path.endsWith('.mjs'))throw Error('Unexpected module '+path)
     return route.abort()
   })
   const url='http://127.0.0.1:4257/'
@@ -165,7 +179,7 @@ try{
       await page.tap('[data-style="forehand"]')
     }
     assert.equal(await page.innerText('#handChoice b'),'Forehand')
-    if(n===2){
+    if([1,2,4,6,9,13].includes(n)){
       for(const [width,height] of [[844,390],[390,844]]){
         await page.setViewportSize({width,height})
         for(const map of [false,true]){
@@ -176,7 +190,7 @@ try{
             return !!canvas.style.background===expected&&canvas.width===canvas.clientWidth
           },map)
           await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
-          await page.screenshot({path:'test-results/bradley-2-'+width+(map?'-map':'-tee')+'.png'})
+          await page.screenshot({path:'test-results/bradley-'+n+'-'+width+(map?'-map':'-tee')+'.png'})
         }
         await tap('switch')
       }

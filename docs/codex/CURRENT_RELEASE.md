@@ -1,3 +1,23 @@
+# Bradley Park Lower fairways · December 27, 2026 · phone smoke pending
+
+New Frolf rounds use `park/1998-2` after [activation](../../supabase/hill-country/activate-bradley-open-fairways.sql).
+The [shared field](../../src/lib/frolf/historic.mjs) retains 633 of the 728 estimated
+stems in the original survey. It omits the same trees from every adjacent view.
+Hole 1 has a 60-foot clear lane including branches, leaves, tee and basket.
+The other holes follow the individual routes, including the turns on 5 and 7.
+The passage and bush on 2, basket trees on 4 and 6 and wooded drop on 9 remain.
+The widths are design choices informed by player memory. Historical tree
+positions are estimates. Existing rounds, offers and replays keep their layout.
+
+The [migration](../../supabase/migrations/20261227164449_frolf_bradley_open_fairways.sql)
+passed the [Arcade, Async and Live rollback proof](../../supabase/hill-country/frolf-rollback.sql)
+before and after installation. [Course tests](../../dev/frolf/bradley.test.mjs)
+cover all 18 routes, the rendered opening and the first drive on 13.
+After publication and activation, start a **new** front-side round. Check the tee
+and overhead view on 1, throw both ways and compare a resumed older round.
+To revert new admissions, disable only `bradley_open_fairways`.
+Checkpoint `frolf-bradley-fairways-20261227`.
+
 # Bullseye throw controls · December 27, 2026 · phone smoke pending
 
 In Arcade, Live and Async, **Lock Height** fills all three rows below the board.

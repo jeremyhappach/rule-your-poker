@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs'
 import {check} from '../../src/lib/hillCountry/rules.mjs'
 import {version,bag,windOptions} from '../../src/lib/frolf/course.mjs'
-import {BRADLEY,TIMBER,CLASSIC_WOODS} from '../../src/lib/frolf/identity.mjs'
+import {BRADLEY,TIMBER,isHistoricBradley} from '../../src/lib/frolf/identity.mjs'
 import {fieldFor,withRoundRules} from '../../src/lib/frolf/field.mjs'
 import {checkLoft,isPutt} from '../../src/lib/frolf/flight.mjs'
 import {resolveThrow,passMs,endMs} from '../../src/lib/frolf/throws.mjs'
@@ -13,11 +13,11 @@ export const bradley={id:'bradley-ledgestone',version:2025,hash:BRADLEY,rules:ve
 export const timberCourse={id:'timber-hollow',version:1,hash:TIMBER,rules:version,name:'Timber Hollow',holes:[null]}
 const fields=data.map(fieldFor)
 export function discLayout(course,settings){
-  if(settings?.woods!==CLASSIC_WOODS)return course
+  if(!isHistoricBradley(settings?.woods))return course
   check(course===bradley,'Unknown Bradley revision')
   return {id:'bradley-1998',version:1998}
 }
-const parkFields=settings=>settings?.woods===CLASSIC_WOODS?fields98:fields
+const parkFields=settings=>isHistoricBradley(settings?.woods)?fields98:fields
 export function freezeDisc(c,tee,pin,index,settings){
   const single=settings.rounds===1
   check(tee===0&&pin===0&&Number.isInteger(index)&&index>=0&&index<c.holes.length)

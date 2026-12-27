@@ -7,6 +7,8 @@ export const isDisc=hash=>hash===BRADLEY||hash===TIMBER
 // selects the complete layout, including pin, terrain and obstacles.
 export const CLASSIC_HASH='231fa7035739d00ec6b73854895cc694f197fac8b6571a85150906f47b303157'
 export const CLASSIC_WOODS='park/1998-1'
+export const OPEN_FAIRWAYS='park/1998-2'
+export const isHistoricBradley=woods=>woods===CLASSIC_WOODS||woods===OPEN_FAIRWAYS
 export const PARK_WOODS='park/2'
 export const ADJUSTABLE_LOFT='angle/1'
 export const FIXED_PUTT='fixed/2'

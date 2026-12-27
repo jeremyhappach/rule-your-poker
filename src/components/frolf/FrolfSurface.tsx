@@ -13,7 +13,7 @@ import type {AsyncBoard,LiveBoard} from '../hillCountry/GolfArcade';
 import {mountFrolf} from './play.mjs';
 import {courses} from './scorecard.mjs';
 import {session} from './session.mjs';
-import {BRADLEY,TIMBER,CLASSIC_WOODS} from '@/lib/frolf/identity.mjs';
+import {BRADLEY,TIMBER,isHistoricBradley} from '@/lib/frolf/identity.mjs';
 import {linksAssetURL} from '@/lib/hillCountry/assets.mjs';
 import {classic,timber} from '@/lib/frolf/rounds.mjs';
 import layout from './index.html?raw';
@@ -64,7 +64,7 @@ function lobby(el:HTMLElement,open:(id:string)=>void,notice=''){
   const add=(g:Run,title:string)=>{
    const b=document.createElement('button');
    const s=g.settings;
-   b.textContent=title+' · '+(g.name==='Bradley Park'?(s?.woods===CLASSIC_WOODS?'Bradley Park · 1998':'Bradley Park · 2025'):g.name)+(s?(s.rounds===1?' · Hole '+s.number:' · '+s.rounds+' / '+s.side):'');
+   b.textContent=title+' · '+(g.name==='Bradley Park'?(isHistoricBradley(s?.woods)?'Bradley Park · 1998':'Bradley Park · 2025'):g.name)+(s?(s.rounds===1?' · Hole '+s.number:' · '+s.rounds+' / '+s.side):'');
    b.onclick=()=>open(g.id);el.append(b);
   };
   if(active){
