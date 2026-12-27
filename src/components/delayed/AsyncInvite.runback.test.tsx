@@ -159,9 +159,39 @@ it.each([false,true])('restores ordered frozen settings, opponent and stakes (%s
  mock.home.realMoney=money;await mount();expect((screen.getByRole('switch') as HTMLInputElement).checked).toBe(money);expect(sends()).toHaveLength(0);expect((screen.getByLabelText('Opponent') as HTMLSelectElement).value).toBe('other');expect(screen.queryByText(/Use the current match terms/)).toBeNull();send();expect(screen.queryByRole('alertdialog')).toBeNull();
  await waitFor(()=>expect(sends()).toHaveLength(1));expect(sends()[0][1]).toEqual({p_request:id,p_opponent:'other',p_real_money:money,p_lineup:games.map((game,i)=>({game,stake:[7,9,11][i],config:rules[i]}))});
 });
-it('edits and moves individual entries without mutating the archive or resetting historical stakes',async()=>{
- const original=structuredClone(mock.home);await mount();editGames();fireEvent.click(screen.getByRole('switch'));edit('Edit Boxdrop, $11');fireEvent.click(screen.getByRole('button',{name:'Move game 3 up'}));fireEvent.change(screen.getByLabelText('Stake 2'),{target:{value:'13'}});fireEvent.click(screen.getByRole('button',{name:'OK'}));edit();fireEvent.click(screen.getByRole('button',{name:'Remove game 1'}));
+it('edits and moves entries after a mode change without mutating the archive',async()=>{
+ const original=structuredClone(mock.home);await mount();editGames();fireEvent.click(screen.getByRole('switch'));edit('Edit Boxdrop, 5 chips');fireEvent.click(screen.getByRole('button',{name:'Move game 3 up'}));fireEvent.change(screen.getByLabelText('Stake 2'),{target:{value:'13'}});fireEvent.click(screen.getByRole('button',{name:'OK'}));edit('Edit Run21, 5 chips');fireEvent.click(screen.getByRole('button',{name:'Remove game 1'}));
  expect(mock.home).toEqual(original);done();send();fireEvent.click(screen.getByRole('button',{name:'Send Fake Money Invitation'}));await waitFor(()=>expect(sends()).toHaveLength(1));expect(sends()[0][1].p_lineup[0]).toEqual({game:'boxdrop',stake:13,config:rules[2]});
+});
+it.each([true,false])('reconciles a restored draft and its active edit, persisting only the new defaults (from real=%s)',async real=>{
+ mock.home.realMoney=real;
+ const first=await mount();
+ const read=()=>JSON.parse(sessionStorage.getItem('async-runback:v1:me:'+id)!);
+ const original=read();
+ first.unmount();
+ const restored=await mount();editGames();edit(real?'Edit Run21, $7':'Edit Run21, 7 chips');
+ fireEvent.change(screen.getByLabelText('Stake 1'),{target:{value:'47'}});
+ fireEvent.click(screen.getByRole('switch'));
+ expect((screen.getByLabelText('Stake 1') as HTMLInputElement).value).toBe('5');
+ fireEvent.click(screen.getByRole('button',{name:'OK'}));done();
+ expect(read()).toEqual({...original,realMoney:!real,lineup:original.lineup.map((entry:object)=>({...entry,stake:'5'}))});
+ restored.unmount();await mount();
+ expect((screen.getByRole('switch') as HTMLInputElement).checked).toBe(!real);
+ expect(sendControl().disabled).toBe(false);send();
+ if(real)fireEvent.click(screen.getByRole('button',{name:'Send Fake Money Invitation'}));
+ await waitFor(()=>expect(sends()).toHaveLength(1));
+ expect(sends()[0][1]).toEqual({p_request:id,p_opponent:'other',p_real_money:!real,p_lineup:games.map((game,i)=>({game,stake:5,config:rules[i]}))});
+});
+it('preserves genuine saved-rule errors across toggles',async()=>{
+ mock.home.lineup[0].config={...rules[0],rounds:99};
+ await mount();
+ for(const real of [false,true,false]){
+  fireEvent.click(screen.getByRole('switch'));
+  expect((screen.getByRole('switch') as HTMLInputElement).checked).toBe(real);
+  expect(screen.getByText(/rounds \(99 → 3\)/)).toBeTruthy();
+  expect(sendControl().disabled).toBe(true);
+ }
+ expect(sends()).toHaveLength(0);
 });
 it('blocks incompatible config until explicitly resolved while retaining the saved stake',async()=>{
  mock.home.lineup[0].config={version:'run21/removed',rounds:99};await mount();expect(sendControl().disabled).toBe(true);expect(screen.getByText(/rounds \(99 → 3\)/)).toBeTruthy();fireEvent.click(screen.getByRole('button',{name:'Use current rules for game 1'}));send();await waitFor(()=>expect(sends()).toHaveLength(1));expect(sends()[0][1].p_lineup[0]).toEqual({game:'run21',stake:7,config:rules[0]});

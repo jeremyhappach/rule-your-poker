@@ -143,7 +143,7 @@ it('sends the frozen 8-ball rules and stake from the Async picker',async()=>{
  const rules={version:'shootin-stick/1',bindingRoutes:true,variant:'8-ball'};
  mock.rpc.mockImplementation(async(name:string,args:any)=>name==='delayed_capabilities'?
   {enabled:true,fake_money_only:false,max_children:32,games:[{id:'run21',stake:5},
-   {id:'shootin-stick',stake:5,realQualified:true,realOnly:true,rules}]}:prior(name,args));
+   {id:'shootin-stick',stake:5,realQualified:true,realOnly:false,rules}]}:prior(name,args));
  await mount();
  pick('shootin-stick');
  fireEvent.change(screen.getByLabelText('Stake 1'),{target:{value:'12'}});
@@ -151,6 +151,94 @@ it('sends the frozen 8-ball rules and stake from the Async picker',async()=>{
  fireEvent.click(screen.getByRole('button',{name:'Send Invite'}));
  await waitFor(()=>expect(sends()).toHaveLength(1));
  expect(sends()[0][1]).toMatchObject({p_real_money:true,p_lineup:[{game:'shootin-stick',stake:12,config:rules}]});
+});
+
+const stickRules={version:'shootin-stick/1',bindingRoutes:true,variant:'8-ball'};
+const switchMoney=()=>fireEvent.click(screen.getByRole('switch'));
+const button=(name:string|RegExp)=>screen.getByRole('button',{name}) as HTMLButtonElement;
+function moneyGames(){
+ const prior=mock.rpc.getMockImplementation()!;
+ mock.rpc.mockImplementation(async(name:string,args:any)=>name==='delayed_capabilities'
+  ?{enabled:true,fake_money_only:false,max_children:32,games:[
+    {id:'run21',stake:3},{id:'five-alive',stake:1,realQualified:false},
+    {id:'shootin-stick',stake:5,realQualified:true,realOnly:false,rules:stickRules},
+    {id:'hill-country',stake:5,fixedStake:true,realQualified:true,rules:{version:'ptown-golf/1'}},
+    {id:'darts',stake:5,realQualified:true,realOnly:true,rules:{version:'darts/2',variant:'501'}},
+  ]}:prior(name,args));
+}
+it('switches a $5 Shootin’ Stick rack to five chips and sends the reviewed fake invitation',async()=>{
+ moneyGames();await mount();pick('shootin-stick');ok();
+ expect(button('Edit Shootin’ Stick, $5')).toBeTruthy();
+ switchMoney();
+ expect(button('Edit Shootin’ Stick, 5 chips')).toBeTruthy();
+ expect(screen.queryByRole('alert')).toBeNull();
+ expect(button('Choose Opponent').disabled).toBe(false);
+ opponent();
+ expect(screen.getByText('1× 5 chips Shootin’ Stick')).toBeTruthy();
+ fireEvent.click(button('Send Invite'));
+ fireEvent.click(button('Send Fake Money Invitation'));
+ await waitFor(()=>expect(sends()).toHaveLength(1));
+ expect(sends()[0][1]).toMatchObject({p_real_money:false,p_lineup:[{game:'shootin-stick',stake:5,config:stickRules}]});
+});
+it('resets each stake on repeated switches while preserving order, copies, course and rounds',async()=>{
+ moneyGames();await mount();pick('run21');
+ fireEvent.change(screen.getByLabelText('Stake 1'),{target:{value:'17'}});ok();
+ fireEvent.click(button('Add Game'));pick('hill-country');
+ fireEvent.click(button(/Mt. Hawley/));fireEvent.click(button('18'));fireEvent.click(button('Back'));fireEvent.click(button('Gold'));ok();
+ fireEvent.click(button('Copy Run21, $17'));
+ fireEvent.click(button('Add Game'));pick('shootin-stick');
+ fireEvent.change(screen.getByLabelText('Stake 4'),{target:{value:'99'}});
+ switchMoney();
+ const stake=screen.getByLabelText('Stake 4') as HTMLInputElement;
+ expect(stake.value).toBe('5');expect(stake.disabled).toBe(true);ok();
+ expect(screen.getByText('2×')).toBeTruthy();
+ expect(button('Edit Run21, 3 chips')).toBeTruthy();
+ expect(button('Edit P-Town Links, 5 chips')).toBeTruthy();
+ opponent();
+ for(const real of [true,false,true]){
+  switchMoney();
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(button('Send Invite').disabled).toBe(false);
+  expect(screen.getByText(real?'$16':'16')).toBeTruthy();
+ }
+ fireEvent.click(button('Send Invite'));
+ await waitFor(()=>expect(sends()).toHaveLength(1));
+ expect(sends()[0][1]).toMatchObject({p_real_money:true,p_opponent:'b',p_lineup:[
+  {game:'run21',stake:3},{game:'hill-country',stake:5,config:{rounds:18,tee:2,side:'back'}},
+  {game:'run21',stake:3},{game:'shootin-stick',stake:5,config:stickRules},
+ ]});
+});
+it('blocks only incompatible modes, including games that use server-default rules',async()=>{
+ moneyGames();await mount();switchMoney();
+ expect(button('Shootin’ Stick')).toBeTruthy();
+ expect(screen.queryByRole('button',{name:'Bullseye'})).toBeNull();
+ pick('five-alive');ok();switchMoney();
+ expect(screen.getByRole('alert').textContent).toMatch(/Five Alive.*unavailable for real money/);
+ expect(button('Choose Opponent').disabled).toBe(true);
+ switchMoney();expect(screen.queryByRole('alert')).toBeNull();opponent();
+ switchMoney();expect(button('Send Invite').disabled).toBe(true);
+ switchMoney();expect(button('Send Invite').disabled).toBe(false);
+ expect(sends()).toHaveLength(0);
+});
+it('clears an obsolete mode rejection on a valid switch and keeps the opponent',async()=>{
+ moneyGames();await mount();pick('run21');ok();opponent();
+ mock.rpc.mockRejectedValueOnce(Error('delayed:real_money_closed'));
+ fireEvent.click(button('Send Invite'));
+ await screen.findByText('delayed:real_money_closed');
+ switchMoney();
+ expect(screen.queryByRole('alert')).toBeNull();
+ expect((screen.getByLabelText('Opponent') as HTMLSelectElement).value).toBe('b');
+ expect(button('Send Invite').disabled).toBe(false);
+});
+it('keeps a real-only game and its format, explains the block and revalidates on return',async()=>{
+ moneyGames();await mount();pick('darts');
+ fireEvent.change(screen.getByLabelText('Bullseye format'),{target:{value:'Cricket'}});
+ fireEvent.change(screen.getByLabelText('Stake 1'),{target:{value:'8'}});ok();switchMoney();
+ expect(screen.getByRole('alert').textContent).toMatch(/Bullseye.*requires Real Money/);
+ expect(button('Choose Opponent').disabled).toBe(true);
+ switchMoney();expect(screen.queryByRole('alert')).toBeNull();opponent();
+ fireEvent.click(button('Send Invite'));await waitFor(()=>expect(sends()).toHaveLength(1));
+ expect(sends()[0][1]).toMatchObject({p_real_money:true,p_lineup:[{game:'darts',stake:5,config:{variant:'Cricket'}}]});
 });
 
 it('admits Bullseye and Links together with frozen format, course, stakes and real-money consent',async()=>{

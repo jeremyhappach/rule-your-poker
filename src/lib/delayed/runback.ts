@@ -9,6 +9,9 @@ export type InvitePerson={id:string;name:string;isHuman:boolean};
 export type InviteEntry={key:string;game:string;stake:string;config?:unknown;triMode?:import('@/lib/triTowers/fastMode').TriMode};
 export type Capabilities={enabled:boolean;fake_money_only:boolean;max_children:number;games:{id:string;stake?:number;fixedStake?:boolean;realOnly?:boolean;realQualified?:boolean;rules?:unknown;courses?:CourseConfig[]}[]};
 export type RunbackDraft={source:string;lineup:InviteEntry[];opponent:InvitePerson;realMoney:boolean;policyVersion:string;submission?:Record<string,unknown>;sent?:boolean};
+// Async uses a positive whole stake in both modes. The parent determines its units.
+export const defaultInviteStake=(game:string,caps:Capabilities)=>String(caps.games.find(g=>g.id===game)?.stake??5);
+export const validInviteStake=(stake:string)=>/^[1-9][0-9]{0,3}$/.test(stake);
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function runbackUrl(matchId:string,returnTo:string,draftId=crypto.randomUUID()){
@@ -90,11 +93,10 @@ function describeChange(key:string,before:unknown,after:unknown){
 export function reviewConfiguration(entry:InviteEntry,caps:Capabilities,realMoney=true):{issue:string|null;rules?:unknown}{
  const supported=caps.games.find(g=>g.id===entry.game);
  if(!supported)return {issue:'This game is no longer available. Choose another game or remove it.'};
- if(!realMoney&&supported.realOnly)return {issue:(entry.game==='shootin-stick'?'Shootin’ Stick':'Bullseye')+' requires a real-money match.'};
- if(realMoney&&entry.game==='backgammon'&&supported.realQualified===false)return {issue:'Backgammon is currently play money only.'};
+ if(!realMoney&&supported.realOnly)return {issue:'This game requires Real Money. Switch modes or remove it.'};
+ if(realMoney&&supported.realQualified===false)return {issue:'This game is unavailable for real money. Change money mode or remove it.'};
  if(supported.fixedStake&&entry.stake!==String(supported.stake))return {issue:'This game requires '+(realMoney?'$'+supported.stake:supported.stake+' play chips')+'.'};
  if(entry.config===undefined)return {issue:null}; // Ordinary new invitations use server defaults.
- if(realMoney&&supported.realQualified===false)return {issue:'This game is unavailable for real money. Change money mode or remove it.'};
  const saved=entry.config;
  if(!record(supported.rules))return {issue:'Current rules are unavailable. Try again or remove this game.'};
  let rules:Rules=supported.rules;

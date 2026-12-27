@@ -30,6 +30,7 @@ declare a uuid:=gen_random_uuid();b uuid:=gen_random_uuid();bad uuid:=gen_random
  kind text; variant text; vectors jsonb; cmd jsonb; gid uuid; x uuid;y uuid;d uuid; offer jsonb; v jsonb; other jsonb;
  deadline timestamptz; rev bigint; req uuid; op text; failed boolean; first_id uuid; second_id uuid; expected uuid;
  m private.hill_matches; expire boolean; old_id uuid; prev_req uuid; prev_rev bigint; prev_cmd jsonb; prev_user uuid;
+ lane text; paid boolean;
 begin
  perform pg_temp.assert_stick(not has_function_privilege('authenticated','public.stick_step(uuid,text,uuid,text,bigint,uuid,jsonb,jsonb)','execute')
    and not has_table_privilege('anon','private.stick_commands','select'),'service only');
@@ -52,7 +53,9 @@ begin
  begin perform pg_temp.stick_call(b,'practice',d,'state',null,null,null);
  exception when no_data_found then failed:=true;end;
  perform pg_temp.assert_stick(failed,'practice ownership');
- foreach kind in array array['live','async'] loop
+ foreach lane in array array['live','async','async-play'] loop
+  paid:=lane<>'async-play';
+  kind:=case when paid then lane else 'async' end;
   old_id:=null;
   for vectors in select value from jsonb_array_elements($cases$STICK_CASES$cases$::jsonb->kind) loop
    variant:=vectors->>'kind';expire:=variant='expiry';
@@ -76,14 +79,18 @@ begin
     perform public.submit_ante_decision(gid,d,y,'ante_up');
     first_id:=a;second_id:=b;
    else
-    perform pg_temp.assert_stick(public.delayed_capabilities()->'games' @> '[{"id":"shootin-stick","realQualified":true}]','async capability');
+    perform pg_temp.assert_stick(public.delayed_capabilities()->'games' @> '[{"id":"shootin-stick","stake":5,"realQualified":true,"realOnly":false}]','async capability');
     offer:=jsonb_build_array(jsonb_build_object('game','shootin-stick','stake',9,'config',private.stick_rules()));
     failed:=false;
-    begin perform public.delayed_create(gen_random_uuid(),b,false,offer);
-    exception when others then if sqlerrm<>'stick:closed' then raise;end if;failed:=true;end;
-    perform pg_temp.assert_stick(failed,'money mismatch');
-    req:=gen_random_uuid();gid:=public.delayed_create(req,b,true,offer);
-    perform pg_temp.assert_stick(gid=public.delayed_create(req,b,true,offer),'invitation retry');
+    begin perform public.delayed_create(gen_random_uuid(),b,paid,jsonb_set(offer,'{0,stake}','0'));
+    exception when others then if sqlerrm<>'delayed:invalid_child' then raise;end if;failed:=true;end;
+    perform pg_temp.assert_stick(failed,'invalid Async stake');
+    req:=gen_random_uuid();gid:=public.delayed_create(req,b,paid,offer);
+    perform pg_temp.assert_stick(gid=public.delayed_create(req,b,paid,offer),'invitation retry');
+    failed:=false;
+    begin perform public.delayed_create(req,b,not paid,offer);
+    exception when others then if sqlerrm<>'delayed:request_conflict' then raise;end if;failed:=true;end;
+    perform pg_temp.assert_stick(failed,'no retry across modes');
     perform pg_temp.stick_actor(b);
     perform public.delayed_respond(gid,gen_random_uuid(),(select offer_hash from private.delayed_matches where id=gid),'accept');
     select id,actor into strict d,first_id from private.delayed_children where match_id=gid and expires_at=available_at+interval '72 hours';
@@ -162,17 +169,31 @@ begin
     perform private.hill_recover(d);perform private.links_finish(d);
     perform pg_temp.assert_stick((select status=case when expire then 'session_ended' else 'game_selection' end from public.games where id=gid),'continuation');
    else
-    perform pg_temp.assert_stick((select count(*)=2 and sum(amount)=0 and bool_and(amount=case profile_id when expected then 9 else -9 end)
-     from public.player_transactions where source_game_id=gid and transaction_type='SessionResult'),'net account posting');
+    perform pg_temp.assert_stick((select status='settled' and real_money=paid from private.delayed_matches where id=gid)
+      and (select terminal from private.delayed_children where id=d)
+      and (select real_money=paid from public.games where id=gid),'terminal mode '||lane);
+    perform pg_temp.assert_stick(case when paid then
+     (select count(*)=2 and sum(amount)=0 and bool_and(amount=case profile_id when expected then 9 else -9 end)
+      from public.player_transactions where source_game_id=gid and transaction_type='SessionResult')
+     else not exists(select from public.player_transactions where source_game_id=gid) end,'net account posting '||lane);
    end if;
   end loop;
  end loop;
- -- A mixed lineup with equal and opposite outcomes settles only at the parent.
+ -- A mixed paid lineup and two play-money racks both net to zero.
  update private.links_admission set darts_real=true where singleton;
+ foreach paid in array array[true,false] loop
+ set constraints all deferred;
  perform pg_temp.stick_actor(a);
  offer:=jsonb_build_array(jsonb_build_object('game','shootin-stick','stake',9,'config',private.stick_rules()),
    jsonb_build_object('game','darts','stake',9,'config',private.darts_rules('301')));
- gid:=public.delayed_create(gen_random_uuid(),b,true,offer);
+ if not paid then
+  failed:=false;
+  begin perform public.delayed_create(gen_random_uuid(),b,false,offer);
+  exception when others then if sqlerrm<>'darts:closed' then raise;end if;failed:=true;end;
+  perform pg_temp.assert_stick(failed,'Bullseye remains real only');
+  offer:=jsonb_build_array(offer->0,offer->0);
+ end if;
+ gid:=public.delayed_create(gen_random_uuid(),b,paid,offer);
  perform pg_temp.stick_actor(b);
  perform public.delayed_respond(gid,gen_random_uuid(),(select offer_hash from private.delayed_matches where id=gid),'accept');
  select id,actor,revision into strict d,first_id,rev from private.delayed_children where match_id=gid and ordinal=1;
@@ -190,5 +211,8 @@ begin
    and (select count(*)=1 from public.game_results where game_id=gid and winner_player_id is null)
    and (select count(*)=2 and bool_and(chips=0) from public.session_player_snapshots where game_id=gid)
    and not exists(select from public.gameplay_transfer_batches where game_id=gid)
-   and (select count(*)=2 and bool_and(amount=0) from public.player_transactions where source_game_id=gid),'net tie');
+   and (select status='settled' and real_money=paid from private.delayed_matches where id=gid)
+   and case when paid then (select count(*)=2 and bool_and(amount=0) from public.player_transactions where source_game_id=gid)
+     else not exists(select from public.player_transactions where source_game_id=gid) end,'net tie');
+ end loop;
 end $test$;

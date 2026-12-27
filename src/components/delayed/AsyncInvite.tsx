@@ -7,7 +7,7 @@ import {asyncExposure} from '@/components/backgammon/result';
 import {AsyncLineupEditor} from './AsyncLineupEditor';
 import '@/components/midnight/midnight.css';
 import {AlertDialog,AlertDialogAction,AlertDialogCancel,AlertDialogContent,AlertDialogDescription,AlertDialogFooter,AlertDialogTitle} from '@/components/ui/alert-dialog';
-import {reviewConfiguration,readRunback,reconstructRunback,runbackReturn,saveRunback,supportedRunbackPolicy,validDraftId,type Capabilities,type InviteEntry,type InvitePerson,type RunbackDraft} from '@/lib/delayed/runback';
+import {defaultInviteStake,validInviteStake,reviewConfiguration,readRunback,reconstructRunback,runbackReturn,saveRunback,supportedRunbackPolicy,validDraftId,type Capabilities,type InviteEntry,type InvitePerson,type RunbackDraft} from '@/lib/delayed/runback';
 import {SEALED_POLICY} from '@/lib/delayed/sealedRounds';
 
 export function AsyncInvite({userId=''}:{userId?:string}){
@@ -15,6 +15,7 @@ export function AsyncInvite({userId=''}:{userId?:string}){
  const [draftId]=useState(()=>validDraftId(query.get('draft'))?query.get('draft')!:crypto.randomUUID());
  const returnTo=source?runbackReturn(query.get('return'),source):'/delayed';
  const [lineup,setLineup]=useState<InviteEntry[]>([]);
+ const [editing,setEditing]=useState<InviteEntry|null>(null);
  const [available,setCaps]=useState<Capabilities>({enabled:false,fake_money_only:true,max_children:1,games:[]});
  const [chessTimer,setChessTimer]=useState<Awaited<ReturnType<typeof realChessTimer>>|null>();
  const [search,setSearch]=useState(''),[sort,setSort]=useState<'username'|'recent'>('recent');
@@ -37,11 +38,11 @@ export function AsyncInvite({userId=''}:{userId?:string}){
  const caps=needsChess?{...available,games:available.games.map(g=>g.id==='chess'
   ?{...g,rules:chessTimer&&g.rules&&typeof g.rules==='object'?{...g.rules,...chessTimer}:undefined}:g)}:available;
  const realAvailable=!caps.fake_money_only,enabled=caps.enabled,maxChildren=caps.max_children;
- const defaultStake=(game:string)=>String(caps.games.find(g=>g.id===game)?.stake??5);
  const stake=asyncExposure(lineup);
  const policyIssue=!!source&&!draft?.submission&&!supportedRunbackPolicy(draft?.policyVersion);
  const reviews=lineup.map(c=>reviewConfiguration(c,caps,realMoney));
- const valid=loaded&&!storageError&&!policyIssue&&(!realMoney||realAvailable)&&lineup.length>0&&lineup.length<=maxChildren&&lineup.every((c,i)=>!reviews[i].issue&&/^[1-9][0-9]{0,3}$/.test(c.stake));
+ const lineupValid=lineup.length>0&&lineup.length<=maxChildren&&lineup.every((c,i)=>!reviews[i].issue&&validInviteStake(c.stake));
+ const valid=loaded&&!storageError&&!policyIssue&&(!realMoney||realAvailable)&&lineupValid;
  const locked=pending||!!draft?.submission;
 
  useEffect(()=>{
@@ -77,9 +78,14 @@ export function AsyncInvite({userId=''}:{userId?:string}){
  },[search,sort]);
  useEffect(()=>{setPeople([]);setCursor(null);setMore(false);loadPeople();return()=>{epoch.current++;};},[loadPeople]);
  function changeMoney(value:boolean){
-  setRealMoney(value);request.current=null;
-  // Keep historical stakes across explicit mode changes; ordinary creation keeps its established reset.
-  if(!value&&!source)setLineup(old=>old.map(c=>({...c,stake:defaultStake(c.game)})));
+  if(locked||value===realMoney||(value&&!realAvailable))return;
+  // Only an explicit switch resets stakes. Restoring a draft keeps its chosen amounts.
+  const resetStake=(entry:InviteEntry)=>({...entry,stake:defaultInviteStake(entry.game,caps)});
+  setLineup(old=>old.map(resetStake));
+  setEditing(old=>old&&resetStake(old));
+  setRealMoney(value);
+  request.current=null;
+  setError(previous=>/^delayed:(real_money_closed|invalid_mode|invalid_child|invalid_offer)$/.test(previous)?'':previous);
  }
  async function invite(confirmedFake=false){
   if(busy.current||(!draft?.submission&&(!enabled||!opponent?.isHuman||!valid)))return;
@@ -125,7 +131,10 @@ export function AsyncInvite({userId=''}:{userId?:string}){
   </fieldset>
   {needsChess&&chessTimer===undefined&&<p role="status">Checking the Chess timer…</p>}
   {needsChess&&chessTimer===null&&<p role="alert">Unable to check the Chess timer. <button onClick={()=>setChessTimer(undefined)}>Retry</button></p>}
-  <AsyncLineupEditor onPlayMoney={()=>changeMoney(false)} lineup={lineup} caps={caps} reviews={reviews} source={!!source} realMoney={realMoney} locked={locked} collapsed={opponentStage} onCollapse={setOpponentStage} onChange={value=>{edited.current=true;request.current=null;setLineup(value);}}/>
+  <AsyncLineupEditor onPlayMoney={()=>changeMoney(false)} lineup={lineup} caps={caps} reviews={reviews}
+   editing={editing} setEditing={setEditing} lineupValid={lineupValid} source={!!source} realMoney={realMoney}
+   locked={locked} collapsed={opponentStage} onCollapse={setOpponentStage}
+   onChange={value=>{edited.current=true;request.current=null;setLineup(value);}}/>
   {opponentStage&&<>
   <fieldset className="delayed-form-card" disabled={locked}><legend>Your opponent</legend>
    <div className="delayed-filter"><input aria-label="Filter opponents" placeholder="Filter human players" value={search} maxLength={80} onChange={e=>setSearch(e.target.value)}/><button aria-label={sort==='username'?'Sort by recent opponents':'Sort by username'} onClick={()=>setSort(s=>s==='username'?'recent':'username')}>{sort==='username'?<ArrowDownAZ size={19}/>:<History size={19}/>}</button></div>

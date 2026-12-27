@@ -18,7 +18,7 @@ function play(client,actor,mode,rack,cmd){
   return (await client.query('select public.stick_step($1,$2,$3,$4,$5,$6,$7,$8) v',args)).rows[0].v
  },actor,{game:'shootin-stick',mode,id:rack,...cmd})
 }
-async function start(mode){
+async function start(mode,paid=true){
  await sql("select set_config('request.jwt.claim.sub',$1,false)",[a])
  if(mode==='live'){
   const gid=id(),x=id(),y=id()
@@ -31,7 +31,7 @@ async function start(mode){
   return {gid,d,first:a}
  }
  await sql("update private.delayed_words_health set last_tick=clock_timestamp(),enabled=true")
- const {gid}=await sql("select public.delayed_create($1,$2,true,$3) gid",[id(),b,JSON.stringify([{game:'shootin-stick',stake:9}])])
+ const {gid}=await sql("select public.delayed_create($1,$2,$3,$4) gid",[id(),b,paid,JSON.stringify([{game:'shootin-stick',stake:9}])])
  await sql("select set_config('request.jwt.claim.sub',$1,false)",[b])
  await sql("select public.delayed_respond(id,$2,offer_hash,'accept') from private.delayed_matches where id=$1",[gid,id()])
  return {gid,...await sql('select id d,actor first from private.delayed_children where match_id=$1',[gid])}
@@ -90,8 +90,8 @@ try{
    assert.equal((await see(second)).watched,watched)
   }
   console.log('PASS three shots, one handoff, private saves and persistent review cursor')
-  for(const mode of ['live','async'])for(const expiry of [false,true]){
-   const {gid,d,first}=await start(mode)
+  for(const [mode,paid] of [['live',true],['async',true],['async',false]])for(const expiry of [false,true]){
+   const {gid,d,first}=await start(mode,paid)
    if(expiry){
     await sql(mode==='live'?'update private.hill_matches set due_ms=0 where id=$1':"update private.delayed_children set available_at=now()-interval '73 hours' where id=$1",[d])
     await Promise.all([left,right].map(c=>c.query('select private.hill_recover($1)',[d])))
@@ -107,8 +107,8 @@ try{
     assert.equal(v.result,'You won')
    }
    const counts=await sql('select (select array_agg(chips order by chips) from public.players where game_id=$1) balances,(select count(*)::int from public.game_results where game_id=$1) results,(select count(*)::int from public.gameplay_transfer_batches where game_id=$1) batches,(select array_agg(chips order by chips) from public.session_player_snapshots where game_id=$1) snapshots,(select array_agg(amount order by amount) from public.player_transactions where source_game_id=$1) accounts',[gid])
-   assert.deepEqual(counts,{balances:[-9,9],results:1,batches:1,snapshots:[-9,9],accounts:mode==='async'?[-9,9]:null})
-   console.log('PASS',mode,expiry?'expiry':'finish',counts)
+   assert.deepEqual(counts,{balances:[-9,9],results:1,batches:1,snapshots:[-9,9],accounts:mode==='async'&&paid?[-9,9]:null})
+   console.log('PASS',mode,paid?'real':'fake',expiry?'expiry':'finish',counts)
   }
  }
 }finally{await Promise.all(clients.map(c=>c.end()))}

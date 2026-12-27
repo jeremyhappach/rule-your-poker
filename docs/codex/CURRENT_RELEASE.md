@@ -1,3 +1,22 @@
+# Async money switches · December 27, 2026 · phone smoke pending
+
+Changing modes resets every selected stake and the open editor to each
+game’s server default. Review and Send use the same lineup checks. Opening
+a Run It Back draft preserves saved amounts until the player changes modes.
+Order, copies, rounds, options, opponent and locked retries stay intact.
+
+Async Shootin’ Stick now accepts either mode. Live Shootin’ Stick and
+Async Bullseye still require Real Money. The [migration](../../supabase/migrations/20261227182947_async_stick_play_money.sql)
+was installed as `20261227183709`. The [rollback proof](../../dev/stick/proof.mjs)
+passed before and after installation. Concurrent finishes and timeouts
+settled once in both modes. Fake Money produced no account entries.
+
+At 390 px the browser sent both modes to a disposable database with
+the expected stake and unchanged rules. On a phone, add a $5 rack,
+switch to Fake Money and check for 5 chips and an enabled Choose Opponent.
+Switch back with multiple games and verify the stakes and order.
+Checkpoint `async-money-reconciliation-20261227`.
+
 # Timed Async pause · December 27, 2026 · phone smoke pending
 
 The active player can pause a timed turn from the shared header, leave via

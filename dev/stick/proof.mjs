@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import {play,rack} from '../../src/lib/stick/engine.mjs'
-export const migration='supabase/migrations/20261227171445_shootin_stick.sql'
+export const migration='supabase/migrations/20261227182947_async_stick_play_money.sql'
 
 // Synthetic table positions exercise both possible winners under the real reducer.
 export function casesFor(mode){
