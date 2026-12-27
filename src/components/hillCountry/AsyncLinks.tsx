@@ -17,7 +17,7 @@ async function survey(h:any){
 
 type Identity={userId:string;matchId:string;childId:string};
 type Props=Identity&{disc?:boolean;expectedRound?:number;home?:Home;event?:ReviewEvent;offset?:number;onDone?:(skipped:boolean)=>Promise<void>};
-type Card={h:unknown;card:{done:boolean}};
+type Card={h:unknown;card:{done:boolean;lastAttempt?:string}};
 type Snapshot={
  id:string;matchId:string;game:string;revision:number;segment:number;serverAt:number;terminal:boolean;
  held:boolean;hasHoleReview?:boolean;board:Card|null;ownResults:{board:Card;round:number;score:number}[];round:number;actor:string;expiresAt:string;
@@ -57,6 +57,14 @@ export function linksHost({userId,matchId,childId,event,offset,disc,expectedRoun
     if(!disc&&afterHole){
      const last=state.ownResults.filter(a=>a.board.card.done).at(-1);
      if(last&&(state.hasHoleReview||expectedRound!==undefined&&last.round>=expectedRound)){
+      // A lost finish response can leave the foreground putt waiting for
+      // confirmation. Recover its saved trace only for that same attempt.
+      if(!state.board&&fields.recoverAttempt&&last.board.card.lastAttempt===fields.recoverAttempt&&
+         (expectedRound===undefined||last.round===expectedRound)){
+       return {id,mode:'async',phase:'play',revision:state.revision,segment:state.segment,me:last.board.card,
+        h:await survey(last.board.h),completedHole:last.round,prior:state.ownResults.slice(0,-1).map(a=>a.score),
+        expires:Date.parse(state.expiresAt),now:state.serverAt};
+      }
       return {id,phase:'submitted',completedHole:last.round,now:state.serverAt};
      }
      if(expectedRound!==undefined&&state.round!==expectedRound)return {id,phase:'closed',now:state.serverAt};

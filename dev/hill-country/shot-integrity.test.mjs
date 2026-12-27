@@ -105,7 +105,9 @@ for(const mode of ['arcade','live','async'])for(const disc of [false,true])for(c
   })
 }
 
-for(const elapsed of [1991,2357]){
+// Includes the observed slow reservation followed by a finish past 5.4s,
+// and a lost response plus a recovery read at the transport bounds.
+for(const elapsed of [1991,2357,5500,20100]){
   test('Async hole 9 keeps a putt across a slow start acknowledgment, delivery at '+elapsed+' ms',async()=>{
     const id=uuid(),user=uuid(),cfg=configuration(1,18)
     const step=(b,intent,ms)=>linksStep(b,cfg,id,user,intent,start+ms,start+86400000,9)

@@ -164,6 +164,18 @@ it('shows the four waiting matches and both actual finale actions, then reconcil
  expect(screen.queryByText('Match result to view')).toBeNull();
  expect(document.querySelectorAll('.midnight-match')).toHaveLength(4);
 });
+it.each([0,1])('keeps a Links lead and %i round reviews out of final game counts',async reviewCount=>{
+ const links=child({game:'hill-country',flowVersion:'delayed/sealed/1',playable:true,completedRounds:{me:11,other:12},pendingResults:{other:1}});
+ const attention={invitation:false,turnChildIds:[links.id],reviewCount,finale:false};
+ mock.homes=[home('links',{lineup:[links],attention})];
+ render(<Fixture/>);
+ await screen.findByText(/Turns - You: 1/);
+ expect(screen.queryByText(/results? to view/)).toBeNull();
+ mock.homes=[home('links',{revision:2,lineup:[links,child({id:'done',terminal:true,viewed:false})],attention:{...attention,reviewCount:reviewCount+1}})];
+ await act(async()=>invalidateAsyncActivity());
+ await screen.findByText('1 final game result to view');
+ expect(screen.getAllByText(/results? to view/)).toHaveLength(1);
+});
 it('counts each match once for simultaneous turns and results, and reloads after submission',async()=>{
  mock.homes=[home('mixed',{lineup:[child({actor:'me',playable:true}),child({id:'two',actor:'me',playable:true}),child({id:'done',terminal:true,viewed:false})]})];
  render(<Fixture/>);await screen.findByRole('link',{name:'Async (1)'});

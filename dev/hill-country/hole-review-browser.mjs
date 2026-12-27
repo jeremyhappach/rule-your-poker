@@ -7,6 +7,7 @@ import react from '@vitejs/plugin-react-swc'
 import {chromium} from '@playwright/test'
 import {asyncHole} from './mount-hawley/strokes.mjs'
 import {configuration} from '../../src/lib/hillCountry/rounds.mjs'
+import {scoreName} from '../../src/components/hillCountry/impact.mjs'
 import {reference} from '../../server/hillCountry/import.mjs'
 
 const me=randomUUID(),peer=randomUUID(),match=randomUUID(),id=randomUUID(),event=randomUUID(),token=randomUUID()
@@ -20,6 +21,8 @@ const h=reference(mine.h,config.tee),shots=other.card.shots.map(({at,score,...sh
 const expiresAt=new Date(Date.now()+86400000).toISOString(),players=[{id:me,name:'Jeremy'},{id:peer,name:'Mike'}]
 let finished=false,seen=false,offset=0,attempt,revision=1,direct=false
 const ack=Promise.withResolvers(),expired=Promise.withResolvers()
+const slowStart=Promise.withResolvers()
+let lostReply=false,failRead=false
 const calls=[],errors=[]
 const state=()=>({id,matchId:match,game,actor:me,config,segment:finished?2:1,round:finished?2:1,
  revision,terminal:false,serverAt:Date.now(),expiresAt,hasHoleReview:finished&&!seen,
@@ -50,10 +53,15 @@ try{
   if(path.endsWith('/auth'))return send({session:{user:{id:me,email:'fixture@local.test'},access_token:token,refresh_token:token,expires_at:Date.now()/1000+3600}})
   if(path==='/api/delayed'){
    calls.push(q.intent?.type??q.op)
+   if(q.op==='state'&&failRead){
+    failRead=false
+    return route.fulfill({status:503,json:{error:'delayed:unavailable'}})
+   }
    if(q.intent?.type==='begin'){
     attempt={key:q.requestId,due:Date.now()+5400}
     revision++
     if(revision===4)await ack.promise
+    if(lostReply)await slowStart.promise
    }
    if(q.intent?.type==='finish'){
     assert.equal(q.intent.attempt,attempt.key)
@@ -73,6 +81,10 @@ try{
      const finalShot=mine.card.shots.at(-1)
      finalShot.at=Date.now()-50
      mine.card.ready=finalShot.at+finalShot.ms
+     if(lostReply){
+      failRead=true
+      return route.fulfill({status:504,json:{error:'delayed:request_timeout'}})
+     }
      return route.fulfill({json:state()})
     }
     // Simulate the delivery of a stale response after the actual commit.
@@ -103,6 +115,7 @@ try{
  await tap.tap()
  await expired.promise
  await page.locator('#hvTap:enabled').waitFor()
+ assert.equal(await page.locator('#notice').textContent(),'No stroke recorded. Your ball is unchanged.')
  assert.equal(await tap.isEnabled(),true)
  assert.equal(calls.filter(c=>c==='finish').length,1)
  assert.equal(await page.getByText('Play paused').count(),0)
@@ -165,6 +178,30 @@ try{
  await checkLeaders()
  assert.equal(calls.filter(c=>c==='delayed_review_ack').length,1)
  console.log('PASS successful putt plays once, then opponent replay and next tee')
+ lostReply=true;finished=false;seen=false;attempt=null;calls.length=0
+ await page.goto(tee)
+ await tap.waitFor()
+ await page.locator('#hvTall,#hvGreen,#hvWide').evaluateAll(images=>Promise.all(images.map(img=>img.decode())))
+ await tap.tap()
+ const submitted=performance.now()
+ await tap.tap()
+ await page.getByText('Saving shot…',{exact:true}).waitFor({timeout:1500})
+ const visible=Math.round(performance.now()-submitted)
+ assert.deepEqual(calls,['state','begin'])
+ assert(!await page.locator('#hvScore').isVisible())
+ assert(!await tap.isVisible())
+ await page.screenshot({path:'qualification.local/links-review/pending.png'})
+ slowStart.resolve()
+ await page.getByText('Shot save pending').waitFor()
+ assert.deepEqual(calls,['state','begin','finish','state'])
+ await page.getByRole('button',{name:'Check shot'}).tap()
+ await page.locator('#hvScore').waitFor()
+ await skip.waitFor()
+ assert.deepEqual(calls,['state','begin','finish','state','state','delayed_review_begin'])
+ assert(!await page.evaluate(()=>Object.keys(localStorage).some(key=>key.includes('stroke:'))))
+ await skip.tap()
+ await next.waitFor()
+ console.log('PASS backswing before start acknowledgment in',visible,'ms, recovered a lost putt without another shot')
  seen=false;offset=0;calls.length=0
  await page.goto(tee)
  await skip.waitFor()
@@ -178,6 +215,7 @@ try{
  await page.locator('[data-rate="2"]').tap()
  await page.locator('#hvShot').filter({hasText:/Putt/i}).waitFor()
  await next.waitFor()
+ assert.equal(await page.locator('.links-hole-result strong').innerText(),scoreName(other.card.score,other.h.par))
  assert.equal(calls.filter(c=>c==='delayed_review_ack').length,1)
  await checkLeaders()
  assert.deepEqual(errors,[])

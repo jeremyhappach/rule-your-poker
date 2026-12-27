@@ -54,6 +54,7 @@ it.each([
  {config:configuration(1,3),putt:false},
  {config:configuration(1,3),putt:true},
  {config:configuration(1,3),putt:true,delay:2357},
+ {config:configuration(1,3),putt:true,delay:5500},
  {config:discConfig(3),putt:false},
 ])('preserves one validated finish across peer progress and start latency %j',async ({config,putt,delay})=>{
  const actor=randomUUID(),peer=randomUUID(),childId=randomUUID()

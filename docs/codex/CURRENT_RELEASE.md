@@ -1,3 +1,27 @@
+# Links shot response and Async results · December 27, 2026 · phone smoke pending
+
+On hole 11 the start save took 4.15 seconds. The finish missed the
+5.4-second reservation. The recorded retry counted once. Both participants’
+attention checks ran during saves and retested previously viewed holes.
+Migration `20261227212106_links_shot_review_latency` (installed as
+`20261227212149`) checks the indexed viewer receipt first. A read of the
+same active match took 230 ms before and 26 ms after installation.
+
+The club starts moving on submission. Contact, ball flight and score wait
+for the matching server shot. New Async Links reservations allow up to
+30 seconds for delivery and recovery across the three bounded requests.
+Meter limits and existing attempts are unchanged. Check shot reconciles
+the saved finish. Reviewed holes show the opponent’s result relative to par.
+The lobby reserves game result counts for unviewed completed games.
+
+Candidate and installed rollback proofs, shot and duplicate tests, routed
+browser recovery, touch and audio checks, typecheck, 5,306 app tests, 241
+harness tests, 47 tooling checks and the production build passed. A local
+phone-sized run showed the backswing in 132 ms with the start reply held.
+On a phone, check a drive and short putt, reconnect after submitting, then
+check the scorecard, replay and next turn. Confirm a one-hole lead shows
+no completed game result. Checkpoint `links-shot-feedback-20261227`.
+
 # Timed Async Pause layout · December 27, 2026 · phone smoke pending
 
 Both gameplay headers reserve the Pause button’s space throughout timed

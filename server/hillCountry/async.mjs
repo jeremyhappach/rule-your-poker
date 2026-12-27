@@ -26,6 +26,13 @@ export function linksStep(board,config,id,user,intent,now,expiry,round=1) {
   // Never let client input select a different reducer operation or child.
   try{apply(state,user,{...args,id,op:type},now)}
   catch{throw Error('delayed:invalid_shot')}
+  if(type==='begin'&&h.rules==='ptown-golf/1'){
+    // Async has separate bounded requests for start, finish and recovery.
+    // Allow delivery across those waits without moving the meter cutoff,
+    // extending the hole, or changing an already issued reservation.
+    const a=c.attempt
+    a.due=Math.max(a.due,Math.min(expires,now+3*10000))
+  }
   const next=snapshot(h,c,expires)
   if(c.attempt){
     // The worker releases unconfirmed input without inventing a shot.

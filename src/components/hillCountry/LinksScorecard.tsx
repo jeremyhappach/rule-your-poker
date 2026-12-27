@@ -1,5 +1,6 @@
 import type {ChildSummary,Home} from '@/lib/delayed/client';
 import {holeNumber} from '@/lib/hillCountry/rounds.mjs';
+import {scoreName} from './impact.mjs';
 import {sources} from '@/lib/hillCountry/mount-hawley-v5.json';
 import {holes as originalHoles} from '@/lib/hillCountry/hill-country.json';
 import './linksScorecard.css';
@@ -29,7 +30,7 @@ function linksScores({home,child,userId}:Props){
   return {id,name:home.players.find(p=>p.id===id)?.name||name,strokes,thru,shown:shown.length,
    delta:shown.length?strokes-par:null};
  }).sort((a,b)=>(a.delta??Infinity)-(b.delta??Infinity));
- return {leaderboard,players,opponent,mine,other,holes,numbers,sum};
+ return {leaderboard,players,opponent,mine,other,holes,numbers,sum,course};
 }
 
 // Use the same disclosed holes as review. The raw totals can include sealed strokes.
@@ -51,15 +52,25 @@ export function LinksScorecard(props:Props){
  const {child}=props;
  const scores=linksScores(props);
  if(!scores||!child.holeResults)return null;
- const {leaderboard,players,opponent,mine,other,holes,numbers,sum}=scores;
+ const {leaderboard,players,opponent,mine,other,holes,numbers,sum,course}=scores;
  const shared=holes.filter(n=>mine.has(n)&&other.has(n));
  const lead=sum(other,shared)-sum(mine,shared);
  const standing=!lead?'Tied':(lead>0?'You lead by ':'You trail by ')+Math.abs(lead);
  const through=shared.at(-1);
+ // Only paired, disclosed strokes can describe a result. The course number
+ // can differ from the saved ordinal on a back-nine start.
+ const number=through&&numbers[through-1];
+ const strokes=through&&other.get(through);
+ const par=number&&course[number-1]?.par;
  const pending=child.pendingResults?.[opponent.id]??0;
  const waiting=(child.completedRounds?.[opponent.id]??0)>mine.size&&pending>0;
  return <section className="links-async-card" aria-label="Links scorecard">
   <div className="links-standing">{through?standing+' through hole '+numbers[through-1]:'Scorecard'}</div>
+  {strokes&&par?<div className="links-hole-result" role="status">
+   <span>{opponent.name} · Hole {number}</span>
+   <strong>{scoreName(strokes,par)}</strong>
+   <span>{strokes} {strokes===1?'stroke':'strokes'} · Par {par}</span>
+  </div>:null}
   <table className="links-running" aria-label="Links leaderboard">
    <thead><tr><th scope="col">Player</th><th scope="col" title="Relative to par">Score</th><th scope="col">Thru</th></tr></thead>
    <tbody>{leaderboard.map(p=><tr key={p.id}>

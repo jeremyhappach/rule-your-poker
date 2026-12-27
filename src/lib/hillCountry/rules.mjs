@@ -236,11 +236,14 @@ export function project(h,b,k,angle,length=clubs[k][1]*(putter(k)&&h.round?1:pot
 export function rollGrade(h,p,green=true){
   return graduated(h)?grade(h,p).map(g=>Math.max(-6,Math.min(6,g))*(green?1:.36)):green?h.slope:[0,0]
 }
+export function swingMotion(h,k,powerTap,duff=false){
+  return graduated(h)?{contactMs:putter(k)?360:duff?610:675,stroke:Math.round(powerTap/h.meterMs*12)}:{}
+}
 export function strike(h,b,{club:k,aim,powerTap,accuracyTap},random) {
   check(legal(b,h).includes(k)&&Number.isFinite(aim)&&Math.abs(aim)<=360)
   const {bend,length,duff}=contact(b,k,h.meterMs,powerTap,accuracyTap,h)
   const dir=aim+bend, putt=putter(k), trace=[], start=b.p
-  const modern=graduated(h),contactMs=modern?(putt?360:duff?610:675):0
+  const motion=swingMotion(h,k,powerTap,duff),contactMs=motion.contactMs??0
   let p=start,land=start,holed=false,hitTree=false,t=contactMs,ground=b.ground
   const mark=(z=0)=>trace.push([t,...round(p),Math.round(z*100)/100])
   if(contactMs)trace.push([0,...start,0])
@@ -248,7 +251,7 @@ export function strike(h,b,{club:k,aim,powerTap,accuracyTap},random) {
   if(!putt) {
     const path=terrainFlight(h)?trajectory(h,b,k,aim,length,bend,duff):null
     const end=path?null:project(h,b,k,dir,length)
-    const high=length*(modern?(duff?.055:.074+clubs[k][4]*.00435):[.115,.14,.19,.22,.29][k])
+    const high=length*(graduated(h)?(duff?.055:.074+clubs[k][4]*.00435):[.115,.14,.19,.22,.29][k])
     const flight=Math.round(550+length*5.5*(path?.landing??1))
     for(let i=1;i<=48;i++){
       const f=i/48,at=f*(path?.landing??1)
@@ -292,6 +295,6 @@ export function strike(h,b,{club:k,aim,powerTap,accuracyTap},random) {
   if(ground==='out')end=start
   if(penalty){t+=400;mark();t+=400;p=end;mark()}
   const after=holed?null:dist(start,end)<.001?b:rest(h,round(end),random)
-  return {before:b,after,club:k,aim,powerTap,...(modern?{contactMs,stroke:Math.round(powerTap/h.meterMs*12)}:{}),...(accuracyTap===undefined?{}:{accuracyTap}),duff,hitTree,holed,penalty,
+  return {before:b,after,club:k,aim,powerTap,...motion,...(accuracyTap===undefined?{}:{accuracyTap}),duff,hitTree,holed,penalty,
     hazard:penalty?ground:null,land:round(land),trace,ms:t+350}
 }

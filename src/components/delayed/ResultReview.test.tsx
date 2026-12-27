@@ -67,11 +67,13 @@ it('runs Links replays in hole order, skips only one and updates the standings a
  linksFixture(2);
  linksScreen(2);await flush();
  expect(screen.getByText("Showing Other's Hole 1 results")).toBeTruthy();
+ expect(screen.queryByText('Par')).toBeNull();
  expect(linksLeaders()).toEqual([['Hap','+1','2'],['Other','—Sealed','2']]);
  const skip=screen.getByRole('button',{name:'Skip'});
  act(()=>{skip.click();skip.click();});await flush();
  expect(holeAcks()).toEqual(['peer-1']);
  expect(screen.getByText('You trail by 1 through hole 1')).toBeTruthy();
+ expect(screen.getByText('Par')).toBeTruthy();
  expect(linksLeaders()).toEqual([['Other','E1 shown','2'],['Hap','+1','2']]);
  expect(screen.getByText("Showing Other's Hole 2 results")).toBeTruthy();
  await advance(3100);await flush();
@@ -79,6 +81,8 @@ it('runs Links replays in hole order, skips only one and updates the standings a
  fireEvent.click(screen.getByText('Finish replay'));await flush();
  expect(holeAcks()).toEqual(['peer-1','peer-2']);
  expect(screen.getByText('You lead by 1 through hole 2')).toBeTruthy();
+ expect(screen.getByText('Double bogey')).toBeTruthy();
+ expect(screen.getByText('6 strokes · Par 4')).toBeTruthy();
  expect(linksLeaders()).toEqual([['Hap','+1','2'],['Other','+2','2']]);
  expect(screen.getByText('Play hole 3')).toBeTruthy();
  expect([...document.querySelectorAll('.links-running b')].map(e=>e.textContent)).toEqual(['9','10']);

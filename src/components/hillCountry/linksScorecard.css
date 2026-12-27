@@ -15,6 +15,9 @@
 .async-winner-overlay:has(> .links-async-card) { gap: .65rem; padding: .75rem; overflow: auto; justify-content: safe center }
 .async-winner-overlay > .links-async-card { flex: 0 1 auto; min-height: 5.5rem }
 .links-standing { padding: .55rem; color: #fff7cd; background: #155047; font-weight: 800 }
+.links-hole-result { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 0 .5rem; padding: .4rem .65rem; background: #ffe097; text-align: left }
+.links-hole-result strong { grid-area: 1 / 2 / 3 / 3; font-size: 1rem; max-width: 9rem; text-align: right }
+.links-hole-result span { font-size: .8rem; overflow-wrap: anywhere }
 .links-async-card table { table-layout: fixed; width: 96%; border-collapse: collapse; margin: 0 auto .55rem; font-size: .82rem }
 .links-async-card :is(th,td) { padding: .25rem 0; text-align: center; border: 1px solid #c5d3c7 }
 .links-async-card thead { background: #e4edde }
