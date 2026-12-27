@@ -71,6 +71,19 @@ it.each([false,true])('omits Chess numeric scores in active/completed cards (com
  mock.home.lineup=[{...mock.home.lineup[0],game:'chess',terminal,viewed:terminal,scores:{me:0,other:0}}];
  const ui=mount();await flush();expect(ui.container.querySelector('.delayed-scoreboard')).toBeNull();
 });
+it.each([false,true])('omits Shootin’ Stick scores but keeps Words scores in the same match (completed=%s)',async terminal=>{
+ const scores={me:0,other:0};
+ mock.home.lineup=[
+  {...mock.home.lineup[terminal?0:3],id:'stick',game:'shootin-stick',scores},
+  {...mock.home.lineup[1],game:'ptown-words',scores},
+ ];
+ const ui=mount();await flush();
+ const stick=within(ui.container.querySelector<HTMLElement>('[data-child-id="stick"]')!);
+ if(terminal)fireEvent.click(stick.getByRole('button',{name:/Shootin.*Stick.*W.*\$3/}));
+ else expect(stick.getByRole('link',{name:'Take Turn'}).getAttribute('href')).toBe('/delayed/match/play/stick');
+ expect(stick.queryByLabelText('Game scores')).toBeNull();
+ expect(within(screen.getByLabelText('Game scores')).getAllByText('0')).toHaveLength(2);
+});
 beforeEach(()=>{
  installBrowserMedia();localStorage.clear();sessionStorage.clear();
  Object.defineProperty(document,'hidden',{configurable:true,value:false});

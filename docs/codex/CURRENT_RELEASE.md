@@ -1,3 +1,11 @@
+# Shootin’ Stick Async match lobby · December 27, 2026 · phone smoke pending
+
+Active and completed Shootin’ Stick cards omit the 0–0 scoreboard.
+The turn controls and final outcome remain visible. The lobby tests
+cover both states alongside a Words game that still displays 0–0.
+On a phone, check both cards in a mixed match and expand the completed
+Shootin’ Stick result. Checkpoint `shootin-stick-lobby-20261227`.
+
 # Links shot response and Async results · December 27, 2026 · phone smoke pending
 
 On hole 11 the start save took 4.15 seconds. The finish missed the
