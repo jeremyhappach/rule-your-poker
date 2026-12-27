@@ -60,7 +60,10 @@ async function send(cmd){
   if(op==='finish'){
     if(scenario==='offline'){offline=true;scenario='back';throw Error('offline')}
     if(scenario==='retry'){scenario='back';throw Error('undelivered')}
-    now=scenario==='stale'?card().attempt.inputDue-70:card().attempt.at+Math.ceil(cmd.accuracyTap??cmd.powerTap)
+    const attempt=card().attempt
+    if(scenario==='stale')now=attempt.inputDue-70
+    else if(scenario==='putt'&&cmd.accuracyTap===undefined)now=attempt.at+2357
+    else now=attempt.at+Math.ceil(cmd.accuracyTap??cmd.powerTap)
   }
   let result
   if(game.mode==='arcade')result=await hillArcade(rpc,user,{...cmd,frolf:true})

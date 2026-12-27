@@ -53,8 +53,9 @@ it('offers a new Frolf round without forwarding server-owned flight settings',()
 it.each([
  {config:configuration(1,3),putt:false},
  {config:configuration(1,3),putt:true},
+ {config:configuration(1,3),putt:true,delay:2357},
  {config:discConfig(3),putt:false},
-])('preserves one validated finish when peer progress crosses the meter deadline %j',async ({config,putt})=>{
+])('preserves one validated finish across peer progress and start latency %j',async ({config,putt,delay})=>{
  const actor=randomUUID(),peer=randomUUID(),childId=randomUUID()
  const row:Child={id:childId,match_id:randomUUID(),actor,starter:actor,organizer:actor,opponent:peer,
   game_type:'hill-country',config,sealed:true,segment:1,revision:2,partRevision:2,server_at:1000,
@@ -65,12 +66,13 @@ it.each([
  if(putt)card.ball={p:[h.pin[0],h.pin[1]-.25],id:'green',ground:'green',range:[100,100]}
  const [begin,end]=swing(h,card)
  row.state=(await transition(row,begin as Intent,noRpc)).state
- const {inputDue}=hydrateBoard(row.state.board).card.attempt
- row.server_at=inputDue-1
+ const {inputDue,at}=hydrateBoard(row.state.board).card.attempt
+ const arrival=delay?at+delay:inputDue-1
+ row.server_at=arrival
  const peerRow=structuredClone(row)
- peerRow.server_at=inputDue+100
+ peerRow.server_at=arrival+101
  peerRow.revision++
- const peerResult={actor:peer,round:1,at:inputDue,score:2,board:{card:{done:true,shots:[]}}}
+ const peerResult={actor:peer,round:1,at:arrival+1,score:2,board:{card:{done:true,shots:[]}}}
  peerRow.state!.attempts.push(peerResult)
  peerRow.state!.totals[peer]=2
  const body={op:'action',childId,requestId:end.key,revision:row.revision,segment:1,intent:{...end,attempt:begin.key}}
@@ -84,7 +86,7 @@ it.each([
  const result=await sealedOperation(rpc,actor,body,row)
  expect(commits).toHaveLength(2)
  expect(commits[1].p_state.board).toEqual(commits[0].p_state.board)
- expect(commits[1].p_at).toBe(inputDue-1)
+ expect(commits[1].p_at).toBe(arrival)
  expect(commits[1].p_state.attempts[0]).toEqual(peerResult)
  expect(commits[1].p_state.totals[peer]).toBe(2)
  if(putt){

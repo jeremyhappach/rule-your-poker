@@ -8,8 +8,10 @@ current turn with the server. Back to Match leaves the pause in place.
 
 # December 27, 2026 · Links and Frolf shot recovery
 
-Keep meter input admission separate from the time allowed to persist an
-accepted shot. A pending attempt alone cannot establish a miss. Preserve the
+The meter limits the recorded taps. The existing server attempt deadline
+bounds delivery, including the wait for the start acknowledgment. A finished
+Async Links animation hands off its submitted hole directly to review.
+A pending attempt alone cannot establish a miss. Preserve the
 original Live turn deadline, ordinary meter timing and previously frozen
 recovery plans. Across all modes, retries require the identical open attempt
 and finish key. Async retries also retain the original segment and revision.

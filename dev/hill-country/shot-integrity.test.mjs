@@ -26,6 +26,21 @@ for(const mode of ['arcade','live','async'])for(const disc of [false,true])for(c
     f.attempt=b.key
     const missed={type:'finish',key:uuid(),attempt:b.key,missed:true}
     const before=structuredClone(card)
+    const lateTap={...f,...(putt?{powerTap:1201}:{accuracyTap:5400})}
+    // The end of the meter is independent of delivery and the final lock.
+    function checkDelivery(finish,{at,inputDue,due}){
+      const control=finish(f,inputDue-1)
+      for(const delivery of [inputDue, due-1]){
+        const saved=finish(f,delivery)
+        assert.equal(saved.shots[0].at,delivery)
+        assert.equal(saved.score,control.score)
+        assert.equal(saved.done,control.done)
+        assert.deepEqual(saved.shots[0].trace,control.shots[0].trace)
+        assert.throws(()=>finish(lateTap,delivery))
+      }
+      assert.throws(()=>finish(putt?{...f,powerTap:900}:f,at))
+      assert.throws(()=>finish(f,due))
+    }
     let expired,scored,whiff
     if(mode==='async'){
       const step=(board,cmd,at)=>linksStep(board,cfg,id,actor,cmd,at,start+172800000,ord)
@@ -37,7 +52,7 @@ for(const mode of ['arcade','live','async'])for(const disc of [false,true])for(c
       expired=attempt.timeout.card
       scored=step(structuredClone(attempt),f,inputDue-1).card
       whiff=step(structuredClone(attempt),missed,inputDue-600).card
-      assert.throws(()=>step(attempt,f,inputDue),/invalid_shot/)
+      checkDelivery((cmd,at)=>step(structuredClone(attempt),cmd,at).card,attempt.card.attempt)
       assert.throws(()=>step(attempt.timeout,f,attempt.deadline),/invalid_shot/)
       assert.equal(attempt.timeout.score,0)
     }else{
@@ -47,7 +62,11 @@ for(const mode of ['arcade','live','async'])for(const disc of [false,true])for(c
       const {inputDue}=card.attempt,expiry=due(s)
       assert(expiry>inputDue)
       assert.equal(recover(lost,inputDue+1),false)
-      assert.throws(()=>run(lost,f,inputDue))
+      checkDelivery((cmd,at)=>{
+        const copy=structuredClone(s)
+        run(copy,cmd,at)
+        return copy.cards[0]
+      },card.attempt)
       assert(recover(lost,expiry))
       expired=lost.cards[0]
       if(mode==='live'){
@@ -83,6 +102,51 @@ for(const mode of ['arcade','live','async'])for(const disc of [false,true])for(c
     assert.equal(shot.score,scored.score)
     assert.equal(scored.done,!!shot.holed)
     assert.deepEqual(disc?scored.ball.p:scored.ball,shot.after)
+  })
+}
+
+for(const elapsed of [1991,2357]){
+  test('Async hole 9 keeps a putt across a slow start acknowledgment, delivery at '+elapsed+' ms',async()=>{
+    const id=uuid(),user=uuid(),cfg=configuration(1,18)
+    const step=(b,intent,ms)=>linksStep(b,cfg,id,user,intent,start+ms,start+86400000,9)
+    let board=step(null,{type:'start'},0)
+    const {card,h}=board
+    card.ball={p:[7.0015,156.602],id:'green',ground:'green',range:[100,100]}
+    card.score=2
+    card.shots=[{seq:1},{seq:2}]
+    const key=uuid(),finishKey=uuid()
+    const begin={type:'begin',key,seq:2,club:5,aim:-4.3}
+    let revision=1
+    const stamp=()=>({segment:9,revision})
+    const view=ms=>({id,phase:'play',me:structuredClone(board.card),h,now:start+ms,...stamp()})
+    const calls=[]
+    const journal=shotJournal({asyncBoard:{stamp},send:async body=>{
+      calls.push(body)
+      const {id:child,op,revision:rev,segment,...fields}=body
+      assert.equal(child,id)
+      if(op==='read')return view(elapsed+100)
+      assert.equal(rev,2)
+      assert.equal(segment,9)
+      board=step(board,{type:op,...fields},elapsed)
+      revision++
+      return view(elapsed+50)
+    }})
+    // The tap is staged before the start acknowledgment supplies the revision.
+    const entry=journal.stage(view(0),finishKey,key,{powerTap:600})
+    board=step(board,begin,0)
+    revision++
+    assert.equal(board.card.attempt.inputDue,start+1800)
+    const ack=view(elapsed-200)
+    const [a,b]=await Promise.all([journal.reconcile(ack,entry),journal.reconcile(ack,entry)])
+    assert.deepEqual(a,b)
+    assert.equal(a.me.score,3)
+    assert.equal(a.me.shots.length,3)
+    assert.equal(a.me.shots[2].powerTap,600)
+    assert.equal(a.me.lastAttempt,key)
+    assert.equal(a.me.attempt,null)
+    assert.equal(calls.length,1)
+    assert.equal(calls[0].key,finishKey)
+    assert.equal(journal.pending,null)
   })
 }
 

@@ -1,3 +1,18 @@
+# Links and Frolf shot delivery · December 27, 2026 · phone smoke pending
+
+The shared engine checks tap values against the original meter and accepts
+delivery until the saved attempt expires. A slow start reply no longer
+consumes the putt input window. Async Links sends a completed hole straight
+to review after the final animation. Redisplaying a saved card keeps its
+clock running.
+
+Both observed delivery delays (1,991 and 2,357 ms) and the looping par
+were reproduced locally. The tests now cover a successful finish, one
+score animation, opponent review, and delayed delivery in all three modes.
+On a phone, refresh before playing, putt from the saved lie and verify
+one stroke per shot and one transition to review after holing out.
+Checkpoint `links-putt-delivery-20261227`.
+
 # Shootin’ Stick Explore · December 27, 2026 · phone smoke pending
 
 Use Explore to pinch or drag the table in Arcade, Live or Async. Freeze Here

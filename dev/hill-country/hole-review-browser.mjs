@@ -18,7 +18,7 @@ assert.equal(putt.holed,true)
 Object.assign(before,{done:false,ball:putt.before,score:before.score-1,ready:0})
 const h=reference(mine.h,config.tee),shots=other.card.shots.map(({at,score,...shot})=>shot)
 const expiresAt=new Date(Date.now()+86400000).toISOString(),players=[{id:me,name:'Jeremy'},{id:peer,name:'Mike'}]
-let finished=false,seen=false,offset=0,attempt,revision=1
+let finished=false,seen=false,offset=0,attempt,revision=1,direct=false
 const ack=Promise.withResolvers(),expired=Promise.withResolvers()
 const calls=[],errors=[]
 const state=()=>({id,matchId:match,game,actor:me,config,segment:finished?2:1,round:finished?2:1,
@@ -67,6 +67,14 @@ try{
     }
     mine.card.lastAttempt=attempt.key
     finished=true
+    if(direct){
+     // A successful response still inside the final putt's playback interval.
+     // The normal path must show the result exactly once before peer review.
+     const finalShot=mine.card.shots.at(-1)
+     finalShot.at=Date.now()-50
+     mine.card.ready=finalShot.at+finalShot.ms
+     return route.fulfill({json:state()})
+    }
     // Simulate the delivery of a stale response after the actual commit.
     return route.fulfill({status:409,json:{error:'delayed:stale_action'}})
    }
@@ -136,6 +144,27 @@ try{
  await next.waitFor()
  assert.equal(calls.filter(c=>c==='delayed_review_begin').length,1)
  console.log('PASS final putt, automatic replay, immediate Skip, scores and reload',mine.card.score,other.card.score)
+ direct=true;finished=false;seen=false;offset=0;attempt=null;calls.length=0
+ await page.goto(tee)
+ await tap.waitFor()
+ await page.locator('#hvScore').evaluate(el=>{
+  window.scoreDisplays=0
+  new MutationObserver(()=>{
+   if(!el.hidden)window.scoreDisplays++
+  }).observe(el,{attributes:true,attributeFilter:['hidden']})
+ })
+ await tap.tap()
+ await tap.tap()
+ await page.locator('#hvScore').waitFor()
+ await page.evaluate(()=>window.dispatchEvent(new Event('online')))
+ await skip.waitFor()
+ assert.equal(await page.evaluate(()=>window.scoreDisplays),1)
+ assert.deepEqual(calls,['state','begin','finish','delayed_review_begin'])
+ await skip.tap()
+ await next.waitFor()
+ await checkLeaders()
+ assert.equal(calls.filter(c=>c==='delayed_review_ack').length,1)
+ console.log('PASS successful putt plays once, then opponent replay and next tee')
  seen=false;offset=0;calls.length=0
  await page.goto(tee)
  await skip.waitFor()

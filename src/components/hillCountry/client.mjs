@@ -378,7 +378,7 @@ async function open(id){
 }
 function render(v){
   if(disposed||olderCard(game,v))return
-  if(hosted&&Number.isFinite(v.now))clockOffset=v.now-Date.now()
+  if(hosted&&v!==game&&Number.isFinite(v.now))clockOffset=v.now-Date.now()
   if(v.phase==='abandoned'){
     shot=null
     return act(lobby)
@@ -451,17 +451,7 @@ function render(v){
   if(!v.me.attempt||localSwing?.key!==v.me.attempt.key)localSwing=null
   if(fresh)return playback([foregroundShot(e,!!v.h.round)],0,false,'Your shot')
   if(e&&now()-at<e.ms)return playback([e],Math.max(0,now()-at),false,last&&!last.mine?'Opponent':'Your shot')
-  if(host?.asyncBoard&&v.phase==='play'&&v.me.done){
-    if(host.asyncBoard.afterHole&&v.completedHole)return host.asyncBoard.afterHole(v.completedHole)
-    if(v.h.round){
-      panelView('Hole '+v.h.number+' complete')
-      paper(panel,v.h,[...v.prior,v.me.score])
-      add('p','Your strokes are recorded. Review your opponent after both finish.','sub')
-      button('Match home',host.asyncBoard.exit)
-      return
-    }
-    return host.asyncBoard.exit()
-  }
+  if(host?.asyncBoard&&v.phase==='play'&&v.me.done)return submittedHole(v)
   if(v.phase==='complete'){
     if(v.review==='sealed'){
       panelView('Hole complete')
@@ -481,6 +471,14 @@ function render(v){
     button('Back to Links',lobby);return
   }
   round(v)
+}
+function submittedHole(v){
+  if(host.asyncBoard.afterHole&&v.completedHole)return host.asyncBoard.afterHole(v.completedHole)
+  if(!v.h.round)return host.asyncBoard.exit()
+  panelView('Hole '+v.h.number+' complete')
+  paper(panel,v.h,[...v.prior,v.me.score])
+  add('p','Your strokes are recorded. Review your opponent after both finish.','sub')
+  button('Match home',host.asyncBoard.exit)
 }
 function scoreRows(v,reveal){
   const card=add('div','','scorecard')
@@ -1066,12 +1064,9 @@ function endMovie(skipped=false){
       const e=events.at(-1)
       const result=side==='self'&&shotSummary(e,game.h)
       const id=game.id
-      if(host?.asyncBoard&&(game.h?.round||host.asyncBoard.afterHole)&&game.me.done){
-        // Use the submitted card even if the other player has already
-        // unlocked the next hole. Never start their next segment here.
-        render(game)
-        return
-      }
+      // This card's final shot has already played. Hand off the submitted
+      // hole without reentering playback or reading a later segment.
+      if(host?.asyncBoard&&game.phase==='play'&&game.me.done)return submittedHole(game)
       await open(id)
       if(result&&game?.id===id&&game.me?.shots.length===e.seq&&!film&&screen==='round'){
         showDistances(result)

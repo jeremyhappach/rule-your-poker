@@ -59,10 +59,9 @@ function whiff(s,i,now){
   const c=s.cards[i]
   commit(s,i,{whiff:true,penalty:0,before:c.ball,after:c.ball,ms:900,trace:[[0,...c.ball.p,0]]},now)
 }
-// The database allows at most 5400 ms for an outstanding swing. Keep the
-// original meter cutoff for accepting inputs at the authoritative read.
-// Only persistence of that decision may cross it. Pre-existing attempts and
-// their frozen recovery plans retain the original deadline.
+// The meter and delivery have separate limits. The database permits an
+// outstanding attempt for 5400 ms, including the wait for the start receipt.
+// The recorded tap still has to fit the club's original meter.
 const saveWindow=5400, clockTolerance=600
 export function due(s) {
   if(s.phase==='invitation')return s.expires
@@ -125,10 +124,11 @@ export function apply(s,user,r,now){
     if(s.mode==='arcade'&&s.h.round)check(now>=(s.notBefore??0),'Wait for the previous shot')
     if(disc)c.attempt=beginDisc(s.h,c,r,now)
     else{
-    check(legal(c.ball,s.h).includes(r.club)&&Number.isFinite(r.aim)&&Math.abs(r.aim)<=360)
+      check(legal(c.ball,s.h).includes(r.club)&&Number.isFinite(r.aim)&&Math.abs(r.aim)<=360)
       c.attempt={key:r.key,at:now,club:r.club,aim:r.aim,due:now+swingDuration(s.h,r.club)+clockTolerance}
     }
     const a=c.attempt
+    // Keep the meter cutoff (including clock tolerance) for miss validation.
     a.inputDue=a.due
     a.due=Math.max(a.inputDue,now+saveWindow)
   }else if(r.op==='finish'){
@@ -140,8 +140,7 @@ export function apply(s,user,r,now){
       check(a.inputDue!==undefined&&now+clockTolerance>=a.inputDue-clockTolerance&&
         r.powerTap===undefined&&r.accuracyTap===undefined,'Invalid miss')
       whiff(s,i,now)
-    }else if(now>=(a.inputDue??a.due))throw Error('Attempt unavailable')
-    else if(disc)commit(s,i,throwDisc(s.h,c,a,r,now),now)
+    }else if(disc)commit(s,i,throwDisc(s.h,c,a,r,now),now)
     else{
       const lastTap=powerOnly(s.h,a.club)?r.powerTap:r.accuracyTap
       check(lastTap<=now-a.at+clockTolerance,'Timing outside attempt')
