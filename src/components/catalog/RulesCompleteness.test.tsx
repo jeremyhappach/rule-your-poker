@@ -10,6 +10,7 @@ import audit from '../../../dev/lobby-catalog/rules-audit-20261104.json';
 // Preserve the historical audit and enumerate additions separately.
 const candidates=vi.hoisted(()=>[
  {game:'bowling',id:'bowling/2',config:{version:'bowling/2'}},
+ {game:'shootin-stick',id:'shootin-stick/1',config:{version:'shootin-stick/1'}},
  {game:'darts',id:'darts/2',config:{version:'darts/2'}},
  {game:'frolf',id:'ptown-frolf/1',config:{version:'ptown-frolf/1'}},
  {game:'charlies-challenge',id:'charlies-challenge/1',config:{version:'charlies-challenge/1'}},
@@ -47,7 +48,7 @@ it('covers the audited registry and current solo additions exactly',()=>{
 it('covers every Async adapter and every explicit Arcade service dispatch',()=>{
  const adapter=readFileSync('server/delayed/adapter.ts','utf8');
  const asyncIds=[...adapter.match(/export type Game=([^;]+)/)![1].matchAll(/'([^']+)'/g)].map(m=>m[1]);
- expect(Object.keys(ASYNC_RULES_GAMES).sort()).toEqual([...asyncIds,'darts','ptown-words','backgammon','chess','five-alive'].sort());
+ expect(Object.keys(ASYNC_RULES_GAMES).sort()).toEqual([...asyncIds,'shootin-stick','darts','ptown-words','backgammon','chess','five-alive'].sort());
  const arcade=readFileSync('server/arcade/service.ts','utf8');
  const dispatched=[...arcade.matchAll(/(?:body|row|input)\.game\s*===\s*'([^']+)'/g)].map(m=>m[1]);
  for(const id of [...asyncIds,...dispatched,'run21','hill-country'])expect(GAME_CATALOG.find(g=>g.id===id)?.rules.load,id).toBeTypeOf('function');

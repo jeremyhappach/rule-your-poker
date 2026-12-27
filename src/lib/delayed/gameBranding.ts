@@ -9,6 +9,7 @@ const artwork=(id:string,theme:string):AsyncGameBrand=>({
   theme,logo:`/game-branding/async-v1/${id}-logo.webp`,motif:`/game-branding/async-v1/${id}-motif.webp`,
 });
 export const ASYNC_GAME_BRANDING:Readonly<Record<string,AsyncGameBrand>>={
+  'shootin-stick':{theme:'#05392e'},
   darts:{theme:'#112934'},
   'hill-country':artwork('hill-country','#073528'),
   '357-drop':{theme:'#080f1e'},

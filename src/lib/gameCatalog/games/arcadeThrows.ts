@@ -12,6 +12,13 @@ export const bowling = {
   artwork:'bowling',
 } satisfies GameDescriptor;
 
+export const stick = {
+  ...solo, modes:['multiplayer','arcade'], moneyModes:['real'], players:{min:2,max:2,selection:'active-roster'},
+  id:'shootin-stick', defaultsKey:'shootin-stick', availability:'shootin-stick', name:'Shootin’ Stick', order:33,
+  rules:{kind:'versioned',key:'shootin-stick',fixedVersion:'shootin-stick/1',load:()=>import('@/components/rules/StickRules')},
+  artwork:'shootin-stick',
+} satisfies GameDescriptor;
+
 export const darts = {
   ...solo, modes:['multiplayer','arcade'], moneyModes:['real'], players:{min:2,max:2,selection:'active-roster'},
   id:'darts', defaultsKey:'darts', availability:'darts', name:'Bullseye', order:32,

@@ -1,6 +1,6 @@
 vi.mock('@/hooks/useQuintzeeAccess',()=>({useQuintzeeAccess:()=>true}));
 vi.mock('@/hooks/usePtownWordsAccess',()=>({usePtownWordsAccess:()=>true}));
-vi.mock('@/hooks/useChessAccess',()=>({useDartsAccess:()=>true,useLinksAccess:()=>true,useChessAccess:()=>state.chessAllowed,useBackgammonAccess:()=>true}));
+vi.mock('@/hooks/useChessAccess',()=>({useStickAccess:()=>true,useDartsAccess:()=>true,useLinksAccess:()=>true,useChessAccess:()=>state.chessAllowed,useBackgammonAccess:()=>true}));
 vi.mock('@/hooks/useBattle31Access',()=>({useBattle31Access:()=>true}));
 vi.mock('@/hooks/useCanastaAccess',()=>({useCanastaAccess:()=>false}));
 // @vitest-environment jsdom
@@ -161,7 +161,7 @@ it('gates Live Frolf setup on a playable course, retaining the Bradley configura
  })));
 });
 
-it.each(['Bullseye','P-Town Links'])('starts real-money %s from Other without exposing Frolf',async name=>{
+it.each(['Shootin’ Stick','Bullseye','P-Town Links'])('starts real-money %s from Other without exposing Frolf',async name=>{
  render(<DealerGameSetup gameId="session" dealerUsername="Dealer" isBot={false} dealerPlayerId="caller" dealerPosition={2}
   configDeadline={new Date(Date.now()+600000).toISOString()} gameSetupTimerSeconds={600} anteDecisionTimerSeconds={30}
   activePlayerCount={2} activeHumanCount={2} realMoney onConfigComplete={()=>{}} onSessionEnd={()=>{}}/>);
@@ -169,7 +169,10 @@ it.each(['Bullseye','P-Town Links'])('starts real-money %s from Other without ex
  expect(screen.queryByText('P-Town Frolf')).toBeNull();
  fireEvent.click(await screen.findByText(name));
  fireEvent.change(await screen.findByLabelText('Match stake ($)'),{target:{value:'11'}});
- if(name==='Bullseye'){
+ if(name==='Shootin’ Stick'){
+  fireEvent.click(screen.getByRole('button',{name:'Start Shootin’ Stick'}));
+  await waitFor(()=>expect(state.configure).toHaveBeenCalledWith(expect.objectContaining({gameType:'shootin-stick',config:{ante_amount:11}})));
+ }else if(name==='Bullseye'){
   fireEvent.change(screen.getByLabelText('Bullseye format'),{target:{value:'Cricket'}});
   fireEvent.click(screen.getByRole('button',{name:'Start Bullseye'}));
   await waitFor(()=>expect(state.configure).toHaveBeenCalledWith(expect.objectContaining({gameType:'darts',config:{ante_amount:11,variant:'Cricket'}})));

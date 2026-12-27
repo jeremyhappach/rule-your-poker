@@ -90,7 +90,7 @@ function describeChange(key:string,before:unknown,after:unknown){
 export function reviewConfiguration(entry:InviteEntry,caps:Capabilities,realMoney=true):{issue:string|null;rules?:unknown}{
  const supported=caps.games.find(g=>g.id===entry.game);
  if(!supported)return {issue:'This game is no longer available. Choose another game or remove it.'};
- if(!realMoney&&supported.realOnly)return {issue:'Bullseye requires a real-money match.'};
+ if(!realMoney&&supported.realOnly)return {issue:(entry.game==='shootin-stick'?'Shootin’ Stick':'Bullseye')+' requires a real-money match.'};
  if(realMoney&&entry.game==='backgammon'&&supported.realQualified===false)return {issue:'Backgammon is currently play money only.'};
  if(supported.fixedStake&&entry.stake!==String(supported.stake))return {issue:'This game requires '+(realMoney?'$'+supported.stake:supported.stake+' play chips')+'.'};
  if(entry.config===undefined)return {issue:null}; // Ordinary new invitations use server defaults.

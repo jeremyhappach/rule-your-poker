@@ -14,7 +14,7 @@ export function ArcadeInfo({game,name,ruleset,children,onOpen,banner=false,trigg
       {banner?<span className="arcade-info-face" aria-hidden="true">i</span>:gameplayTrigger?<GameplayRulesLabel/>:<Info size={21} aria-hidden="true"/>}{triggerLabel&&<span>{triggerLabel}</span>}
     </button></DialogTrigger>
     <DialogContent className="arcade-info"><DialogTitle>{name} · Rules &amp; info</DialogTitle>
-      <DialogDescription>{game!=='yahtzee'?'How to play and compare your scores.':'Coming Soon'}</DialogDescription>
+      <DialogDescription>{game==='shootin-stick'?'Aim, set spin and practice your shots.':game!=='yahtzee'?'How to play and compare your scores.':'Coming Soon'}</DialogDescription>
       {open&&(game==='yahtzee'?<p>Arcade rules will be available when this game launches.</p>:game==='five-alive'?<FiveAliveRules/>:<RulesContent game={game} version={ruleset} mode="arcade"/>)}
       {children}
     </DialogContent>

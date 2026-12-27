@@ -3,6 +3,7 @@ import {AsyncScorecard} from '@/components/frolf/AsyncScorecard';
 import {BRADLEY} from '@/lib/frolf/identity.mjs';
 import {holeNumber} from '@/lib/hillCountry/rounds.mjs';
 import {lazy,Suspense} from 'react';
+const StickReview=lazy(()=>import('../stick/Stick'));
 import {prepareReview,prepareFinaleArt,prepareAsyncTransition,prepareLobbyReturn,preparedTransition,type PreparedReviews} from '@/lib/delayed/preparedTransition';
 import {usePresentedScoreAudio} from '@/hooks/usePresentedScoreAudio';
 import {isLinksRound,SEALED_POLICY,finalReviewAvailable,bonusRoundAvailable,postRoundPath,returnToLobbyPath} from '@/lib/delayed/sealedRounds';
@@ -242,6 +243,7 @@ export function ChildResults({childId,matchId,userId}:Identity){
  const generation=useRef(0);
  const [wordsAdjusted,setWordsAdjusted]=useState(false),[wordsScores,setWordsScores]=useState<Record<string,number>>({}),[wordsFinal,setWordsFinal]=useState<WordsSnapshot|null>(prepared?.reviews?.finalBoard??null),[wordsTab,setWordsTab]=useState<ShellTabId>('cards');
  const [wordsReview,setWordsReview]=useState<ReturnType<typeof wordsFinalReview>|null>(()=>prepared?.reviews?.finalBoard?wordsFinalReview(prepared.reviews.events,prepared.reviews.finalBoard,childId,matchId,userId):null);
+ const [stickReviewed,setStickReviewed]=useState('');
  const [chessReview,setChessReview]=useState<ChessSnapshot|null>(prepared?.chessFinal??null),[chessContinued,setChessContinued]=useState(query.has('chess-reviewed')),[historyOpen,setHistoryOpen]=useState(false);
  const [fiveAliveReviewed,setFiveAliveReviewed]=useState(false);
  useEffect(()=>setFiveAliveReviewed(false),[childId]);
@@ -290,7 +292,8 @@ export function ChildResults({childId,matchId,userId}:Identity){
  const finalSaved=useRef<string|null>(null),[confirmed,setConfirmed]=useState(false),[finalRetry,setFinalRetry]=useState(0);
  const automaticEnding=state?.orderedReviews===true&&replayFrom===null;
  const manualDismiss=home?.policyVersion===SEALED_POLICY&&!automaticEnding;
- const overlayPlaying=overlay&&!reviewingFiveAlive&&(!wordsReview||wordsAdjusted);
+ const stickPlaying=child?.game==='shootin-stick'&&child.terminal&&stickReviewed!==childId;
+ const overlayPlaying=overlay&&!stickPlaying&&!reviewingFiveAlive&&(!wordsReview||wordsAdjusted);
  const reduced=useReduced(),play=usePlayback(reduced?1200:6000,overlayPlaying?'overlay:'+childId:'waiting',overlayPlaying),busy=useRef(false);
  const completeContinuation=useCallback(async()=>{
   if(child?.terminal){await load(true);return;}
@@ -298,15 +301,16 @@ export function ChildResults({childId,matchId,userId}:Identity){
   const prepared=await prepareAsyncTransition(path,userId);
   if(ticket===generation.current)navigate(prepared.asyncDestination??path,{replace:true,state:prepared});
  },[child?.terminal,child?.round,load,navigate,matchId,childId,userId]);
- useEffect(()=>{if(wordsReview&&!wordsAdjusted||reviewingFiveAlive||historyOpen||!overlay||(manualDismiss?!confirmed:!confirmed&&!play.done)||busy.current||!home||document.hidden||!navigator.onLine)return;busy.current=true;const ticket=generation.current;void (final&&!final.seen&&finalSaved.current!==final.id?delayedRpc('delayed_review_ack',{p_event:final.id}).then(()=>{finalSaved.current=final.id;}):Promise.resolve())
+ useEffect(()=>{if(stickPlaying||wordsReview&&!wordsAdjusted||reviewingFiveAlive||historyOpen||!overlay||(manualDismiss?!confirmed:!confirmed&&!play.done)||busy.current||!home||document.hidden||!navigator.onLine)return;busy.current=true;const ticket=generation.current;void (final&&!final.seen&&finalSaved.current!==final.id?delayedRpc('delayed_review_ack',{p_event:final.id}).then(()=>{finalSaved.current=final.id;}):Promise.resolve())
   .then(()=>delayedRpc<Home>('delayed_home',{p_match:matchId}))
   .then(async fresh=>{if(ticket!==generation.current)return;const path='/delayed/'+matchId+(mayViewFinale(fresh)?'?finale=1'+(automaticEnding?'&auto=1':''):'');const state=await prepareAsyncTransition(path,userId);if(ticket===generation.current)navigate(state?.asyncDestination??path,{replace:true,state});})
-  .catch(()=>{if(ticket!==generation.current)return;busy.current=false;setConfirmed(false);setError('Unable to confirm viewing. Please try again.');});},[wordsReview,wordsAdjusted,reviewingFiveAlive,historyOpen,overlay,play.done,manualDismiss,confirmed,final,home,matchId,navigate,automaticEnding,finalRetry]);
+  .catch(()=>{if(ticket!==generation.current)return;busy.current=false;setConfirmed(false);setError('Unable to confirm viewing. Please try again.');});},[stickPlaying,wordsReview,wordsAdjusted,reviewingFiveAlive,historyOpen,overlay,play.done,manualDismiss,confirmed,final,home,matchId,navigate,automaticEnding,finalRetry]);
  if(error&&!home)return <main className="delayed-page"><p role="alert">{error}</p><Link to={'/delayed/'+matchId}>Match home</Link></main>;
  if(!home||!state||!child)return <AsyncTurnStage matchId={matchId} title={error||'Loading saved result…'}>{error&&<button onClick={()=>void load()}>Retry</button>}</AsyncTurnStage>;
  const queue=reviewQueue(state,home),pendingReview=queue[0];
  const skipFinalId=child.terminal&&!child.bonusAvailable&&!state.bonusAvailable&&!child.playable&&!final?.seen&&final?.id===child.reviewId?child.reviewId:undefined;
  if(reviewingFiveAlive)return <FiveAliveSession mode="async" id={childId} matchId={matchId} userId={userId} opponentName={home.players.find(p=>p.id!==userId)?.name??'Opponent'} reviewOnly skipFinalId={skipFinalId} onReviewsComplete={finishFiveAlive}/>;
+ if(stickPlaying)return <Suspense fallback={<AsyncTurnStage matchId={matchId} title="Opening final turn…"/>}><StickReview key={childId} {...{matchId,userId,childId}} onReviewed={()=>setStickReviewed(childId)}/></Suspense>;
  if(chessReview&&!chessContinued)return <ChessFinalReview view={chessReview} matchId={matchId} onContinue={()=>{setChessContinued(true);setOverlay(true);}}/>;
  const event=wordsReview?.event??(state.orderedReviews?pendingReview:state.events.filter(e=>e.kind==='attempt').at(-1));
  if(!overlay&&event)return <AttemptReview key={[userId,matchId,childId,event.id].join(':')} {...{childId,matchId,userId,event,home,skipFinalId}}
@@ -373,7 +377,7 @@ export function MatchFinale({matchId,userId}:{matchId:string;userId:string}){
   </figure><strong>{winner?home.players.find(p=>p.id===winner)?.name+' wins '+money(Math.abs(home.net)):'Draw · $0'}</strong>
   {home.realMoney&&home.receipt&&<p>Balances have been settled</p>}
   {!showBreakdown&&<button className="async-result-ok" onClick={()=>setConfirmed(true)}>OK</button>}
-  <ol className="async-finale-breakdown">{home.lineup.map(c=><li key={c.id}>{c.ordinal}. {c.game==='hill-country'?(c.config.version==='ptown-frolf/1'?'P-Town Frolf':'P-Town Links'):c.game}{c.game==='chess'&&c.result?.reason==='timeout_forfeit'?' · '+(home.players.find(p=>p.id!==c.result?.winner)?.name??'Player')+' timed out':''} · {c.result?.delta?c.result.delta>0?'W':'L':'T'} {money(c.result?.delta??0)}</li>)}</ol>
+  <ol className="async-finale-breakdown">{home.lineup.map(c=><li key={c.id}>{c.ordinal}. {c.game==='shootin-stick'?'Shootin’ Stick':c.game==='hill-country'?(c.config.version==='ptown-frolf/1'?'P-Town Frolf':'P-Town Links'):c.game}{c.game==='chess'&&c.result?.reason==='timeout_forfeit'?' · '+(home.players.find(p=>p.id!==c.result?.winner)?.name??'Player')+' timed out':''} · {c.result?.delta?c.result.delta>0?'W':'L':'T'} {money(c.result?.delta??0)}</li>)}</ol>
   {showBreakdown&&<div className="async-finale-exit">{ackError&&<p role="alert">{ackError} <button onClick={acknowledgeFinale}>Retry acknowledgement</button></p>}<div className="delayed-actions">{runbackEligible&&<RunbackLink matchId={matchId} returnTo={'/delayed/'+matchId+'?finale=1'} primary/>}<Link className={runbackEligible?'delayed-secondary':'delayed-primary'} to={returnToLobbyPath(home)}>Return to Lobby</Link></div></div>}
  </div></FullscreenGameShell></div>;
 }

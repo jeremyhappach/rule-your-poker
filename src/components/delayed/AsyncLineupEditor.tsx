@@ -31,7 +31,7 @@ export function AsyncLineupEditor({lineup,caps,reviews,source,realMoney,locked,c
   const invalidStake=!!editing&&!/^[1-9][0-9]{0,3}$/.test(editing.stake);
   const valid=!!editing&&(!golf||!!round)&&!issue&&!invalidStake;
   const name=disc?'P-Town Frolf':editing?inviteGameName(editing.game):'';
-  const newEntry=(game:string):InviteEntry=>({key:editing?.key??crypto.randomUUID(),game,stake:source&&editing&&!caps.games.find(c=>c.id===game)?.fixedStake?editing.stake:String(caps.games.find(c=>c.id===game)?.stake??5),...(source||game==='darts'||game==='mega-card-golf'||game==='hill-country'?{config:structuredClone(caps.games.find(c=>c.id===game)?.rules??null)}:{})});
+  const newEntry=(game:string):InviteEntry=>({key:editing?.key??crypto.randomUUID(),game,stake:source&&editing&&!caps.games.find(c=>c.id===game)?.fixedStake?editing.stake:String(caps.games.find(c=>c.id===game)?.stake??5),...(source||game==='shootin-stick'||game==='darts'||game==='mega-card-golf'||game==='hill-country'?{config:structuredClone(caps.games.find(c=>c.id===game)?.rules??null)}:{})});
   const edit=(entry:InviteEntry,frolf=(entry.config as RoundConfig)?.course===BRADLEY)=>{setPickingDisc(frolf);setEditing(structuredClone(entry));setStage('configure');};
   const commit=()=>{if(!valid||locked)return;onChange(index<0?[...lineup,editing!]:lineup.map(c=>c.key===editing!.key?editing!:c));setEditing(null);setStage('review');};
   const remove=(key:string)=>{onChange(lineup.filter(c=>c.key!==key));setEditing(null);setStage('review');};
@@ -61,6 +61,7 @@ export function AsyncLineupEditor({lineup,caps,reviews,source,realMoney,locked,c
         {editing.game==='backgammon'&&!invalidStake&&<small>Single 1× · Gammon 2× · Backgammon 3× · Maximum loss {realMoney?'$':''}{Number(editing.stake)*3} · No doubling cube</small>}
         {invalidStake&&<p id={'stake-error-'+editing.key} role="alert">Stake must be a whole number from 1 to 9,999.</p>}
         {editing.game==='mega-card-golf'&&!!editing.config&&<MegaCompetitionSettings courses={caps.games.find(g=>g.id===editing.game)?.courses??[]} value={editing.config as MegaCompetitionConfig} disabled={locked} onChange={config=>setEditing({...editing,config})}/>}
+        {editing.game==='shootin-stick'&&<p>One rack · Call ball, pocket and route · Submit your whole turn within 72 hours.</p>}
         {editing.game==='darts'&&<DartsFormat value={String((editing.config as {variant?:string})?.variant??'501')} onChange={variant=>setEditing({...editing,config:{...(settings?.rules as object),variant}})}/>}
         {golf&&<>
           {disc?<FrolfPicker value={round} onChange={config=>setEditing({...editing,config})}/>:<CoursePicker value={round} onChange={config=>setEditing({...editing,config})}/>}

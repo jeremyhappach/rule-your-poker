@@ -1,3 +1,12 @@
+# Shootin’ Stick · December 27, 2026 · phone smoke pending
+
+[Financial release gate PASS](SHOOTIN_STICK_QUALIFICATION.md) for two eligible
+humans in real-money Live and Async. [Rules and controls](SHOOTIN_STICK_SPEC.md)
+cover binding called routes, a single rack, complete Async turns and unlimited
+Arcade practice. The installed migration keeps all three entry points closed
+until the production client is verified and the shared switch is opened.
+Checkpoint `shootin-stick-v1-20261227`.
+
 # Bullseye throw animation · December 27, 2026 · phone smoke pending
 
 Your dart now lands without a Skip button in Arcade, Live and Async. The action

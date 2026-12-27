@@ -138,6 +138,21 @@ it('requires course selection before configuring an Async Frolf invitation',asyn
  expect(sends()[0][1]).toMatchObject({p_real_money:false,p_lineup:[{game:'hill-country',stake:5,config:discConfig(18,'back')}]});
 });
 
+it('sends the frozen 8-ball rules and stake from the Async picker',async()=>{
+ const prior=mock.rpc.getMockImplementation()!;
+ const rules={version:'shootin-stick/1',bindingRoutes:true,variant:'8-ball'};
+ mock.rpc.mockImplementation(async(name:string,args:any)=>name==='delayed_capabilities'?
+  {enabled:true,fake_money_only:false,max_children:32,games:[{id:'run21',stake:5},
+   {id:'shootin-stick',stake:5,realQualified:true,realOnly:true,rules}]}:prior(name,args));
+ await mount();
+ pick('shootin-stick');
+ fireEvent.change(screen.getByLabelText('Stake 1'),{target:{value:'12'}});
+ ok();opponent();
+ fireEvent.click(screen.getByRole('button',{name:'Send Invite'}));
+ await waitFor(()=>expect(sends()).toHaveLength(1));
+ expect(sends()[0][1]).toMatchObject({p_real_money:true,p_lineup:[{game:'shootin-stick',stake:12,config:rules}]});
+});
+
 it('admits Bullseye and Links together with frozen format, course, stakes and real-money consent',async()=>{
  const prior=mock.rpc.getMockImplementation()!;
  mock.rpc.mockImplementation(async(name:string,args:any)=>name==='delayed_capabilities'?

@@ -60,7 +60,7 @@ export const AnteUpDialog = ({
   const isCribbageGame = gameType === 'cribbage';
   const isGinRummyGame = gameType === 'gin-rummy' || gameType === 'ginrummy';
   const isYahtzeeGame = gameType === 'yahtzee';
-  const isMegatouch = gameType === 'darts' || gameType === 'hill-country' || gameType === 'backgammon' || ['six-card-golf','race-poker','battle-31','quintzee','ptown-words','boxdrop','trip-flip','take-two', 'royal-flash', 'eleven-up', 'tri-towers', 'run21'].includes(gameType ?? '');
+  const isMegatouch = gameType === 'shootin-stick' || gameType === 'darts' || gameType === 'hill-country' || gameType === 'backgammon' || ['six-card-golf','race-poker','battle-31','quintzee','ptown-words','boxdrop','trip-flip','take-two', 'royal-flash', 'eleven-up', 'tri-towers', 'run21'].includes(gameType ?? '');
   const isFarkleGame = gameType === 'farkle';
   
   const getGameDisplayName = () => {
@@ -71,6 +71,7 @@ export const AnteUpDialog = ({
     if (isGinRummyGame) return 'Gin Rummy';
     if (isYahtzeeGame) return 'Yahtzee';
     if (isFarkleGame) return 'Farkle';
+    if (gameType === 'shootin-stick') return 'Shootin’ Stick';
     if (gameType === 'darts') return 'Bullseye';
     if (gameType === 'hill-country') return 'P-Town Links';
     if (gameType === 'backgammon') return 'Backgammon';

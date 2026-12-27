@@ -4,6 +4,7 @@ import {NotificationBell} from '@/components/delayed/NotificationBell';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {ArrowLeft,Gamepad2,Info} from 'lucide-react';
+import {useStickAccess} from '@/hooks/useChessAccess';
 import {ArcadeTile} from './ArcadeTile';
 import {loadArtwork,type Artwork,type ArcadeGame} from '@/lib/arcade/artwork';
 import {ARCADE_GAMES} from '@/lib/gameCatalog';
@@ -11,6 +12,7 @@ import {visibleSections} from '@/lib/arcade/lobbyLayout';
 import {useArcadeLobbyLayout} from '@/hooks/useArcadeLobbyLayout';
 import '@/lib/arcade/arcade.css';
 export function ArcadeSwitchboard({userId,embedded=false}:{userId:string;embedded?:boolean}){
+ const stick=useStickAccess(null);
  const layout=useArcadeLobbyLayout(userId);
  const preview=import.meta.env.DEV&&import.meta.env.VITE_FROLF_PLAYTEST;
  const [artwork,setArtwork]=useState<Artwork[]>([]),[error,setError]=useState('');
@@ -34,7 +36,7 @@ export function ArcadeSwitchboard({userId,embedded=false}:{userId:string;embedde
     </a>
   )}
   {!layout.snapshot&&!layout.error&&<p role="status">Loading games…</p>}
-  {layout.snapshot&&visibleSections(layout.snapshot.layout,ARCADE_GAMES).filter(section=>section.games.length>0).map(section=><section className="arcade-section" key={section.id} aria-labelledby={'arcade-section-'+section.id}>
+  {layout.snapshot&&visibleSections(layout.snapshot.layout,ARCADE_GAMES.filter(g=>g.id!=='shootin-stick'||stick)).filter(section=>section.games.length>0).map(section=><section className="arcade-section" key={section.id} aria-labelledby={'arcade-section-'+section.id}>
   <h2 id={'arcade-section-'+section.id} className="sr-only">{section.label}</h2>
   <div className="midnight-tile-grid">{section.games.map(g=>{
    if(preview&&g.id==='frolf')return null;

@@ -7,8 +7,8 @@ import fixture from '../../../dev/lobby-catalog/production-fixture.json';
 import evidence from '../../../dev/lobby-catalog/admission-evidence.json';
 describe('integrated catalog parity',()=>{
  it('covers exactly deployed defaults and enabled Arcade games without activating placeholders',()=>{
- expect(GAME_CATALOG.filter(g=>!['bowling','darts','hill-country','frolf','charlies-challenge','backgammon','chess','river-city-run','ship-cap-voyage','horses-blitz','357-drop','crib-lab','chucky-showdown','ptown-words','quintzee','canasta','six-card-golf','battle-31','race-poker','mega-card-golf'].includes(g.id)).map(g=>g.defaultsKey).sort()).toEqual([...fixture.defaults.map(g=>g.game_type),'five-alive'].sort());
- expect(ARCADE_GAMES.filter(g=>!['bowling','darts','hill-country','frolf','charlies-challenge','river-city-run','ship-cap-voyage','horses-blitz','357-drop','crib-lab','chucky-showdown','mega-card-golf','quintzee'].includes(g.id)).map(g=>g.id).sort()).toEqual([...new Set(fixture.arcadeRules.filter(r=>r.enabled).map(r=>r.game)),'five-alive'].sort());
+ expect(GAME_CATALOG.filter(g=>!['bowling','shootin-stick','darts','hill-country','frolf','charlies-challenge','backgammon','chess','river-city-run','ship-cap-voyage','horses-blitz','357-drop','crib-lab','chucky-showdown','ptown-words','quintzee','canasta','six-card-golf','battle-31','race-poker','mega-card-golf'].includes(g.id)).map(g=>g.defaultsKey).sort()).toEqual([...fixture.defaults.map(g=>g.game_type),'five-alive'].sort());
+ expect(ARCADE_GAMES.filter(g=>!['bowling','shootin-stick','darts','hill-country','frolf','charlies-challenge','river-city-run','ship-cap-voyage','horses-blitz','357-drop','crib-lab','chucky-showdown','mega-card-golf','quintzee'].includes(g.id)).map(g=>g.id).sort()).toEqual([...new Set(fixture.arcadeRules.filter(r=>r.enabled).map(r=>r.game)),'five-alive'].sort());
  expect(new Set(GAME_CATALOG.map(g=>g.id)).size).toBe(GAME_CATALOG.length);
  expect(findGame('holm')?.id).toBe('holm-game');expect(findGame('357')?.defaultsKey).toBe('3-5-7');expect(findGame('six-card-golf')).toMatchObject({availability:'six-card-golf',modes:['multiplayer'],players:{min:2,max:4}});expect(isDiscovered(findGame('six-card-golf')!,{})).toBe(false);
  });
@@ -38,8 +38,8 @@ describe('integrated catalog parity',()=>{
  if(!game.modes.includes('multiplayer')){expect(['charlies-challenge','river-city-run','ship-cap-voyage','horses-blitz','357-drop','mega-card-golf','chucky-showdown','crib-lab','five-alive','frolf','bowling']).toContain(game.id);expect(eligibility(game,{players:1,humans:1},access)).toBe('Arcade only');expect(isDiscovered(game,{})).toBe(false);return;}
  expect(eligibility(game,{players:0,humans:0},access)).not.toBeNull();
  expect(eligibility(game,{players:game.players.max+1,humans:2},access)).not.toBeNull();
- expect(eligibility(game,{players:game.players.min,humans:game.players.min,realMoney:game.id==='darts'},access)).toBeNull();
- if(game.id==='darts')expect(eligibility(game,{players:2,humans:2,realMoney:false},access)).toBe('Real money only');
+ expect(eligibility(game,{players:game.players.min,humans:game.players.min,realMoney:['shootin-stick','darts'].includes(game.id)},access)).toBeNull();
+ if(['shootin-stick','darts'].includes(game.id))expect(eligibility(game,{players:2,humans:2,realMoney:false},access)).toBe('Real money only');
  if(game.availability!=='existing-setup'){expect(isDiscovered(game,{})).toBe(false);expect(eligibility(game,{players:2,humans:2},{})).toBe('Currently unavailable');}
  });
  it('allows exactly one bot at a two-seat play-money Backgammon table',()=>{

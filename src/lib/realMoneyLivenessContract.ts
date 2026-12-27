@@ -1,7 +1,7 @@
 import type { DealerGameType } from '@/lib/dealerGameSetupAuthority';
 
 // Games outside this legacy registry have separate admission and recovery owners.
-type RealMoneyDealerGameType = Exclude<DealerGameType, 'darts' | 'hill-country' | 'run21' | 'tri-towers' | 'eleven-up' | 'royal-flash' | 'take-two' | 'canasta' | 'six-card-golf' | 'race-poker' | 'battle-31' | 'quintzee'|'backgammon'|'chess'|'ptown-words'|'boxdrop'|'trip-flip'|'crib-lab' | 'chucky-showdown' | 'mega-card-golf'>;
+type RealMoneyDealerGameType = Exclude<DealerGameType, 'shootin-stick' | 'darts' | 'hill-country' | 'run21' | 'tri-towers' | 'eleven-up' | 'royal-flash' | 'take-two' | 'canasta' | 'six-card-golf' | 'race-poker' | 'battle-31' | 'quintzee'|'backgammon'|'chess'|'ptown-words'|'boxdrop'|'trip-flip'|'crib-lab' | 'chucky-showdown' | 'mega-card-golf'>;
 
 export type RecoveryOwner =
   | 'canonical_timers'

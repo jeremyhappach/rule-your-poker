@@ -1,3 +1,12 @@
+## Shootin’ Stick
+
+[Physics and rules](../../src/lib/stick/engine.mjs) serve the three modes.
+[Stick](../../src/components/stick/Stick.tsx) handles controls and playback in
+the shared shell. The [authenticated service](../../server/arcade/stick.mjs)
+resolves the shot. [PostgreSQL](../../supabase/migrations/20261227171445_shootin_stick.sql)
+owns revisions, turn submission, recovery and settlement.
+[Proofs and activation](SHOOTIN_STICK_QUALIFICATION.md) cover all three entries.
+
 ## P-Town Links Async hole results
 
 [AsyncLinks](../../src/components/hillCountry/AsyncLinks.tsx) hands the submitted

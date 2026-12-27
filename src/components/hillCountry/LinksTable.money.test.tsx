@@ -20,6 +20,11 @@ vi.mock('./GolfArcade',()=>({CourseSurface:({liveBoard}:any)=>{
  state.present.mockImplementation(liveBoard.presented);
  return <div>Hole</div>;
 }}));
+vi.mock('../stick/Stick',()=>({StickBoard:({onView,onPresented}:any)=>{
+ state.snapshot.mockImplementation(({revision,table})=>onView({seq:revision,table}));
+ state.present.mockImplementation(onPresented);
+ return <div>Pool</div>;
+}}));
 vi.mock('../darts/DartsMatch',()=>({DartsBoard:({onView,onPresented}:any)=>{
  state.snapshot.mockImplementation(({revision,table})=>onView({seq:revision,table,card:{score:0},rival:{score:2}}));
  state.present.mockImplementation(()=>onPresented({result:'You won'}));
@@ -27,11 +32,13 @@ vi.mock('../darts/DartsMatch',()=>({DartsBoard:({onView,onPresented}:any)=>{
 }}));
 
 afterEach(()=>{cleanup();vi.clearAllMocks();state.cursor='pending';});
-it.each(['darts','hill-country'])('retains %s until the board, transfer and server finish, then removes play',game=>{
+it.each(['shootin-stick','darts','hill-country'])('retains %s until the board, transfer and server finish, then removes play',async game=>{
  const complete=vi.fn(),active=vi.fn(),darts=game==='darts';
- const renderTable=(ended=false)=><LinksTable darts={darts} dealerGameId="deal" userId="a" sessionEnded={ended}
+ const stick=game==='shootin-stick';
+ const renderTable=(ended=false)=><LinksTable stick={stick} darts={darts} dealerGameId="deal" userId="a" sessionEnded={ended}
   activeTab="cards" setActiveTab={vi.fn()} onTerminalComplete={complete} onTerminalActive={active}/>;
  const ui=render(renderTable());
+ if(stick)await screen.findByText('Pool');
  const table={id:'deal',identity:{sessionId:'session',roundId:'round'},stake:9,realMoney:true,finished:false,
    players:[{id:'p',name:'A',userId:'a',chips:9},{id:'q',name:'B',userId:'b',chips:-9}],
    winner:'p',settlement:{p:9,q:-9},financial:{resultId:'result',batch:{
@@ -45,7 +52,7 @@ it.each(['darts','hill-country'])('retains %s until the board, transfer and serv
  expect(state.emit).toHaveBeenCalledTimes(1);
  act(()=>{state.snapshot({revision:9,table:{...table,finished:true}});});
  expect(complete).not.toHaveBeenCalled();
- expect(screen.getByText(darts?'Board':'Hole')).toBeTruthy();
+ expect(screen.getByText(stick?'Pool':darts?'Board':'Hole')).toBeTruthy();
  state.cursor='settled';
  ui.rerender(renderTable());
  expect(complete).toHaveBeenCalledWith(game+'|winseq|session|deal|1|result|round');
@@ -53,5 +60,5 @@ it.each(['darts','hill-country'])('retains %s until the board, transfer and serv
  expect(complete).toHaveBeenCalledTimes(1);
  expect(state.celebrate).toHaveBeenCalledTimes(1);
  ui.rerender(renderTable(true));
- expect(screen.queryByText(darts?'Board':'Hole')).toBeNull();
+ expect(screen.queryByText(stick?'Pool':darts?'Board':'Hole')).toBeNull();
 });

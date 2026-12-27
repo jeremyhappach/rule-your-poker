@@ -133,6 +133,7 @@ function MatchHome({id,userId}:{id:string;userId:string}){
      </span>}}/>
      <div id={panelId} hidden={!expanded} className="async-completed-details">{scores}{expanded&&card}{c.game==='backgammon'&&c.result&&<p>{backgammonOutcome(c.stake,c.result.delta,c.result.reason)}</p>}{c.game==='five-alive'&&expanded&&<FiveAliveMatchWords key={c.id} childId={c.id} revision={c.revision} opponentName={home.players.find(p=>p.id!==userId)?.name??'Opponent'}/>}{c.game==='chess'&&<ChessHistoryButton mode="async" matchId={id} id={c.id}/>} {timeoutLabel&&<p>{timeoutLabel}</p>}</div>
     </>:<><AsyncGameHeader game={c.game} name={c.game==='hill-country'&&c.config.course===BRADLEY?'P-Town Frolf':gameName(c.game)} stake={c.stake} realMoney={home.realMoney}/>
+    {c.game==='shootin-stick'&&<p>8-ball · Called routes · 72 hours per turn</p>}
     {c.game==='darts'&&<p>{String(c.config.variant)} · Up to three darts per visit · 72 hours</p>}
     {c.game==='backgammon'&&!c.terminal&&<p>Maximum loss {home.realMoney?'$':''}{3*c.stake} · No doubling cube</p>}
     {scores}{card}
@@ -173,6 +174,7 @@ function RemoveMatch({id,refresh}:{id:string;refresh:()=>void}){
  return <section className="delayed-accept-card" aria-label="Delete play-money match">{confirm?<><h3>Delete this match for both players?</h3><p>This ends unfinished play and removes the match from both players’ lists. It does not create a payout or undo a completed result. History is retained.</p><div className="delayed-actions"><button className="delayed-secondary" disabled={pending} onClick={()=>setConfirm(false)}>Keep match</button><button className="delayed-danger" disabled={pending} onClick={()=>void remove()}>{pending?'Deleting…':'Delete for both players'}</button></div></>:<button className="delayed-secondary" onClick={()=>setConfirm(true)}>Delete play-money match</button>}{error&&<p role="alert">{error}</p>}</section>;
 }
 
+const StickTurn=lazy(()=>import('@/components/stick/Stick'));
 const DartsTurn=lazy(()=>import('@/components/darts/DartsMatch'));
 const LinksTurn=lazy(()=>import('@/components/hillCountry/AsyncLinks'));
 function ChildTurn({childId,matchId,userId}:{childId:string;matchId:string;userId:string}){
@@ -185,6 +187,7 @@ function ChildTurn({childId,matchId,userId}:{childId:string;matchId:string;userI
  const child=home?.lineup.find(c=>c.id===childId);
  useUpdates(userId,matchId,refresh,child?.game!=='ptown-words');
  if(!child)return error?<AsyncTurnStage matchId={matchId} title={error}/>:<AsyncTurnEntry/>;
+ if(child.game==='shootin-stick')return <Suspense fallback={<AsyncTurnEntry/>}><StickTurn key={userId+':'+childId} {...{childId,matchId,userId}}/></Suspense>;
  if(child.game==='darts')return <Suspense fallback={<AsyncTurnEntry/>}><DartsTurn key={userId+':'+childId} {...{childId,matchId,userId}}/></Suspense>;
  if(child.game==='hill-country')return <Suspense fallback={<AsyncTurnEntry/>}><LinksTurn expectedRound={expectedRound} home={home!} disc={child.config.course===BRADLEY} key={userId+':'+childId} {...{childId,matchId,userId}}/></Suspense>;
  if(child.game==='five-alive')return <FiveAliveSession key={userId+':'+childId} mode="async" id={childId} userId={userId} matchId={matchId} expectedRound={expectedRound} opponentName={home!.players.find(p=>p.id!==userId)?.name??'Opponent'}/>;

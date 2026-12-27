@@ -47,7 +47,7 @@ export function ArcadeTile({original=false, compact=false, artwork, ...props}: C
   const frame = compact ? 'midnight-tile midnight-arcade-tile' : 'arcade-tile arcade-banner-tile';
 
   return <article data-original={original || undefined} className={frame + (banner?.embeddedInfo ? ' arcade-tile--embedded-info' : '')}>
-    <Link className="arcade-banner-link" to={'/arcade/' + game} aria-label={name + ' leaderboard'}>
+    <Link className="arcade-banner-link" to={'/arcade/' + game} aria-label={game==='shootin-stick'?name+' practice':name+' leaderboard'}>
       {!compact && <h2 className="sr-only">{name}</h2>}
       {image ? <img className="arcade-banner-art" alt="" decoding="async" {...image}/>
         : <GameMark game={game} name={name}/>}

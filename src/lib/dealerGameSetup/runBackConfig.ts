@@ -15,6 +15,10 @@ export function resolveExactRunBackConfig(gameType: string, value: unknown, deal
     return { ante_amount: config.ante_amount, runBackDealerGameId: id };
   }
   if (gameType === 'quintzee') return config.theme === 'classic' || config.theme === 'modern' ? { ante_amount: config.ante_amount, theme: config.theme } : null;
+  if(gameType==='shootin-stick'){
+    const rules=config.rules as Record<string,unknown>|undefined;
+    return rules?.version==='shootin-stick/1'&&rules.bindingRoutes===true&&config.realMoney===true?{ante_amount:config.ante_amount}:null;
+  }
   if(gameType==='darts'){
     const rules=config.rules as Record<string,unknown>|undefined;
     return rules?.version==='darts/2'&&['501','301','Cricket'].includes(String(rules.variant))

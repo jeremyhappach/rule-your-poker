@@ -1,3 +1,13 @@
+# December 27, 2026 · Shootin’ Stick
+
+Jeremy approved binding routes. The server follows the moving ball through
+each declared transfer, deflection and cushion in order. A different path
+misses the call even if the named ball falls in the selected pocket. Only a
+legal made call assigns groups after the break. Async saves accepted shots
+privately and publishes a complete turn on submission. Expiry publishes an
+already closed turn, preserving its result. The viewer's review cursor never
+changes gameplay or extends the deadline. See [rules](SHOOTIN_STICK_SPEC.md).
+
 # December 26, 2026 · Bullseye multiplayer
 
 Live and Async alternate complete visits with one 72-hour deadline per

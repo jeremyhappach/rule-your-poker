@@ -35,7 +35,7 @@ export function isPokerVariantFamily(gameType: string | null | undefined): boole
  */
 export const CANONICAL_SHELL_FAMILY = new Set<string>([
   'canasta',
-  'hill-country','darts',
+  'hill-country','darts','shootin-stick',
   'crib-lab',
   'chucky-showdown',
   ...POKER_VARIANT_FAMILY,

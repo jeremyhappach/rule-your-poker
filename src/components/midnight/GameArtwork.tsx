@@ -1,3 +1,4 @@
+import {throwURL} from '@/lib/arcade/throwMedia.mjs';
 import bullseye from '@/assets/arcade-throws/bullseye-480.webp';
 import {useId} from 'react';
 import './midnight.css';
@@ -31,6 +32,7 @@ function Die({n,x,y,size=45,fill}:{n:number;x:number;y:number;size?:number;fill:
 }
 export function GameArtwork({game,className='',surface='motif'}:{game:string;className?:string;surface?:'motif'|'picker'|'setup'}){
   const id=useId().replace(/:/g,''),paper=id+'paper',gold=id+'gold';
+  if(game==='shootin-stick')return <img className={'midnight-art '+className} src={throwURL('shootin-stick')} alt="" aria-hidden="true"/>;
   if(game==='darts')return <img className={'midnight-art midnight-existing-art '+className} src={bullseye} alt="" aria-hidden="true"/>;
   if(game==='charlies-challenge')return <img className={'midnight-art midnight-existing-art '+className} src="/charlies-challenge/Turtle_Hero_Lineup.jpg" alt="" aria-hidden="true"/>;
   if(game==='holm-game')return <img className={'midnight-art midnight-holm-cards '+className} src="/game-branding/holm-approved-cards.webp" alt="" aria-hidden="true"/>;

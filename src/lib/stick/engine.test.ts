@@ -1,0 +1,98 @@
+import {describe,it,expect} from 'vitest';
+import {free,guide,judge,made,play,rack,simulate,validCall} from './engine.mjs';
+import {stick} from '../../../server/arcade/stick.mjs';
+
+const fresh=()=>rack('12345678');
+const direct={ball:3,pocket:0,route:[3]};
+const pot=['pot',3,0],hit=['hit',0,3];
+const shot={action:'shot',spin:[0,0],angle:-Math.PI/2,power:1};
+const open=()=>({...fresh(),breaking:false,hand:null});
+function outcome(events:unknown[],call:unknown=direct,board:any=open()){
+ const balls=board.balls.slice();
+ for(const [kind,i] of events as [string,number][])if(kind==='pot')balls[i]=null;
+ return judge(board,0,call,{events,balls});
+}
+describe('Shootin’ Stick / 1',()=>{
+ it('breaks an open rack with the eight centered and opposite corner groups',()=>{
+  const start=fresh();
+  expect(start.balls[8][0]).toBe(500);
+  const row=start.balls.flatMap(([x,y]:number[],i:number)=>y<350?[{i,x}]:[]).sort((a,b)=>a.x-b.x);
+  expect(row[0].i<8).not.toBe(row[4].i<8);
+  expect(guide(start.balls,shot.angle).first).toBe(start.balls.findIndex((p:number[])=>p[1]===500));
+  expect(outcome([hit,pot,['pot',9,3]],null,start)).toMatchObject({pass:false,board:{groups:null}});
+  expect(outcome([hit],null,start).board.choice).toBe('illegal');
+  expect(outcome([hit,['pot',8,1]],null,start)).toMatchObject({won:null,board:{choice:'eight'}});
+ });
+ it('replays identically and settles at every tested break strength',()=>{
+  for(const power of [.05,.28,.71,1]){
+   const a=simulate(fresh().balls,{...shot,power});
+   const b=simulate(fresh().balls,{...shot,power},true);
+   expect(a.ticks).toBeLessThan(9600);
+   expect(a.events).toEqual(b.events);
+   expect(a.balls).toEqual(b.film.at(-1));
+  }
+ });
+ it('enforces direct, bank, carom and combination routes without counting unrelated balls',()=>{
+  for(const [route,events] of [
+   [[3],[hit,['hit',1,11],pot]],
+   [[5,3],[['hit',0,5],['hit',3,5],pot]],
+   [[3,'o5'],[hit,['hit',3,5],pot]],
+   [[5,7,3,'R','B'],[['hit',0,5],['hit',5,7],['hit',3,7],['rail',3,'R'],['rail',3,'B'],pot]],
+  ]){
+   expect(made(events,{...direct,route})).toBe(true);
+   expect(made(events,{...direct,route:[...route,'L']})).toBe(false);
+  }
+  expect(made([hit,['rail',3,'T'],pot],direct)).toBe(false);
+  expect(made([hit,['hit',3,5],pot],direct)).toBe(false);
+  expect(made([hit,['rail',3,'R'],['rail',3,'B'],pot],{...direct,route:[3,'B','R']})).toBe(false);
+ });
+ it('leaves incidental balls down without assigning groups or extending the turn',()=>{
+  for(const events of [[hit,['pot',9,0]],[hit,['pot',3,2]],[hit,pot,['pot',0,3]]]){
+   expect(outcome(events)).toMatchObject({pass:true,board:{groups:null}});
+  }
+  const legal=outcome([hit,['pot',11,1],pot]);
+  expect(legal.board.balls[11]).toBeNull();
+  expect(legal).toMatchObject({pass:false,board:{groups:['SOLIDS','STRIPES']}});
+  expect(outcome([['hit',0,10],pot],direct,legal.board).board.hand).toBe('any');
+  expect(outcome([hit]).board.hand).toBe('any');
+ });
+ it('distinguishes a scratch, an early eight, an incorrect route and a legal win',()=>{
+  const own={...open(),groups:['SOLIDS','STRIPES']};
+  const eight={ball:8,pocket:2,route:[8]};
+  const legal=[['hit',0,8],['pot',8,2]];
+  expect(outcome(legal,eight,own).won).toBe(1);
+  own.balls.fill(null,1,8);
+  expect(outcome(legal,eight,own).won).toBe(0);
+  expect(outcome(legal,{...eight,route:[8,'B']},own).won).toBe(1);
+  expect(outcome([...legal,['pot',0,3]],eight,own).won).toBe(1);
+  expect(outcome([legal[0],['pot',0,2]],eight,own)).toMatchObject({won:null,board:{hand:'any'}});
+ });
+ it('rejects missing calls, invalid placements and power outside the cue range',()=>{
+  expect(validCall(open(),0,{...direct,route:[5]})).toBe(false);
+  expect(()=>play(open(),0,shot,'test')).toThrow();
+  expect(()=>play(fresh(),0,{...shot,power:2},'test')).toThrow();
+  expect(free(fresh().balls,[500,500])).toBe(false);
+  expect(free(fresh().balls,[400,1200],'head')).toBe(false);
+  expect(free(fresh().balls,[400,1200])).toBe(true);
+ });
+ it('resolves practice scratches and pocketing the eight without ending play',()=>{
+  const b=open();b.balls.fill(null,1);b.balls[0]=[500,500];b.balls[8]=[250,250];
+  const first=play(b,0,{...shot,power:.24,angle:-Math.PI*.75},'12345678',true);
+  expect(first.won).toBeNull();expect(first.board.balls[8]).toBeNull();
+  const second=play(first.board,0,{...shot,power:.24,angle:-Math.PI*.75},'12345678',true);
+  expect(second.label).toContain('reset');expect(second.board.balls[0]).toBeTruthy();
+  expect(play(second.board,0,{action:'rerack'},'12345678',true).board).toEqual(fresh());
+ });
+ it('transfers follow, draw and sidespin into the resulting motion',()=>{
+  const b=open();b.balls.fill(null,1);b.balls[0]=[500,1400];b.balls[1]=[500,1000];
+  const y=(v:number)=>simulate(b.balls,{...shot,power:.22,spin:[0,v]}).balls[0][1];
+  expect(y(1)).toBeGreaterThan(y(-1)+60);
+  b.balls[1]=null;
+  const x=(v:number)=>simulate(b.balls,{...shot,power:.28,spin:[v,0]}).balls[0][0];
+  expect(Math.abs(x(1)-x(-1))).toBeGreaterThan(20);
+ });
+ it('rejects browser-supplied outcomes before requesting authority',async()=>{
+  const uid=crypto.randomUUID();
+  for(const field of ['winner','play','board','actor','stake'])await expect(stick(()=>{throw Error('called')},uid,{mode:'async',id:uid,op:'play',[field]:uid})).rejects.toThrow('invalid_action');
+ });
+});

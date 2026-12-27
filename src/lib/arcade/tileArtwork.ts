@@ -5,6 +5,7 @@ import {throwURL} from './throwMedia.mjs';
 // Only the artwork determines whether the rules button needs a visible face.
 type Banner = ({slug:string} | {source:string; width:number; height:number}) & {embeddedInfo?:boolean};
 export const APPROVED_TILE_ARTWORK: Readonly<Partial<Record<ArcadeGame, Banner>>> = {
+  'shootin-stick': {source:throwURL('shootin-stick'),width:1921,height:819},
   bowling: {slug:'ptown-roll'},
   darts: {slug:'bullseye'},
   'hill-country': {slug:'ptown-links', embeddedInfo:true},
