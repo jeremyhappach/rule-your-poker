@@ -1,3 +1,13 @@
+# Bullseye throw animation · December 27, 2026 · phone smoke pending
+
+Your dart now lands without a Skip button in Arcade, Live and Async. The action
+row keeps its height during flight. Opponent visits still play through to OK,
+and existing result review controls and bowling playback are unchanged.
+
+On a phone, throw three darts. Check that tapping the empty button area cannot
+cut a throw short, the board stays still and the next turn opens normally.
+Checkpoint `bullseye-throw-animation-20261227`.
+
 # P-Town Links Async leaderboard · December 27, 2026 · phone smoke pending
 
 The [Async scorecard](../../src/components/hillCountry/LinksScorecard.tsx)
@@ -31,7 +41,7 @@ and overhead view on 1, throw both ways and compare a resumed older round.
 To revert new admissions, disable only `bradley_open_fairways`.
 Checkpoint `frolf-bradley-fairways-20261227`.
 
-# Bullseye throw controls · December 27, 2026 · phone smoke pending
+# Bullseye throw controls · December 27, 2026 · lock controls passed owner smoke
 
 In Arcade, Live and Async, **Lock Height** fills all three rows below the board.
 The same button switches to **Lock Aim and Throw** in place. The Height and
@@ -39,9 +49,8 @@ Line indicators, lock prompts and Cricket reminder are gone. Board taps,
 throw timing and scoring are unchanged.
 
 The [mobile preview](../../dev/throw-tuning/browser.mjs) passed at four portrait
-sizes. On a phone, start a Cricket throw, lock height near the top of the button
-and throw near the bottom. Check that the board stays still and the next dart
-returns to the usual aiming controls.
+sizes. Jeremy confirmed the lock controls and requested the separate animation
+change above.
 
 # P-Town Links in Kids Corner · December 26, 2026 · phone smoke pending
 

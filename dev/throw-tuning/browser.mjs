@@ -91,10 +91,19 @@ try{
         else await p.waitForTimeout(430)
         if(i===1)await scene.tap()
         else await tap('Lock Aim and Throw')
-        await expect(action).toHaveText('Skip')
-        if(i===0){await p.waitForTimeout(480);await screen('dart')}
-        await tap('Skip')
+        await expect(action).toBeHidden()
+        await expect(action).toBeDisabled()
+        await expect(action).toBeEmpty()
+        if(i===0){
+          const {stage,box}=layouts.at(-1)
+          assert.deepEqual(await scene.boundingBox(),stage)
+          await p.touchscreen.tap(box.x+box.width/2,box.y+box.height/2)
+          await expect(p.locator('#banner')).toBeVisible()
+          await expect(action).toBeHidden()
+          await screen('dart')
+        }
         await expect(action).toHaveText(start)
+        await expect(action).toBeEnabled()
         await expect.poll(()=>action.boundingBox()).toEqual(layouts.at(-1).box)
         const shot=shots.at(-1),check=land(shot.input)
         assert.equal(shot.dart,i+1)

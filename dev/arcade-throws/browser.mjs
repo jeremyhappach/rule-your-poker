@@ -90,7 +90,8 @@ try{
     if(game==='darts'){
       await p.getByRole('button',{name:'Bullseye rules and info'}).tap()
       await expect(p.getByRole('dialog')).toContainText(legacy?'release in the center':'Lock Height')
-      await p.keyboard.press('Escape')
+      await p.getByRole('dialog').getByRole('button',{name:'Close',exact:true}).tap()
+      await expect(p.getByRole('dialog')).toHaveCount(0)
     }
     const sound=p.getByRole('button',{name:/^(Mute|Unmute) sounds$/})
     // One toggle per game also verifies that the platform preference
@@ -136,8 +137,10 @@ try{
         await p.waitForTimeout(470+Math.abs(x)*470/196-11+(number%5)*2)
       }
       await press()
-      await expect(action).toHaveText('Skip')
-      await action.tap()
+      if(game==='bowling'){
+        await expect(action).toHaveText('Skip')
+        await action.tap()
+      }else await expect(action).toBeHidden()
       await expect(action).toHaveText(/Start|View results/)
       if(number===1){
         await p.getByRole('link',{name:'Back to leaderboard'}).tap()

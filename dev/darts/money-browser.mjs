@@ -38,7 +38,10 @@ export async function checkHandoff({start,play,left,right,a,b}){
    for(let i=0;i<3;i++){
     await throwOne(firstPage)
     await firstPage.waitForFunction(n=>window.saved.card.darts===n,i+1)
-    await firstPage.getByRole('button',{name:'Skip'}).tap()
+    const action=firstPage.locator('#action')
+    await action.waitFor({state:'hidden'})
+    assert(await action.isDisabled())
+    await action.waitFor({state:'visible'})
    }
    await firstPage.getByText('Waiting for opponent',{exact:true}).waitFor()
    const next=waiting??await page(second,right)

@@ -1,3 +1,10 @@
+# Bullseye lock controls · December 27, 2026 · owner smoke passed
+
+Jeremy confirmed the full-height Lock Height and Lock Aim and Throw controls
+at `9a57482b8f36bc9d59326c0f7176a722a5b3d051`, tag `bullseye-throw-hud-20261227`.
+The separate request to remove Skip during the player's throw is outside this
+checkpoint.
+
 # Async Run It Back — December 17, 2026 — owner smoke passed
 
 Jeremy confirmed the production rematch fix works. Closed at

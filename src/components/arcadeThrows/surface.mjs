@@ -126,13 +126,14 @@ export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,s
   function play(shot,events=null,index=0){
     resetMeter()
     if(match)el('aim').hidden=true
-    film={shot,events:events??[shot],index,t:0,rival:!!events}
+    film={shot,events:events??[shot],index,t:0,rival:!!events,canSkip:!events && game==='bowling'}
     loading=false
     if(events){
       button('Opponent’s throw',true)
       label('Opponent · '+surface.delivering(shot))
     }else{
-      button('Skip')
+      if(film.canSkip)button('Skip')
+      else button('',true)
       label(surface.delivering(shot))
     }
     const start=performance.now(),speed=fast()?3:1
@@ -186,7 +187,7 @@ export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,s
   function press(t){
     if(loading || signal.aborted)return
     if(retry)return send({op:'state'})
-    if(film?.rival||state?.paused)return
+    if(state?.paused || (film && !film.canSkip))return
     if(film)return ready()
     if(match&&(state.result||state.waiting)){if(match.async)exit();return}
     if(state.replay){

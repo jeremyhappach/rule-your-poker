@@ -4,6 +4,8 @@ main{--control-height:clamp(52px,8.5cqh,84px)}
 #tray.locking #feedback{grid-area:1/1}
 #tray.locking #controls{grid-area:2/1}
 #tray.locking #action{grid-area:1/1/4/2;transform:none}
+/* Reserve the action row while the player's dart lands. */
+#action:disabled:empty{display:block;visibility:hidden}
 #score{background:linear-gradient(110deg,#142f38,#123f43 50%,#142c38);border-bottom:2px solid #b69953}
 .readout,.slots,.marks,#aim{display:grid;align-items:center;text-align:center}
 .readout{grid-template-columns:1fr 1.25fr 1fr;min-height:clamp(55px,8.6cqh,80px);padding:0 4%;gap:2%}
