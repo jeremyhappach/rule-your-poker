@@ -1,3 +1,5 @@
+import {PauseDetail,ResumedSelection} from '@/lib/canonicalShell/GameplayPause';
+import {useContext} from 'react';
 import {BoardTurnOverlay} from '@/components/delayed/BoardTurnOverlay';
 import {AdminBoardUndo} from '@/components/admin/AdminBoardUndo';
 import {WordsConnectionStatus} from './WordsConnectionStatus';
@@ -66,9 +68,19 @@ function WordsView({boardCamera,boardAnnouncement,controlledTurnEntry=false,revi
  },[draft,scope,activeTab,v.paused,sessionEnded,gameplay]);
  const draftKey=asyncDraftUserId?draftPrefix+asyncDraftUserId+':'+v.identity.dealerGameId:null;
  const draftScope=draftKey?draftIdentity(v):scope,skipSave=useRef(false);
+ const resumed=useContext(ResumedSelection);
  const draftSnapshot=useRef(v);
  draftSnapshot.current=v;
- useEffect(()=>{if(!draftKey)return;skipSave.current=true;try{setDraft(restoreDraft(localStorage.getItem(draftKey),draftSnapshot.current));}catch{setDraft([]);}},[draftKey,draftScope]);
+ useEffect(()=>{
+  if(!draftKey)return;
+  skipSave.current=true;
+  try{
+   const snapshot=draftSnapshot.current;
+   const placements=resumed?.revision===snapshot.revision?resumed.draft.placements:undefined;
+   const raw=placements?JSON.stringify({identity:draftScope,placements}):localStorage.getItem(draftKey);
+   setDraft(restoreDraft(raw,snapshot));
+  }catch{setDraft([]);}
+ },[draftKey,draftScope,resumed?.revision]);
  useEffect(()=>{if(!draftKey)return;if(skipSave.current){skipSave.current=false;return;}try{if(v.phase==='complete'||!v.canAct||!draft.length)localStorage.removeItem(draftKey);else localStorage.setItem(draftKey,JSON.stringify({identity:draftScope,placements:draft}));}catch{/* Drafts remain editable if storage is unavailable. */}},[draftKey,draftScope,draft,v.phase,v.canAct]);
  useEffect(()=>{if(!draftKey)setDraft([]);setSelected(null);setDialog(null);setBlank(null);setExchanges([]);setInvalid(false);},[draftKey,scope]);
  const nonWord=useNonWordTurn(v,!!asyncDraftUserId&&!readOnly&&gameplay&&!sessionEnded,reviewedOpponentTurn);
@@ -179,7 +191,7 @@ function WordsView({boardCamera,boardAnnouncement,controlledTurnEntry=false,revi
   <div className="words-turn-actions">{draft.length>0?<><button disabled={!editable} onClick={()=>setDraft(d=>d.slice(0,-1))}>Undo</button><button disabled={!editable} onClick={()=>{setDraft([]);setSelected(null);}}>Recall</button></>:<><button disabled={!editable||!connected||v.bagCount<7} title={v.bagCount<7?'Need 7 in bag':undefined} onClick={()=>{setExchanges([]);openDialog('exchange');}}>Exchange</button><button disabled={!editable||!connected} onClick={()=>openDialog('pass')}>Pass</button></>}</div>
   <WordsConnectionStatus connection={connection} connected={connected} error={text} pending={pending} onReconnect={onReconnect}/>
  </div>;
- return <div className="words-host" data-game-background={gameBackground(v.backgroundId)?.id} ref={hostElement} {...gestures.pointerHandlers}><GameBackground id={v.backgroundId}/><FullscreenGameShell gameplay={gameplay} navigation={navigation} announcement={announce?<div className="words-turn-announcement" role="status">YOUR TURN</div>:undefined} className="words-shell" title="Ptown Words" description="" activeTab={activeTab} setActiveTab={setActiveTab} sessionLabel={<PtownWordsRulesLabel/>} panelTitle={activeTab==='lobby'?'Rules':undefined} panel={panel} scores={scores} actions={<>{actions}{allowAdminUndo&&<AdminBoardUndo userId={v.players.find(p=>p.id===v.viewerId)?.userId} mode={v.identity.roundId===v.identity.dealerGameId?'async':'live'} game="ptown-words" id={v.identity.dealerGameId}/>}</>} sessionEnded={sessionEnded}>
+ return <div className="words-host" data-game-background={gameBackground(v.backgroundId)?.id} ref={hostElement} {...gestures.pointerHandlers}><GameBackground id={v.backgroundId}/><PauseDetail detail={{placements:draft}}><FullscreenGameShell gameplay={gameplay} navigation={navigation} announcement={announce?<div className="words-turn-announcement" role="status">YOUR TURN</div>:undefined} className="words-shell" title="Ptown Words" description="" activeTab={activeTab} setActiveTab={setActiveTab} sessionLabel={<PtownWordsRulesLabel/>} panelTitle={activeTab==='lobby'?'Rules':undefined} panel={panel} scores={scores} actions={<>{actions}{allowAdminUndo&&<AdminBoardUndo userId={v.players.find(p=>p.id===v.viewerId)?.userId} mode={v.identity.roundId===v.identity.dealerGameId?'async':'live'} game="ptown-words" id={v.identity.dealerGameId}/>}</>} sessionEnded={sessionEnded}>
   {!sessionEnded&&<div className="words-board-region" data-paused={v.paused}>
    {terminalContent}
    {readOnly&&<div className="words-view-only" role="status">Opponent's Turn — View Only</div>}
@@ -223,7 +235,7 @@ function WordsView({boardCamera,boardAnnouncement,controlledTurnEntry=false,revi
     <span key={seconds}>{seconds}</span>
    </div>}
   </div>}
- </FullscreenGameShell>
+ </FullscreenGameShell></PauseDetail>
  {scoreMotion&&!v.paused&&!sessionEnded&&activeTab==='cards'&&<WordsScoreFlight root={hostElement} squares={flightSquares} frame={scoreMotion} paused={v.paused}/>}
  <Dialog open={!!nonWord.notice&&activeTab==='cards'} onOpenChange={open=>{if(!open)dismissNonWord();}}><DialogContent className="words-dialog words-turn-dialog" onCloseAutoFocus={event=>{event.preventDefault();viewport.current?.focus();}}><DialogTitle>{nonWord.notice}</DialogTitle><DialogDescription>Opponent’s last turn</DialogDescription><button onClick={dismissNonWord}>Continue</button></DialogContent></Dialog>
  <Dialog open={dialog!==null&&!v.paused&&!readOnly} onOpenChange={open=>{if(!open){setDialog(null);setBlank(null);}}}><DialogContent ref={dialogSurface} className="words-dialog" onCloseAutoFocus={e=>{e.preventDefault();dialogReturnFocus.current?.focus();}}><DialogTitle>{dialog==='blank'?'Choose blank letter':dialog==='pass'?'Pass this turn?':'Exchange tiles'}</DialogTitle><DialogDescription>{dialog==='pass'?'Your staged tiles return to your rack.':dialog==='exchange'?'Choose the tiles to exchange.':'The blank always scores zero.'}</DialogDescription>

@@ -2,6 +2,7 @@ import {createContext,useContext,type ReactNode,type Ref} from 'react';
 import {createPortal} from 'react-dom';
 import {GameplaySoundButton} from '@/components/GameplaySoundButton';
 import './compactGameplayHeader.css';
+import {GameplayPause} from './GameplayPause';
 export {GameplayTimeBar} from './GameplayTimeBar';
 
 export interface GameplayOpponent {
@@ -60,7 +61,7 @@ export function CompactGameplayHeader({title,round,leading,own,opponent,detail,c
     <div className="compact-gameplay-scores" aria-label="Game scores">
       <div className="compact-gameplay-own" ref={slotRefs?.own}>{own}</div>
       <div className="compact-gameplay-round">
-        <span>{round}</span>
+        <GameplayPause compact helper={round}/>
         <div ref={slotRefs?.detail}>{detail}</div>
       </div>
       <div className="compact-gameplay-peer">{opponent&&<GameplayScore {...opponent}/>}</div>

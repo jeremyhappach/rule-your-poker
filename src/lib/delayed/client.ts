@@ -4,7 +4,8 @@ import {connectivityCaptureActive,connectivityMark} from '@/lib/connectivity/dia
 import {run21CaptureAttempt} from '@/lib/run21/localCapture';
 import {invalidateAsyncActivity} from './activityUpdates';
 import {validChessTurnSeconds} from '@/lib/chess/rules';
-export interface ChildSummary {triMode?:import("@/lib/triTowers/fastMode").TriMode;holeResults?:{actor:string;hole:number;score:number;at:number}[];id:string;ordinal:number;game:'shootin-stick'|'darts'|'hill-country'|'357-drop'|'five-alive'|'backgammon'|'chess'|'crib-lab'|'chucky-showdown'|'run21'|'tri-towers'|'ptown-words'|'quintzee'|'boxdrop'|'mega-card-golf'|'take-two';stake:number;config:any;starter:string|null;actor:string|null;
+export interface TurnPause {revision:number;segment:number;round:number;expiresAt:string}
+export interface ChildSummary {turnPause?:TurnPause;triMode?:import("@/lib/triTowers/fastMode").TriMode;holeResults?:{actor:string;hole:number;score:number;at:number}[];id:string;ordinal:number;game:'shootin-stick'|'darts'|'hill-country'|'357-drop'|'five-alive'|'backgammon'|'chess'|'crib-lab'|'chucky-showdown'|'run21'|'tri-towers'|'ptown-words'|'quintzee'|'boxdrop'|'mega-card-golf'|'take-two';stake:number;config:any;starter:string|null;actor:string|null;
  flowVersion?:string;completedRounds?:Record<string,number>;round?:number;roundSubmitted?:boolean;roundEligible?:boolean;bonusAvailable?:boolean;regularRounds?:number;regularComplete?:boolean;
  segment:number;revision:number;terminal:boolean;availableAt:string|null;lastCallAt:string|null;expiresAt:string|null;startedAt:string|null;untimed?:boolean;playable?:boolean;opponentPlayable?:boolean;playableDeadline?:string|null;opponentPlayableDeadline?:string|null;scores?:Record<string,number|null>;pendingResults?:Record<string,number>;reviewCount?:number;progress?:Record<string,string>;bagCount?:number;reviewId?:string;viewed?:boolean;lastMove?:{action:string;points:number};
  result:{reason:string;winner:string|null;delta:number;at:string}|null}
@@ -14,7 +15,7 @@ export interface Home {attention?:MatchAttention;correction?:AsyncCorrection;id:
  runbackEligible?:boolean;opponentEligible?:boolean;policyVersion?:string;removedAt?:string|null;lineup:ChildSummary[];net:number;completed:number;exposure:number;unsettled?:number;finaleViewed?:boolean;reviewsComplete?:boolean;receipt:any;serverAt:number}
 export async function delayedRpc<T>(name:string,args:Record<string,unknown>={}):Promise<T>{
  const {data,error}=await (supabase.rpc as any)(name,args);if(error)throw Error(error.message);
- if(['delayed_review_ack','delayed_skip_final','delayed_finale_ack','delayed_respond','delayed_create','delayed_remove'].includes(name))invalidateAsyncActivity();
+ if(['delayed_turn_pause','delayed_review_ack','delayed_skip_final','delayed_finale_ack','delayed_respond','delayed_create','delayed_remove'].includes(name))invalidateAsyncActivity();
  return data;
 }
 // delayed_capabilities exposes the base Chess rules. Real-money admission

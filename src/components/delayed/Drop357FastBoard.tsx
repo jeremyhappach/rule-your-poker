@@ -1,3 +1,4 @@
+import {PauseDetail} from '@/lib/canonicalShell/GameplayPause';
 import {arcadeRequest} from '@/lib/arcade/client';
 import {delayedRequest, DelayedRequestError} from '@/lib/delayed/client';
 import { useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
@@ -215,9 +216,9 @@ export function LocalBoard(props: Props & {
     onIntent: act,
   };
   return (
-    <>
+    <PauseDetail disabled={!projected.canAct} detail={{id:roundId,moves:view?.moves??[]}}>
       {props.renderBoard ? props.renderBoard(projected) : <EnforcedBoard {...projected} />}
       {view?.draft.complete && !error && <div role="status">Verifying round…</div>}
-    </>
+    </PauseDetail>
   );
 }

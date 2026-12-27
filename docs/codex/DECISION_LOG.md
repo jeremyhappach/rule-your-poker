@@ -1,3 +1,11 @@
+# December 27, 2026 · Timed Async pause
+
+Only an explicit pause saves a player's remaining play time for the current
+turn. The database keeps the original Async cutoff and other players' clocks
+running. Reopening the turn requires an explicit Resume while the pause is
+valid. The client removes the game from the page until it confirms the
+current turn with the server. Back to Match leaves the pause in place.
+
 # December 27, 2026 · Links and Frolf shot recovery
 
 Keep meter input admission separate from the time allowed to persist an

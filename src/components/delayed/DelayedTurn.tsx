@@ -1,3 +1,4 @@
+import {TimedTurn,runningRound,turnLabel} from './AsyncTurnPause';
 import {journal as dropJournal,scope as dropScope,type Receipt as DropReceipt} from '@/lib/drop357/fastRound';
 import {run21Journal} from '@/lib/run21/durableAction';
 import {useRun21Fast} from '@/hooks/useRun21Fast';
@@ -395,6 +396,12 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
     <button disabled={snapshot.held||pending||!!error||snapshot.actor!==userId||now>=Date.parse(snapshot.expiresAt)} onClick={()=>void act({type:'start'})}>Begin {snapshot.game==='mega-card-golf'?'hole':'round'} {snapshot.round}</button></>}
  </>}
  </AsyncTurnStage>;
+ const running=turnAvailable&&snapshot.actor===userId&&tab==='cards'&&runningRound(snapshot.game,board,now);
+ return <TimedTurn running={running} revision={snapshot.revision} label={turnLabel(snapshot.game,displayRound??undefined)}
+   busy={!canAct||!!request.current||!!runFast.controller?.pending||!!triController.current?.busy||(isFast&&(fast.controller.pending||fast.controller.syncing))}>
+   {renderBoard(snapshot)}
+ </TimedTurn>;
+ function renderBoard(snapshot:Snapshot){
  if(snapshot.game==='crib-lab'||snapshot.game==='chucky-showdown'){
   const visible={...board,id:childId,revision:snapshot.revision,ruleset:(snapshot.config as {ruleset:string}).ruleset,serverAt:snapshot.serverAt};
   return <div className="arcade-run async-turn" data-shell-presentation-mode="fullscreen"><OriginalsBoard
@@ -439,6 +446,7 @@ export function DelayedTurn({childId,matchId,userId,expectedRound,autoStart=fals
      takeScore={board.phase==='playing'?<button className="tri-take-score" disabled={!canAct} onClick={()=>void act({type:'take_score'})}>Take Score</button>:null}
      onIntent={i=>void act(i)}/></div>}
   </FullscreenGameShell>{medal&&<Run21ScoreCelebration userId={userId} receipt={medal} onRetire={retireMedal}/>}</div>;
+ }
 }
 
 function readPendingTurn(key:string):Record<string,unknown>|null{try{const value=JSON.parse(sessionStorage.getItem(key)??'null');return value?.op==='action'&&typeof value.requestId==='string'?value:null;}catch{return null;}}

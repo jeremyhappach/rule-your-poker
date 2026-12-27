@@ -1,3 +1,16 @@
+# Timed Async pause · December 27, 2026 · phone smoke pending
+
+The active player can pause a timed turn from the shared header, leave via
+Back to Match and reopen the paused turn on another device. Resume restores
+the saved play clock and board. The original 72-hour cutoff still applies.
+Untimed games, Live and Arcade retain their existing controls.
+
+The rollback proof passed before and after installing `20261227182521_async_turn_pause`.
+The build and focused tests passed. On a phone, hold dice in Quintzee, pause,
+leave and reopen the match, then check the cover, remaining time and held
+dice on Resume. Check Five Alive and P-Town Links for absence of Pause.
+Release checkpoint `async-turn-pause-20261227`.
+
 # Async game selection artwork · December 27, 2026 · phone smoke pending
 
 New Match shares Arcade’s full-color Crib Lab, Chucky Showdown, 357 Drop,

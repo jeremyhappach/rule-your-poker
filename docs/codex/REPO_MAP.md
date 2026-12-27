@@ -1,3 +1,11 @@
+## Timed Async pause
+
+[AsyncTurnPause](../../src/components/delayed/AsyncTurnPause.tsx) replaces the
+active game subtree while paused. [GameplayPause](../../src/lib/canonicalShell/GameplayPause.tsx)
+supplies the opt-in header control. [PostgreSQL](../../supabase/migrations/20261227182521_async_turn_pause.sql)
+owns the personal clock and admission. The [proof runner](../../dev/async-combined/turn-pause-proof.mjs)
+assembles rollback SQL with `--installed` for an already migrated database.
+
 ## Shootin’ Stick
 
 [Physics and rules](../../src/lib/stick/engine.mjs) serve the three modes.

@@ -40,7 +40,9 @@ export async function prepareAsyncTransition(path:string,userId:string):Promise<
  const home=await delayedRpc<Home>(url.searchParams.has('finale')?'delayed_history_detail':'delayed_home',{p_match:matchId});
  const data:PreparedTransition={userId,matchId,childId,home};
  if(url.searchParams.has('finale')&&!mayViewFinale(home))throw Error('Match reviews are not complete.');
- const game=home.lineup.find(c=>c.id===childId)?.game;
+ const target=home.lineup.find(c=>c.id===childId);
+ if(target?.turnPause)return {asyncPrepared:data};
+ const game=target?.game;
  if(playChild&&(game==='ptown-words'||game==='chess')){
   data.entry=game==='ptown-words'?await wordsRpc<WordsSnapshot>('delayed_words_inspect',{p_child:childId}):await inspectAsyncChess(childId!);
   if(data.entry.identity.sessionId!==matchId||data.entry.identity.dealerGameId!==childId||data.entry.viewerId!==userId)throw Error('Match identity mismatch.');

@@ -1,3 +1,4 @@
+import {PauseDetail} from '@/lib/canonicalShell/GameplayPause';
 import {useMegaFast} from './useMegaFast';
 import type {HoleEnvelope,MegaSteps} from '@/lib/megaCardGolf/fast';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
@@ -35,6 +36,6 @@ export function MegaCompetitionBoard({view:base,envelope,fastEnabled,userId,now,
  const autoKey=boundary+':'+view.revision,auto=canAct&&!pending&&!locked&&view.phase==='playing'&&view.pending===null&&view.stockRemaining>0&&now<view.deadline;
  useEffect(()=>{if(!auto||document.hidden||!navigator.onLine||draw.current===autoKey)return;draw.current=autoKey;act({type:'draw'});},[auto,autoKey]);
  useEffect(()=>{if(view.phase==='scoring'&&timeline.latest===view&&!locked&&done.current!==boundary){done.current=boundary;onPresentationDone?.();}},[view,timeline.latest,locked,boundary,onPresentationDone]);
- return <MegaCardGolfGame view={frame?.view??view} presentation={frame??undefined} now={now} busy={pending||!canAct} autoDrawPending={auto} canAbandon={false} onIntent={act} onExit={()=>{}} competitionScorecard={typeof scorecard==='function'&&frame?scorecard(frame):typeof scorecard==='function'?undefined:scorecard} navigation={navigation} playerName={typeof playerName==='function'?playerName(frame?.view??view):playerName} activeTab={activeTab} setActiveTab={setActiveTab} panel={panel}
-  onSound={(kind,id,surface)=>platformAudio.present({userId,id:'palette:'+kind+':mega:'+id,cue:isSoundSurfaceVisible(surface)?approvedSound(kind):undefined})}/>;
+ return <PauseDetail disabled={fast.buffered||fast.blocked||sending||locked}><MegaCardGolfGame view={frame?.view??view} presentation={frame??undefined} now={now} busy={pending||!canAct} autoDrawPending={auto} canAbandon={false} onIntent={act} onExit={()=>{}} competitionScorecard={typeof scorecard==='function'&&frame?scorecard(frame):typeof scorecard==='function'?undefined:scorecard} navigation={navigation} playerName={typeof playerName==='function'?playerName(frame?.view??view):playerName} activeTab={activeTab} setActiveTab={setActiveTab} panel={panel}
+  onSound={(kind,id,surface)=>platformAudio.present({userId,id:'palette:'+kind+':mega:'+id,cue:isSoundSurfaceVisible(surface)?approvedSound(kind):undefined})}/></PauseDetail>;
 }

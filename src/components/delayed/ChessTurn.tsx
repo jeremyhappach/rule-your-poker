@@ -1,3 +1,4 @@
+import {TimedTurn,turnLabel as pauseTurnLabel} from './AsyncTurnPause';
 import {usePreparedExit} from './usePreparedExit';
 import {preparedTransition} from '@/lib/delayed/preparedTransition';
 import {useLocation,useNavigationType} from 'react-router-dom';
@@ -5,6 +6,7 @@ import {useRecoverableRead} from '@/hooks/useRecoverableRead';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Link,Navigate} from 'react-router-dom';
 import {ChevronLeft} from 'lucide-react';
+import {chessPlayTimerEnabled} from '@/lib/chess/rules';
 import {useChess} from '@/hooks/useChess';
 import {useChessLobbyReturn} from '@/hooks/useChessLobbyReturn';
 import {acceptChessSnapshot,chessTransport,inspectAsyncChess,type ChessSnapshot,type ChessTransport} from '@/lib/chess/client';
@@ -62,7 +64,10 @@ function ActiveChessTurn({childId,matchId,userId,entry,transport,onRestored}:Pro
  // Guard rendering too: never paint a later opponent move while navigation commits.
  if(corrected)return <p role="status">Restoring Chess…</p>;
  if(leftTurn)return <SubmittedChessTurn snapshot={v!} entry={entry} matchId={matchId} childId={childId}/>;
- return <div className="async-words-turn"><ChessView {...game} now={game.snapshot?game.now:entry.serverAt} continuousHandoff turnEntryPending={!presented||!current} onMovePresentationComplete={complete} announceOpponentMove view={v} activeTab={tab} setActiveTab={setTab} onIntent={game.act} onReconnect={game.reconnect} navigation={historyButton=><nav aria-label="Chess information"><Link aria-label="Match Home" title="Match Home" to={'/delayed/'+matchId}><ChevronLeft size={20} aria-hidden="true"/></Link>{historyButton}</nav>} panel={null}/></div>;
+ return <TimedTurn running={!!current&&presented&&tab==='cards'&&!!v?.canAct&&v.opened&&chessPlayTimerEnabled(v)&&!v.paused&&v.deadline!=null&&game.now<v.deadline}
+   revision={v.revision} label={pauseTurnLabel('chess',v.turn)} busy={game.pending||!!game.error||!game.connected}>
+   <div className="async-words-turn"><ChessView {...game} now={game.snapshot?game.now:entry.serverAt} continuousHandoff turnEntryPending={!presented||!current} onMovePresentationComplete={complete} announceOpponentMove view={v} activeTab={tab} setActiveTab={setTab} onIntent={game.act} onReconnect={game.reconnect} navigation={historyButton=><nav aria-label="Chess information"><Link aria-label="Match Home" title="Match Home" to={'/delayed/'+matchId}><ChevronLeft size={20} aria-hidden="true"/></Link>{historyButton}</nav>} panel={null}/></div>
+ </TimedTurn>;
 }
 
 // Freeze the accepted own move through its animation and requested lobby hold. Later

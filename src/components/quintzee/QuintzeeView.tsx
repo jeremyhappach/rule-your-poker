@@ -12,6 +12,7 @@ import {QuintzeeDie} from './QuintzeeDie';
 import {type ReactNode,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {FullscreenGameShell} from '@/lib/canonicalShell/FullscreenGameShell';
+import {PauseDetail} from '@/lib/canonicalShell/GameplayPause';
 import {GameplayTimeBar,type CompactGameplayHeaderOptions} from '@/lib/canonicalShell/CompactGameplayHeader';
 import type {ShellTabId} from '@/lib/canonicalShell/ShellTabBar';
 import {QUINTZEE_CATEGORIES,QUINTZEE_LABELS,quintzeeClock,quintzeeBasePreview,quintzeeNeedsZeroConfirmation,quintzeeRoundLabel,type QuintzeeIntent,type QuintzeeSnapshot} from '@/lib/quintzee/model';
@@ -64,7 +65,7 @@ export function QuintzeeView({replay=false,reviewAudio=false,awaitingStart=false
   b.phase==='intro'?<GameplayTimeBar remaining={b.deadline-at} full={b.rules.introMs} label="Time to round start"/>:
   <GameplayTimeBar remaining={clock.remaining} full={b.rules.durationMs}/>;
  const ownScore=s.scores[userId]??0;
- return <FullscreenGameShell gameplay={!replay} className={`quintzee-shell quintzee-${v.theme}`} title="QUINTZEE" description={s.round===3?'Bonus round':`Round ${s.round} of 2`} activeTab={tab} setActiveTab={setTab} sessionEnded={sessionEnded} announcement={s.players.length===1?false:undefined} sessionLabel={<QuintzeeRulesIcon/>}
+ return <PauseDetail detail={{held}}><FullscreenGameShell gameplay={!replay} className={`quintzee-shell quintzee-${v.theme}`} title="QUINTZEE" description={s.round===3?'Bonus round':`Round ${s.round} of 2`} activeTab={tab} setActiveTab={setTab} sessionEnded={sessionEnded} announcement={s.players.length===1?false:undefined} sessionLabel={<QuintzeeRulesIcon/>}
   compactHeader={compact?{...compactHeader,clock:headerClock,status:compactHeader.status??(error?'Connection needs attention':undefined),
    own:<TriScorePill root={viewport} item={{id:userId,name:s.players.length===1?'You':playerName(userId,s.players.indexOf(userId)),score:ownScore,active:mine}}
     value={mine&&result?motion.displayScore??ownScore:ownScore} fraction={mine?motion.fraction:0}/>}:undefined}
@@ -89,5 +90,5 @@ export function QuintzeeView({replay=false,reviewAudio=false,awaitingStart=false
  </div>,layer)}</div>
  <AlertDialog open={abandon} onOpenChange={setAbandon}><AlertDialogContent><AlertDialogTitle>Abandon game?</AlertDialogTitle><AlertDialogDescription>Its score will not enter the leaderboard.</AlertDialogDescription><AlertDialogFooter><AlertDialogCancel>Keep Playing</AlertDialogCancel><AlertDialogAction disabled={pending} onClick={()=>onIntent({type:'abandon',items:[]})}>Abandon Game</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
  <AlertDialog open={zero!==null} onOpenChange={open=>{if(!open)setZero(null);}}><AlertDialogContent><AlertDialogTitle>Confirm 0</AlertDialogTitle><AlertDialogDescription>Record zero for {zero===null?'this category':QUINTZEE_LABELS[QUINTZEE_CATEGORIES[zero.category]]}?</AlertDialogDescription><AlertDialogFooter className="q-confirm-controls"><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction disabled={!canAct||pending} onClick={confirmZero}>Confirm 0</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
- </FullscreenGameShell>;
+ </FullscreenGameShell></PauseDetail>;
 }

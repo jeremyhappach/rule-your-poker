@@ -1,3 +1,5 @@
+import {PauseDetail,ResumedSelection} from '@/lib/canonicalShell/GameplayPause';
+import {useContext} from 'react';
 import {ArcadeAbandonButton} from '@/components/arcade/ArcadeAbandonButton';
 import {useVisibleCardChangeAudio} from '@/hooks/useVisibleCardChangeAudio';
 import {TakeTwoRules} from '@/components/rules/TakeTwoRules';
@@ -29,7 +31,12 @@ interface Props {replay?:boolean;reviewAudio?:boolean;navigation?:ReactNode;conn
 export function TakeTwoView({replay=false,reviewAudio=false,navigation,view:v,userId,now,pending,error,epoch,liveEntry=false,connected=true,onIntent,onReconnect,onAbandon,activeTab,setActiveTab,sessionEnded=false,panel,balance}:Props){
  const [localTab,setLocalTab]=useState<ShellTabId>('cards'),tab=activeTab??localTab,setTab=setActiveTab??setLocalTab;
  const b=v.board,at=v.paused?(v.pausedAt??v.serverAt):now,window=takeTwoPlayWindow(b,at,!v.solo),result=takeTwoRoundPresentation(b,v.scope,at),cabinetRef=useRef<HTMLDivElement>(null);
- const [selection,setSelection]=useState<{index:number;card:number|null;scope:string}|null>(null),[feedback,setFeedback]=useState('');
+ const resumed=useContext(ResumedSelection);
+ const [selection,setSelection]=useState<{index:number;card:number|null;scope:string}|null>(()=>{
+  const index=resumed?.draft.selected;
+  if(index==null||!Number.isInteger(index)||!v.scope.endsWith(':'+resumed!.segment)||resumed!.revision>v.revision)return null;
+  return {index,scope:v.scope,card:index===-1?b.current:b.slots[index]};
+ }),[feedback,setFeedback]=useState('');
  const [submission,setSubmission]=useState<{revision:number;scope:string;items:number[]}|null>(null);
  const [queued,setQueued]=useState<{scope:string;revision:number;items:[number,number];cards:(number|null)[];first:number[];previousCurrent:number|null}|null>(null);
  const selected=selection?.scope===v.scope&&(selection.index===-1?b.current:b.slots[selection.index])===selection.card&&(selection.index===-1||b.exposed.includes(selection.index))?selection.index:null;
@@ -81,7 +88,7 @@ export function TakeTwoView({replay=false,reviewAudio=false,navigation,view:v,us
  };
  const active=v.players.find(p=>p.active),meter=takeTwoMeter(b,at),lit=Math.ceil(Math.min(window.remaining,b.rules.stageMs)/b.rules.stageMs*15),rows=(b.layout.at(-1)?.row??0)+1;
  useLayoutEffect(()=>{playersRef.current?.querySelector('[data-active=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});},[active?.id]);
- return <FullscreenGameShell gameplay={!replay} className="take-scene" title="Take 2" description="" activeTab={tab} setActiveTab={setTab} sessionEnded={sessionEnded}
+ return <PauseDetail detail={{selected}} disabled={!!submission||!!queued}><FullscreenGameShell gameplay={!replay} className="take-scene" title="Take 2" description="" activeTab={tab} setActiveTab={setTab} sessionEnded={sessionEnded}
  endControl={v.solo&&onAbandon&&<ArcadeAbandonButton disabled={pending} onClick={onAbandon}/>}
  navigation={navigation??(v.solo?<nav aria-label="Take 2 controls"><button onClick={()=>setTab('lobby')}>Rules</button></nav>:undefined)}
  announcement={v.solo?false:undefined} panelTitle={v.solo?'Rules':undefined} panelDescription={`P-Town rules · ${b.rules.version}`} panel={panel??<TakeTwoRules version={b.rules.version}/>}>
@@ -103,5 +110,5 @@ export function TakeTwoView({replay=false,reviewAudio=false,navigation,view:v,us
  {result&&<div className="take-overlay take-result take-round-result" data-result-id={result.id} data-result-phase={allClear?'clear':'score'} role="status">{allClear?<TakeTwoAllClear bonus={result.clearBonus} elapsed={result.elapsed} opacity={motion.timeline.crest} reduced={motion.reduced}/>:<><h2>{result.reason==='timeout'?'Time Up':'Round Complete'}</h2><span className="sr-only">Total {result.score.toLocaleString()}</span></>}</div>}
  {terminal&&<div className="take-overlay take-result" role="status"><h2>Game Over</h2><strong>{v.players.filter(p=>v.terminal?.winnerIds.includes(p.id)).map(p=>p.name).join(' & ')} {v.terminal?.winnerIds.length===1?'wins':'tie'}</strong><p>{v.terminal?.score.toLocaleString()} points</p>{v.players.filter(p=>v.terminal?.winnerIds.includes(p.id)).flatMap(p=>winnerAchievementLabels(p.name,v.terminal?.achievements[p.id])).map(label=><p key={label}>{label}</p>)}</div>}
  </div></div>}
- </div>,layer)}</div></FullscreenGameShell>;
+ </div>,layer)}</div></FullscreenGameShell></PauseDetail>;
 }

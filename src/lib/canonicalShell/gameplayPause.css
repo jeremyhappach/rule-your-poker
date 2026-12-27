@@ -1,0 +1,27 @@
+.gameplay-pause {
+  display:grid;
+  justify-items:center;
+  align-self:center;
+  font-size:.75rem;
+  line-height:1.15;
+  color:#fff4db;
+  text-align:center;
+}
+.gameplay-pause>span {padding-block-end:.15rem}
+.gameplay-pause>button[aria-label] {
+  min-block-size:2.5rem;
+  min-inline-size:2.75rem;
+  display:grid;
+  place-items:center;
+  padding:0;
+  border:0;
+  background:none;
+  color:#ffdc87;
+  border-radius:.5rem;
+  touch-action:manipulation;
+}
+.gameplay-pause>button:disabled {opacity:.55}
+.gameplay-pause>button:focus-visible {outline:2px solid currentColor;outline-offset:-3px}
+.gameplay-pause>button:active {background:#ffe19a24}
+.fullscreen-game-heading:has(.gameplay-pause) {align-items:center;flex-wrap:nowrap}
+.fullscreen-game-heading:has(.gameplay-pause)>strong {min-inline-size:0;overflow:hidden;text-overflow:ellipsis}

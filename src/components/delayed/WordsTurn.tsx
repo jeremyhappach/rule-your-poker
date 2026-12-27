@@ -1,3 +1,4 @@
+import {TimedTurn,turnLabel as pauseTurnLabel} from './AsyncTurnPause';
 import {usePreparedExit} from './usePreparedExit';
 import {preparedTransition} from '@/lib/delayed/preparedTransition';
 import {useLocation} from 'react-router-dom';
@@ -21,7 +22,7 @@ import {ASYNC_SCORE_HOLD_MS} from '@/lib/delayed/reviewPresentation';
 import {wordsRpc} from '@/lib/ptownWords/client';
 import type {Reviews} from '@/lib/delayed/reviews';
 type View=WordsSnapshot&{outcome?:{reason:string;winner:string|null;delta:number};error?:string};
-type WordsTurnProps={reviewHome?:Home;childId:string;matchId:string;userId:string;realMoney?:boolean;sessionName?:string};
+type WordsTurnProps={reviewHome?:Home;onPaused?:(value:Home)=>void;childId:string;matchId:string;userId:string;realMoney?:boolean;sessionName?:string};
 // Entry must not mount command recovery until a fresh, side-effect-free read
 // establishes ownership. A saved command from another visit is not viewing.
 export function WordsTurn(props:WordsTurnProps){
@@ -32,7 +33,8 @@ export function WordsTurn(props:WordsTurnProps){
   if(value.identity.sessionId!==matchId||value.viewerId!==userId)throw Error('Match identity mismatch.');
   return value;
  });
- const entry=inspected??prepared?.entry as View|undefined;
+ const cached=prepared?.entry as View|undefined;
+ const entry=inspected??(cached&&cached.revision>=(props.reviewHome?.lineup.find(c=>c.id===childId)?.revision??0)?cached:undefined);
  if(!entry)return <main className="delayed-page"><Link to={'/delayed/'+matchId}>Match Home</Link><p role="status">{error||'Restoring Words…'}</p>{error&&<button onClick={()=>void retry()}>Retry</button>}</main>;
  return entry.phase==='playing'&&!entry.finished&&entry.activePlayerId!==entry.viewerId
   ?<WordsInspection {...props} snapshot={entry}/>:<ActiveWordsTurn key={userId+':'+childId+':'+entry.turn} {...props} entry={entry}/>;
@@ -47,7 +49,7 @@ function WordsInspection({snapshot,matchId,userId,realMoney=false,sessionName='M
   <PtownWordsView readOnly asyncDraftUserId={userId} view={snapshot} now={snapshot.serverAt} pending={false} connected error="" activeTab={tab} setActiveTab={setTab} panel={panel} sessionEnded={false} onReconnect={()=>{}} onIntent={async()=>false} navigation={<nav aria-label="Words information"><button onClick={()=>setTab('lobby')}>Rules</button><button onClick={()=>setTab('history')}>History</button></nav>}/>
  </div>;
 }
-function ActiveWordsTurn({childId,matchId,userId,realMoney=false,sessionName='Match Home',entry}:WordsTurnProps&{entry:View}){
+function ActiveWordsTurn({childId,matchId,userId,onPaused,realMoney=false,sessionName='Match Home',entry}:WordsTurnProps&{entry:View}){
  const exit=usePreparedExit(userId);
  const [unconfirmed,setUnconfirmed]=useState<number|null>(null);
  const confirmViewed=async(turn:number)=>{
@@ -60,10 +62,10 @@ function ActiveWordsTurn({childId,matchId,userId,realMoney=false,sessionName='Ma
  };
  const navigate=useNavigate(),[tab,setTab]=useState<ShellTabId>('cards'),returnAfterWord=useRef(false),[returnAt,setReturnAt]=useState<number|null>(null);
  const transport=useMemo<WordsTransport>(()=>({
-  load:async()=>{try{return await wordsRpc<View>('delayed_words_snapshot',{p_child:childId});}catch(error){const home=await delayedRpc<{removedAt?:string}>('delayed_home',{p_match:matchId});if(home.removedAt)navigate('/delayed/'+matchId,{replace:true});throw error;}},
+  load:async()=>{try{return await wordsRpc<View>('delayed_words_snapshot',{p_child:childId});}catch(error){const home=await delayedRpc<Home>('delayed_home',{p_match:matchId});if(home.lineup?.find(c=>c.id===childId)?.turnPause)onPaused?.(home);if(home.removedAt)navigate('/delayed/'+matchId,{replace:true});throw error;}},
   send:async c=>{try{return await wordsRpc<View>('delayed_words_action',{p_child:childId,p_request:c.requestId,p_revision:c.revision,p_action:c.intent.type,p_items:'items'in c.intent?c.intent.items:null});}catch(e){if(e instanceof Error&&e.message.startsWith('delayed:'))throw Error('ptown_words:'+e.message);throw e;}},
   subscribe:(changed,connected)=>{const channel=supabase.channel('async-words:'+childId).on('postgres_changes',{event:'*',schema:'public',table:'delayed_match_updates',filter:'user_id=eq.'+userId},p=>{if((p.new as {match_id:string}).match_id===matchId)changed();}).subscribe((s,error)=>connected(s==='SUBSCRIBED',error??(s==='SUBSCRIBED'?undefined:new Error(`Words subscription: ${s}`))));return()=>{void supabase.removeChannel(channel);};}
- }),[childId,matchId,userId,navigate]);
+ }),[childId,matchId,userId,navigate,onPaused]);
  const handoff=useWordsHandoff(entry,tab==='cards');
  const game=usePtownWords(childId,userId,transport,'ptown:async-words:request',handoff.acknowledged),v=game.snapshot as View|null;
  const started=useRef(false);
@@ -83,6 +85,8 @@ function ActiveWordsTurn({childId,matchId,userId,realMoney=false,sessionName='Ma
  {exit.error&&<p role="alert">{exit.error} <button onClick={exit.retry}>Retry</button></p>}
  {handoff.skip&&<button type="button" className="async-result-ok async-review-skip" onClick={handoff.skip}>Skip</button>}
  {handoff.error&&<p role="alert">{handoff.error} <button onClick={handoff.retry}>Retry</button></p>}
+ <TimedTurn running={live&&!!v?.canAct&&!v.paused&&v.playDeadline!=null&&game.now<v.playDeadline&&tab==='cards'}
+   revision={shown.revision} label={pauseTurnLabel('ptown-words',shown.turn)} busy={game.pending||!!game.error||!game.connected}>
  <PtownWordsView reviewPlayerId={live?undefined:handoff.actor} controlledTurnEntry replay={!live} gameplay={live} boardCamera={live?undefined:handoff.camera} boardAnnouncement={live?undefined:handoff.announcement} reviewedOpponentTurn={reviewedOpponentTurn} onMovePresentationComplete={(player,turn)=>{if(player!==v.viewerId){void confirmViewed(turn);return;}if(player===v.viewerId&&(returnAfterWord.current||!v.canAct)){returnAfterWord.current=true;setReturnAt(prior=>prior??game.now+ASYNC_SCORE_HOLD_MS);}}} navigation={<nav aria-label="Words information"><button onClick={()=>setTab('lobby')}>Rules</button><button onClick={()=>setTab('history')}>History</button></nav>} asyncDraftUserId={userId} view={shown} now={live?game.now:handoff.now} pending={game.pending} connected={!handoff.acknowledged||game.connected} connection={handoff.acknowledged?game.connection:undefined} error={game.error} errorVersion={game.errorVersion} activeTab={tab} setActiveTab={setTab} panel={panel} sessionEnded={false} onReconnect={game.reconnect} onIntent={async intent=>{returnAfterWord.current=intent.type==='place';const ok=await game.act(intent);if(!ok)returnAfterWord.current=false;if(ok&&['exchange','pass'].includes(intent.type))exit.leave('/delayed/'+matchId);return ok;}}/>
- </div>;
+ </TimedTurn></div>;
 }
