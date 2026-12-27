@@ -7,6 +7,15 @@ resolves the shot. [PostgreSQL](../../supabase/migrations/20261227171445_shootin
 owns revisions, turn submission, recovery and settlement.
 [Proofs and activation](SHOOTIN_STICK_QUALIFICATION.md) cover all three entries.
 
+## P-Town Links and Frolf shots
+
+The [shared engine](../../server/hillCountry/game.mjs) owns the shot, lie,
+score, completion and replay. The [client journal](../../src/components/hillCountry/shotRecovery.mjs)
+retains the exact finish across interruption. The [sealed coordinator](../../server/delayed/sealed.ts)
+preserves the resolved shot across a peer-only revision change.
+[Audited review corrections](../../supabase/migrations/20261227173829_links_review_corrections.sql)
+preserve original events and viewer receipts.
+
 ## P-Town Links Async hole results
 
 [AsyncLinks](../../src/components/hillCountry/AsyncLinks.tsx) hands the submitted

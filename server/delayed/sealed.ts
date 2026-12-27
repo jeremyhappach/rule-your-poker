@@ -1,6 +1,6 @@
 import {BRADLEY} from '../../src/lib/frolf/identity.mjs';
 import {drop357State} from '../drop357Fast.js';
-import {transition,project,gameplayDue,type Child,type Rpc,type Intent} from './adapter.js';
+import {transition,project,gameplayDue,type Child,type Rpc,type Intent,type Transition} from './adapter.js';
 import {triFastEnvelope} from './triFast.js';
 type Row=Child&{receipt?:{child_id:string;fingerprint:unknown}|null};
 const canonical=(value:unknown):unknown=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'?Object.fromEntries(Object.entries(value).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>[k,canonical(v)])):value;
@@ -33,15 +33,33 @@ async function sealedOperationCore(rpc:Rpc,userId:string,body:Record<string,any>
  row=await synchronizeSealed(rpc,row,userId);
  if(body.op==='state')return project(row,userId,rpc);
  const intent=body.intent as Intent;
+ // A peer-only commit can race a validated finish. Reuse the exact outcome
+ // and admission time, including its random lie. Never roll a second shot.
+ let finish:Transition|undefined;
  for(let attempt=0;attempt<5;attempt++){
   if(row.held||row.terminal&&!row.bonusAvailable||row.actor!==userId||row.segment!==body.segment||
     (fast?body.revision!==row.state?.board?.revision:body.revision>row.revision||body.revision<(row.partRevision??row.revision)))throw Error('delayed:stale_action');
   const bonus=intent.type==='bonus_play'||intent.type==='bonus_skip';
   if(bonus&&(row.state?.optionalBonus?.actor!==userId||row.state.optionalBonus.choice!=='pending'))throw Error('delayed:bonus_unavailable');
-  const next=bonus?{state:{...row.state!,optionalBonus:{actor:userId,choice:intent.type==='bonus_play'?'play':'skip'}},at:Number(row.server_at),advanced:false}:await transition(row,intent,rpc);
+  const next:Transition=finish??(bonus?{
+   state:{...row.state!,optionalBonus:{actor:userId,choice:intent.type==='bonus_play'?'play':'skip'}},
+   at:Number(row.server_at),advanced:false,forfeit:false,
+  }:await transition(row,intent,rpc));
+  if(row.game_type==='hill-country'&&intent.type==='finish')finish=next;
   const result=await rpc('delayed_sealed_commit',{p_child:row.id,p_actor:userId,p_revision:row.revision,p_state:next.state,p_event:'action',p_at:next.at,p_advanced:next.advanced,p_request:body.requestId,p_fingerprint:fingerprint});
   if(result.outcome==='committed'||result.outcome==='duplicate')return project(result.record,userId,rpc,undefined,intent.type==='mega_steps'?intent.hole:undefined);
+  const prior=row;
   row=await synchronizeSealed(rpc,result.record,userId);
+  if(finish){
+   if(!row.state||row.partRevision!==prior.partRevision||row.segment!==prior.segment||
+      row.state.round!==prior.state?.round||!same(row.state.board,prior.state.board))throw Error('delayed:stale_action');
+   // Keep the peer's newly submitted attempts and totals. The original
+   // finish owns only this player's board and (on hole-out) one new result.
+   const own=finish.state;
+   finish={...finish,state:{...row.state,board:own.board,segmentStartedAt:own.segmentStartedAt,
+    totals:{...row.state.totals,[userId]:own.totals[userId]},
+    attempts:finish.advanced?[...row.state.attempts,own.attempts.at(-1)!]:row.state.attempts}};
+  }
  }
  throw Error('delayed:stale_action');
 }

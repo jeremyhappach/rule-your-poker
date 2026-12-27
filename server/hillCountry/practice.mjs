@@ -36,7 +36,7 @@ export function exercise(user,body,signingKey,now){
   const {id,op,card}=body
   const fields={
     practice:['key','spot'],preview:['key','package','tee','pin'],read:['card'],begin:['key','card','club','aim','seq'],
-    finish:['key','card','attempt','powerTap','accuracyTap']
+    finish:['key','card','attempt','powerTap','accuracyTap','missed']
   }
   check(uid(user)&&uid(id)&&typeof op==='string'&&Object.hasOwn(fields,op))
   check(body.practice===true&&Buffer.isBuffer(signingKey)&&signingKey.length===32)

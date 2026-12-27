@@ -16,7 +16,7 @@ import {linksAssetURL} from '@/lib/hillCountry/assets.mjs';
 
 const tee=linksAssetURL('tee'),wide=linksAssetURL('wide'),green=linksAssetURL('green');
 
-const request=<T,>(body:Record<string,unknown>)=>arcadeRequest<T>({...body,game:'hill-country'});
+const request=<T,>(body:Record<string,unknown>)=>arcadeRequest<T>({...body,game:'hill-country'},{retryTransport:body.op!=='begin'&&body.op!=='finish'});
 const markup=layout.slice(layout.indexOf('<div class="phone"'),layout.indexOf('<script'))
   .replace(' data-canonical-felt-interaction-layer','');
 export interface AsyncBoard {

@@ -31,6 +31,8 @@ function close(s,reason,winner){
 }
 function commit(s,i,e,now){
   const c=s.cards[i]
+  if(c.attempt)c.lastAttempt=c.attempt.key
+  else delete c.lastAttempt
   c.attempt=null
   c.miss=e.whiff?c.miss+1:0
   const disc=isDisc(s.h.hash)
@@ -57,6 +59,11 @@ function whiff(s,i,now){
   const c=s.cards[i]
   commit(s,i,{whiff:true,penalty:0,before:c.ball,after:c.ball,ms:900,trace:[[0,...c.ball.p,0]]},now)
 }
+// The database allows at most 5400 ms for an outstanding swing. Keep the
+// original meter cutoff for accepting inputs at the authoritative read.
+// Only persistence of that decision may cross it. Pre-existing attempts and
+// their frozen recovery plans retain the original deadline.
+const saveWindow=5400, clockTolerance=600
 export function due(s) {
   if(s.phase==='invitation')return s.expires
   if(s.phase!=='play'||s.pausedAt!=null)return null
@@ -71,9 +78,14 @@ export function recover(s,now) {
     const at=due(s)
     changed=true
     if(s.phase==='invitation'){s.phase='expired';delete s.invite;break}
-    for(const [i,c] of s.cards.entries())if(c.attempt?.due===at)whiff(s,i,at)
+    for(const [i,c] of s.cards.entries())if(c.attempt?.due===at){
+      // Delivery failure is not evidence of a missed tap. Leave the prior
+      // card untouched, including consecutive misses and the last ready time.
+      if(c.attempt.inputDue!==undefined)c.attempt=null
+      else whiff(s,i,at)
+    }
     if(s.phase!=='play')break
-    if(s.mode==='live'&&!s.cards[s.turn].attempt&&s.turnDue===at)whiff(s,s.turn,at)
+    if(s.mode==='live'&&!s.cards[s.turn].attempt&&s.turnDue<=at)whiff(s,s.turn,at)
     if(s.mode==='async'&&at>=s.expires){
       s.closing=true
       recoverClose(s)
@@ -84,7 +96,7 @@ export function recover(s,now) {
 export function apply(s,user,r,now){
   const disc=isDisc(s.h.hash)
   check(s.h.rules===(disc?discVersion:version)&&uid(user)&&uid(r.key)&&r.id===s.id)
-  check(Object.keys(r).every(k=>['key','id','op','join','club','aim','seq','attempt','powerTap','accuracyTap','offset'].includes(k)||
+  check(Object.keys(r).every(k=>['key','id','op','join','club','aim','seq','attempt','powerTap','accuracyTap','missed','offset'].includes(k)||
     k==='hole'&&(s.mode==='live'&&s.h.frontNine||s.h.round&&s.mode!=='async')))
   const hash=digest(JSON.stringify([user,r]))
   if(s.receipts[r.key]){check(s.receipts[r.key]===hash,'Duplicate request changed');return false}
@@ -114,17 +126,27 @@ export function apply(s,user,r,now){
     if(disc)c.attempt=beginDisc(s.h,c,r,now)
     else{
     check(legal(c.ball,s.h).includes(r.club)&&Number.isFinite(r.aim)&&Math.abs(r.aim)<=360)
-    c.attempt={key:r.key,at:now,club:r.club,aim:r.aim,due:now+swingDuration(s.h,r.club)+600}
+      c.attempt={key:r.key,at:now,club:r.club,aim:r.aim,due:now+swingDuration(s.h,r.club)+clockTolerance}
     }
+    const a=c.attempt
+    a.inputDue=a.due
+    a.due=Math.max(a.inputDue,now+saveWindow)
   }else if(r.op==='finish'){
     const a=c?.attempt
     check(s.phase==='play'&&a&&a.key===r.attempt&&now<a.due,'Attempt unavailable')
-    if(disc)commit(s,i,throwDisc(s.h,c,a,r,now),now)
+    if(r.missed===true){
+      // Only the end of an uninterrupted meter can report a miss. Apply
+      // the same clock skew allowance as a final tap, without accepting taps.
+      check(a.inputDue!==undefined&&now+clockTolerance>=a.inputDue-clockTolerance&&
+        r.powerTap===undefined&&r.accuracyTap===undefined,'Invalid miss')
+      whiff(s,i,now)
+    }else if(now>=(a.inputDue??a.due))throw Error('Attempt unavailable')
+    else if(disc)commit(s,i,throwDisc(s.h,c,a,r,now),now)
     else{
-    const lastTap=powerOnly(s.h,a.club)?r.powerTap:r.accuracyTap
-    check(lastTap<=now-a.at+600,'Timing outside attempt')
-    const e=strike(s.h,c.ball,{...a,powerTap:r.powerTap,accuracyTap:r.accuracyTap},randomInt)
-    commit(s,i,e,now)
+      const lastTap=powerOnly(s.h,a.club)?r.powerTap:r.accuracyTap
+      check(lastTap<=now-a.at+clockTolerance,'Timing outside attempt')
+      const e=strike(s.h,c.ball,{...a,powerTap:r.powerTap,accuracyTap:r.accuracyTap},randomInt)
+      commit(s,i,e,now)
     }
     if(s.phase==='play'&&s.closing)recoverClose(s)
   }else{
@@ -160,7 +182,7 @@ export function view(s,user){
   if(s.phase==='invitation')return {...v,invite:s.invite}
   if(!s.cards.length)return v
   const me=s.cards[i],other=s.cards[1-i]
-  v.me={ball:me.ball,score:me.score,done:me.done,shots:playback(me),attempt:me.attempt,ready:me.ready}
+  v.me={ball:me.ball,score:me.score,done:me.done,shots:playback(me),attempt:me.attempt,lastAttempt:me.lastAttempt,ready:me.ready}
   if(s.mode==='live'){
     v.mine=s.turn===i;v.turnDue=s.turnDue;v.notBefore=s.notBefore;v.paused=s.pausedAt!=null
     v.events=s.events.map(e=>({mine:e.i===i,seq:e.seq,at:s.cards[e.i].shots[e.seq-1].at}))

@@ -31,7 +31,8 @@ export function linksHost({userId,matchId,childId,event,offset,disc,expectedRoun
  const send=async(body:Record<string,unknown>)=>{
   const fresh=await delayedRequest<Snapshot>({...base,...body});
   if(fresh.id!==childId||fresh.matchId!==matchId||fresh.game!==base.game||fresh.held)throw Error('Match unavailable');
-  if(!current||current.revision<=fresh.revision)current=fresh;
+  if(!current||current.revision<fresh.revision||
+     current.revision===fresh.revision&&current.serverAt<=fresh.serverAt)current=fresh;
   return current;
  };
  return {
@@ -61,14 +62,22 @@ export function linksHost({userId,matchId,childId,event,offset,disc,expectedRoun
      if(expectedRound!==undefined&&state.round!==expectedRound)return {id,phase:'closed',now:state.serverAt};
     }
     if(!state.board&&!state.terminal&&state.actor===userId&&!state.ownResults.some(a=>a.round===state.round)){
-     state=await send({op:'action',revision:state.revision,segment:state.segment,requestId:crypto.randomUUID(),intent:{type:'start'}});
+     try{
+      state=await send({op:'action',revision:state.revision,segment:state.segment,requestId:crypto.randomUUID(),intent:{type:'start'}});
+     }catch(error){
+      // Another mount may already have started this hole. Read its board
+      // without opening a second attempt or auto-starting a later hole.
+      if(!(error instanceof Error)||error.message!=='delayed:stale_action')throw error;
+      state=await send({op:'state'});
+      if(expectedRound!==undefined&&state.round!==expectedRound)return {id,phase:'closed',now:state.serverAt};
+     }
     }
    }else if(op==='begin'||op==='finish'){
     state=await send({op:'action',revision,segment,requestId:fields.key,intent:{type:op,...fields}});
    }else throw Error('Invalid shot');
    const board=state.board??state.ownResults.at(-1)?.board;
    if(!board||state.terminal&&!board.card.done)return {id,now:state.serverAt,phase:'closed'};
-   return {id,mode:'async',phase:'play',me:board.card,h:await survey(board.h),completedHole:board.card.done?state.ownResults.at(-1)?.round:undefined,prior:state.ownResults.slice(0,board.card.done?-1:undefined).map(a=>a.score),expires:Date.parse(state.expiresAt),now:state.serverAt};
+   return {id,mode:'async',phase:'play',revision:state.revision,segment:state.segment,me:board.card,h:await survey(board.h),completedHole:board.card.done?state.ownResults.at(-1)?.round:undefined,prior:state.ownResults.slice(0,board.card.done?-1:undefined).map(a=>a.score),expires:Date.parse(state.expiresAt),now:state.serverAt};
   }
  };
 }

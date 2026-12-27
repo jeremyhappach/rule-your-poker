@@ -1,7 +1,8 @@
 // @vitest-environment node
 import {expect,it} from 'vitest';
 import {randomUUID} from 'node:crypto';
-import {initial,transition,project,type Child,type Intent} from './adapter';
+import {initial,transition,project,type Child,type Intent,type Rpc} from './adapter';
+import {sealedOperation} from './sealed';
 import {hydrateBoard} from '../hillCountry/async.mjs';
 import {order,configuration} from '../../src/lib/hillCountry/rounds.mjs';
 import {hawley} from '../hillCountry/import.mjs';
@@ -48,6 +49,57 @@ it('offers a new Frolf round without forwarding server-owned flight settings',()
   {games:[{id:game,rules}],enabled:true,fake_money_only:true,max_children:1},false);
  expect(result).toEqual({issue:null,rules});
 });
+
+it.each([
+ {config:configuration(1,3),putt:false},
+ {config:configuration(1,3),putt:true},
+ {config:discConfig(3),putt:false},
+])('preserves one validated finish when peer progress crosses the meter deadline %j',async ({config,putt})=>{
+ const actor=randomUUID(),peer=randomUUID(),childId=randomUUID()
+ const row:Child={id:childId,match_id:randomUUID(),actor,starter:actor,organizer:actor,opponent:peer,
+  game_type:'hill-country',config,sealed:true,segment:1,revision:2,partRevision:2,server_at:1000,
+  available_at:new Date(0).toISOString(),expires_at:new Date(172800000).toISOString(),state:null,terminal:false}
+ const noRpc=async()=>{throw Error('unexpected RPC')}
+ row.state=(await transition(row,{type:'start'},noRpc)).state
+ const {h,card}=hydrateBoard(row.state.board)
+ if(putt)card.ball={p:[h.pin[0],h.pin[1]-.25],id:'green',ground:'green',range:[100,100]}
+ const [begin,end]=swing(h,card)
+ row.state=(await transition(row,begin as Intent,noRpc)).state
+ const {inputDue}=hydrateBoard(row.state.board).card.attempt
+ row.server_at=inputDue-1
+ const peerRow=structuredClone(row)
+ peerRow.server_at=inputDue+100
+ peerRow.revision++
+ const peerResult={actor:peer,round:1,at:inputDue,score:2,board:{card:{done:true,shots:[]}}}
+ peerRow.state!.attempts.push(peerResult)
+ peerRow.state!.totals[peer]=2
+ const body={op:'action',childId,requestId:end.key,revision:row.revision,segment:1,intent:{...end,attempt:begin.key}}
+ const commits:any[]=[]
+ const rpc:Rpc=async(name,args)=>{
+  expect(name).toBe('delayed_sealed_commit')
+  commits.push(args)
+  if(commits.length===1)return {outcome:'conflict',record:peerRow}
+  return {outcome:'committed',record:{...peerRow,state:args.p_state,revision:4}}
+ }
+ const result=await sealedOperation(rpc,actor,body,row)
+ expect(commits).toHaveLength(2)
+ expect(commits[1].p_state.board).toEqual(commits[0].p_state.board)
+ expect(commits[1].p_at).toBe(inputDue-1)
+ expect(commits[1].p_state.attempts[0]).toEqual(peerResult)
+ expect(commits[1].p_state.totals[peer]).toBe(2)
+ if(putt){
+  expect(result.board).toBeNull()
+  expect(result.ownResults).toMatchObject([{round:1,score:1,board:{card:{lastAttempt:begin.key,done:true,ball:null,shots:[{seq:1,holed:true}]}}}])
+  expect(commits[1].p_state.attempts).toHaveLength(2)
+  expect(commits[1].p_state.totals[actor]).toBe(1)
+  expect(result.totals[peer]).toBe(0)
+ }else expect(result.board).toMatchObject({card:{lastAttempt:begin.key,shots:[{seq:1}]}})
+ const receipt={child_id:childId,fingerprint:commits[1].p_fingerprint}
+ const duplicate=await sealedOperation(noRpc,actor,body,{...peerRow,state:commits[1].p_state,revision:4,receipt})
+ expect(duplicate.board).toEqual(result.board)
+ expect(duplicate.ownResults).toEqual(result.ownResults)
+ await expect(sealedOperation(noRpc,actor,{...body,intent:{...body.intent,powerTap:0}},{...peerRow,receipt})).rejects.toThrow('request_conflict')
+})
 
 const variants=[{...discConfig(18,'front'),putt:'fixed/2',woods:'park/2',loft:'angle/1'},discConfig(18,'front'),discConfig(3,'back'),{course:MOUNT_HAWLEY,pin:0,tee:1,rounds:9,version:hawley.rules},
  {...configuration(1,18,'back'),flight:{version:'terrain/2',seed:'83fb1da3-32ce-44be-b863-f9ac29269fff'}},

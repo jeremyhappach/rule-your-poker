@@ -4,7 +4,7 @@ import {hill,resolveHole} from './import.mjs'
 const actions={
   lobby:[],read:[],create:['mode','peer','course','tee','pin','previous'],
   accept:[],decline:[],cancel:[],pause:[],resume:[],
-  begin:['seq','club','aim','hole'],finish:['attempt','powerTap','accuracyTap','hole'],
+  begin:['seq','club','aim','hole'],finish:['attempt','powerTap','accuracyTap','missed','hole'],
   open:[],viewed:[],checkpoint:['offset']
 }
 function requireValid(v){

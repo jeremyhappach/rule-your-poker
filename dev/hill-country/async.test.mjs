@@ -21,13 +21,13 @@ test('Links admits only the frozen course and legal meter inputs',()=>{
   assert.throws(()=>step(initial,drive,100000),/invalid_shot/)
 })
 
-test('the disconnected meter uses the shared whiff transition, including at expiry',()=>{
+test('the disconnected meter releases the unchanged card, including at expiry',()=>{
   const current=step(step(null,start),drive,99999)
   const missed=current.timeout
   assert.equal(current.score,0)
-  assert.equal(missed.score,1)
-  assert.equal(missed.card.shots[0].whiff,true)
-  assert.equal(missed.card.shots[0].at,current.deadline)
+  assert.equal(missed.score,0)
+  assert.deepEqual(missed.card.shots,[])
+  assert.deepEqual(missed.card.ball,current.card.ball)
   assert.equal(missed.card.attempt,null)
   assert.throws(()=>step(current,{type:'finish',attempt:current.card.attempt.key,powerTap:100},current.deadline),/invalid_shot/)
 })

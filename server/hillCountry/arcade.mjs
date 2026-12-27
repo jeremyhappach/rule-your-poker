@@ -7,7 +7,7 @@ import {exercise} from './practice.mjs'
 
 const args={
   access:[],lobby:[],read:['id'],abandon:['id','revision'],create:['id','key','course','tee','pin','mode','rounds','side','number'],
-  begin:['id','key','seq','club','aim','hole'],finish:['id','key','attempt','powerTap','accuracyTap','hole']
+  begin:['id','key','seq','club','aim','hole'],finish:['id','key','attempt','powerTap','accuracyTap','missed','hole']
 }
 function requireValid(value){
   if(!value)throw Error('arcade:invalid_action')
@@ -71,8 +71,7 @@ export async function hillArcade(rpc,user,body,practiceKey){
       s.h=resolveHole(ref)
       requireValid(s.mode==='arcade'&&s.users.length===1&&s.users[0]===user)
       if(apply(s,user,cmd,row.now)){
-        // Freeze the normal rules engine's exact whiff at begin. Postgres can commit
-        // this transition autonomously without a second implementation of the rules.
+        // Freeze the uncharged recovery card alongside the pending attempt.
         let fallback=null
         if(due(s)!==null){
           fallback=structuredClone(s)

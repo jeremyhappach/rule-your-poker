@@ -18,11 +18,12 @@ assert.equal(putt.holed,true)
 Object.assign(before,{done:false,ball:putt.before,score:before.score-1,ready:0})
 const h=reference(mine.h,config.tee),shots=other.card.shots.map(({at,score,...shot})=>shot)
 const expiresAt=new Date(Date.now()+86400000).toISOString(),players=[{id:me,name:'Jeremy'},{id:peer,name:'Mike'}]
-let finished=false,seen=false,offset=0
+let finished=false,seen=false,offset=0,attempt,revision=1
+const ack=Promise.withResolvers(),expired=Promise.withResolvers()
 const calls=[],errors=[]
 const state=()=>({id,matchId:match,game,actor:me,config,segment:finished?2:1,round:finished?2:1,
- revision:finished?3:1,terminal:false,serverAt:Date.now(),expiresAt,hasHoleReview:finished&&!seen,
- board:finished?null:{h,card:before},ownResults:finished?[{board:{h,card:mine.card},round:1,score:mine.card.score}]:[]})
+ revision,terminal:false,serverAt:Date.now(),expiresAt,hasHoleReview:finished&&!seen,
+ board:finished?null:{h,card:{...before,attempt}},ownResults:finished?[{board:{h,card:mine.card},round:1,score:mine.card.score}]:[]})
 const home=()=>({id:match,policyVersion:flowVersion,status:'active',revision:state().revision,realMoney:false,players,
  organizer:me,opponent:peer,serverAt:Date.now(),acceptedAt:new Date().toISOString(),net:0,completed:0,exposure:5,unsettled:5,
  lineup:[{...state(),flowVersion,ordinal:1,stake:5,viewed:true,playable:true,reviewCount:Number(finished&&!seen),
@@ -49,7 +50,26 @@ try{
   if(path.endsWith('/auth'))return send({session:{user:{id:me,email:'fixture@local.test'},access_token:token,refresh_token:token,expires_at:Date.now()/1000+3600}})
   if(path==='/api/delayed'){
    calls.push(q.intent?.type??q.op)
-   if(q.intent?.type==='finish')finished=true
+   if(q.intent?.type==='begin'){
+    attempt={key:q.requestId,due:Date.now()+5400}
+    revision++
+    if(revision===4)await ack.promise
+   }
+   if(q.intent?.type==='finish'){
+    assert.equal(q.intent.attempt,attempt.key)
+    assert.equal(q.revision,revision)
+    revision++
+    if(revision===3){
+     // No commit. The authoritative expiry cleared the original attempt.
+     attempt=null
+     expired.resolve()
+     return route.fulfill({status:409,json:{error:'delayed:stale_action'}})
+    }
+    mine.card.lastAttempt=attempt.key
+    finished=true
+    // Simulate the delivery of a stale response after the actual commit.
+    return route.fulfill({status:409,json:{error:'delayed:stale_action'}})
+   }
    return route.fulfill({json:state()})
   }
   if(path.endsWith('/read'))return send(q.single?null:[])
@@ -73,9 +93,28 @@ try{
  const tap=page.locator('#hvTap')
  await tap.tap()
  await tap.tap()
+ await expired.promise
+ await page.locator('#hvTap:enabled').waitFor()
+ assert.equal(await tap.isEnabled(),true)
+ assert.equal(calls.filter(c=>c==='finish').length,1)
+ assert.equal(await page.getByText('Play paused').count(),0)
+ assert.equal(await page.locator('#hvStroke').innerText(),'Stroke '+(before.score+1))
+ await tap.tap()
+ await tap.tap()
+ await page.waitForFunction(()=>Object.keys(localStorage).some(key=>key.includes('stroke:')&&JSON.parse(localStorage[key]).body?.op==='finish'))
+ await page.evaluate(()=>{
+  Object.defineProperty(document,'hidden',{value:true,configurable:true})
+  document.dispatchEvent(new Event('visibilitychange'))
+  delete document.hidden
+  document.dispatchEvent(new Event('visibilitychange'))
+  window.dispatchEvent(new Event('online'))
+ })
+ ack.resolve()
  await page.getByRole('button',{name:'Skip',exact:true}).waitFor()
  await skip.waitFor()
  assert.equal(seen,false)
+ assert.equal(calls.filter(c=>c==='finish').length,2)
+ assert.equal(await page.getByText('Play paused').count(),0)
  await skip.tap()
  await next.waitFor()
  assert.equal(seen,true)

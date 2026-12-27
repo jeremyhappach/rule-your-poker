@@ -1,3 +1,18 @@
+# Links and Frolf shot recovery · December 27, 2026 · phone smoke pending
+
+A meter start reserves an attempt. The server records a shot only on a
+validated finish, a confirmed meter miss or an independent Live turn timeout.
+Recovery reads the saved card before retrying the same finish. An expired
+unconfirmed attempt releases the unchanged card. Existing frozen plans remain
+valid. The production Async hole 7 correction was verified against both
+scorecards, the recorded two-shot replay and the pending match total.
+The original event and correction audit are retained.
+
+Links and Frolf passed rollback-only database checks and browser recovery
+tests. On phones, check a putt and regular swing across backgrounding and
+reconnection, then compare the refreshed card and opponent replay.
+Release checkpoint `links-shot-integrity-20261227`.
+
 # Async Tri-Towers opponent timeouts · December 27, 2026 · phone smoke pending
 
 Round review uses the saved completion reason. A timeout before the first

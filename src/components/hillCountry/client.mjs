@@ -1,3 +1,4 @@
+import {olderCard,shotJournal} from './shotRecovery.mjs'
 import {band,clubs,dist,legal,lies,bearing,recommend,putter,powerOnly,swingDuration,tealCenter,meterPercent} from '../../lib/hillCountry/rules.mjs'
 import {playerCamera} from './camera.mjs'
 import {coursePicker} from './selection.mjs'
@@ -88,7 +89,6 @@ async function request(data,path='/rpc'){
     const j=await host.request(data)
     if(!study&&j.h?.rules!=='ptown-frolf/1'&&(j.h?.frontNine||j.h?.surveyed)&&host.surveyArt)courseArt??=await host.surveyArt()
     if(disposed)throw Error('Closed')
-    if(Number.isFinite(j.now))clockOffset=j.now-Date.now()
     return j
   }
   const res=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json',Authorization:secret||''},body:JSON.stringify(data)})
@@ -100,18 +100,23 @@ async function request(data,path='/rpc'){
 async function send(cmd) {
   const body={id:game?.id,key:uuid(),...host?.asyncBoard?.stamp(),...cmd}
   if((host?.liveBoard&&game?.h?.frontNine||game?.h?.round&&!host?.asyncBoard)&&['begin','finish'].includes(body.op))body.hole=game.h.number
-  const name='stroke:'+body.id
-  // Async review retries belong to the exact event, never the next hole.
-  const retry=!host?.practice&&['begin','finish','viewed'].includes(body.op)&&!(host?.asyncBoard&&body.op==='viewed')
-  if(retry)saved.setItem(name,JSON.stringify(body))
-  try {
-    const v=await request(body)
-    if(retry)saved.removeItem(name)
-    return v
-  }catch(e){
-    if(retry&&e.status===409)saved.removeItem(name)
-    throw e
+  return request(body)
+}
+let journal, journalId
+function strokes(id){
+  if(!journal||id!==journalId){
+    journalId=id
+    journal=shotJournal({slot:'stroke:'+id,storage:host?.practice?null:saved,
+      send:request,asyncBoard:host?.asyncBoard,liveBoard:host?.liveBoard})
   }
+  return journal
+}
+async function savedCard(id,current){
+  const replay=host?.asyncBoard?.replayId
+  const ledger=!replay&&strokes(id)
+  const entry=ledger?.pending
+  const v=await request({op:'read',id})
+  return entry?ledger.reconcile(v,entry,current):v
 }
 function heading(text){
   if(host?.setCaption)host.setCaption(text.replace(' · P-Town Links','').replace('P-Town Links','').replace('Links practice','Practice'))
@@ -365,18 +370,15 @@ function invite(v){
   button('Cancel invitation',async()=>{await send({op:'cancel'});await lobby()},'small-act')
 }
 async function open(id){
-  const pending=!host?.asyncBoard?.replayId&&saved.getItem('stroke:'+id)
-  if(pending&&host?.asyncBoard&&JSON.parse(pending).op==='viewed')saved.removeItem('stroke:'+id)
-  else if(pending)try{await request(JSON.parse(pending));saved.removeItem('stroke:'+id)}catch(e){
-    if(e.status!==409)throw e
-    saved.removeItem('stroke:'+id)
-  }
-  const v=await request({op:'read',id})
+  const stamp=ticket
+  const v=await savedCard(id,()=>!disposed&&stamp===ticket)
+  if(disposed||stamp!==ticket)return
   if(v.phase==='abandoned')return lobby()
   render(v)
 }
 function render(v){
-  if(disposed)return
+  if(disposed||olderCard(game,v))return
+  if(hosted&&Number.isFinite(v.now))clockOffset=v.now-Date.now()
   if(v.phase==='abandoned'){
     shot=null
     return act(lobby)
@@ -444,8 +446,9 @@ function render(v){
   const at=last?.at??(v.me.ready-e?.ms)
   // A slow finish response or the server's no-input recovery can arrive
   // after contact. Present this swing once, without rewinding reconnects.
-  const fresh=localSwing&&localSwing.id===v.id&&e?.seq===localSwing.seq&&(!last||last.mine)
-  if(fresh||localSwing?.id!==v.id)localSwing=null
+  const fresh=localSwing&&localSwing.id===v.id&&localSwing.hole===v.h.number&&
+    localSwing.key===v.me.lastAttempt&&e?.seq===localSwing.seq&&(!last||last.mine)
+  if(!v.me.attempt||localSwing?.key!==v.me.attempt.key)localSwing=null
   if(fresh)return playback([foregroundShot(e,!!v.h.round)],0,false,'Your shot')
   if(e&&now()-at<e.ms)return playback([e],Math.max(0,now()-at),false,last&&!last.mine?'Opponent':'Your shot')
   if(host?.asyncBoard&&v.phase==='play'&&v.me.done){
@@ -855,12 +858,45 @@ function tick(){
   if(shot.atEnd){
     noteTap(t,'End',shot.powerTap?'No accuracy lock':'No power lock')
     shot.done=true;btn.disabled=true;say('Tap','Waiting')
-    const current=shot
-    current.begin.then(receipt=>{if(receipt&&current===shot){shot=null;act(()=>open(game.id))}})
+    if(shot.interrupted||document.hidden)void restoreMeter(shot)
+    else void finishMeter(shot,{missed:true})
     return
   }
   shot.atEnd=t>=swingDuration(game.h,k)
   animation=requestAnimationFrame(tick)
+}
+function owns(current){
+  return !disposed&&current===shot&&current.ticket===ticket&&current.id===game?.id&&current.hole===game.h?.number
+}
+async function startMeter(current){
+  try{
+    let receipt
+    try{receipt=await send({op:'begin',key:current.key,club:k,aim:angle,seq:game.me.shots.length})}
+    catch(error){
+      if(!owns(current))return
+      receipt=await request({op:'read',id:current.id})
+    }
+    if(!owns(current))return
+    if(receipt.me?.attempt?.key===current.key&&!receipt.paused&&receipt.me.attempt.due>receipt.now)return receipt
+    render(receipt)
+  }catch(error){if(owns(current))fail(error)}
+}
+async function restoreMeter(current){
+  await current.begin
+  if(!owns(current))return
+  shot=null
+  await act(()=>open(current.id))
+}
+async function finishMeter(current,fields){
+  const ledger=strokes(current.id)
+  // Keep the tap even when the begin response is still in flight.
+  const entry=ledger.stage(game,uuid(),current.key,fields)
+  const receipt=await current.begin
+  if(!receipt||!owns(current))return
+  try{
+    const result=await ledger.reconcile(receipt,entry,()=>owns(current))
+    if(owns(current))render(result)
+  }catch(error){if(owns(current))fail(error)}
 }
 function tap(e,where='Button'){
   if(setup||screen!=='round'||busy||btn.disabled||!q('Chooser').hidden)return
@@ -876,12 +912,11 @@ function tap(e,where='Button'){
     scene.classList.add('swinging')
     sound?.unlock?.()
     setControls(true);btn.disabled=false
-    shot={at,key,frames:[]}
-    localSwing={id:game.id,seq:game.me.shots.length+1}
+    shot={at,key,frames:[],id:game.id,hole:game.h.number,ticket:++ticket}
+    localSwing={id:game.id,hole:game.h.number,key,seq:game.me.shots.length+1}
     tapReport=Date.now()<reportUntil?{...localSwing,lines:[]}:null
     noteTap(0,where,'Started')
-    ticket++
-    shot.begin=send({op:'begin',key,club:k,aim:angle,seq:game.me.shots.length}).catch(e=>{fail(e);return null})
+    shot.begin=startMeter(shot)
     tick();return
   }
   const t=at-shot.at
@@ -911,10 +946,7 @@ function tap(e,where='Button'){
   current.done=true;btn.disabled=true;cancelAnimationFrame(animation)
   move(meterPercent(game.h,k,T,stop)/100,current.powerTap/T)
   say('Tap',putter(k)?'Putt':'Swing')
-  current.begin.then(async receipt=>{
-    if(!receipt||current!==shot)return
-    try{render(await send({op:'finish',attempt:current.key,powerTap:current.powerTap,...(single?{}:{accuracyTap:stop})}))}catch(e){fail(e)}
-  })
+  void finishMeter(current,{powerTap:current.powerTap,...(single?{}:{accuracyTap:stop})})
 }
 // One pointerdown per contact, including a new finger while the previous
 // one is still down. A compatibility click must never advance a second step.
@@ -1085,11 +1117,11 @@ function refresh(){
     if(screen==='lobby')act(lobby)
     return
   }
-  request({op:'read',id:game.id}).then(v=>{
-    if(stamp!==ticket||film||busy||shot)return
+  savedCard(game.id,()=>!disposed&&stamp===ticket).then(v=>{
+    if(disposed||stamp!==ticket||film||busy||shot)return
     if(screen==='round'&&game.phase===v.phase&&!v.paused&&(!host?.liveBoard||v.revision===game.revision)&&game.h.number===v.h.number&&game.me.shots.length===v.me.shots.length&&game.me.attempt?.key===v.me.attempt?.key&&game.events?.length===v.events?.length)return
     render(v)
-  }).catch(()=>note('Reconnecting…'))
+  }).catch(()=>{if(!disposed&&stamp===ticket)note('Reconnecting…')})
 }
 async function connect(){
   if(hosted||disposed)return
@@ -1113,13 +1145,18 @@ async function connect(){
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){
     localSwing=null
+    if(shot&&!shot.done)shot.interrupted=true
     dismiss();resetZoom();stopVoice()
     if(film&&!film.review)film.interrupted=true
     if(film?.review&&!film.paused)q('Pause').click()
   }else{connect();refresh()}
 },options)
 window.addEventListener('online',()=>{connect();refresh()},options)
-window.addEventListener('pagehide',checkpoint,options)
+window.addEventListener('pagehide',()=>{
+  if(shot&&!shot.done)shot.interrupted=true
+  checkpoint()
+},options)
+window.addEventListener('pageshow',event=>{if(event.persisted)refresh()},options)
 async function boot(){
   if(host?.liveBoard){
     host.subscribe(refresh)

@@ -255,7 +255,8 @@ try{
    await el('Replay').waitFor()
    if(missed){
      assert.equal(shot.whiff,true)
-     assert.deepEqual(actions,['begin'])
+     assert.deepEqual(actions,['begin','finish'])
+     assert.equal(finish.missed,true)
      await el('Tap').waitFor()
      await el('Pick').tap()
      const report=page.locator('.tap-report')

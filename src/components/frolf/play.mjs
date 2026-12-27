@@ -568,7 +568,7 @@ function present(data,cmd){
   const unseen=event&&event!==shownEvent
   shownEvent=event
   if(v.paused)return ready()
-  const expected=cmd.op==='throw'?cmd.seq:cmd.recovered
+  const expected=cmd.recovered
   if(card.shots.length===expected&&!card.shots.at(-1).whiff){
     // A local flight already covers the release hold. Its own ready alarm
     // must not cut short the landing or move past a hole-out scorecard.
@@ -592,6 +592,7 @@ async function submit(cmd){
     message('Loading card…','')
   }
   const ticket=++generation
+  if(host)cmd.current=()=>!registry.signal.aborted&&ticket===generation
   dirty=false
   try{
     const data=await (host?host.request(cmd):request(cmd))
@@ -606,7 +607,10 @@ function startMeter(){
   meter={start:performance.now(),putt:putting(),frames:[0]}
   // Start on contact like Links. The server may be starting the same
   // attempt while power is selected; finish still waits for its exact key.
-  if(host)meter.begin=submit({op:'begin',seq:card.shots.length,input:{club:selection(),aim}})
+  if(host){
+    meter.command={op:'begin',seq:card.shots.length,input:{club:selection(),aim}}
+    meter.begin=submit(meter.command)
+  }
   $('action').textContent=meter.putt?'Release putt':'Lock power'
   $('hint').textContent=meter.putt?'Tap to release at your chosen power':'Tap for power, then tap in teal'
   raf=requestAnimationFrame(meterFrameAt)
@@ -616,10 +620,13 @@ async function finishMeter(input){
   meter=null
   cancelAnimationFrame(raf)
   setMode('saving')
+  const cmd={op:'throw',attempt:current.command?.body?.key,id:card.id,key:requestKey(),index:card.index,seq:card.shots.length+1,input}
+  const interrupted=!input&&(current.interrupted||document.hidden)
+  if(host&&!interrupted)cmd.entry=host.request.stage?.(cmd)
   const attempt=await current.begin
-  if(registry.signal.aborted||host&&!attempt)return
-  if(!input)return submit({op:'read'})
-  return submit({op:'throw',attempt,id:card.id,key:requestKey(),index:card.index,seq:card.shots.length+1,input})
+  if(registry.signal.aborted||host&&(!attempt||!current.command.current()))return
+  if(interrupted)return submit({op:'read'})
+  return submit({...cmd,attempt})
 }
 function meterFrameAt(now){
   if(!meter)return
@@ -967,7 +974,11 @@ if(host){
   if($('club'))$('club').hidden=!!host.liveBoard||!!host.asyncBoard
   host.subscribe(wake)
   window.addEventListener('online',wake,{signal:registry.signal})
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()},{signal:registry.signal})
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){if(meter)meter.interrupted=true}
+    else wake()
+  },{signal:registry.signal})
+  window.addEventListener('pageshow',event=>{if(event.persisted)wake()},{signal:registry.signal})
   dialog.addEventListener('close',()=>{host.scorecard?.(null);if(dirty&&mode!=='pending')wake()})
   $('return').addEventListener('click',()=>{if(dirty)wake()})
 }

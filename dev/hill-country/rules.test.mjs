@@ -144,10 +144,14 @@ test('a delayed pointer uses the painted return frame, including after a dropped
     assert.equal(Math.sign(result.bend),Math.sign(2256-t))
   }
 })
-test('a recovered missed swing gets one local failed strike without changing the server shot',()=>{
+test('a confirmed missed swing gets one local failed strike without changing the server shot',()=>{
   const s=setup('arcade')
   apply(s,a,command(s,'begin',{seq:0,club:0,aim:0}),1000)
-  recover(s,due(s))
+  const attempt=s.cards[0].attempt
+  const end=command(s,'finish',{attempt:attempt.key,missed:true})
+  assert.throws(()=>apply(s,a,end,1100))
+  assert.equal(apply(s,a,end,attempt.inputDue-600),true)
+  assert.equal(apply(s,a,end,attempt.inputDue),false)
   const miss=view(s,a).me.shots[0],film=foregroundShot(miss)
   assert.equal(miss.whiff,true)
   assert.equal(miss.contactMs,undefined)
@@ -250,7 +254,7 @@ test('all putters finish on the outward power tap and retry without adding strok
     c.ball=rest(s.h,[0,382],min)
     const begin=command(s,'begin',{club,aim:7,seq:0})
     apply(s,a,begin,1000)
-    assert.equal(due(s),2800)
+    assert.equal(c.attempt.inputDue,2800)
     const finish=command(s,'finish',{attempt:begin.key,powerTap:450})
     for(const invalid of [{accuracyTap:2256},{accuracyTap:null},{powerTap:0},{powerTap:1201},{powerTap:NaN}]){
       assert.throws(()=>apply(s,a,{...finish,...invalid},1500))
@@ -269,7 +273,7 @@ test('old frozen putts, new putt timeout, and genuine duffs have distinct outcom
   old.cards[0].ball=rest(old.h,[0,382],min)
   const putt=command(old,'begin',{club:5,aim:0,seq:0})
   apply(old,a,putt,0)
-  assert.equal(due(old),3000)
+  assert.equal(old.cards[0].attempt.inputDue,3000)
   const finish=command(old,'finish',{attempt:putt.key,powerTap:400})
   assert.throws(()=>apply(old,a,finish,400))
   apply(old,a,{...finish,accuracyTap:2256},2256)
@@ -277,9 +281,10 @@ test('old frozen putts, new putt timeout, and genuine duffs have distinct outcom
   s.cards[0].ball=rest(s.h,[0,382],min)
   apply(s,a,command(s,'begin',{club:6,aim:0,seq:0}),1)
   assert.equal(recover(s,1800),false)
-  assert.equal(recover(s,1801),true)
-  assert.equal(view(s,a).me.shots[0].whiff,true)
-  assert.ok(!view(s,a).me.shots[0].duff)
+  assert.equal(recover(s,1801),false)
+  assert.equal(recover(s,due(s)),true)
+  assert.equal(view(s,a).me.shots.length,0)
+  assert.equal(view(s,a).me.score,0)
   const bad=setup('async')
   const start=command(bad,'begin',{club:0,aim:0,seq:0})
   apply(bad,a,start,10)
@@ -395,7 +400,7 @@ test('attempt accepted before cutoff gets its own finish window, no reroll',()=>
   const v=setup('arcade');hit(v,a,1,0)
   const ball=v.cards[0].ball
   apply(v,a,command(v,'begin',{seq:1,club:4,aim:0}),8000)
-  recover(v,15000);assert.equal(v.cards[0].ball,ball);assert.equal(v.cards[0].score,2)
+  recover(v,15000);assert.equal(v.cards[0].ball,ball);assert.equal(v.cards[0].score,1)
 })
 
 test('driver stays at address then tracks in air and follows the bounce through the final lie',()=>{

@@ -1,3 +1,13 @@
+# December 27, 2026 · Links and Frolf shot recovery
+
+Keep meter input admission separate from the time allowed to persist an
+accepted shot. A pending attempt alone cannot establish a miss. Preserve the
+original Live turn deadline, ordinary meter timing and previously frozen
+recovery plans. Across all modes, retries require the identical open attempt
+and finish key. Async retries also retain the original segment and revision.
+A correction to an unsettled Links hole must preserve immutable events and
+reconcile the card, replay, viewer progress and total in one transaction.
+
 # December 27, 2026 · Shootin’ Stick
 
 Jeremy approved binding routes. The server follows the moving ball through

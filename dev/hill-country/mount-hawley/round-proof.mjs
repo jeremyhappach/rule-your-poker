@@ -147,7 +147,9 @@ try{
        // Drop the client mid-swing and consume the precomputed no-input state.
        await q("update private.hill_arcade_runs set due_ms=due_ms-6000,revision=revision+1 where id=$1",[run])
        v=await action({op:'read'})
-       assert(v.me.shots.at(-1).whiff)
+       assert.equal(v.me.score,0)
+       assert.equal(v.me.shots.length,0)
+       assert.equal(v.me.attempt,null)
        continue
      }
      const age=Math.round(stop.accuracyTap??stop.powerTap)

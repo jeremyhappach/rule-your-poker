@@ -1,0 +1,204 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {randomUUID as uuid} from 'node:crypto'
+import {apply,create,due,recover,view} from '../../server/hillCountry/game.mjs'
+import {mount} from '../../server/hillCountry/import.mjs'
+import {bradley} from '../../server/frolf/competition.mjs'
+import {linksStep} from '../../server/hillCountry/async.mjs'
+import {recoveryPlan} from '../../server/hillCountry/matches.mjs'
+import {discConfig,OPEN_FAIRWAYS,FIXED_PUTT,ADJUSTABLE_LOFT} from '../../src/lib/frolf/identity.mjs'
+import {configuration} from '../../src/lib/hillCountry/rounds.mjs'
+import {swing} from './mount-hawley/strokes.mjs'
+import {olderCard,shotJournal} from '../../src/components/hillCountry/shotRecovery.mjs'
+
+const start=10000
+for(const mode of ['arcade','live','async'])for(const disc of [false,true])for(const putt of [false,true]){
+  test([mode,disc?'Frolf':'Links',putt?'putt':'regular','delivery / expiry / genuine miss'].join(' '),()=>{
+    const id=uuid(),actor=uuid(),peer=uuid()
+    const cfg=disc?{...discConfig(),woods:OPEN_FAIRWAYS,putt:FIXED_PUTT,loft:ADJUSTABLE_LOFT}:configuration(1,18)
+    const ord=disc?1:7
+    const s=create(id,actor,mode,disc?bradley:mount,cfg.tee,0,start,ord-1,cfg)
+    if(mode!=='arcade')apply(s,peer,{op:'accept',key:uuid(),id,join:s.invite},start)
+    const {h}=s,card=s.cards[0]
+    if(putt)card.ball=disc?{p:[h.pin[0],h.pin[1]-2]}:{p:[5.8511,211.1981],id:'green',ground:'green',range:[100,100]}
+    const [b,f]=swing(h,card)
+    assert.equal(f.accuracyTap===undefined,putt)
+    f.attempt=b.key
+    const missed={type:'finish',key:uuid(),attempt:b.key,missed:true}
+    const before=structuredClone(card)
+    let expired,scored,whiff
+    if(mode==='async'){
+      const step=(board,cmd,at)=>linksStep(board,cfg,id,actor,cmd,at,start+172800000,ord)
+      const board=step(null,{type:'start'},start)
+      board.card=structuredClone(card)
+      const attempt=step(board,b,start)
+      const {inputDue}=attempt.card.attempt
+      assert(attempt.deadline>inputDue)
+      expired=attempt.timeout.card
+      scored=step(structuredClone(attempt),f,inputDue-1).card
+      whiff=step(structuredClone(attempt),missed,inputDue-600).card
+      assert.throws(()=>step(attempt,f,inputDue),/invalid_shot/)
+      assert.throws(()=>step(attempt.timeout,f,attempt.deadline),/invalid_shot/)
+      assert.equal(attempt.timeout.score,0)
+    }else{
+      const run=(state,{type:op,...cmd},at)=>apply(state,actor,{id,op,hole:h.number,...cmd},at)
+      run(s,b,start)
+      const lost=structuredClone(s),miss=structuredClone(s)
+      const {inputDue}=card.attempt,expiry=due(s)
+      assert(expiry>inputDue)
+      assert.equal(recover(lost,inputDue+1),false)
+      assert.throws(()=>run(lost,f,inputDue))
+      assert(recover(lost,expiry))
+      expired=lost.cards[0]
+      if(mode==='live'){
+        const plan=recoveryPlan(s)
+        assert.deepEqual(plan[0].state.cards[0],expired)
+        assert.equal(plan[0].state.turnDue,s.turnDue)
+        assert.equal(plan.at(-1).state.phase,'complete')
+      }
+      assert.throws(()=>run(lost,f,expiry))
+      run(miss,missed,inputDue-600)
+      whiff=miss.cards[0]
+      run(s,f,inputDue-1)
+      assert.equal(run(s,f,expiry+1),false)
+      assert.throws(()=>run(s,{...f,powerTap:0},expiry+1))
+      assert.equal(recover(s,expiry),false)
+      scored=s.cards[0]
+      const saved=view(JSON.parse(JSON.stringify(s)),actor)
+      assert.deepEqual(saved.me.ball,scored.ball)
+      assert.equal(saved.me.score,scored.score)
+      if(mode==='live')assert.deepEqual(view(s,peer).other.shots[0].trace,scored.shots[0].trace)
+    }
+    assert.deepEqual(expired,before)
+    assert.equal(whiff.shots.length,1)
+    assert.equal(whiff.score,1)
+    assert.equal(whiff.shots[0].whiff,true)
+    assert.deepEqual(whiff.ball,before.ball)
+    assert.equal(scored.shots.length,1)
+    assert.equal(scored.lastAttempt,b.key)
+    assert.equal(scored.attempt,null)
+    const shot=scored.shots[0]
+    assert(!shot.whiff)
+    assert.equal(scored.score,1+shot.penalty)
+    assert.equal(shot.score,scored.score)
+    assert.equal(scored.done,!!shot.holed)
+    assert.deepEqual(disc?scored.ball.p:scored.ball,shot.after)
+  })
+}
+
+function fixture(send){
+  const data=new Map()
+  const storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)}
+  const begin={id:uuid(),revision:7,phase:'play',h:{number:7,hash:'course'},now:100,me:{score:1,shots:[{}],done:false,attempt:{key:uuid(),due:5500}}}
+  const committed={...begin,revision:8,me:{lastAttempt:begin.me.attempt.key,score:2,shots:[{},{}],done:true,attempt:null}}
+  let revision=6,segment=13
+  const create=()=>shotJournal({storage,slot:'shot',send,asyncBoard:{stamp:()=>({revision,segment})}})
+  const journal=create()
+  const entry=journal.stage(begin,uuid(),begin.me.attempt.key,{powerTap:965})
+  return {data,begin,committed,create,entry,journal,stamp:(r,s=13)=>{revision=r;segment=s}}
+}
+
+test('reload between tap and begin response pins the matching revision exactly once',async()=>{
+  const calls=[]
+  const f=fixture(async body=>{calls.push(structuredClone(body));return f.committed})
+  f.stamp(7)
+  const reopened=f.create()
+  assert.equal((await reopened.reconcile(f.begin)).me.score,2)
+  assert.deepEqual(calls,[{...f.entry.body,revision:7,segment:13}])
+  assert.equal(f.data.size,0)
+  await reopened.reconcile(f.committed)
+  assert.equal(calls.length,1)
+})
+
+test('lost acknowledgment or stale rejection reads the committed card without re-execution',async()=>{
+  for(const status of [409,503]){
+    const calls=[]
+    const f=fixture(async body=>{
+      calls.push(body.op)
+      if(body.op==='finish')throw Object.assign(Error('conflict'),{status})
+      return f.committed
+    })
+    f.stamp(7)
+    const v=await f.journal.reconcile(f.begin)
+    assert.deepEqual(v,f.committed)
+    assert.deepEqual(calls,['finish','read'])
+    assert.equal(f.data.size,0)
+    assert(olderCard(v,f.begin))
+    assert(olderCard(v,{...f.begin,revision:v.revision}))
+  }
+})
+
+test('offline retry survives reload and peer progress, and retains the exact payload',async()=>{
+  const calls=[]
+  let offline=true
+  const f=fixture(async body=>{
+    if(body.op==='finish')calls.push(structuredClone(body))
+    if(offline)throw Error('offline')
+    return f.committed
+  })
+  f.stamp(7)
+  await assert.rejects(f.journal.reconcile(f.begin),/offline/)
+  assert.equal(f.data.size,1)
+  offline=false
+  f.stamp(8)
+  await f.create().reconcile({...f.begin,revision:8})
+  assert.equal(calls.length,2)
+  assert.deepEqual(calls[0],calls[1])
+  assert.equal(f.data.size,0)
+})
+
+test('superseded callbacks, new hole, segment, attempt and expired commands never resubmit',async()=>{
+  for(const change of ['attempt','hole','segment','expiry','run','sequence']){
+    const f=fixture(()=>assert.fail('unexpected write'))
+    const v=structuredClone(f.begin)
+    f.stamp(7,change==='segment'?15:13)
+    if(change==='attempt')v.me.attempt.key=uuid()
+    if(change==='hole')v.h.number++
+    if(change==='run')v.id=uuid()
+    if(change==='sequence')v.me.shots.push({})
+    if(change==='expiry')v.now=v.me.attempt.due
+    await f.journal.reconcile(v)
+  }
+  const failed=Promise.withResolvers()
+  const f=fixture(()=>failed.promise)
+  f.stamp(7)
+  let active=true
+  const stale=f.journal.reconcile(f.begin,f.entry,()=>active)
+  active=false
+  const next=f.create().stage(f.begin,uuid(),uuid(),{powerTap:555})
+  failed.reject(Error('old callback'))
+  await assert.rejects(stale,/old callback/)
+  assert.equal(f.create().pending.body.key,next.body.key)
+})
+
+test('two concurrent callbacks share one delivery, even before the acknowledgment',async()=>{
+  let calls=0
+  const ack=Promise.withResolvers()
+  const f=fixture(async()=>{calls++;return ack.promise})
+  f.stamp(7)
+  const first=f.journal.reconcile(f.begin)
+  const second=f.journal.reconcile(f.begin)
+  assert.equal(calls,1)
+  ack.resolve(f.committed)
+  assert.deepEqual(await Promise.all([first,second]),[f.committed,f.committed])
+  await f.journal.reconcile(f.committed)
+  assert.equal(calls,1)
+})
+
+test('a failed final stroke cannot close a seven-stroke card or count toward a Live pickup',()=>{
+  const actor=uuid(),id=uuid()
+  const s=create(id,actor,'live',mount,1,0,start,6,configuration(1,18))
+  apply(s,uuid(),{id,op:'accept',key:uuid(),join:s.invite},start)
+  const c=s.cards[0]
+  c.score=7
+  c.miss=1
+  const before=structuredClone(c)
+  const [{type:op,...b}]=swing(s.h,c)
+  apply(s,actor,{...b,op,id,hole:7},start)
+  const plan=recoveryPlan(s)
+  assert.deepEqual(plan[0].state.cards[0],before)
+  assert.equal(plan[0].state.events.length,0)
+  assert.equal(plan[0].state.phase,'play')
+  assert.equal(plan[1].at,s.turnDue)
+  assert.equal(plan[1].state.cards[0].shots.at(-1).pickup,true)
+})

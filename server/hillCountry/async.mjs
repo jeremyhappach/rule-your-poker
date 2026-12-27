@@ -28,8 +28,7 @@ export function linksStep(board,config,id,user,intent,now,expiry,round=1) {
   catch{throw Error('delayed:invalid_shot')}
   const next=snapshot(h,c,expires)
   if(c.attempt){
-    // The shared worker can apply the precomputed no-input transition even
-    // if both devices disconnect while the meter is moving.
+    // The worker releases unconfirmed input without inventing a shot.
     const missed=structuredClone(state)
     recover(missed,c.attempt.due)
     next.timeout=snapshot(h,missed.cards[0],expires)

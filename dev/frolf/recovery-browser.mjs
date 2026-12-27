@@ -17,7 +17,7 @@ const page=await browser.newPage({...devices['iPhone 13'],deviceScaleFactor:1})
 const at=id=>page.locator('#'+id)
 const tap=id=>at(id).tap()
 const text=s=>page.getByText(s,{exact:true})
-page.on('pageerror',e=>errors.push(e.message))
+page.on('pageerror',e=>{console.error(e.message);errors.push(e.message)})
 page.setDefaultTimeout(12000)
 let game,board,revision,now,scenario,commands,offline,beginReply
 const card=()=>board?.card??game.cards[0]
@@ -60,7 +60,7 @@ async function send(cmd){
   if(op==='finish'){
     if(scenario==='offline'){offline=true;scenario='back';throw Error('offline')}
     if(scenario==='retry'){scenario='back';throw Error('undelivered')}
-    now=scenario==='stale'?due(game)-70:card().attempt.at+Math.ceil(cmd.accuracyTap??cmd.powerTap)
+    now=scenario==='stale'?card().attempt.inputDue-70:card().attempt.at+Math.ceil(cmd.accuracyTap??cmd.powerTap)
   }
   let result
   if(game.mode==='arcade')result=await hillArcade(rpc,user,{...cmd,frolf:true})
@@ -298,6 +298,7 @@ try{
     if(path==='api/arcade')return route.fulfill({json:bradley.holes})
     if(path==='src/components/frolf/private.mjs')return route.fulfill({contentType:'text/javascript',body:bootstrap()})
     if(!path)return route.fulfill({contentType:'text/html',body:readFileSync('src/components/frolf/index.html')})
+    if(path==='src/lib/arcade/throwMedia.mjs')return route.fulfill({contentType:'text/javascript',body:readFileSync(path)})
     if(/^src\/(components|lib)\/(frolf|hillCountry)\/[A-Za-z]+\.(css|mjs)$/.test(path))
       return route.fulfill({contentType:path.endsWith('css')?'text/css':'text/javascript',body:readFileSync(path)})
     return route.abort()
@@ -322,13 +323,14 @@ try{
   await at('explore').waitFor()
   assert.equal(await at('skip').isVisible(),false)
   await release()
-  await text('Missed release · +1 stroke').waitFor()
+  await at('explore').waitFor()
   assert.deepEqual(commands.map(c=>c.op),['read','read','begin','finish','read'])
-  assert.equal(card().score,1)
+  assert.equal(card().score,0)
+  assert.equal(card().shots.length,0)
   assert.equal(card().attempt,null)
   assert.deepEqual(card().ball.p,[0,0])
-  assert.equal(await at('count').innerText(),'2')
-  console.log('PASS slow begin, stale finish, one saved miss, no replay, next throw')
+  assert.equal(await at('count').innerText(),'1')
+  console.log('PASS slow begin, expired finish, unchanged lie and score, next throw')
   await enter('async','retry')
   await release()
   await landing('async')
