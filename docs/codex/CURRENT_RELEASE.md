@@ -1,3 +1,17 @@
+# 357 Drop action sounds · December 27, 2026 · phone smoke pending
+
+Arcade and Async now play one slide when a card is placed. The next card
+appears silently. Pass plays one flip. Carry down plays one short downward
+swoosh when the carry is saved, including a two-card carry. Lane completion,
+scoring and countdown sounds are unchanged.
+
+Focused tests and a phone-sized Chrome fixture checked both modes. Each
+action scheduled one Web Audio source, including the last placement. Staging
+the first carry card, restoring saved moves and playing muted stayed silent.
+On a phone, listen for the three distinct sounds and check that several
+quick placements each play just one slide.
+Checkpoint `357-drop-action-sounds-20261227`.
+
 # Links shot persistence · December 27, 2026 · phone smoke pending
 
 Links now saves the complete meter input before playing the local shot.

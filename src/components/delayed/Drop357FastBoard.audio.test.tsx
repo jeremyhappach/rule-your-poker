@@ -18,7 +18,10 @@ vi.mock('@/lib/arcade/client',()=>({arcadeRequest:async()=>({})}));
 vi.mock('@/lib/audio/platformAudio',()=>({platformAudio:{present}}));
 vi.mock('@/lib/audio/presentationSound',()=>({isSoundSurfaceVisible:()=>true}));
 vi.mock('@/lib/audio/approvedSounds',()=>({approvedSound:(name:string)=>({
- durationMs:name==='slide'?180:140,schedule:(_:unknown,output:unknown)=>{play(name,output);return true;},
+ durationMs:name==='slide'?180:140,schedule:()=>{play(name);return true;},
+})}));
+vi.mock('@/lib/audio/cardSwoosh',()=>({cardSwooshCueAt:()=>({
+ durationMs:98,schedule:()=>{play('swoosh');return true;},
 })}));
 vi.mock('@/components/GameplaySoundButton',()=>({GameplaySoundButton:()=>null}));
 vi.mock('@/components/arcade/ArcadeInfo',()=>({ArcadeInfo:()=>null}));
@@ -44,9 +47,7 @@ async function mount(arcade:boolean){
  return ui;
 }
 function schedule(cue:ReturnType<typeof dropActionCue>){
- const output={},delay={delayTime:{value:0},connect:vi.fn()};
- cue!.schedule({createDelay:()=>delay} as never,output as never,node=>node);
- return {delay,output};
+ cue!.schedule({} as AudioContext,{} as AudioNode,node=>node);
 }
 
 it.each([false,true])('plays each newly saved action once and restores silently (Arcade=%s)',async arcade=>{
@@ -62,27 +63,39 @@ it.each([false,true])('plays each newly saved action once and restores silently 
  await act(async()=>finish());
  expect(present).toHaveBeenCalledTimes(1);
  const placement=present.mock.calls[0][0];
- const {delay,output}=schedule(placement.cue);
- expect(play.mock.calls).toEqual([['slide',output],['flip',delay]]);
- expect(delay.delayTime.value).toBeCloseTo(.14);
- expect(delay.connect).toHaveBeenCalledWith(output);
- expect(placement.cue.durationMs).toBe(280);
+ schedule(placement.cue);
+ expect(play.mock.calls).toEqual([['slide']]);
  fireEvent.click(screen.getByText(/PASS/));
  await act(async()=>finish());
  expect(present).toHaveBeenCalledTimes(2);
  const pass=present.mock.calls[1][0];
  expect(pass.id).not.toBe(placement.id);
  schedule(pass.cue);
- expect(play.mock.calls.map(([name])=>name)).toEqual(['slide','flip','flip']);
+ expect(play.mock.calls).toEqual([['slide'],['flip']]);
  ui.unmount();
  await mount(arcade);
  expect(screen.getByText(/PASS/).textContent).toContain('2');
  expect(present).toHaveBeenCalledTimes(2);
 });
 
-it('slides a carry and the last placement without turning a nonexistent card',()=>{
- schedule(dropActionCue('carry',true));
- schedule(dropActionCue('place',false));
- expect(play.mock.calls.map(([name])=>name)).toEqual(['slide','slide']);
- expect(dropActionCue('abandon',false)).toBeUndefined();
+it.each([false,true])('swooshes once when both carry cards are saved (Arcade=%s)',async arcade=>{
+ const scored={vector:[],selected:[],natural:false,points:0,bonus:0,score:0,category:'High card',completedAt:0};
+ open.mockResolvedValue({deal:{...deal,board:{...board,placements:7,carryChoices:[[0],null],
+  lanes:[[1,2,3],[1,4,5,6,7],board.lanes[2]],laneResults:[scored,scored,null]}},accepted:[]});
+ append.mockImplementation(async(_key,_round,moves,move)=>({actions:[...moves,move]}));
+ await mount(arcade);
+ fireEvent.click(screen.getByLabelText('Carry 5 lane card 1'));
+ fireEvent.click(screen.getByLabelText('Drop carry into 7 lane slot 1'));
+ expect(append).not.toHaveBeenCalled();
+ expect(present).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByLabelText('Carry 5 lane card 2'));
+ fireEvent.click(screen.getByLabelText('Drop carry into 7 lane slot 2'));
+ await act(async()=>{});
+ expect(present).toHaveBeenCalledTimes(1);
+ schedule(present.mock.calls[0][0].cue);
+ expect(play.mock.calls).toEqual([['swoosh']]);
+});
+
+it('keeps abandon silent',()=>{
+ expect(dropActionCue('abandon')).toBeUndefined();
 });

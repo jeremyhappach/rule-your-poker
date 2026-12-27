@@ -37,12 +37,11 @@ export function Drop357Board({game,userId,liveEntry,arcade=true,interactive=true
   if(!arcade||v.status==='active'||done.current)return;
   if(v.status==='abandoned'||game.bornEnded||r&&tally>=8000+bonusDelay){done.current=true;navigate('/arcade/357-drop?result='+runId,{replace:true});}
  },[arcade,v.status,game.bornEnded,r,tally,bonusDelay,navigate,runId]);
- const hasNextCard=v.current!==null;
  useEffect(()=>{
   if(!game.cue||game.cue.roundId!==v.roundId||game.cue.intent.type==='abandon'||v.result?.reason==='timeout')return;
   platformAudio.present({userId,id:'357-action:'+runId+':'+game.cue.requestId,
-   cue:isSoundSurfaceVisible(surface.current)?dropActionCue(game.cue.intent.type,hasNextCard):undefined});
- },[game.cue,runId,userId,v.roundId,hasNextCard,v.result?.reason]);
+   cue:isSoundSurfaceVisible(surface.current)?dropActionCue(game.cue.intent.type):undefined});
+ },[game.cue,runId,userId,v.roundId,v.result?.reason]);
  const locked=!interactive||v.phase!=='playing'||v.status!=='active'||game.pending||!game.ready||game.now>=v.deadline;
  const showFinal=arcade&&v.status==='completed'&&!!r&&(game.bornEnded||tally>=5000+bonusDelay);
  if(showFinal){

@@ -1,24 +1,12 @@
 import type {AudioCue} from '@/lib/audio/audioManager';
 import {approvedSound} from '@/lib/audio/approvedSounds';
+import {cardSwooshCueAt} from '@/lib/audio/cardSwoosh';
 import type {DropAction} from './model';
 
-/** Schedule both recordings on the same audio clock. A later mixer wake
- * cannot reliably hit the flip's start time, especially during a quick deal. */
-export function dropActionCue(action:DropAction,hasNextCard:boolean):AudioCue|undefined{
+export function dropActionCue(action:DropAction):AudioCue|undefined{
  if(action==='abandon')return;
- const first=approvedSound(action==='pass'?'flip':'slide');
- const turn=action==='place'&&hasNextCard?approvedSound('flip'):undefined;
- const policy={priority:50,group:'357-action',intervalMs:0};
- if(!first)return turn&&{...turn,policy};
- if(!turn)return {...first,policy};
- const turnAtMs=140;
- return {policy,durationMs:Math.max(first.durationMs,turnAtMs+turn.durationMs),schedule(ctx,destination,track){
-  const delay=track(ctx.createDelay());
-  delay.delayTime.value=turnAtMs/1000;
-  delay.connect(destination);
-  const placed=first.schedule(ctx,destination,track);
-  return turn.schedule(ctx,delay,track)||placed;
- }};
+ const cue=action==='carry'?cardSwooshCueAt(0,100):approvedSound(action==='pass'?'flip':'slide');
+ return cue&&{...cue,policy:{priority:50,group:'357-action',intervalMs:0}};
 }
 
 /** 357's soft electric-piano dyad and rising four-note board cadence.
