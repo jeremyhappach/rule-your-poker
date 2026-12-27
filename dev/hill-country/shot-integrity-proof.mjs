@@ -77,6 +77,44 @@ end $$;`)
 const where='  select id into strict d from private.delayed_children where match_id=m and ordinal=1;'
 assert.equal(sql.split(where).length,2)
 sql=sql.replace(where,where+'\n  if scenario=1 then perform pg_temp.release_attempt(d,a);end if;')
+if(process.argv.includes('--atomic')){
+  assert(!disc)
+  // Exercise the new single-write paths through the actual continuation,
+  // settlement, rollback and duplicate assertions of the full course proof.
+  patch('   update private.hill_matches set state=s where id=d;',`
+   s:=jsonb_set(s,'{cards,1,ball}','{"p":[0,1]}');`)
+  patch('   rev:=rec.revision;',`
+   s:=jsonb_set(s,'{cards,1,shots,1}',(s#>'{cards,1,shots,1}')||
+     jsonb_build_object('before','{"p":[0,1]}'::jsonb,'after',null,'trace','[[0,0,1,0]]'::jsonb,
+       'ms',900,'at',(s#>>'{cards,1,ready}')::bigint-900));
+   s:=jsonb_set(jsonb_set(s,'{cards,1,ball}','null'),'{cards,1,lastAttempt}',to_jsonb(gen_random_uuid()));
+   s:=jsonb_set(s,'{receipts}',(s->'receipts')||jsonb_build_object(s#>>'{cards,1,lastAttempt}','proof'));`)
+  sql=sql.replaceAll("hill_country_match(b,'finish'","hill_country_match(b,'stroke'")
+  const begin="  outrow:=public.arcade_hill_country(u,'commit',rid,v,rev,next_state,missed);"
+  assert(sql.includes(begin))
+  sql=sql.replace(begin,`
+  c:=c||jsonb_build_object('ball',null,'lastAttempt',gen_random_uuid());
+  c:=jsonb_set(c,'{shots,0}',(c#>'{shots,0}')||jsonb_build_object('before',s#>'{cards,0,ball}',
+    'after',null,'at',ms-900,'trace','[[0,1,1,0]]'::jsonb));
+  s:=jsonb_set(s,'{receipts}',(s->'receipts')||jsonb_build_object(c->>'lastAttempt','proof'));`)
+    .replaceAll("hill_country(u,'commit',rid,v,rev+1,s,null)","hill_country(u,'stroke',rid,v,rev,s,null)")
+  patch("  reset role;\n  perform pg_temp.links_ok(not exists(select from private.delayed_review_events where child_id=child)",`
+  begin
+    req:=gen_random_uuid(); rev:=rev+2;
+    fp:=jsonb_build_object('child',child,'revision',rev,'segment',r->'segment','intent',jsonb_build_object('type','stroke','key',req));
+    card:=card||jsonb_build_object('lastAttempt',req,'score',1,'ready',ms+900,'shots',jsonb_build_array(jsonb_build_object(
+       'seq',1,'before',card->'ball','after',card->'ball','whiff',true,'at',ms,'ms',900,'trace','[[0,0,0,0]]'::jsonb,'score',1,'penalty',0)));
+    s:=jsonb_set(s,'{board}',original||jsonb_build_object('card',card,'score',1));
+    begin
+      perform public.delayed_sealed_commit(child,person,rev,jsonb_set(s,'{board,card,ball}','null'),'action',ms,false,req,fp);
+      raise exception 'inconsistent ball accepted';
+    exception when others then if sqlerrm<>'links:invalid_stroke' then raise;end if;end;
+    result:=public.delayed_sealed_commit(child,person,rev,s,'action',ms,false,req,fp);
+    perform pg_temp.links_ok(result->>'outcome'='committed' and result#>'{record,state,board,card}'=card,'atomic stroke');
+    perform pg_temp.links_ok(public.delayed_sealed_commit(child,person,rev,s,'action',ms,false,req,fp)->>'outcome'='duplicate','duplicate stroke');
+    raise exception sqlstate 'PT001';
+  exception when sqlstate 'PT001' then null;end;`)
+}
 console.log("begin; set local lock_timeout='1500ms'; set local statement_timeout='30s';")
 console.log(sql)
 console.log("rollback; select 'PASS' as shot_integrity, count(*) as leaked_users from public.profiles where username like 'Links proof %';")

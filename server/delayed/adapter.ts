@@ -34,7 +34,7 @@ export interface Child {
  reviewed?:string[];
  outcome?:{winner:string|null;reason:string;organizer_delta:number;opponent_delta:number}|null;
 }
-export type Intent={type:'begin'|'finish';key:string}|import('../../src/lib/megaCardGolf/fast.js').MegaSteps|{type:'start'|'tick'|'collect'|'pass'|'draw'|'take_score'|'bonus_play'|'bonus_skip'}|
+export type Intent={type:'begin'|'finish'|'stroke';key:string}|import('../../src/lib/megaCardGolf/fast.js').MegaSteps|{type:'start'|'tick'|'collect'|'pass'|'draw'|'take_score'|'bonus_play'|'bonus_skip'}|
  {type:'select'|'lock'|'replace'|'swap'|'stand';items:number[]}|{type:'fold'|'stay'|'press';level?:number}|
  {type:'discard'|'stand-pat'}|{type:'replace';index:number}|{type:'open';indices:number[]}|
  {type:'place';column:number}|{type:'remove';index:number}|{type:'carry'|'place'|'recycle'|'roll'|'score'|'score_zero'|'pair';items:number[]};
@@ -121,7 +121,7 @@ export async function transition(row:Child,intent:Intent,rpc:Rpc):Promise<Transi
   if(!row.sealed)throw Error('delayed:wrong_flow');
   const {linksStep,compactBoard,hydrateBoard}=await import('../hillCountry/async.mjs');
   if(!s.board)s.segmentStartedAt=now;
-  const next=linksStep(hydrateBoard(s.board),row.config,row.id,row.actor,intent,now,expiry,s.round);
+  const next=linksStep(hydrateBoard(s.board),row.config,row.id,row.actor,intent,now,expiry,s.round,s.segmentStartedAt??0);
   s.board=compactBoard(next,(row.config as Record<string,number>).tee);
   if((s.board as Record<string,unknown>).phase==='stage_complete'){await complete(s,row,now,rpc);advanced=true;}
   return {state:s,advanced,at,forfeit:false};

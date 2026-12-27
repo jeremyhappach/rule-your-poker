@@ -19,7 +19,11 @@ owns revisions, turn submission, recovery and settlement.
 
 The [shared engine](../../server/hillCountry/game.mjs) owns the shot, lie,
 score, completion and replay. The [client journal](../../src/components/hillCountry/shotRecovery.mjs)
-retains the exact finish across interruption. The [sealed coordinator](../../server/delayed/sealed.ts)
+retains the complete Links stroke or legacy finish across interruption.
+The [shared path](../../src/lib/hillCountry/rules.mjs) drives foreground flight.
+The [database guards](../../supabase/migrations/20261227224053_links_shot_commit.sql)
+check the appended shot against the prior ball and the saved result.
+The [sealed coordinator](../../server/delayed/sealed.ts)
 preserves the resolved shot across a peer-only revision change.
 [Audited review corrections](../../supabase/migrations/20261227173829_links_review_corrections.sql)
 preserve original events and viewer receipts.

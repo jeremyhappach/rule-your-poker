@@ -22,6 +22,45 @@ export function shotJournal({slot,storage,send,asyncBoard,liveBoard}){
     if(!asyncBoard&&(v.h.round||liveBoard&&v.h.frontNine))body.hole=v.h.number
     return remember({body,seq:v.me.shots.length+1,hash:v.h.hash,hole:v.h.number,segment:asyncBoard?.stamp()?.segment})
   }
+  // Persist the entire decision before showing its path. It can be delivered
+  // directly from a new mount, even if a Live start reply never arrived.
+  function stageStroke(v,key,fields,persist=true){
+    const body={id:v.id,op:'stroke',key,seq:v.me.shots.length,hole:v.h.number,...asyncBoard?.stamp(),...fields}
+    const entry={body,seq:body.seq+1,hash:v.h.hash,hole:body.hole,segment:body.segment,revision:v.revision}
+    if(storage&&persist){
+      const previous=storage.getItem(slot)
+      if(previous){
+        pending=JSON.parse(previous)
+        return null
+      }
+      storage.setItem(slot,JSON.stringify(entry))
+    }
+    pending=entry
+    return entry
+  }
+  function disposition(v,entry){
+    const {body,hash,hole,seq,segment}=entry
+    if(v.id!==body.id||v.revision<entry.revision)return 'wait'
+    if(['closed','submitted','abandoned','expired'].includes(v.phase))return 'advanced'
+    if(!v.h||!v.me)return 'wait'
+    if(v.h.hash!==hash||v.h.number!==hole||v.me.shots.length>=seq||v.me.done||v.phase==='complete')return 'advanced'
+    if(v.me.shots.length!==seq-1||v.phase!=='play'||v.paused||liveBoard&&!v.mine)return 'wait'
+    if(v.me.attempt&&v.me.attempt.key!==body.attempt)return 'wait'
+    if(asyncBoard&&asyncBoard.stamp()?.segment!==segment)return 'wait'
+    return 'deliver'
+  }
+  async function deliver(v,entry,current){
+    if(disposition(v,entry)==='deliver'){
+      try{v=await send(entry.body)}
+      catch(error){
+        if(!current()||entry!==pending)throw error
+        // A rejected or lost response cannot decide whether the shot landed.
+        v=await send({id:entry.body.id,op:'read'})
+      }
+    }
+    if(current()&&disposition(v,entry)==='advanced')clear(entry)
+    return v
+  }
   function reconcile(v,entry=pending,current=()=>true){
     if(entry&&inFlight?.entry===entry)return inFlight.promise
     const promise=resolve(v,entry,current).finally(()=>{
@@ -32,6 +71,7 @@ export function shotJournal({slot,storage,send,asyncBoard,liveBoard}){
   }
   async function resolve(v,entry,current){
     if(!entry||entry!==pending||!current()||v.review==='opened')return v
+    if(entry.body?.op==='stroke')return deliver(v,entry,current)
     // A pre-upgrade Links tab stored the raw request. Import only an exact
     // matching finish. A saved begin is never permission to start a swing.
     if(!entry.body&&entry.op==='finish'&&entry.id===v.id&&entry.attempt&&
@@ -66,7 +106,7 @@ export function shotJournal({slot,storage,send,asyncBoard,liveBoard}){
     if(current()&&!active())clear(entry)
     return v
   }
-  return {stage,reconcile,clear,get pending(){return pending}}
+  return {stage,stageStroke,reconcile,clear,get pending(){return pending}}
 }
 
 export function olderCard(old,v){

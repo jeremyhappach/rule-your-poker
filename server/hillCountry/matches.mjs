@@ -4,6 +4,7 @@ import {hill,resolveHole} from './import.mjs'
 const actions={
   lobby:[],read:[],create:['mode','peer','course','tee','pin','previous'],
   accept:[],decline:[],cancel:[],pause:[],resume:[],
+  stroke:['seq','club','aim','hole','attempt','powerTap','accuracyTap','missed'],
   begin:['seq','club','aim','hole'],finish:['attempt','powerTap','accuracyTap','missed','hole'],
   open:[],viewed:[],checkpoint:['offset']
 }
@@ -65,7 +66,7 @@ export async function hillMatch(rpc,user,body){
     const {state:s,now,incoming}=row
     const intent={id,op,key}
     const ref=s.h
-    if(ref.frontNine||ref.surveyed){
+    if(ref.frontNine||ref.surveyed||op==='stroke'){
       requireValid(Number.isInteger(body.hole))
       intent.hole=body.hole
       s.h=resolveHole(ref)

@@ -5,6 +5,7 @@ import './linksHeader.css';
 import {Link,Navigate,useSearchParams} from 'react-router-dom';
 import {FullscreenGameShell} from '@/lib/canonicalShell/FullscreenGameShell';
 import {arcadeRequest} from '@/lib/arcade/client';
+import {boundedAttempt} from '@/lib/connectivity/attempt';
 import {GameplaySoundButton} from '@/components/GameplaySoundButton';
 import {platformAudio} from '@/lib/audio/platformAudio';
 import {supabase} from '@/integrations/supabase/client';
@@ -16,7 +17,11 @@ import {linksAssetURL} from '@/lib/hillCountry/assets.mjs';
 
 const tee=linksAssetURL('tee'),wide=linksAssetURL('wide'),green=linksAssetURL('green');
 
-const request=<T,>(body:Record<string,unknown>)=>arcadeRequest<T>({...body,game:'hill-country'},{retryTransport:body.op!=='begin'&&body.op!=='finish'});
+const request=<T,>(body:Record<string,unknown>)=>{
+  const submit=()=>arcadeRequest<T>({...body,game:'hill-country'},{retryTransport:!['begin','finish','stroke'].includes(String(body.op))});
+  // Include session lookup and response decoding in the recovery budget.
+  return ['read','stroke','begin','finish'].includes(String(body.op))?boundedAttempt(submit):submit();
+};
 const markup=layout.slice(layout.indexOf('<div class="phone"'),layout.indexOf('<script'))
   .replace(' data-canonical-felt-interaction-layer','');
 export interface AsyncBoard {

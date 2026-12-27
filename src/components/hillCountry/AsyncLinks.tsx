@@ -20,14 +20,14 @@ type Props=Identity&{disc?:boolean;expectedRound?:number;home?:Home;event?:Revie
 type Card={h:unknown;card:{done:boolean;lastAttempt?:string}};
 type Snapshot={
  id:string;matchId:string;game:string;revision:number;segment:number;serverAt:number;terminal:boolean;
- held:boolean;hasHoleReview?:boolean;board:Card|null;ownResults:{board:Card;round:number;score:number}[];round:number;actor:string;expiresAt:string;
+ held:boolean;hasHoleReview?:boolean;board:Card|null;ownResults:{board?:Card;round:number;score:number}[];round:number;actor:string;expiresAt:string;
 };
 
 // Translate the existing meter's inputs into ordinary versioned Async commands.
 // Persist the original revision with the request key for lost-response retries.
 export function linksHost({userId,matchId,childId,event,offset,disc,expectedRound}:Props,leave:()=>void,done:(skipped:boolean)=>Promise<void>,afterHole?:AsyncBoard['afterHole']):AsyncBoard{
  let current:Snapshot|undefined;
- const base={childId,game:'hill-country',flowVersion:SEALED_POLICY};
+ const base={childId,game:'hill-country',flowVersion:SEALED_POLICY,...(!disc?{linksCard:true}:{})};
  const send=async(body:Record<string,unknown>)=>{
   const fresh=await delayedRequest<Snapshot>({...base,...body});
   if(fresh.id!==childId||fresh.matchId!==matchId||fresh.game!==base.game||fresh.held)throw Error('Match unavailable');
@@ -55,7 +55,7 @@ export function linksHost({userId,matchId,childId,event,offset,disc,expectedRoun
    if(op==='read'){
     state=await send({op:'state'});
     if(!disc&&afterHole){
-     const last=state.ownResults.filter(a=>a.board.card.done).at(-1);
+     const last=state.ownResults.filter(a=>a.board?.card.done).at(-1);
      if(last&&(state.hasHoleReview||expectedRound!==undefined&&last.round>=expectedRound)){
       // A lost finish response can leave the foreground putt waiting for
       // confirmation. Recover its saved trace only for that same attempt.
@@ -80,7 +80,7 @@ export function linksHost({userId,matchId,childId,event,offset,disc,expectedRoun
       if(expectedRound!==undefined&&state.round!==expectedRound)return {id,phase:'closed',now:state.serverAt};
      }
     }
-   }else if(op==='begin'||op==='finish'){
+   }else if(op==='begin'||op==='finish'||op==='stroke'){
     state=await send({op:'action',revision,segment,requestId:fields.key,intent:{type:op,...fields}});
    }else throw Error('Invalid shot');
    const board=state.board??state.ownResults.at(-1)?.board;

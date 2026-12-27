@@ -45,7 +45,7 @@ async function sealedOperationCore(rpc:Rpc,userId:string,body:Record<string,any>
    state:{...row.state!,optionalBonus:{actor:userId,choice:intent.type==='bonus_play'?'play':'skip'}},
    at:Number(row.server_at),advanced:false,forfeit:false,
   }:await transition(row,intent,rpc));
-  if(row.game_type==='hill-country'&&intent.type==='finish')finish=next;
+  if(row.game_type==='hill-country'&&(intent.type==='finish'||intent.type==='stroke'))finish=next;
   const result=await rpc('delayed_sealed_commit',{p_child:row.id,p_actor:userId,p_revision:row.revision,p_state:next.state,p_event:'action',p_at:next.at,p_advanced:next.advanced,p_request:body.requestId,p_fingerprint:fingerprint});
   if(result.outcome==='committed'||result.outcome==='duplicate')return project(result.record,userId,rpc,undefined,intent.type==='mega_steps'?intent.hole:undefined);
   const prior=row;
@@ -72,6 +72,12 @@ export async function recoverSealed(rpc:Rpc,row:Child){
 }
 export async function sealedOperation(rpc:Rpc,userId:string,body:Record<string,any>,loaded?:Row){
  const value=await sealedOperationCore(rpc,userId,body,loaded);
+ // A Links shot needs the score of each prior hole and at most the latest
+ // completed card for a lost hole-out. Replay stays on the review RPC.
+ if(body.linksCard===true&&value.game==='hill-country'&&(value.config as {version?:string}).version==='ptown-golf/1'){
+  const ownResults=value.ownResults.map(({round,score,board},i)=>({round,score,...(i===value.ownResults.length-1?{board}:{})}));
+  return {...value,ownResults};
+ }
  // A scorecard read uses the same viewer-specific projection as a turn.
  // Do not download a round of flight traces or start another hole.
  if(body.op==='state'&&body.scorecard===true&&value.game==='hill-country'&&(value.config as {course?:string}).course===BRADLEY){

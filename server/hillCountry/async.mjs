@@ -8,7 +8,7 @@ import {MOUNT,order} from '../../src/lib/hillCountry/rounds.mjs'
 function snapshot(h,c,expires) {
   return {h,card:c,score:c.score,expires,phase:c.done?'stage_complete':'play',deadline:c.attempt?.due??null}
 }
-export function linksStep(board,config,id,user,intent,now,expiry,round=1) {
+export function linksStep(board,config,id,user,intent,now,expiry,round=1,openedAt=0) {
   if(intent.type==='start'){
     const course=courseByHash(config.course)
     const multi=config.course===MOUNT||config.course===BRADLEY
@@ -18,10 +18,10 @@ export function linksStep(board,config,id,user,intent,now,expiry,round=1) {
     const h=freeze(course,config.tee,config.pin,number-1,config)
     return snapshot(h,card(h),expiry)
   }
-  if(!board||!['begin','finish'].includes(intent.type))throw Error('delayed:invalid_action')
+  if(!board||!['begin','finish','stroke'].includes(intent.type))throw Error('delayed:invalid_action')
   const {h,card:c,expires}=board
   if(h.round&&(config.course!==h.hash||order(config)[round-1]!==h.number))throw Error('delayed:invalid_course')
-  const state={id,h,mode:'async',users:[user],cards:[c],phase:'play',expires,receipts:{}}
+  const state={id,h,mode:'async',created:openedAt,users:[user],cards:[c],phase:'play',expires,receipts:{}}
   const {type,...args}=intent
   // Never let client input select a different reducer operation or child.
   try{apply(state,user,{...args,id,op:type},now)}

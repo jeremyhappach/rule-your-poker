@@ -239,7 +239,9 @@ export function rollGrade(h,p,green=true){
 export function swingMotion(h,k,powerTap,duff=false){
   return graduated(h)?{contactMs:putter(k)?360:duff?610:675,stroke:Math.round(powerTap/h.meterMs*12)}:{}
 }
-export function strike(h,b,{club:k,aim,powerTap,accuracyTap},random) {
+// The visible path is determined before drawing the next lie. A foreground
+// animation can use it without access to the server's private draw.
+export function flight(h,b,{club:k,aim,powerTap,accuracyTap}) {
   check(legal(b,h).includes(k)&&Number.isFinite(aim)&&Math.abs(aim)<=360)
   const {bend,length,duff}=contact(b,k,h.meterMs,powerTap,accuracyTap,h)
   const dir=aim+bend, putt=putter(k), trace=[], start=b.p
@@ -294,7 +296,11 @@ export function strike(h,b,{club:k,aim,powerTap,accuracyTap},random) {
   }
   if(ground==='out')end=start
   if(penalty){t+=400;mark();t+=400;p=end;mark()}
-  const after=holed?null:dist(start,end)<.001?b:rest(h,round(end),random)
-  return {before:b,after,club:k,aim,powerTap,...motion,...(accuracyTap===undefined?{}:{accuracyTap}),duff,hitTree,holed,penalty,
+  return {before:b,end,club:k,aim,powerTap,...motion,...(accuracyTap===undefined?{}:{accuracyTap}),duff,hitTree,holed,penalty,
     hazard:penalty?ground:null,land:round(land),trace,ms:t+350}
+}
+export function strike(h,b,input,random){
+  const {end,...event}=flight(h,b,input)
+  const after=event.holed?null:dist(b.p,end)<.001?b:rest(h,round(end),random)
+  return {...event,after}
 }

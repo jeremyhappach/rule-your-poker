@@ -1,5 +1,5 @@
 import {olderCard,shotJournal} from './shotRecovery.mjs'
-import {band,clubs,dist,legal,lies,bearing,recommend,putter,powerOnly,swingDuration,swingMotion,tealCenter,meterPercent} from '../../lib/hillCountry/rules.mjs'
+import {band,clubs,dist,flight,legal,lies,bearing,recommend,putter,powerOnly,swingDuration,tealCenter,meterPercent} from '../../lib/hillCountry/rules.mjs'
 import {playerCamera} from './camera.mjs'
 import {coursePicker} from './selection.mjs'
 import {paper} from './card.mjs'
@@ -21,7 +21,7 @@ const exit=host?.exit
 const lifecycle=new AbortController()
 const options={signal:lifecycle.signal}
 const images=host?.images??{tee:'/tee.png',wide:'/wide.png',green:'/green.png'}
-let disposed=false,attemptWake,localSwing
+let disposed=false,attemptWake,localSwing,prepared,prepareFrame
 let betweenHoles
 function clearCard(){
   if(!betweenHoles)return
@@ -102,7 +102,37 @@ async function send(cmd) {
   if((host?.liveBoard&&game?.h?.frontNine||game?.h?.round&&!host?.asyncBoard)&&['begin','finish'].includes(body.op))body.hole=game.h.number
   return request(body)
 }
-let journal, journalId
+let journal, journalId,wakeDelivery
+function signalDelivery(){
+  wakeDelivery?.()
+}
+function connection(message){
+  clearTimeout(alertTimer)
+  $('notice').textContent=message
+  show($('notice'),!!message)
+}
+// Only a pending command has a retry clock. Reconnect and foreground events
+// can wake it early. A new mount always starts with an authoritative read.
+function backoff(retries){
+  return new Promise(resolve=>{
+    const wake=()=>{
+      clearTimeout(timer)
+      if(wakeDelivery===wake)wakeDelivery=null
+      lifecycle.signal.removeEventListener('abort',wake)
+      resolve()
+    }
+    const timer=setTimeout(wake,Math.min(30000,500*2**Math.min(retries,6)))
+    wakeDelivery=wake
+    lifecycle.signal.addEventListener('abort',wake,{once:true})
+  })
+}
+function measurement(name,start,end=performance.now()){
+  if(!Number.isFinite(start)||!performance.measure)return
+  try{
+    performance.clearMeasures(name)
+    performance.measure(name,{start,end})
+  }catch{/* Timing support must never affect delivery. */}
+}
 function strokes(id){
   if(!journal||id!==journalId){
     journalId=id
@@ -116,22 +146,36 @@ function readCard(id){
   return request({op:'read',id,...(attempt?{recoverAttempt:attempt}:{})})
 }
 async function reconcile(ledger,v,entry,current){
-  const result=await ledger.reconcile(v,entry,current)
-  // A bounded retry can still return the open reservation. Keep its original
-  // finish and offer recovery instead of silently resetting the controls.
-  if(current()&&ledger.pending===entry)throw Error('Shot pending')
-  if(current()&&result.id===entry.body?.id&&result.h?.hash===entry.hash&&result.h?.number===entry.hole&&
-     result.phase==='play'&&!result.me?.attempt&&!result.me?.done&&result.me?.shots.length===entry.seq-1){
-    note('No stroke recorded. Your ball is unchanged.')
+  for(let retries=0;current()&&ledger.pending===entry;retries++){
+    try{
+      v??=await readCard(journalId)
+      if(!current())return
+      v=await ledger.reconcile(v,entry,current)
+      if(!current())return
+      if(ledger.pending!==entry){
+        connection('')
+        return v
+      }
+    }catch(error){
+      if(!current())return
+      if(error.status===401||error.status===403){
+        connection('Sign in again to resume this shot.')
+        await backoff(6)
+        v=null
+        continue
+      }
+    }
+    connection('Reconnecting… Your shot is saved on this device.')
+    await backoff(retries)
+    v=null
   }
-  return result
+  return v
 }
 async function savedCard(id,current){
   const replay=host?.asyncBoard?.replayId
   const ledger=!replay&&strokes(id)
   const entry=ledger?.pending
-  const v=await readCard(id)
-  return entry?reconcile(ledger,v,entry,current):v
+  return entry?reconcile(ledger,null,entry,current):readCard(id)
 }
 function heading(text){
   if(host?.setCaption)host.setCaption(text.replace(' · P-Town Links','').replace('P-Town Links','').replace('Links practice','Practice'))
@@ -177,16 +221,9 @@ function row(title,desc,label,action){
 }
 function fail(e){
   if(disposed)return
-  const pending=game&&journalId===game.id&&journal?.pending
-  if(!pending)localSwing=null
+  localSwing=null
   busy=false;shot=null;cancelAnimationFrame(animation)
   panelView('P-Town Links')
-  if(pending){
-    add('h2','Shot save pending')
-    add('p','We couldn’t confirm the save. Check this shot before playing again.')
-    button('Check shot',()=>open(game.id))
-    return
-  }
   add('h2','Play paused')
   add('p',e.status?e.message:'Connection interrupted. Resume to load your saved ball.')
   button('Resume',()=>game?open(game.id):lobby())
@@ -289,6 +326,7 @@ async function lobby(loaded){
   if(!host?.matches&&hosted&&data.courses.some(c=>c.hash===MOUNT)){
     const active=data.games.find(g=>g.phase==='play')
     if(active){
+      if(strokes(active.id).pending)return open(active.id)
       const actions=add('div','','resume-round')
       const detail=active.name+(active.hole?' · Hole '+active.hole:'')
       actions.append(row('Resume round',detail,'›',()=>open(active.id)),
@@ -398,7 +436,7 @@ async function open(id){
   if(v.phase==='abandoned')return lobby()
   render(v)
 }
-function render(v){
+function render(v,played=false){
   if(disposed||olderCard(game,v))return
   if(hosted&&v!==game&&Number.isFinite(v.now))clockOffset=v.now-Date.now()
   if(v.phase==='abandoned'){
@@ -473,7 +511,7 @@ function render(v){
   const progress=fresh?localSwing.progress??0:0
   if(!v.me.attempt||localSwing?.key!==v.me.attempt.key)localSwing=null
   if(fresh)return playback([foregroundShot(e,!!v.h.round)],progress*(e.contactMs??0),false,'Your shot')
-  if(e&&now()-at<e.ms)return playback([e],Math.max(0,now()-at),false,last&&!last.mine?'Opponent':'Your shot')
+  if(!played&&e&&now()-at<e.ms)return playback([e],Math.max(0,now()-at),false,last&&!last.mine?'Opponent':'Your shot')
   if(host?.asyncBoard&&v.phase==='play'&&v.me.done)return submittedHole(v)
   if(v.phase==='complete'){
     if(v.review==='sealed'){
@@ -616,6 +654,7 @@ function round(v){
   root.querySelector('.controls').classList.toggle('busy',!!wait)
   move(0,0);show(q('Lock'),false)
   syncToolbar();clock();draw()
+  if(atomic&&!wait)prepareCamera()
 }
 function clock(){
   if(screen!=='round')return
@@ -843,7 +882,14 @@ q('Reset').onclick=()=>{
   resetZoom();draw()
 }
 q('Plan').onclick=()=>setCamera(camera==='player'&&magnification>=1?'map':'player')
-const resize=new ResizeObserver(()=>{if(screen==='round'){resetZoom();draw()}if(film)film.index=-1})
+const resize=new ResizeObserver(()=>{
+  prepared=null
+  if(screen==='round'){
+    resetZoom();draw()
+    if(atomic&&!btn.disabled&&!shot)prepareCamera()
+  }
+  if(film)film.index=-1
+})
 resize.observe(q('Phone'))
 function move(x,w){
   q('Needle').style.left=x*100+'%';q('Fill').style.width=w*100+'%'
@@ -905,15 +951,66 @@ async function startMeter(current){
 async function restoreMeter(current){
   await current.begin
   if(!owns(current))return
+  localSwing=null
   shot=null
   await act(()=>open(current.id))
 }
+const atomic=hosted&&!host?.practice
 async function finishMeter(current,fields){
   const ledger=strokes(current.id)
+  if(atomic){
+    const input={club:current.club,aim:current.aim,...fields,
+      ...(game.mode==='live'?{attempt:current.reservation}:{})}
+    let entry
+    try{entry=ledger.stageStroke(game,current.key,input)}
+    catch{
+      // Storage was revoked between meter start and lock. Still commit this
+      // exact decision before permitting another swing on this page.
+      entry=ledger.stageStroke(game,current.key,input,false)
+    }
+    if(!entry)return restoreMeter(current)
+    const submitted=performance.now()
+    const delivery=reconcile(ledger,game,entry,()=>owns(current))
+    const before=game.me.ball
+    const event=fields.missed?{before,after:before,whiff:true,ms:900,trace:[[0,...before.p,0]]}:
+      flight(game.h,before,input)
+    event.seq=entry.seq
+    current.preview=foregroundShot(event,!!game.h.round)
+    playback([current.preview],0,false,'Your shot',current)
+    const v=await delivery
+    if(!owns(current)||!v)return
+    const saved=v.me?.shots?.[entry.seq-1]
+    const exact=v.id===entry.body.id&&v.h?.hash===entry.hash&&v.h.number===entry.hole&&
+      v.me.lastAttempt===entry.body.key&&saved?.seq===entry.seq
+    localSwing=null
+    if(!exact){
+      shot=null
+      render(v)
+      return
+    }
+    measurement('links.submit-to-confirmation',submitted)
+    current.confirmed=v
+    current.receivedAt=performance.now()
+    // A slow response may already be older than the clock established when
+    // the card opened. Never wait a second movie duration after a late ACK.
+    current.serverAt=Math.max(v.now,now())
+    // Never substitute the predicted lie or score for the saved one. The
+    // same film continues at its current sample, including a delayed cup.
+    if(film?.delivery===current){
+      film.events[0]=foregroundShot(saved,!!game.h.round)
+      film.total=film.events[0].ms
+      if(film.waiting){
+        film.waiting=false
+        film.last=performance.now()
+        if(saved.holed)film.elapsed=saved.trace.at(-1)[0]
+        animate()
+      }
+    }
+    return
+  }
   // Keep the tap even when the begin response is still in flight.
   const entry=ledger.stage(game,uuid(),current.key,fields)
   say('Tap','Saving…')
-  if(fields.powerTap)animation=requestAnimationFrame(()=>backswing(current,fields.powerTap))
   const receipt=await current.begin
   if(!receipt||!owns(current))return
   try{
@@ -926,6 +1023,17 @@ function tap(e,where='Button'){
   const at=e.timeStamp>0&&Math.abs(e.timeStamp-performance.now())<60000?e.timeStamp:performance.now()
   const T=game.h.meterMs
   if(!shot){
+    if(atomic){
+      try{
+        const slot='stroke:'+game.id
+        if(saved.getItem(slot)){
+          journal=null
+          return act(()=>open(game.id))
+        }
+        saved.setItem(slot+':probe','1')
+        saved.removeItem(slot+':probe')
+      }catch{return note('Enable device storage to save your swing.')}
+    }
     if(sound)preloadSounds()
     dismiss()
     if(!q('Preview').hidden){setPreview(false);drawAim()}
@@ -935,11 +1043,15 @@ function tap(e,where='Button'){
     scene.classList.add('swinging')
     sound?.unlock?.()
     setControls(true);btn.disabled=false
-    shot={at,key,frames:[],id:game.id,hole:game.h.number,ticket:++ticket}
+    shot={at,key,club:k,aim:angle,frames:[],id:game.id,hole:game.h.number,ticket:++ticket}
     localSwing={id:game.id,hole:game.h.number,key,seq:game.me.shots.length+1}
     tapReport=Date.now()<reportUntil?{...localSwing,lines:[]}:null
     noteTap(0,where,'Started')
-    shot.begin=startMeter(shot)
+    if(!atomic)shot.begin=startMeter(shot)
+    else if(game.mode==='live'){
+      shot.reservation=uuid()
+      shot.begin=send({op:'begin',key:shot.reservation,club:k,aim:angle,seq:game.me.shots.length}).catch(()=>null)
+    }
     tick();return
   }
   const t=at-shot.at
@@ -966,6 +1078,7 @@ function tap(e,where='Button'){
     if(stop>swingDuration(game.h,k))return noteTap(t,where,'Accuracy window closed')
     noteTap(t,where,'Accuracy frame '+Math.round(stop)+' ms')
   }
+  current.locked=at
   current.done=true;btn.disabled=true;cancelAnimationFrame(animation)
   move(meterPercent(game.h,k,T,stop)/100,current.powerTap/T)
   say('Tap',putter(k)?'Putt':'Swing')
@@ -1002,33 +1115,33 @@ function filmCamera(e){
     ?playerCamera(q('Film'),game.h,e.before,atlas,!!e.contactMs,art)
     :map(q('Film'),game.h,e.before,e.before.ground!=='green',undefined,null,art)
 }
-function backswing(current,powerTap){
-  if(!owns(current)||!localSwing||document.hidden||!readyArt())return
-  const motion=swingMotion(game.h,k,powerTap)
-  if(!motion.contactMs)return
-  // The club may move while saving. The ball stays on its confirmed lie,
-  // with no impact, trajectory, sound or score until the exact receipt.
-  const before=game.me.ball
-  const pose={...motion,club:k,before,trace:[[0,...before.p,0],[motion.contactMs,...before.p,0]]}
-  showFilm('Your shot',false)
-  say('Shot',localSwing.seq+' · '+strokeLabel(pose))
-  say('FilmLabel','Saving shot…')
-  const camera=filmCamera(pose),start=performance.now()
-  const top=putter(k) ? .5 : .61
-  function frame(){
-    if(!owns(current)||!localSwing||document.hidden)return
-    localSwing.progress=Math.min(top,(performance.now()-start)/motion.contactMs)
-    camera.frame(pose,localSwing.progress*motion.contactMs)
-    if(localSwing.progress<top)animation=requestAnimationFrame(frame)
-  }
-  frame()
+// Rasterize the same replay canvas while aiming. No second gameplay surface,
+// guessed dimensions or shot inputs are involved.
+function prepareCamera(){
+  cancelAnimationFrame(prepareFrame)
+  prepareFrame=requestAnimationFrame(()=>{
+    if(disposed||shot||screen!=='round'||!readyArt()||document.hidden)return
+    const reel=q('Replay'),canvas=q('Film'),before=game.me.ball
+    if(!before||!reel.hidden||prepared?.before===before)return
+    reel.style.cssText='position:absolute;inset:0;grid-row:-2/-1;visibility:hidden;pointer-events:none'
+    for(const el of reel.querySelectorAll('.bar,.timeline'))show(el,false)
+    say('Shot','Your shot')
+    try{
+      show(reel,true)
+      const camera=filmCamera({before,contactMs:1})
+      prepared={before,camera,width:canvas.clientWidth,height:canvas.clientHeight}
+    }finally{
+      show(reel,false)
+      reel.style.cssText=''
+    }
+  })
 }
-function playback(events,offset,review,label){
+function playback(events,offset,review,label,delivery){
   showFilm(label,review)
   const total=events.reduce((sum,e)=>sum+e.ms,0)
   if(host?.asyncBoard&&review)offset=Math.min(offset,Math.max(0,total-1))
   const side=events===game.other?.shots||label==='Opponent'?'peer':'self'
-  film={side,events,elapsed:offset,index:-1,last:performance.now(),rate:1,total,review,paused:false,checkpoint:offset}
+  film={side,events,delivery,elapsed:offset,index:-1,last:performance.now(),rate:1,total,review,paused:false,checkpoint:offset}
   say('Pause','Pause');rates()
   if(!events.length){
     say('Shot','No shots recorded');say('FilmLabel','Deadline')
@@ -1049,7 +1162,10 @@ function animate(){
     if(ts>=f.resultUntil)return endMovie()
     animation=requestAnimationFrame(animate);return
   }
-  if(f.scoreEnd)f.elapsed=Math.min(f.elapsed,f.total-1)
+  // A suspended frame can span both the cup and its confirmation. Show
+  // the saved result once before handing off, without replaying impact.
+  if(f.scoreEnd||f.delivery?.confirmed&&f.events[0].holed&&!f.cup)
+    f.elapsed=Math.min(f.elapsed,f.total-1)
   if(f.elapsed>=f.total)return endMovie()
   let i=0,t=f.elapsed
   while(t>=f.events[i].ms)t-=f.events[i++].ms
@@ -1057,8 +1173,11 @@ function animate(){
   if(f.index!==i){
     f.index=i
     show(q('Score'),false)
-    f.map=filmCamera(e)
     say('Shot',e.seq+' · '+strokeLabel(e))
+    const canvas=q('Film')
+    f.map=f.delivery&&prepared?.before===e.before&&prepared.width===canvas.clientWidth&&prepared.height===canvas.clientHeight
+      ?prepared.camera:filmCamera(e)
+    prepared=null
   }
   // Sample contact once even between slow frames or at 2×. The next frame
   // continues on server time. A seek or a reconnect past impact stays silent.
@@ -1069,8 +1188,13 @@ function animate(){
   if(contact)t=e.contactMs
   const impact=t-(e.contactMs??0)
   f.map.frame(e,t)
+  if(f.delivery&&!f.started){
+    f.started=true
+    measurement('links.meter-to-frame',f.delivery.locked)
+  }
   if(contact){
     f.sounded=i
+    if(f.delivery)measurement('links.meter-to-contact',f.delivery.locked)
     if(audible)try{
       stopVoice()
       announcement=new AbortController()
@@ -1095,7 +1219,7 @@ function animate(){
   }
   f.interrupted=false
   show(q('Duff'),!!(e.duff||e.whiff&&e.before.ground!=='green')&&impact>=0&&impact<1250&&!f.cup)
-  say('FilmLabel',t>e.ms-530?outcome(e):lies[e.before.id][0])
+  say('FilmLabel',t>e.ms-530?f.delivery&&!f.delivery.confirmed?'Saving shot…':outcome(e):lies[e.before.id][0])
   q('Elapsed').style.width=100*(contact?at:f.elapsed)/f.total+'%'
   if(f.review&&f.elapsed-f.checkpoint>1400)checkpoint()
   animation=requestAnimationFrame(animate)
@@ -1108,6 +1232,40 @@ function checkpoint(){
 }
 function endMovie(skipped=false){
   if(!film)return
+  if(film.delivery){
+    const current=film.delivery
+    if(!current.confirmed){
+      film.waiting=true
+      say('FilmLabel','Saving shot…')
+      return
+    }
+    const v=current.confirmed
+    const serverNow=current.serverAt+performance.now()-current.receivedAt
+    const remaining=v.me.ready-serverNow
+    if(remaining>0){
+      film.waiting=true
+      attemptWake=setTimeout(()=>{if(owns(current)&&film?.delivery===current)endMovie()},Math.ceil(remaining))
+      return
+    }
+    const result=shotSummary(v.me.shots.at(-1),v.h)
+    shot=null;film=null
+    if(v.me.done&&v.phase==='play'&&v.mode!=='async'&&(v.mode!=='live'||v.other?.done)){
+      return act(async()=>{
+        for(let retries=0;!disposed;retries++){
+          try{await open(v.id);connection('');return}
+          catch{
+            if(disposed)return
+            connection('Reconnecting… Your shot is confirmed.')
+            await backoff(retries)
+          }
+        }
+      })
+    }
+    render({...v,now:serverNow},true)
+    if(result&&screen==='round')showDistances(result)
+    if(pendingWake){pendingWake=false;refresh()}
+    return
+  }
   cancelAnimationFrame(animation)
   const {review,events,side}=film
   stopVoice()
@@ -1158,6 +1316,8 @@ q('Back').onclick=()=>{
 }
 function refresh(){
   if(disposed)return
+  if(wakeDelivery){signalDelivery();return}
+  if(shot&&host?.liveBoard){pendingWake=true;return}
   if(host?.matches&&busy){pendingWake=true;return}
   if(busy||shot||film||screen==='join')return
   const stamp=++ticket
@@ -1192,7 +1352,7 @@ async function connect(){
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){
-    localSwing=null
+    if(!shot?.done)localSwing=null
     if(shot&&!shot.done)shot.interrupted=true
     dismiss();resetZoom();stopVoice()
     if(film&&!film.review)film.interrupted=true
@@ -1272,7 +1432,7 @@ return ()=>{
   if(host?.asyncBoard)checkpoint()
   if(exit){exit.hidden=true;exit.disabled=true;exit.onclick=null}
   if(host?.tools){q('Back').onclick=null;q('Plan').onclick=null}
-  clearCard();dismiss();stopFlow();stopVoice();unsubscribe?.()
+  clearCard();dismiss();stopFlow();stopVoice();unsubscribe?.();cancelAnimationFrame(prepareFrame)
   disposed=true;ticket++;film=null;shot=null;stream?.abort();stream=null
   resize.disconnect();lifecycle.abort();cancelAnimationFrame(animation)
   clearInterval(clockTimer);clearTimeout(attemptWake);clearTimeout(alertTimer)

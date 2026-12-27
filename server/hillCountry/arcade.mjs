@@ -7,6 +7,7 @@ import {exercise} from './practice.mjs'
 
 const args={
   access:[],lobby:[],read:['id'],abandon:['id','revision'],create:['id','key','course','tee','pin','mode','rounds','side','number'],
+  stroke:['id','key','hole','seq','club','aim','powerTap','accuracyTap','missed'],
   begin:['id','key','seq','club','aim','hole'],finish:['id','key','attempt','powerTap','accuracyTap','missed','hole']
 }
 function requireValid(value){
@@ -78,7 +79,7 @@ export async function hillArcade(rpc,user,body,practiceKey){
           recover(fallback,due(s))
         }
         if(ref.round){s.h=ref;if(fallback)fallback.h=ref}
-        row=await call('commit',{p_revision:row.revision,p_state:s,p_expiry:fallback})
+        row=await call(op==='stroke'?'stroke':'commit',{p_revision:row.revision,p_state:s,p_expiry:fallback})
       }
     }
   }

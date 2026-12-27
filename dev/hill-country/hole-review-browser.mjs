@@ -19,14 +19,14 @@ assert.equal(putt.holed,true)
 Object.assign(before,{done:false,ball:putt.before,score:before.score-1,ready:0})
 const h=reference(mine.h,config.tee),shots=other.card.shots.map(({at,score,...shot})=>shot)
 const expiresAt=new Date(Date.now()+86400000).toISOString(),players=[{id:me,name:'Jeremy'},{id:peer,name:'Mike'}]
-let finished=false,seen=false,offset=0,attempt,revision=1,direct=false
-const ack=Promise.withResolvers(),expired=Promise.withResolvers()
-const slowStart=Promise.withResolvers()
+let finished=false,seen=false,offset=0,first,revision=1,direct=false
+const ack=Promise.withResolvers(),interrupted=Promise.withResolvers()
+const slowSave=Promise.withResolvers()
 let lostReply=false,failRead=false
 const calls=[],errors=[]
 const state=()=>({id,matchId:match,game,actor:me,config,segment:finished?2:1,round:finished?2:1,
  revision,terminal:false,serverAt:Date.now(),expiresAt,hasHoleReview:finished&&!seen,
- board:finished?null:{h,card:{...before,attempt}},ownResults:finished?[{board:{h,card:mine.card},round:1,score:mine.card.score}]:[]})
+ board:finished?null:{h,card:{...before,attempt:null}},ownResults:finished?[{board:{h,card:mine.card},round:1,score:mine.card.score}]:[]})
 const home=()=>({id:match,policyVersion:flowVersion,status:'active',revision:state().revision,realMoney:false,players,
  organizer:me,opponent:peer,serverAt:Date.now(),acceptedAt:new Date().toISOString(),net:0,completed:0,exposure:5,unsettled:5,
  lineup:[{...state(),flowVersion,ordinal:1,stake:5,viewed:true,playable:true,reviewCount:Number(finished&&!seen),
@@ -57,23 +57,23 @@ try{
     failRead=false
     return route.fulfill({status:503,json:{error:'delayed:unavailable'}})
    }
-   if(q.intent?.type==='begin'){
-    attempt={key:q.requestId,due:Date.now()+5400}
-    revision++
-    if(revision===4)await ack.promise
-    if(lostReply)await slowStart.promise
-   }
-   if(q.intent?.type==='finish'){
-    assert.equal(q.intent.attempt,attempt.key)
+   if(q.intent?.type==='stroke'){
+    assert.equal(q.intent.key,q.requestId)
+    assert.equal(q.intent.hole,1)
+    assert.equal(q.intent.seq,before.shots.length)
     assert.equal(q.revision,revision)
-    revision++
-    if(revision===3){
-     // No commit. The authoritative expiry cleared the original attempt.
-     attempt=null
-     expired.resolve()
-     return route.fulfill({status:409,json:{error:'delayed:stale_action'}})
+    if(!first){
+     first=q
+     interrupted.resolve()
+     return route.fulfill({status:503,json:{error:'delayed:unavailable'}})
     }
-    mine.card.lastAttempt=attempt.key
+    if(!direct){
+     assert.deepEqual(q,first)
+     await ack.promise
+    }
+    if(lostReply)await slowSave.promise
+    revision++
+    mine.card.lastAttempt=q.requestId
     finished=true
     if(direct){
      // A successful response still inside the final putt's playback interval.
@@ -113,16 +113,9 @@ try{
  const tap=page.locator('#hvTap')
  await tap.tap()
  await tap.tap()
- await expired.promise
- await page.locator('#hvTap:enabled').waitFor()
- assert.equal(await page.locator('#notice').textContent(),'No stroke recorded. Your ball is unchanged.')
- assert.equal(await tap.isEnabled(),true)
- assert.equal(calls.filter(c=>c==='finish').length,1)
- assert.equal(await page.getByText('Play paused').count(),0)
- assert.equal(await page.locator('#hvStroke').innerText(),'Stroke '+(before.score+1))
- await tap.tap()
- await tap.tap()
- await page.waitForFunction(()=>Object.keys(localStorage).some(key=>key.includes('stroke:')&&JSON.parse(localStorage[key]).body?.op==='finish'))
+ await interrupted.promise
+ assert.equal(await tap.isVisible(),false)
+ await page.waitForFunction(()=>Object.keys(localStorage).some(key=>key.includes('stroke:')&&JSON.parse(localStorage[key]).body?.op==='stroke'))
  await page.evaluate(()=>{
   Object.defineProperty(document,'hidden',{value:true,configurable:true})
   document.dispatchEvent(new Event('visibilitychange'))
@@ -134,7 +127,7 @@ try{
  await page.getByRole('button',{name:'Skip',exact:true}).waitFor()
  await skip.waitFor()
  assert.equal(seen,false)
- assert.equal(calls.filter(c=>c==='finish').length,2)
+ assert.equal(calls.filter(c=>c==='stroke').length,2)
  assert.equal(await page.getByText('Play paused').count(),0)
  await skip.tap()
  await next.waitFor()
@@ -157,7 +150,7 @@ try{
  await next.waitFor()
  assert.equal(calls.filter(c=>c==='delayed_review_begin').length,1)
  console.log('PASS final putt, automatic replay, immediate Skip, scores and reload',mine.card.score,other.card.score)
- direct=true;finished=false;seen=false;offset=0;attempt=null;calls.length=0
+ direct=true;finished=false;seen=false;offset=0;calls.length=0
  await page.goto(tee)
  await tap.waitFor()
  await page.locator('#hvScore').evaluate(el=>{
@@ -168,40 +161,47 @@ try{
  })
  await tap.tap()
  await tap.tap()
+ // Freeze the page after the commit, long enough to miss the entire cup.
+ // Resume must still show one score and start exactly one opponent review.
+ await page.waitForFunction(()=>performance.getEntriesByName('links.submit-to-confirmation').length)
+ const session=await page.context().newCDPSession(page)
+ await session.send('Page.setWebLifecycleState',{state:'frozen'})
+ await new Promise(resolve=>setTimeout(resolve,putt.ms+100))
+ await session.send('Page.setWebLifecycleState',{state:'active'})
+ await session.detach()
  await page.locator('#hvScore').waitFor()
  await page.evaluate(()=>window.dispatchEvent(new Event('online')))
  await skip.waitFor()
  assert.equal(await page.evaluate(()=>window.scoreDisplays),1)
- assert.deepEqual(calls,['state','begin','finish','delayed_review_begin'])
+ assert.deepEqual(calls,['state','stroke','delayed_review_begin'])
  await skip.tap()
  await next.waitFor()
  await checkLeaders()
  assert.equal(calls.filter(c=>c==='delayed_review_ack').length,1)
- console.log('PASS successful putt plays once, then opponent replay and next tee')
- lostReply=true;finished=false;seen=false;attempt=null;calls.length=0
+ console.log('PASS foreground resume after cup, one score, opponent replay and next tee')
+ lostReply=true;finished=false;seen=false;calls.length=0
  await page.goto(tee)
  await tap.waitFor()
  await page.locator('#hvTall,#hvGreen,#hvWide').evaluateAll(images=>Promise.all(images.map(img=>img.decode())))
  await tap.tap()
- const submitted=performance.now()
  await tap.tap()
- await page.getByText('Saving shot…',{exact:true}).waitFor({timeout:1500})
- const visible=Math.round(performance.now()-submitted)
- assert.deepEqual(calls,['state','begin'])
+ await page.getByText('Saving shot…',{exact:true}).waitFor()
+ const visible=await page.evaluate(()=>performance.getEntriesByName('links.meter-to-frame').at(-1).duration)
+ assert.deepEqual(calls,['state','stroke'])
  assert(!await page.locator('#hvScore').isVisible())
  assert(!await tap.isVisible())
  await page.screenshot({path:'qualification.local/links-review/pending.png'})
- slowStart.resolve()
- await page.getByText('Shot save pending').waitFor()
- assert.deepEqual(calls,['state','begin','finish','state'])
- await page.getByRole('button',{name:'Check shot'}).tap()
+ slowSave.resolve()
+ await page.locator('#notice').waitFor()
+ assert.equal(await page.getByText('Shot save pending').count(),0)
+ assert(!await tap.isVisible())
  await page.locator('#hvScore').waitFor()
  await skip.waitFor()
- assert.deepEqual(calls,['state','begin','finish','state','state','delayed_review_begin'])
+ assert.deepEqual(calls,['state','stroke','state','state','delayed_review_begin'])
  assert(!await page.evaluate(()=>Object.keys(localStorage).some(key=>key.includes('stroke:'))))
  await skip.tap()
  await next.waitFor()
- console.log('PASS backswing before start acknowledgment in',visible,'ms, recovered a lost putt without another shot')
+ console.log('PASS local flight before confirmation in',visible,'ms, recovered a lost putt without another shot')
  seen=false;offset=0;calls.length=0
  await page.goto(tee)
  await skip.waitFor()

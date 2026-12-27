@@ -1,3 +1,30 @@
+# Links shot persistence · December 27, 2026 · phone smoke pending
+
+Links now saves the complete meter input before playing the local shot.
+Arcade and Async send one stroke command. Live also reserves the turn at
+meter start. A lost reply or interrupted connection keeps the course visible
+and the next shot locked while the same command reconciles. Only the server
+can choose the new lie, post scores, complete a hole or settle a match.
+Frolf, practice and already issued legacy attempts retain their delivery path.
+
+Migration `20261227224053_links_shot_commit` was installed as
+`20261227224335`. Candidate and installed financial rollback proofs passed
+with no synthetic users left behind. The read-only audit covered 207 shot
+records across three active Arcade rounds and one active Async match.
+All 25 saved replays matched the effective cards. Two Arcade misses had no
+independent tap evidence. No result or balance was edited.
+
+The [touch test](../../dev/hill-country/shot-latency-browser.mjs) measured
+17–21 ms from the last tap to the first frame in six normal drive and putt
+cases in phone-sized Edge. Confirmation took 147–167 ms with 125 ms of
+simulated latency. With a simulated 4,147 ms reply delay an Async putt
+started in 19 ms, made contact at 379 ms and confirmed at 4,241 ms.
+The routed review test also froze the page through the cup, resumed with
+one score and verified opponent playback.
+On an installed iPhone, check a drive, short putt, brief offline interval,
+close and reopen during flight, one final score and one opponent replay.
+Checkpoint `links-atomic-shots-20261227`.
+
 # Shootin’ Stick Async match lobby · December 27, 2026 · phone smoke pending
 
 Active and completed Shootin’ Stick cards omit the 0–0 scoreboard.

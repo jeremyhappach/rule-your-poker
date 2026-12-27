@@ -3,6 +3,7 @@ import {expect,it} from 'vitest';
 import {randomUUID} from 'node:crypto';
 import {initial,transition,project,type Child,type Intent,type Rpc} from './adapter';
 import {sealedOperation} from './sealed';
+import {delayedOperation} from './service';
 import {hydrateBoard} from '../hillCountry/async.mjs';
 import {order,configuration} from '../../src/lib/hillCountry/rounds.mjs';
 import {hawley} from '../hillCountry/import.mjs';
@@ -10,6 +11,45 @@ import {swing} from '../../dev/hill-country/mount-hawley/strokes.mjs';
 import {discConfig} from '../../src/lib/frolf/identity.mjs';
 import {MOUNT_HAWLEY} from '../../src/lib/hillCountry/front';
 import {reviewConfiguration} from '../../src/lib/delayed/runback';
+
+it('posts a final putt in one action, retaining its sealed receipt through a peer race and late replay',async()=>{
+ const user=randomUUID(),other=randomUUID(),id=randomUUID(),key=randomUUID()
+ const row:Child={id,match_id:randomUUID(),actor:user,starter:user,organizer:user,opponent:other,
+  game_type:'hill-country',config:configuration(1,18),sealed:true,segment:35,revision:89,partRevision:89,
+  terminal:false,server_at:1000,available_at:new Date(0).toISOString(),expires_at:new Date(86400000).toISOString(),state:null}
+ row.state=initial(row)
+ row.state.round=18
+ row.state.attempts.push({actor:user,round:17,at:500,score:4,board:{card:{done:true,shots:['old flight']}}})
+ const unexpected=async()=>{throw Error('unexpected RPC')}
+ row.state=(await transition(row,{type:'start'},unexpected)).state
+ const {h,card}=hydrateBoard(row.state.board)
+ card.ball={p:[h.pin[0],h.pin[1]-.25],id:'green',ground:'green',range:[100,100]}
+ const [b,f]=swing(h,card)
+ row.server_at=92000
+ const shot={flowVersion:'delayed/sealed/1',game:'hill-country',childId:id,op:'action',requestId:key,linksCard:true,
+  revision:89,segment:35,intent:{type:'stroke',key,hole:18,seq:0,aim:b.aim,club:b.club,powerTap:f.powerTap}}
+ const peer=structuredClone(row)
+ peer.revision++
+ peer.state!.attempts.push({actor:other,round:18,score:3,at:91999,board:{card:{done:true,shots:['secret shot']}}})
+ let receipt,committed
+ const commits:any[]=[]
+ const rpc:Rpc=async(name,args)=>{
+  if(name==='delayed_sealed_load')return committed?{...committed,receipt}:row
+  expect(name).toBe('delayed_sealed_commit')
+  commits.push(args)
+  if(commits.length===1)return {outcome:'conflict',record:peer}
+  receipt={child_id:id,fingerprint:args.p_fingerprint}
+  committed={...peer,state:args.p_state,terminal:true,revision:91}
+  return {outcome:'committed',record:committed}
+ }
+ const result=await delayedOperation(rpc,user,shot)
+ expect(result.ownResults).toMatchObject([{score:4},{round:18,score:1,board:{card:{done:true,lastAttempt:key,ball:null}}}])
+ expect(JSON.stringify(result)).not.toMatch(/old flight|secret shot/)
+ expect(commits[1].p_state.attempts.at(-1)).toEqual(commits[0].p_state.attempts.at(-1))
+ expect(await delayedOperation(rpc,user,shot)).toEqual(result)
+ await expect(delayedOperation(rpc,user,{...shot,intent:{...shot.intent,powerTap:1}})).rejects.toThrow('request_conflict')
+ expect(commits.length).toBe(2)
+})
 
 it.each(['front','back'].flatMap(side=>[3,6,9,18].map(length=>configuration(2,length,side))))(
  'restores only paired, unseen Links holes and excludes ahead or partial scores for %j',async config=>{

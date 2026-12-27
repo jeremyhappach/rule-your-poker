@@ -1,7 +1,7 @@
 import {isDisc} from '../../src/lib/frolf/identity.mjs'
 import {version as discVersion} from '../../src/lib/frolf/course.mjs'
 import {beginDisc,throwDisc} from '../frolf/competition.mjs'
-import {randomInt,randomBytes,createHash} from 'node:crypto'
+import {randomInt,randomBytes,createHash,createHmac} from 'node:crypto'
 import {check,legal,rest,strike,dist,version,powerOnly,swingDuration} from '../../src/lib/hillCountry/rules.mjs'
 import {freeze} from './import.mjs'
 const hour=3600000
@@ -63,6 +63,48 @@ function whiff(s,i,now){
 // outstanding attempt for 5400 ms, including the wait for the start receipt.
 // The recorded tap still has to fit the club's original meter.
 const saveWindow=5400, clockTolerance=600
+// Stable private draw for concurrent workers evaluating the same uncommitted
+// slot. Neither the client request key nor a retry can select another lie.
+const localKey=randomBytes(32)
+function lieDraw(s,user,seq){
+  const secret=process.env.RUN21_SUPABASE_SERVICE_ROLE_KEY||localKey
+  let index=0
+  return n=>{
+    const limit=0x100000000-0x100000000%n
+    for(;;){
+      const x=createHmac('sha256',secret).update(JSON.stringify(
+        ['links/lie/1',s.id,user,s.h.hash,s.h.number,seq,index++])).digest().readUInt32BE()
+      if(x<limit)return x%n
+    }
+  }
+}
+
+function stroke(s,i,r,now){
+  const c=s.cards[i],a=c?.attempt
+  check(c&&s.phase==='play'&&!c.done&&s.pausedAt==null&&s.h.rules===version&&
+    r.hole===s.h.number&&r.seq===c.shots.length&&(!s.expires||now<s.expires),'Shot changed')
+  check(legal(c.ball,s.h).includes(r.club)&&Number.isFinite(r.aim)&&Math.abs(r.aim)<=360)
+  if(s.mode==='live'){
+    check(s.turn===i&&uid(r.attempt)&&r.attempt!==r.key,'Wait for your turn')
+    // A Live start reserves the turn across the 35s boundary. A stroke may
+    // also win the race with its start while the original turn is still open.
+    if(a)check(a.key===r.attempt&&a.club===r.club&&a.aim===r.aim&&now<a.due,'Attempt changed')
+    else check(now<s.turnDue,'Turn expired')
+  }else check(!a&&r.attempt===undefined,'Attempt changed')
+  // Check the actual tap limits in strike. Anchor elapsed time to the
+  // earliest legal meter opening, never a delayed network acknowledgment.
+  const ready=Math.max(c.ready??0,s.notBefore??0,s.created??0)
+  const last=r.missed?swingDuration(s.h,r.club):powerOnly(s.h,r.club)?r.powerTap:r.accuracyTap
+  check(now>=ready&&Number.isFinite(last)&&last<=now-ready+clockTolerance,'Timing outside attempt')
+  if(r.missed===true){
+    check(r.powerTap===undefined&&r.accuracyTap===undefined,'Invalid miss')
+    whiff(s,i,now)
+  }else{
+    check(r.missed===undefined)
+    commit(s,i,strike(s.h,c.ball,r,lieDraw(s,s.users[i],r.seq)),now)
+  }
+  c.lastAttempt=r.key
+}
 export function due(s) {
   if(s.phase==='invitation')return s.expires
   if(s.phase!=='play'||s.pausedAt!=null)return null
@@ -96,12 +138,15 @@ export function apply(s,user,r,now){
   const disc=isDisc(s.h.hash)
   check(s.h.rules===(disc?discVersion:version)&&uid(user)&&uid(r.key)&&r.id===s.id)
   check(Object.keys(r).every(k=>['key','id','op','join','club','aim','seq','attempt','powerTap','accuracyTap','missed','offset'].includes(k)||
-    k==='hole'&&(s.mode==='live'&&s.h.frontNine||s.h.round&&s.mode!=='async')))
+    k==='hole'&&(r.op==='stroke'||s.mode==='live'&&s.h.frontNine||s.h.round&&s.mode!=='async')))
   const hash=digest(JSON.stringify([user,r]))
   if(s.receipts[r.key]){check(s.receipts[r.key]===hash,'Duplicate request changed');return false}
   if((s.h.frontNine&&s.mode==='live'||s.h.round&&s.mode!=='async')&&['begin','finish'].includes(r.op))check(r.hole===s.h.number,'Hole changed')
   const i=s.users.indexOf(user),c=s.cards[i]
-  if(r.op==='accept'){
+  if(r.op==='stroke'){
+    check(!disc&&r.join===undefined&&r.offset===undefined)
+    stroke(s,i,r,now)
+  }else if(r.op==='accept'){
     check(i===-1&&s.phase==='invitation'&&now<s.expires&&s.invite===r.join&&!!r.join,'Invitation unavailable')
     s.users.push(user);start(s,now)
   }else if(r.op==='pause'||r.op==='resume'){

@@ -1,3 +1,15 @@
+# December 27, 2026 · Links completed swings
+
+For Links, a completed meter creates a durable stroke command keyed to the
+authenticated player's run or child, hole and shot sequence. Async also pins
+its revision and segment. The legal meter starts no earlier than the server's
+play window. A Live reservation protects a turn crossing its deadline.
+The server validates tap bounds against the frozen club and course, draws
+the lie privately by shot slot, and commits the appended event and card
+under the existing revision and settlement locks. Legacy reservations use
+the original finish protocol. Only the deterministic flight can run ahead
+of confirmation. A lost response never authorizes another swing.
+
 # December 27, 2026 · Timed Async pause
 
 Only an explicit pause saves a player's remaining play time for the current

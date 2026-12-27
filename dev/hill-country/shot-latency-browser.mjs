@@ -1,0 +1,129 @@
+// Real course art, touch meter and server reducer. Only the network is simulated.
+import assert from 'node:assert/strict'
+import {build} from 'esbuild'
+import {chromium} from '@playwright/test'
+import {readFileSync} from 'node:fs'
+import {randomUUID} from 'node:crypto'
+import {resolve} from 'node:path'
+import {linksAssets} from '../../src/lib/hillCountry/assets.mjs'
+import {create,apply,view} from '../../server/hillCountry/game.mjs'
+import {mount} from '../../server/hillCountry/import.mjs'
+import {rest} from '../../src/lib/hillCountry/rules.mjs'
+import {configuration} from '../../src/lib/hillCountry/rounds.mjs'
+const lib=resolve('src/components/hillCountry')
+const html=readFileSync(lib+'/index.html','utf8').split('<script')[0]+'</body></html>'
+const js=(await build({
+ write:false,bundle:true,format:'iife',define:{'import.meta.env.PROD':'true'},
+ stdin:{resolveDir:process.cwd(),contents:`
+  import {mountGolf} from './src/components/hillCountry/client.mjs'
+  import {surveyScene} from './dev/hill-country/mount-hawley/scene.mjs'
+  Object.assign(window,{mountGolf,surveyScene})
+ `}
+})).outputFiles[0].text
+const browser=await chromium.launch({channel:'msedge',headless:true})
+async function scenario(mode,kind,finishDelay,fault){
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
+ page.setDefaultTimeout(12000)
+ const errors=[]
+ page.on('pageerror',e=>errors.push(e.message))
+ const id=randomUUID(),user=randomUUID(),peer=randomUUID(),now=Date.now(),s=create(id,user,mode,mount,1,0,now,6,configuration(1,18))
+ if(mode!=='arcade')apply(s,peer,{op:'accept',key:randomUUID(),id,join:s.invite},now)
+ const putt=kind==='putt'
+ if(putt)s.cards[0].ball=rest(s.h,[5.8511,211.1981],()=>0)
+ let rev=1,failedRead=false,offline=fault==='reopen'
+ const calls=[],commands=[]
+ const entry={id,name:mount.name,mode,phase:'play',hole:7}
+ const snapshot=()=>({...view(s,user),now:Date.now(),revision:rev,prior:[],table:{id,hostUserId:user},segment:1})
+ await page.exposeFunction('requestBoard',async body=>{
+   calls.push(body.op)
+   if(body.op==='stroke')commands.push(body)
+   if(offline&&commands.length)return {failed:true}
+   if(body.op==='lobby')return {games:[entry],courses:[{hash:mount.hash}]}
+   if(body.op==='read'){
+    if(failedRead){failedRead=false;return {failed:true}}
+    return snapshot()
+   }
+   const {revision,segment,...intent}=body
+   if(apply(s,user,intent,Date.now()))rev++
+   const value=snapshot()
+   await new Promise(r=>setTimeout(r,body.op==='begin'?90:finishDelay))
+   if(fault==='lost'&&body.op==='stroke'){failedRead=true;return {failed:true}}
+   return value
+ })
+ await page.route('**/*',r=>{
+   const url=new URL(r.request().url()),path=url.pathname
+   if(url.hostname!=='127.0.0.1')return r.abort()
+   if(path==='/')return r.fulfill({contentType:'text/html',body:html})
+   if(path==='/play.css')return r.fulfill({contentType:'text/css',path:lib+'/play.css'})
+   const art=linksAssets[path.slice(1)]
+   return art?r.fulfill({contentType:art.type,path:art.path}):r.abort()
+ })
+ const open=async()=>{
+   await page.goto('http://127.0.0.1/')
+   await page.addScriptTag({content:js})
+   await page.evaluate(({mode,id,user})=>{
+     let revision=1
+     const host={
+       userId:user,mode,matches:mode!=='arcade',images:{tee:'/tee',wide:'/wide',green:'/green'},
+       surveyArt:()=>surveyScene('/sky','/trees'),subscribe:()=>{},
+       request:async body=>{
+         const v=await requestBoard(body)
+         if(v.failed)throw Object.assign(Error('test lost response'),{status:504})
+         if(v.revision)revision=v.revision
+         return v
+       }
+     }
+     if(mode==='async')host.asyncBoard={childId:id,stamp:()=>({segment:1,revision}),afterHole:()=>{}}
+     if(mode==='live')host.liveBoard={id,snapshot:()=>{}}
+     window.dispose=mountGolf(document.body,host)
+   },{mode,id,user})
+   if(mode==='arcade'&&!commands.length)await page.getByText('Resume round',{exact:true}).tap()
+ }
+ await open()
+ const tap=page.locator('#hvTap')
+ await tap.waitFor()
+ await page.locator('#hvTall,#hvGreen,#hvWide').evaluateAll(xs=>Promise.all(xs.map(x=>x.decode())))
+ await tap.tap()
+ await page.waitForTimeout(putt?320:960)
+ await tap.tap()
+ if(!putt){await page.waitForTimeout(1050);await tap.tap()}
+ if(fault){
+   await page.locator('#notice').waitFor()
+   assert.equal(await tap.isVisible(),false)
+   assert.equal(await page.getByText('Shot save pending').count(),0)
+   if(fault==='reopen'){
+     await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide')))
+     offline=false
+     await open()
+   }
+ }
+ if(finishDelay>2000){
+   await page.waitForFunction(()=>performance.getEntriesByName('links.meter-to-contact').length)
+   assert.equal(await tap.isVisible(),false)
+   assert(await page.evaluate(()=>Object.keys(localStorage).some(k=>k.includes('stroke:'))))
+ }
+ await page.waitForFunction(()=>!Object.keys(localStorage).some(k=>k.includes('stroke:')))
+ await page.locator('#hvGame').waitFor()
+ assert.equal(s.cards[0].shots.length,1)
+ assert.equal(commands.length,fault==='reopen'?2:1)
+ assert.deepEqual(commands[0],commands.at(-1))
+ assert.deepEqual(errors,[])
+ const times=await page.evaluate(()=>Object.fromEntries(performance.getEntriesByType('measure')
+   .filter(m=>m.name.startsWith('links.')).map(m=>[m.name,Math.round(m.duration)])))
+ console.log(mode,kind,fault??'normal',finishDelay,'ms',times,calls)
+ if(fault!=='reopen'){
+   assert(times['links.meter-to-frame']<100)
+   assert(times['links.submit-to-confirmation']>=finishDelay)
+   if(finishDelay>2000)assert(times['links.meter-to-contact']<1000)
+ }
+ await page.close()
+}
+try{
+ for(const mode of ['async','arcade','live']){
+   await scenario(mode,'putt',125)
+   await scenario(mode,'drive',125)
+   await scenario(mode,'putt',150,'reopen')
+   await scenario(mode,'putt',300,'lost')
+ }
+ await scenario('async','putt',4147)
+}finally{await browser.close()}
