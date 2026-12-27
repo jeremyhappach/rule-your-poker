@@ -39,6 +39,9 @@
 .midnight-invite .async-picker-grid .async-brand-name{font-size:clamp(.65rem,13cqi,1.8rem);line-height:1.08;max-width:100%;letter-spacing:0;white-space:normal}
 .async-picker-grid .async-brand-logo{object-position:center}
 .async-picker-grid .async-brand-letters{display:none}
+.async-picker-grid .async-picker-banner{position:static}
+.async-picker-banner>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+@media(forced-colors:active){.async-picker-banner>svg{display:none}}
 
 .async-words-logo{display:block;width:100%;height:auto;max-height:100%}
 .async-picker-grid [data-picker-game=ptown-words]>.midnight-art,.async-picker-grid [data-picker-game=five-alive]>.midnight-art{display:none}
@@ -47,15 +50,13 @@
 .async-brand-surface[data-brand=five-alive]::before{background:url('../../assets/peoria-skyline.jpg') var(--async-city-position,center calc(50% - .9rem))/cover no-repeat;opacity:.58;mask-image:var(--async-city-mask,linear-gradient(#000 60%,transparent 87%))}
 .async-picker-grid :is([data-picker-game=ptown-words],[data-picker-game=five-alive]) .async-brand-title{filter:drop-shadow(0 2px 3px #000b)}
 .async-brand-surface[data-brand=chess]::before{background:repeating-conic-gradient(#d8c7a6 0% 25%,#163047 0% 50%) center/25% 25%;opacity:.18}
-.midnight-invite .async-picker-grid [data-picker-game=chess] .async-brand-title{align-items:flex-start;justify-content:flex-start;text-align:left}
-.midnight-invite .async-picker-grid [data-picker-game=chess] .async-brand-name{font-size:clamp(.75rem,13cqi,1.45rem);line-height:1.12;text-shadow:0 1px 3px #000,0 0 5px #06111f}
 .async-chess-title-line{display:block;white-space:nowrap}
-.async-picker-grid [data-picker-game=chess]>.midnight-art{width:60%;height:86%;top:auto;bottom:0;right:0;opacity:1;object-position:right bottom;filter:brightness(1.6) drop-shadow(0 2px 3px #0008)}
-.midnight-invite .async-picker-grid :is([data-picker-game=crib-lab],[data-picker-game=chucky-showdown]) .async-brand-title{align-items:flex-start;justify-content:flex-start;text-align:left}
-.midnight-invite .async-picker-grid :is([data-picker-game=crib-lab],[data-picker-game=chucky-showdown]) .async-brand-name{font-size:clamp(.75rem,11.5cqi,1.35rem);text-shadow:0 1px 3px #000,0 0 5px #06111f}
-.midnight-invite .async-picker-grid [data-picker-game=chucky-showdown] .async-brand-name{max-width:100%;font-size:clamp(.7rem,10.7cqi,1.2rem)}
-.async-picker-grid [data-picker-game=crib-lab]>.midnight-art{width:96%;height:74%;top:auto;bottom:0;right:0;opacity:.95;object-position:right bottom;filter:brightness(1.3) drop-shadow(0 3px 3px #0005)}
-.async-picker-grid [data-picker-game=chucky-showdown]>.midnight-art{width:66%;height:100%;right:0;opacity:.86;object-position:right bottom;filter:drop-shadow(0 3px 3px #0005)}
+/* These two illustrations contain no lettering. Give each title its own space. */
+.async-picker-grid [data-picker-game=chess]{grid-template-columns:50% 50%}
+.async-picker-grid [data-picker-game=backgammon]{grid-template-rows:auto minmax(0,1fr);gap:.2rem}
+.async-picker-grid :is([data-picker-game=chess],[data-picker-game=backgammon])>.midnight-art{position:static;width:100%;height:100%;min-height:0;opacity:1}
+.midnight-invite .async-picker-grid :is([data-picker-game=chess],[data-picker-game=backgammon]) .async-brand-name{color:#fff2d8;font-size:clamp(.65rem,12cqi,1.35rem)}
+.async-picker-grid [data-picker-game=chess]>.midnight-art{height:auto;max-height:100%;border-radius:15%;filter:brightness(1.6)}
 
 /* A single compact scene uses the picker's mark and artwork, with controls below. */
 .async-brand-heading{--async-city-position:center bottom;--async-city-mask:none;overflow:hidden;align-items:center;min-height:5rem}

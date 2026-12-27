@@ -38,6 +38,14 @@ export function bannerImage(banner:Banner) {
   };
 }
 
+// The Async picker has no Rules target. Keep its standalone logos for
+// banners with a printed info icon, and share every other approved banner.
+export function pickerBanner(game:string) {
+  if (!Object.prototype.hasOwnProperty.call(APPROVED_TILE_ARTWORK,game)) return;
+  const banner=APPROVED_TILE_ARTWORK[game as ArcadeGame];
+  if (banner && !banner.embeddedInfo) return bannerImage(banner);
+}
+
 // Supersede old uploads without rewriting Storage. Subsequent admin replacements
 // retain the existing upload/refresh behavior and take precedence over this set.
 export const APPROVED_TILE_ARTWORK_AT = '2026-11-01T18:30:00Z';

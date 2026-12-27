@@ -1,8 +1,10 @@
 import {useState,type CSSProperties,type ReactNode} from 'react';
 import {ChevronDown} from 'lucide-react';
 import {ASYNC_GAME_BRANDING} from '@/lib/delayed/gameBranding';
+import {pickerBanner} from '@/lib/arcade/tileArtwork';
 import {findGame} from '@/lib/gameCatalog';
 import {FiveAliveLogo} from '@/components/fiveAlive/FiveAliveLogo';
+import {FrolfMark} from '@/components/frolf/FrolfMark';
 import {GameArtwork} from '@/components/midnight/GameArtwork';
 import {AsyncWordsLogo} from './AsyncWordsLogo';
 import './asyncGameHeader.css';
@@ -22,7 +24,20 @@ export function AsyncGameHeader({game,name,ordinal,stake,realMoney,disclosure}:{
   </div>;
 }
 
-/** The picker, compact headers and lineup review share the same decorative art. */
+export function AsyncPickerArtwork({game,name}:{game:string;name:string}){
+  const banner=pickerBanner(game);
+  const [loadedSrc,setLoadedSrc]=useState<string>();
+  if(banner||game==='frolf'){
+    return <span className="async-brand-title async-picker-banner" data-loaded={!banner||loadedSrc===banner.src||undefined}>
+      <span className="async-brand-name">{name}</span>
+      {banner?<img className="async-brand-logo" {...banner} alt=""
+        onLoad={()=>setLoadedSrc(banner.src)} onError={()=>setLoadedSrc(undefined)}/>:<FrolfMark/>}
+    </span>;
+  }
+  return <><AsyncGameTitle game={game} name={name} placement="picker"/><AsyncGameArtwork game={game}/></>;
+}
+
+/** Decorative art for headers, review and picker tiles with separate titles. */
 export function AsyncGameArtwork({game}:{game:string}){
   if(game==='five-alive'||game==='ptown-words'||!ASYNC_GAME_BRANDING[game])return null;
   return <GameArtwork game={game} surface={['crib-lab','chess'].includes(game)?'picker':'motif'}/>;

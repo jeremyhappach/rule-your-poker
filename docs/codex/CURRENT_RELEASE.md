@@ -1,3 +1,16 @@
+# Async game selection artwork · December 27, 2026 · phone smoke pending
+
+New Match shares Arcade’s full-color Crib Lab, Chucky Showdown, 357 Drop,
+Shootin’ Stick and Bullseye banners and the P-Town Frolf mark. Chess and
+Backgammon each keep one title beside or above their existing illustration.
+The other nine choices retain their approved logos. No artwork files changed.
+
+Local touch checks covered all 17 choices across both money modes at 320,
+375, 390 and 430 CSS pixels wide. At 390, all 31 selections opened their
+expected settings and both grids matched the previous tile bounds and borders.
+On iPhone, check both grids in Async → New Match and tap a banner to open
+its settings. Checkpoint `async-picker-artwork-20261227`.
+
 # Links and Frolf shot recovery · December 27, 2026 · phone smoke pending
 
 A meter start reserves an attempt. The server records a shot only on a

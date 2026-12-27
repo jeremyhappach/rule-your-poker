@@ -5,10 +5,10 @@ import {findGame} from '@/lib/gameCatalog';
 import {gameName} from '@/lib/delayed/client';
 import {reviewConfiguration,type Capabilities,type InviteEntry} from '@/lib/delayed/runback';
 import {inviteGroups} from '@/lib/delayed/inviteGroups';
-import {AsyncGameArtwork,AsyncGameHeader,AsyncGameTitle} from './AsyncGameHeader';
+import {AsyncGameArtwork,AsyncGameHeader,AsyncGameTitle,AsyncPickerArtwork} from './AsyncGameHeader';
 import {AmountControl} from '@/components/midnight/Settings';
 import {BRADLEY} from '@/lib/frolf/identity.mjs';
-import FrolfPicker,{DiscMark} from '@/components/frolf/FrolfPicker';
+import FrolfPicker from '@/components/frolf/FrolfPicker';
 import CoursePicker,{type RoundConfig} from '../hillCountry/CoursePicker';
 import {MOUNT} from '@/lib/hillCountry/rounds.mjs';
 import {MegaCompetitionSettings} from '@/components/megaCardGolf/MegaCompetitionConfig';
@@ -48,8 +48,13 @@ export function AsyncLineupEditor({lineup,caps,reviews,source,realMoney,locked,c
         {rules!==undefined&&<button type="button" className="delayed-secondary" onClick={()=>onChange(lineup.map((c,j)=>j===i?{...c,config:structuredClone(rules)}:c))}>Use current rules for game {i+1}</button>}
       </div>)}
     </>:<>
-    {stage==='pick'&&<><h3>Choose game #{index<0?lineup.length+1:index+1}</h3><div className="midnight-tile-grid async-picker-grid">{caps.games.filter(game=>realMoney||!game.realOnly).map(game=><button type="button" className="midnight-tile async-brand-surface" data-brand={game.id} data-picker-game={game.id} key={game.id} disabled={source&&!game.rules} onClick={()=>edit(newEntry(game.id),false)}><AsyncGameTitle game={game.id} name={inviteGameName(game.id)} placement="picker"/><AsyncGameArtwork game={game.id}/></button>)}
-    {!realMoney&&caps.games.some(g=>g.id==='hill-country'&&g.rules)&&<button type="button" className="midnight-tile" data-picker-game="frolf" onClick={()=>edit({...newEntry('hill-country'),config:null},true)}><DiscMark/>P-Town Frolf</button>}
+    {stage==='pick'&&<><h3>Choose game #{index<0?lineup.length+1:index+1}</h3><div className="midnight-tile-grid async-picker-grid">
+      {caps.games.filter(game=>realMoney||!game.realOnly).map(game=><button type="button" className="midnight-tile async-brand-surface" data-brand={game.id} data-picker-game={game.id} key={game.id} disabled={source&&!game.rules} onClick={()=>edit(newEntry(game.id),false)}>
+        <AsyncPickerArtwork game={game.id} name={inviteGameName(game.id)}/>
+      </button>)}
+      {!realMoney&&caps.games.some(g=>g.id==='hill-country'&&g.rules)&&<button type="button" className="midnight-tile" data-picker-game="frolf" onClick={()=>edit({...newEntry('hill-country'),config:null},true)}>
+        <AsyncPickerArtwork game="frolf" name={inviteGameName('frolf')}/>
+      </button>}
     </div>{lineup.length>0&&<button type="button" onClick={()=>{setEditing(null);setStage('review');}}>Back to review</button>}</>}
     {stage==='configure'&&editing&&<>
       <button type="button" onClick={()=>setStage('pick')}>← Back to games</button>

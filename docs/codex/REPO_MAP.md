@@ -491,6 +491,12 @@ contains responsive derivatives. `ArcadeSwitchboard` and the game catalog retain
 membership, order and routing. Qualification: `dev/arcade-lobby/` and
 `docs/codex/ARCADE_APPROVED_LOBBY.md`.
 
+The Async New Match grid in `src/components/delayed/AsyncLineupEditor.tsx`
+uses `AsyncPickerArtwork` in `AsyncGameHeader.tsx`. It shares Arcade’s
+`pickerBanner` lookup and Frolf mark. Banners with a printed Rules button
+keep the standalone Async logo in the picker. Header and review artwork
+remain independent of the picker.
+
 Chucky v2's presentation is in `src/components/arcade/ChuckyRoundTable.tsx`.
 Its level strip and loss animation use `ChuckyLevelAvailability.tsx` and
 `ChuckyCrackLoss.tsx` in the same directory. `ArcadeClassicFace.tsx` supplies
