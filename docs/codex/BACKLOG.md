@@ -1,3 +1,16 @@
+## Queued · Kid accounts cannot save solo Links swings · December 27, 2026
+
+While investigating Jeremy’s missing Player View report, Codex reproduced a
+separate access problem locally. Since `0cd859fff`, solo Links sends `stroke`.
+The middleware returned 403 `account:kids_only` for a simulated enabled kid
+account and accepted the same request from a regular account. The previous
+`begin` and `finish` commands still pass. The production build checked during
+diagnosis (`58832be2b`) predated that change.
+
+Check that a kid can take a shot, reload and resume at the next stroke exactly
+once. Keep Live, Async, Practice and Frolf inaccessible. Cover the current
+command in `src/lib/kidsAccess.test.ts` and the kid browser fixture.
+
 ## Queued · P-Town Links shot traveled too far from rough · December 27, 2026
 
 Jeremy reported a shot out of the rough that traveled much farther than he
