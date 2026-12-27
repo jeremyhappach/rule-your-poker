@@ -1,5 +1,6 @@
 import {useEffect,useLayoutEffect,useRef,useState,type PointerEvent} from 'react';
 import {createPortal,flushSync} from 'react-dom';
+import {ArrowDown} from 'lucide-react';
 import {Link,useNavigate} from 'react-router-dom';
 import {FullscreenGameShell} from '@/lib/canonicalShell/FullscreenGameShell';
 import {supabase} from '@/integrations/supabase/client';
@@ -244,7 +245,8 @@ export function StickBoard(props:Props){
      {...(exploring?camera.handlers:{onPointerDown:(e:PointerEvent)=>down(e),...handlers})}/>
    </div>
    {ready&&!menu&&!exploring&&<button className="stick-pull" disabled={!canShoot} aria-label="Pull down for power" onPointerDown={e=>down(e,true)} {...handlers}>
-    <i style={{height:power*100+'%'}}/><span>{power?Math.round(power*100)+'%':'PULL ↓'}</span></button>}
+    <i style={{height:power*100+'%'}}/><ArrowDown aria-hidden="true" strokeWidth={2.5}/>
+    <span>{power?Math.round(power*100)+'%':'PULL'}</span></button>}
    {!!contact&&<span className="stick-contact" aria-label={'First contact '+contact} style={{background:ballColor(contact)}}><b>{contact}</b></span>}
    {power>0&&<output>{Math.round(100*power)}%</output>}
    {menu&&menu!=='place'&&<div className="stick-pop" role="dialog" aria-label={menu}>

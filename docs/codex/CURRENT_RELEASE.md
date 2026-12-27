@@ -1,3 +1,9 @@
+# Shootin’ Stick power control · December 27, 2026 · phone smoke pending
+
+The arrow at the top of PULL points down in Arcade, Live and Async.
+On a phone, drag down from the arrow and check that the percentage rises
+without changing aim.
+
 # Links and Frolf shot delivery · December 27, 2026 · phone smoke pending
 
 The shared engine checks tap values against the original meter and accepts

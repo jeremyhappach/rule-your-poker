@@ -40,6 +40,11 @@ await withTables(service,async({page,btn,shot,sent})=>{
     assert.equal(await transform(p),frozen)
     const f=await frame()
     assert(f.x>=0&&f.y>=0&&f.y+f.height<=height&&f.x+f.width<=width)
+    const bar=await pull.boundingBox(),arrow=await pull.locator('svg.lucide-arrow-down').boundingBox()
+    const label=await pull.locator('span').boundingBox()
+    assert.equal(await pull.innerText(),'PULL')
+    near(arrow.x+arrow.width/2,bar.x+bar.width/2,1)
+    assert(arrow.y>bar.y&&arrow.y-bar.y<bar.height*.1&&arrow.y+arrow.height<label.y)
     assert(await p.evaluate(()=>[...document.querySelectorAll('.stick button')].every(b=>{
      const r=b.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight
     })))
