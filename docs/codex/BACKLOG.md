@@ -1,5 +1,14 @@
 ## Queued · Kid accounts cannot save solo Links swings · December 27, 2026
 
+Jeremy’s December 27 iPad follow-up after publication of `2802cd2f9` reported
+the golfer visible again, then a persistent Reconnecting message. The matching
+Mount Hawley kid round created at 23:42 UTC was still on hole 1 with two saved
+shots, in rough, with no open attempt. Production showed repeated Arcade gate
+warnings. A local browser fixture using the actual middleware and a simulated
+kid account reproduced the loop on shot 3. Reads passed, the same saved
+`stroke` returned 403 each time, and reopening retried the same key. Preserve
+the pending input and check delivery once on the original device.
+
 While investigating Jeremy’s missing Player View report, Codex reproduced a
 separate access problem locally. Since `0cd859fff`, solo Links sends `stroke`.
 The middleware returned 403 `account:kids_only` for a simulated enabled kid
@@ -10,6 +19,17 @@ diagnosis (`58832be2b`) predated that change.
 Check that a kid can take a shot, reload and resume at the next stroke exactly
 once. Keep Live, Async, Practice and Frolf inaccessible. Cover the current
 command in `src/lib/kidsAccess.test.ts` and the kid browser fixture.
+
+## Queued · Kids Corner Links turns plain green after zoom on iPad · December 27, 2026
+
+Jeremy first saw no behind-player view after the camera release. Zooming in
+and back out then left a plain green screen. The golfer later appeared, but
+zoom recovery is unverified. Restore a fully rendered course and retain the
+same aim, ball and stroke. Compare the magnifier, pinch and Player View on
+the same iPad once solo swings can save again. Local tablet-sized Edge tests
+did not reproduce a blank canvas. A pinch back to 100% can leave the overhead
+view selected. The iPad browser, zoom gesture and initial client build are
+unconfirmed.
 
 ## Queued · P-Town Links shot traveled too far from rough · December 27, 2026
 
