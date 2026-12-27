@@ -32,7 +32,7 @@ export function kidApiAllowed(path:string,body:unknown):boolean{
  if(input.game==='hill-country'){
   if(input.multiplayer!==undefined||input.practice!==undefined||input.frolf!==undefined)return false;
   if(input.op==='create')return input.mode==='arcade';
-  return input.mode===undefined&&['access','lobby','read','begin','finish','abandon'].includes(input.op);
+  return input.mode===undefined&&['access','lobby','read','begin','finish','stroke','abandon'].includes(input.op);
  }
  // Charlie must read saved difficulty before starting. Other games may use
  // "defaults" for writes, so this read belongs only to Charlie's allowlist.

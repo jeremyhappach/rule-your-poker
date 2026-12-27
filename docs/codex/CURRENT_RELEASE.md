@@ -1,3 +1,19 @@
+# Kid accounts can save solo Links shots · December 27, 2026 · iPad smoke pending
+
+The [kid access check](../../server/kidAccess.ts) now accepts the solo Links
+`stroke` command. Previously Kids Corner could read the round but every retry
+of a new swing returned 403. Live, Async, Practice, Frolf and disabled accounts
+stay blocked. No database, scoring, camera or retry changes were needed.
+
+The [browser check](../../dev/kid-access/browser.mjs) reopens a rejected swing
+and verifies one saved shot even after a duplicate. A separate tablet-sized
+fixture started with two earlier shots, reproduced the old rejection in light
+rough, then saved the same pending third swing once through the updated gate.
+
+On the original iPad, reopen Links in the same browser and site without
+clearing its data. Confirm Reconnecting clears and the round continues with
+the pending shot counted once. Checkpoint `kids-links-stroke-20261227`.
+
 # P-Town Links player and putting views · December 27, 2026 · phone smoke pending
 
 Mount Hawley uses its loaded course scene for aiming and shot playback even

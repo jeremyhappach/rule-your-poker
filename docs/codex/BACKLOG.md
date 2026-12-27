@@ -1,4 +1,4 @@
-## Queued · Kid accounts cannot save solo Links swings · December 27, 2026
+## Implemented, iPad smoke pending · Kid accounts cannot save solo Links swings · December 27, 2026
 
 Jeremy’s December 27 iPad follow-up after publication of `2802cd2f9` reported
 the golfer visible again, then a persistent Reconnecting message. The matching
@@ -16,9 +16,9 @@ account and accepted the same request from a regular account. The previous
 `begin` and `finish` commands still pass. The production build checked during
 diagnosis (`58832be2b`) predated that change.
 
-Check that a kid can take a shot, reload and resume at the next stroke exactly
-once. Keep Live, Async, Practice and Frolf inaccessible. Cover the current
-command in `src/lib/kidsAccess.test.ts` and the kid browser fixture.
+The updated gate admits solo Links strokes. The middleware tests and kid
+browser fixture cover restricted modes and recovery without a duplicate.
+Verify the original pending swing on the iPad. See [release notes](CURRENT_RELEASE.md).
 
 ## Queued · Kids Corner Links turns plain green after zoom on iPad · December 27, 2026
 

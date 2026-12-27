@@ -10,8 +10,10 @@ const root=process.cwd(),owner='11111111-1111-4111-8111-111111111111';
 const evidence='dev/kid-access/evidence';fs.mkdirSync(evidence,{recursive:true});
 await build({entryPoints:['src/lib/charliesChallenge/core.ts'],outfile:evidence+'/charlie.mjs',bundle:true,platform:'node',format:'esm'});
 const core=await import('./evidence/charlie.mjs');
+await build({entryPoints:['server/kidAccess.ts'],outfile:evidence+'/kidAccess.mjs',bundle:true,platform:'node',format:'esm'});
+const {kidApiAllowed}=await import('./evidence/kidAccess.mjs');
 const {createRun,projectRun}=await import('../../src/lib/riverCityRun/authority.mjs');
-let golf;
+let golf,savedStroke,denyStroke=true;
 const golfOps=new Set();
 async function golfRpc(name,p){
  assert.equal(name,'arcade_hill_country');
@@ -22,7 +24,7 @@ async function golfRpc(name,p){
   [{id:golf.state.id,revision:golf.revision,name:golf.state.h.course,phase:'play',hole:golf.state.h.number}]:[]};
  if(p.p_action==='create')golf={state:p.p_state,revision:0};
  assert.equal(p.p_run,golf.state.id);
- if(p.p_action==='commit'||p.p_action==='abandon'){
+ if(p.p_action==='commit'||p.p_action==='stroke'||p.p_action==='abandon'){
   assert.equal(p.p_revision,golf.revision++);
   if(p.p_action==='abandon')golf.state.phase='abandoned';
   else golf.state=p.p_state;
@@ -36,7 +38,13 @@ await page.route('**/api/account-access',route=>route.fulfill({json:{ok:true}}))
 await page.route('**/api/arcade',async route=>{const b=route.request().postDataJSON(),now=Date.now();let response;
  if(b.game==='hill-country'){
   assert.ok(!b.practice&&!b.multiplayer&&!b.frolf);
+  assert.ok(kidApiAllowed('/api/arcade',b),'Kid gate denied '+b.op);
   golfOps.add(b.op);
+  if(b.op==='stroke'){
+   savedStroke??=b;
+   assert.deepEqual(b,savedStroke,'Reload must reuse the exact pending swing');
+   if(denyStroke)return route.fulfill({status:403,json:{error:'account:kids_only',redirect:'/kids'}});
+  }
   response=await hillArcade(golfRpc,owner,b);
  }else if(b.op==='leaderboard')response={admission:true,courseId:'the-boat',rows:[],activeRun:null,personalBest:null,self:null};
  else if(b.game==='charlies-challenge'&&b.op==='defaults')response={mathDifficulty:'standard',gameplayDifficulty:'standard'};
@@ -68,8 +76,20 @@ try{
  assert.ok(await tap.evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight+1));
  await page.screenshot({path:evidence+'/links-phone.png'});
  await tap.click();await page.waitForTimeout(900);await tap.click();await page.waitForTimeout(1190);await tap.click();
+ // Simulate the old gate until the page closes. Reopening should deliver
+ // the stored command without another swing or a manual Resume.
+ await page.locator('#notice').filter({hasText:'Reconnecting'}).waitFor();
+ assert.equal(golf.revision,0);
+ await page.goto('about:blank');
+ denyStroke=false;
+ await page.goto('http://127.0.0.1:5198/kids/hill-country');
  const second=page.locator('#hvStroke').filter({hasText:'Stroke 2'});
  await second.waitFor();
+ assert.equal(golf.state.cards[0].lastAttempt,savedStroke.key);
+ assert.equal(golf.state.cards[0].shots.length,1);
+ assert.equal(golf.revision,1);
+ await hillArcade(golfRpc,owner,savedStroke);
+ assert.equal(golf.revision,1,'A late retry cannot save a second shot');
  await page.goto('http://127.0.0.1:5198/kids/hill-country?matches=1&mode=async&practice=1');
  await page.getByText('Resume round',{exact:true}).click();
  await second.waitFor();
@@ -78,7 +98,7 @@ try{
  await course.waitFor();
  await page.getByRole('link',{name:'Back to Kids Corner'}).click();
  await page.getByRole('heading',{name:/Ready, set,/}).waitFor();
- assert.deepEqual(golfOps,new Set(['access','lobby','create','begin','finish','read','abandon']));
+ assert.deepEqual(golfOps,new Set(['access','lobby','create','stroke','read','abandon']));
  await page.getByRole('link',{name:'Kids Arcade home'}).click();await page.evaluate(()=>window.kidFixture.toggle(false));await page.getByRole('link',{name:'Back to Arcade'}).waitFor();await page.getByRole('link',{name:'Back to Arcade'}).click();await page.getByText('Regular account navigation').waitFor();
  await page.evaluate(()=>window.kidFixture.toggle(true));await page.getByRole('heading',{name:/Ready, set,/}).waitFor();
  await page.setViewportSize({width:1280,height:960});
