@@ -69,12 +69,15 @@ if(sound?.toggle){
   root.addEventListener('pointerdown',()=>sound.unlock(),{...options,capture:true})
 }
 const atlas={tee:q('Tall'),green:q('Green'),wide:q('Wide')}
-// Only the local Practice host supplies a survey renderer and launch options.
 const study=host?.practice?host.study:null
 let courseArt=study?.scene
-const readyArt=()=>Object.values(atlas).every(img=>img.complete&&img.naturalWidth)
+// Surveyed holes draw the player and green entirely from their own scene.
+// Only the original course needs the tee, wide and green images.
+const sceneFor=h=>(h?.frontNine||h?.surveyed)?courseArt:study?.scene
+const atlasReady=()=>Object.values(atlas).every(img=>img.complete&&img.naturalWidth)
+const cameraReady=h=>!!sceneFor(h)||atlasReady()
 for(const [id,img] of Object.entries(atlas)){
-  img.addEventListener('load',()=>{if(readyArt())draw()},options)
+  img.addEventListener('load',()=>{if(!sceneFor(game?.h)&&atlasReady())draw()},options)
   img.src=images[id]
 }
 const now=()=>Date.now()+clockOffset
@@ -702,11 +705,12 @@ function draw(){
     const width=band(b,k,h)
     q('Target').style.left=(tealCenter-width)+'%';q('Target').style.width=2*width+'%'
   }
-  if(camera==='player'&&!wide&&readyArt()){
-    courseMap=playerCamera(canvas,h,b,atlas,false,(h.frontNine||h.surveyed)?courseArt:study?.scene)
+  const art=sceneFor(h)
+  if(camera==='player'&&!wide&&cameraReady(h)){
+    courseMap=playerCamera(canvas,h,b,atlas,false,art)
   }else{
     const end=target(h,b,k,angle)
-    courseMap=map(canvas,h,b,aerial&&!putter(k),k,landing?end:null,(h.frontNine||h.surveyed)?courseArt:study?.scene,
+    courseMap=map(canvas,h,b,aerial&&!putter(k),k,landing?end:null,art,
       h.round?{end,view:surveyCamera,fit:camera==='shot',controlsTop:q('Explore').offsetTop}:null)
   }
   drawAim()
@@ -1111,8 +1115,8 @@ function showFilm(label,review){
   show(q('Duff'),false);show(q('Score'),false)
 }
 function filmCamera(e){
-  const art=(game.h.frontNine||game.h.surveyed)?courseArt:study?.scene
-  return readyArt()
+  const art=sceneFor(game.h)
+  return cameraReady(game.h)
     ?playerCamera(q('Film'),game.h,e.before,atlas,!!e.contactMs,art)
     :map(q('Film'),game.h,e.before,e.before.ground!=='green',undefined,null,art)
 }
@@ -1121,7 +1125,7 @@ function filmCamera(e){
 function prepareCamera(){
   cancelAnimationFrame(prepareFrame)
   prepareFrame=requestAnimationFrame(()=>{
-    if(disposed||shot||screen!=='round'||!readyArt()||document.hidden)return
+    if(disposed||shot||screen!=='round'||!cameraReady(game.h)||document.hidden)return
     const reel=q('Replay'),canvas=q('Film'),before=game.me.ball
     if(!before||!reel.hidden||prepared?.before===before)return
     reel.style.cssText='position:absolute;inset:0;grid-row:-2/-1;visibility:hidden;pointer-events:none'

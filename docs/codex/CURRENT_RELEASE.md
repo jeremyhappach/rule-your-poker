@@ -1,3 +1,18 @@
+# P-Town Links player and putting views · December 27, 2026 · phone smoke pending
+
+Mount Hawley uses its loaded course scene for aiming and shot playback even
+if the original Hill Country images fail to load. The original course still
+checks its own images. Camera selection, club controls, shot rules, scores
+and account access are unchanged.
+
+The [browser test](../../dev/hill-country/shot-latency-browser.mjs) blocks all
+three original images and checks the rendered course before and after Map
+and at the start of drives and putts in Arcade, Live and Async. A phone-sized
+Kids Corner fixture also showed the golfer and putting grid with the images
+blocked. On a phone, compare Kids Corner and Arcade at the tee and on the
+green. Tap Map, then Player View, and check the moving slope markers.
+Checkpoint `links-player-camera-20261227`.
+
 # P-Town Links wind and elevation · December 27, 2026 · phone smoke pending
 
 New Mount Hawley rounds use `terrain/3` across Arcade, Kids, Live and Async.

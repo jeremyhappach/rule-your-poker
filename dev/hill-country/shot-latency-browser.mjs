@@ -21,6 +21,15 @@ const js=(await build({
  `}
 })).outputFiles[0].text
 const browser=await chromium.launch({channel:'msedge',headless:true})
+// Both the tee and putting cameras show the sky above this hole. The map
+// fallback keeps the player camera's label, so check the actual pixels.
+function hasSky(canvas){
+ const {width,height}=canvas
+ const row=canvas.getContext('2d').getImageData(0,Math.floor(height*.04),width,1).data
+ let sky=0
+ for(let i=0;i<row.length;i+=4)if(row[i+2]>row[i+1]&&row[i+2]>row[i])sky++
+ return sky>width*.25
+}
 async function scenario(mode,kind,finishDelay,fault){
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
  page.setDefaultTimeout(12000)
@@ -29,6 +38,7 @@ async function scenario(mode,kind,finishDelay,fault){
  const id=randomUUID(),user=randomUUID(),peer=randomUUID(),now=Date.now(),s=create(id,user,mode,mount,1,0,now,6,configuration(1,18))
  if(mode!=='arcade')apply(s,peer,{op:'accept',key:randomUUID(),id,join:s.invite},now)
  const putt=kind==='putt'
+ const blockLegacyArt=!fault&&finishDelay===125
  if(putt)s.cards[0].ball=rest(s.h,[5.8511,211.1981],()=>0)
  let rev=1,failedRead=false,offline=fault==='reopen'
  const calls=[],commands=[]
@@ -55,6 +65,7 @@ async function scenario(mode,kind,finishDelay,fault){
    if(url.hostname!=='127.0.0.1')return r.abort()
    if(path==='/')return r.fulfill({contentType:'text/html',body:html})
    if(path==='/play.css')return r.fulfill({contentType:'text/css',path:lib+'/play.css'})
+   if(blockLegacyArt&&['/tee','/wide','/green'].includes(path))return r.abort()
    const art=linksAssets[path.slice(1)]
    return art?r.fulfill({contentType:art.type,path:art.path}):r.abort()
  })
@@ -82,11 +93,22 @@ async function scenario(mode,kind,finishDelay,fault){
  await open()
  const tap=page.locator('#hvTap')
  await tap.waitFor()
- await page.locator('#hvTall,#hvGreen,#hvWide').evaluateAll(xs=>Promise.all(xs.map(x=>x.decode())))
+ if(blockLegacyArt){
+   const canvas=page.locator('#hvMap'),plan=page.locator('#hvPlan')
+   assert(await canvas.evaluate(hasSky),'Mount Hawley player camera without legacy art')
+   await plan.tap()
+   assert.equal(await canvas.evaluate(hasSky),false)
+   await plan.tap()
+   assert(await canvas.evaluate(hasSky),'Return from Map must restore Player View')
+ }else await page.locator('#hvTall,#hvGreen,#hvWide').evaluateAll(xs=>Promise.all(xs.map(x=>x.decode())))
  await tap.tap()
  await page.waitForTimeout(putt?320:960)
  await tap.tap()
  if(!putt){await page.waitForTimeout(1050);await tap.tap()}
+ if(blockLegacyArt){
+   await page.waitForFunction(()=>performance.getEntriesByName('links.meter-to-frame').length)
+   assert(await page.locator('#hvFilm').evaluate(hasSky),'Shot playback must start in Player View')
+ }
  if(fault){
    await page.locator('#notice').waitFor()
    assert.equal(await tap.isVisible(),false)
