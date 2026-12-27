@@ -61,20 +61,25 @@ function linksFixture(pairs:number,terminal=false){
 }
 const linksScreen=(through:number)=>mount(<ChildResults matchId="match" childId="child" userId="me"/>,'/review?review=child&postRound='+through);
 const holeAcks=()=>mock.rpc.mock.calls.filter(([name])=>name==='delayed_review_ack').map(([,args])=>args.p_event);
+const linksLeaders=()=>[...screen.getByRole('table',{name:'Links leaderboard'}).querySelectorAll('tbody tr')]
+ .map(row=>[...row.querySelectorAll('th span,td')].map(cell=>cell.textContent));
 it('runs Links replays in hole order, skips only one and updates the standings after watching the next',async()=>{
  linksFixture(2);
  linksScreen(2);await flush();
  expect(screen.getByText("Showing Other's Hole 1 results")).toBeTruthy();
+ expect(linksLeaders()).toEqual([['Hap','+1','2'],['Other','—Sealed','2']]);
  const skip=screen.getByRole('button',{name:'Skip'});
  act(()=>{skip.click();skip.click();});await flush();
  expect(holeAcks()).toEqual(['peer-1']);
  expect(screen.getByText('You trail by 1 through hole 1')).toBeTruthy();
+ expect(linksLeaders()).toEqual([['Other','E1 shown','2'],['Hap','+1','2']]);
  expect(screen.getByText("Showing Other's Hole 2 results")).toBeTruthy();
  await advance(3100);await flush();
  expect(screen.getByText('Shot replay 2 at 0')).toBeTruthy();
  fireEvent.click(screen.getByText('Finish replay'));await flush();
  expect(holeAcks()).toEqual(['peer-1','peer-2']);
  expect(screen.getByText('You lead by 1 through hole 2')).toBeTruthy();
+ expect(linksLeaders()).toEqual([['Hap','+1','2'],['Other','+2','2']]);
  expect(screen.getByText('Play hole 3')).toBeTruthy();
  expect([...document.querySelectorAll('.links-running b')].map(e=>e.textContent)).toEqual(['9','10']);
  cleanup();linksScreen(2);await flush();

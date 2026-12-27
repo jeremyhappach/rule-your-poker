@@ -1,3 +1,16 @@
+# P-Town Links Async leaderboard · December 27, 2026 · phone smoke pending
+
+The [Async scorecard](../../src/components/hillCountry/LinksScorecard.tsx)
+lists both players by name, score relative to par and holes completed.
+Thru includes sealed holes. Scores and stroke totals include only the
+holes visible to the viewer. When those counts differ, the score shows
+how many holes it includes. The match lead still compares shared holes.
+
+On two phones, play ahead on one device. Check Thru on the other device
+before and after a replay, then skip the next one and reopen the match.
+Confirm the leaderboard and hole grid agree. On a Back start, completing
+hole 10 should show Thru 1. Checkpoint `links-async-leaderboard-main-20261227`.
+
 # Bradley Park Lower fairways · December 27, 2026 · phone smoke pending
 
 New Frolf rounds use `park/1998-2` after [activation](../../supabase/hill-country/activate-bradley-open-fairways.sql).

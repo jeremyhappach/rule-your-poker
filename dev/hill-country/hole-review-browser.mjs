@@ -17,7 +17,7 @@ assert.equal(putt.before.ground,'green')
 assert.equal(putt.holed,true)
 Object.assign(before,{done:false,ball:putt.before,score:before.score-1,ready:0})
 const h=reference(mine.h,config.tee),shots=other.card.shots.map(({at,score,...shot})=>shot)
-const expiresAt=new Date(Date.now()+86400000).toISOString(),players=[{id:me,name:'You'},{id:peer,name:'Opponent'}]
+const expiresAt=new Date(Date.now()+86400000).toISOString(),players=[{id:me,name:'Jeremy'},{id:peer,name:'Mike'}]
 let finished=false,seen=false,offset=0
 const calls=[],errors=[]
 const state=()=>({id,matchId:match,game,actor:me,config,segment:finished?2:1,round:finished?2:1,
@@ -82,7 +82,16 @@ try{
  const lead=other.card.score-mine.card.score
  const expected=!lead?'Tied':(lead>0?'You lead by ':'You trail by ')+Math.abs(lead)
  assert.equal(await page.locator('.links-standing').innerText(),expected+' through hole 1')
- assert.deepEqual(await page.locator('.links-running b').allTextContents(),[String(mine.card.score),String(other.card.score)])
+ const leaders=page.getByRole('table',{name:'Links leaderboard'})
+ const checkLeaders=async()=>{
+  for(const [name,card] of [['Jeremy',mine.card],['Mike',other.card]]){
+   const row=leaders.locator('tbody tr').filter({hasText:name})
+   const delta=card.score-mine.h.par
+   assert.equal(await row.locator('b').innerText(),String(card.score))
+   assert.deepEqual(await row.locator('td').allTextContents(),[delta===0?'E':(delta>0?'+':'−')+Math.abs(delta),'1'])
+  }
+ }
+ await checkLeaders()
  assert.equal(calls.filter(c=>c==='delayed_review_ack').length,1)
  await page.reload()
  await next.waitFor()
@@ -102,11 +111,15 @@ try{
  await page.locator('#hvShot').filter({hasText:/Putt/i}).waitFor()
  await next.waitFor()
  assert.equal(calls.filter(c=>c==='delayed_review_ack').length,1)
+ await checkLeaders()
  assert.deepEqual(errors,[])
  for(const [width,height] of [[320,568],[844,390],[1280,800]]){
   await page.setViewportSize({width,height})
   assert(await next.isVisible())
+  assert(await leaders.isVisible())
+  assert(await leaders.evaluate(el=>el.scrollWidth<=el.clientWidth))
   assert(await page.locator('.links-async-card').evaluate(el=>el.scrollWidth<=el.clientWidth))
+  await page.screenshot({path:'qualification.local/links-review/leaderboard-'+width+'.png'})
  }
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
  console.log('PASS interrupted drive, restored shot, putt, watched receipt and next tee')

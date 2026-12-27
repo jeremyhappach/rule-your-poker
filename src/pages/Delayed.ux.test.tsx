@@ -169,6 +169,9 @@ it('makes a late Links result available before the next tee and labels the Back 
   round:1,playable:false,completedRounds:{me:1,other:0},holeResults:[{actor:'me',hole:1,score:5}],pendingResults:{other:0},reviewCount:0};
  mock.home.lineup=[child];
  mount();await screen.findByLabelText('Links scorecard');
+ const leaders=()=>[...screen.getByLabelText('Links leaderboard').querySelectorAll('tbody tr')]
+  .map(row=>[...row.querySelectorAll('th span,td')].map(cell=>cell.textContent));
+ expect(leaders()).toEqual([['Viewer','+1','1'],['Opponent','—','0']]);
  expect(screen.queryByText('View hole results')).toBeNull();
  Object.assign(child,{round:2,playable:true,completedRounds:{me:1,other:2},pendingResults:{other:2},reviewCount:1});
  mock.home.revision++;
@@ -178,10 +181,12 @@ it('makes a late Links result available before the next tee and labels the Back 
  expect(screen.queryByText('Tee Off')).toBeNull();
  expect(screen.getByLabelText('Replay ready')).toBeTruthy();
  expect(screen.getByLabelText('Sealed')).toBeTruthy();
+ expect(leaders()).toEqual([['Viewer','+1','1'],['Opponent','—Sealed','2']]);
  child.holeResults.push({actor:'other',hole:1,score:4});
  Object.assign(child,{reviewCount:0,pendingResults:{other:1}});mock.home.revision++;
  await act(async()=>mock.changed());
  await screen.findByText('You trail by 1 through hole 10');
+ expect(leaders()).toEqual([['Opponent','E1 shown','2'],['Viewer','+1','1']]);
  expect(screen.getByText('Tee Off')).toBeTruthy();
 });
 
