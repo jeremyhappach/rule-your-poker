@@ -1,11 +1,18 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,mkdirSync,writeFileSync} from 'node:fs';
+import {mkdtempSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {compareCommits,isDocumentation,productionSha,buildDecision} from './change-policy.mjs';
 import {releaseDecision} from './release-decision.mjs';
 import {qualify} from './validate.mjs';
+
+test('production function include patterns fit the Vercel schema',()=>{
+  const config=JSON.parse(readFileSync(new URL('../../vercel.json',import.meta.url),'utf8'));
+  for(const [name,fn] of Object.entries(config.functions)){
+    if(typeof fn.includeFiles==='string')assert(fn.includeFiles.length<=256,name+' includeFiles exceeds 256 characters');
+  }
+});
 
 test('every qualification stage inherits production push and preserves other configuration',()=>{
   const calls=[],env={npm_execpath:'npm-cli.js',VITE_ASYNC_PUSH_ENABLED:'false',OTHER:'preserved'};

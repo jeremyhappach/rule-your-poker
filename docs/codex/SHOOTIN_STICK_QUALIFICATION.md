@@ -1,6 +1,6 @@
 # Shootin’ Stick · December 27, 2026
 
-**Financial release gate PASS.** Checkpoint `shootin-stick-v1-20261227` identifies
+**Financial release gate PASS.** Checkpoint `shootin-stick-v1-release-20261227` identifies
 the client, migration, game rules and proofs. Live and Async admit exactly two
 eligible humans for real money. Arcade is unscored practice. Physical iPhone
 smoke is pending.
@@ -63,6 +63,13 @@ The final `npm run build` passed TypeScript, 5,249 application tests, 241
 harness tests and 46 release tooling tests. Vite produced 94,937,210 bytes
 under the 95,000,000-byte limit. The approved 1921 × 819 PNG matches the
 supplied file byte for byte and uses the existing immutable media handler.
+
+Vercel rejected the initial candidate `12a55fe6f` before building because
+the Arcade function's include pattern exceeded 256 characters. The corrected
+pattern is 245 characters and resolves to exactly the same 17 files. The
+published Vercel schema reproduced the original error and accepted the new
+configuration. All 47 release tooling checks passed with the regression test.
+No changes to the game, database, or artwork were required.
 
 ## Publication and phone smoke
 
