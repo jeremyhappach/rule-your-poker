@@ -6,8 +6,8 @@ import path from 'node:path'
 
 // Real React surface, aim/power gestures, service reducer and disposable Postgres.
 // Replace authentication and realtime transport only.
-export async function check({left,right,a,play,handoff,start}){
- const vite=await createServer({server:{host:'127.0.0.1',port:4397,strictPort:true,open:false},logLevel:'error'})
+export async function withTables(play,run){
+ const vite=await createServer({server:{host:'127.0.0.1',port:4397,open:false},logLevel:'error'})
  await vite.listen()
  const browser=await chromium.launch({channel:'msedge',headless:true})
  try{
@@ -33,10 +33,10 @@ window.fixture=JSON.parse(new URLSearchParams(location.search).get('data'));awai
      </script></body></html>`)
     return route.fulfill({contentType:'text/html',body:html})
    })
-   await p.goto('http://127.0.0.1:4397/stick-fixture?data='+encodeURIComponent(JSON.stringify({who,mode,d,gid})))
+   await p.goto(vite.resolvedUrls.local[0]+'stick-fixture?data='+encodeURIComponent(JSON.stringify({who,mode,d,gid})))
+   await p.locator('canvas').waitFor({timeout:120000})
    return p
   }
-  const p=await page(a,'practice',undefined,undefined,left)
   const btn=(page,name)=>page.getByRole('button',{name,exact:true})
   const shot=async page=>{
    const box=await btn(page,'Pull down for power').boundingBox()
@@ -48,6 +48,14 @@ window.fixture=JSON.parse(new URLSearchParams(location.search).get('data'));awai
    await page.locator('output').waitFor()
    await send('touchEnd',[]);await touch.detach()
   }
+  await run({page,btn,shot,sent})
+  assert.deepEqual(errors,[])
+ }finally{await browser.close();await vite.close()}
+}
+
+export async function check({left,right,a,play,handoff,start}){
+ await withTables(play,async({page,btn,shot,sent})=>{
+  const p=await page(a,'practice',undefined,undefined,left)
   await btn(p,'Practice').waitFor()
   for(const [width,height] of [[320,568],[375,667],[430,932],[844,390],[1280,800],[390,844]]){
    await p.setViewportSize({width,height})
@@ -95,7 +103,6 @@ window.fixture=JSON.parse(new URLSearchParams(location.search).get('data'));awai
   await shot(firstPage)
   await firstPage.waitForFunction(()=>!document.body.innerText.includes('Opening table')&&!document.querySelector('output'))
   await firstPage.waitForFunction(()=>/break|Scratch|table open/i.test(document.querySelector('.stick-status').innerText)&&!document.body.innerText.includes('pull back'))
-  assert.deepEqual(errors,[])
   console.log('PASS live break')
- }finally{await browser.close();await vite.close()}
+ })
 }

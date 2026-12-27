@@ -12,7 +12,10 @@
 .stick-players>div[data-active=true] span:before{content:'● ';color:#fcd479}
 .stick-players b{letter-spacing:.045em;color:#f3d496}
 .stick-stage{flex:1;min-height:0;width:100%;container-type:size;display:grid;place-items:center;position:relative}
-.stick-stage canvas{width:min(calc(100cqi - 2.75rem),54.21cqb);height:auto;display:block;margin-right:2.5rem;touch-action:none;filter:drop-shadow(0 .45rem 1rem #0009)}
+.stick-frame{width:min(calc(100cqi - 2.75rem),54.21cqb);margin-right:2.5rem;position:relative;overflow:clip;touch-action:none;clip-path:inset(0)}
+.stick-frame canvas{width:100%;height:auto;display:block;touch-action:none;transform-origin:0 0}
+.stick-frame canvas[data-exploring=true]{cursor:grab}
+.stick-frame canvas[data-exploring=true]:active{cursor:grabbing}
 .stick button{min-height:2.65rem;min-width:2.4rem;line-height:1.18;font-weight:650;font-size:.83rem;padding:.35rem .6rem;background:linear-gradient(#21463c,#0e302c);border-radius:.68rem;border:1px solid #e1bf8159;touch-action:manipulation}
 .stick button:disabled{opacity:.38}
 .stick button:active,.stick button[aria-pressed=true]{outline:2px solid #ffe49d;outline-offset:1px}
@@ -23,7 +26,10 @@
 .stick-pull span{position:relative;writing-mode:vertical-rl;letter-spacing:.16rem;color:#ffdc90}
 .stick-pull i{position:absolute;inset:0;background:linear-gradient(#24a579,#ca922f,#af3626)}
 .stick-stage output{position:absolute;top:2%;background:#08231eee;border-radius:1rem;padding:.25rem .75rem;color:#ffd78d;font-weight:750;pointer-events:none}
-.stick-status{font-size:clamp(.72rem,3.3cqi,.94rem);text-align:center;line-height:1.22;min-height:2.4em;max-width:36rem;display:grid;align-items:center;overflow-wrap:anywhere}
+.stick-info{width:min(100%,34rem);min-height:2.7rem;display:flex;align-items:center;gap:.4rem}
+.stick-info button{flex:none;color:#ffdf9f}
+.stick-zoom{min-width:3.3rem;text-align:center;font-variant-numeric:tabular-nums;color:#ffdf9f}
+.stick-status{font-size:clamp(.72rem,3.3cqi,.94rem);text-align:center;line-height:1.22;flex:1;min-width:0;overflow-wrap:anywhere}
 .stick-bar{min-height:2.9rem;gap:.3rem}
 .stick-bar button{max-height:4.8rem;overflow:auto}
 .stick .stick-white{position:relative;flex:none;min-width:0;min-height:0;width:2.65rem;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff,#fff9e9 36%,#d8cdb5 67%,#82745e 82%);box-shadow:0 .2rem .4rem #0007}

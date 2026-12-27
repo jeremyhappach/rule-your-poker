@@ -1,3 +1,15 @@
+# Shootin’ Stick Explore · December 27, 2026 · phone smoke pending
+
+Use Explore to pinch or drag the table in Arcade, Live or Async. Freeze Here
+locks the view for aiming. Return keeps the shot setup and restores the
+whole table. A valid release restores overhead before sending the shot.
+The camera stays on the device and never enters a saved shot or replay.
+
+On iPhone, pan from a two-finger pinch to one finger, freeze near a rail,
+set English and check Return. Freeze again, aim and pull. Check that the
+full table is visible from cue strike through the last ball settling.
+See [the touch checks](../../dev/stick/explore.mjs).
+
 # Async money switches · December 27, 2026 · phone smoke pending
 
 Changing modes resets every selected stake and the open editor to each

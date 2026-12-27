@@ -1,11 +1,12 @@
 import {useEffect,useLayoutEffect,useRef,useState,type PointerEvent} from 'react';
-import {createPortal} from 'react-dom';
+import {createPortal,flushSync} from 'react-dom';
 import {Link,useNavigate} from 'react-router-dom';
 import {FullscreenGameShell} from '@/lib/canonicalShell/FullscreenGameShell';
 import {supabase} from '@/integrations/supabase/client';
 import {arcadeRequest} from '@/lib/arcade/client';
 import {describe,free,guide,simulate,validCall,pockets,pocketNames,rails,W,H} from '@/lib/stick/engine.mjs';
 import {colors,draw,edge} from './table.mjs';
+import {maxZoom,useTableView} from './tableView';
 import './stick.css';
 
 type Point=[number,number];
@@ -37,6 +38,8 @@ export function StickBoard(props:Props){
  const dispatch=useRef<(op:string,input?:unknown)=>void>(noop);
  const gesture=useRef<{id:number;kind:string;x:number;y:number;angle:number;power:number}|null>(null);
  const pointer=useRef<number>();
+ const camera=useTableView();
+ const overhead=camera.reset;
  const board=still??view?.board;
  const called=practice||board?.breaking;
  const valid=!!view&&!!board&&(called||validCall(board,view.side,call));
@@ -44,10 +47,13 @@ export function StickBoard(props:Props){
  if(balls&&placement&&!playing)balls[0]=placement;
  const available=!!view&&!busy&&!view.waiting&&!view.result&&!view.paused&&!error;
  const ready=available&&!view.submit&&!board?.choice;
- const canShoot=ready&&!!balls?.[0]&&valid&&!menu;
- const drawScene=()=>draw(canvas.current,{balls,angle,spin,power,aim:ready,place:menu==='place',head:!practice&&board?.hand==='head',call:called?null:call});
- useLayoutEffect(()=>{if(!playing)drawScene()});
+ const canShoot=ready&&!camera.exploring&&!!balls?.[0]&&valid&&!menu;
+ useLayoutEffect(()=>{
+  if(!playing)draw(canvas.current,{balls,angle,spin,power,aim:ready,place:menu==='place',head:!practice&&board?.hand==='head',call:called?null:call});
+ },[playing,board,placement,angle,spin,power,ready,menu,practice,called,call,layer]);
+ useLayoutEffect(()=>{overhead()},[overhead,mode,id,matchId,userId]);
  function reset(){
+  overhead();
   setInvalidPlace(false);setMenu(null);setCall(empty);setOff(false);setPower(0);setSpin(zero);setPlacement(undefined);gesture.current=null;
  }
  useEffect(()=>{
@@ -129,7 +135,7 @@ export function StickBoard(props:Props){
      }
     }
    }catch(e){
-    if(active){setPlaying(false);setStill(undefined);setError(e instanceof Error?e.message:'Reopen the table to continue.')}
+    if(active){cancel();overhead();setPlaying(false);setStill(undefined);setError(e instanceof Error?e.message:'Reopen the table to continue.')}
    }finally{
     running=false;
     if(active){setBusy(false);if(dirty){dirty=false;wake()}}
@@ -149,6 +155,8 @@ export function StickBoard(props:Props){
  },[layer,mode,id,matchId,userId]);
  function shoot(strength:number){
   if(!canShoot||strength<.025)return;
+  // Restore the full table before sending the shot, including on a fast response.
+  if(camera.zoom>1)flushSync(overhead);
   dispatch.current('play',{action:'shot',angle,power:strength,spin,place:placement,call:called?undefined:call});
  }
  function tapBall(n:number){
@@ -157,7 +165,7 @@ export function StickBoard(props:Props){
   }else setCall({...call,ball:n,route:[n]});
  }
  function down(e:PointerEvent,strip=false){
-  if(!e.isPrimary||e.button!==0||!ready||gesture.current||!canvas.current||!balls)return;
+  if(!e.isPrimary||e.button!==0||!ready||camera.exploring||gesture.current||!canvas.current||!balls)return;
   const r=canvas.current.getBoundingClientRect(),scale=(W+2*edge)/r.width;
   const x=(e.clientX-r.left)*scale-edge,y=(e.clientY-r.top)*scale-edge;
   if(menu==='place'){
@@ -191,7 +199,8 @@ export function StickBoard(props:Props){
   }else{
    const dx=e.clientX-g.x,dy=e.clientY-g.y;
    const distance=g.kind==='strip'?dy:-dx*Math.cos(g.angle)-dy*Math.sin(g.angle);
-   g.power=clamp(distance/(r.height*.23));setPower(g.power);
+   // The canvas rect includes zoom for aiming. Power uses the fixed frame.
+   g.power=clamp(distance/(canvas.current.parentElement!.getBoundingClientRect().height*.23));setPower(g.power);
   }
  }
  function cancel(){gesture.current=null;setPower(0)}
@@ -207,6 +216,17 @@ export function StickBoard(props:Props){
  }
  const dot=<i style={{left:(50+42*spin[0])+'%',top:(50+42*spin[1])+'%'}}/>;
  const handlers={onPointerMove:move,onPointerUp:release,onPointerCancel:cancel,onLostPointerCapture:cancel};
+ const exploring=ready&&camera.exploring;
+ // Consume native gestures on the felt. Otherwise the browser can treat
+ // the next tap (for example Freeze Here) as a request to stop a fling.
+ useLayoutEffect(()=>{
+  const surface=canvas.current;
+  if(!surface||!exploring)return;
+  const consume=(e:TouchEvent)=>{if(e.cancelable)e.preventDefault()};
+  surface.addEventListener('touchstart',consume,{passive:false});
+  return ()=>surface.removeEventListener('touchstart',consume);
+ },[exploring]);
+ const zoomLabel=Number(camera.zoom.toFixed(1))+'×';
  const editBalls=menu==='call'||menu==='route';
  const action=(action:string)=>{setMenu(null);dispatch.current('play',{action})};
  const status=view?.paused?'Paused':playing?message:view?.result?(view.reason==='timeout_forfeit'?'Time expired · ':'')+view.result:
@@ -218,8 +238,12 @@ export function StickBoard(props:Props){
   {!practice&&view&&<div className="stick-players">{[view.side,1-view.side].map((n,i)=><div key={n} data-active={playing?i===(shooter===userId?0:1):!view.result&&n===view.turn}>
    <span>{i?'Opponent':!view.waiting&&!view.result&&!playing&&!view.submit?'Your turn':'You'}</span><b>{board?.groups?.[n]??'OPEN TABLE'}</b></div>)}</div>}
   <div className="stick-stage">
-   <canvas width={W+2*edge} height={H+2*edge} ref={canvas} aria-label="8-ball table" onPointerDown={e=>down(e)} {...handlers}/>
-   {ready&&!menu&&<button className="stick-pull" disabled={!canShoot} aria-label="Pull down for power" onPointerDown={e=>down(e,true)} {...handlers}>
+   <div className="stick-frame">
+    <canvas width={W+2*edge} height={H+2*edge} ref={canvas} aria-label="8-ball table"
+     style={{transform:ready?camera.transform:undefined}} data-exploring={exploring}
+     {...(exploring?camera.handlers:{onPointerDown:(e:PointerEvent)=>down(e),...handlers})}/>
+   </div>
+   {ready&&!menu&&!exploring&&<button className="stick-pull" disabled={!canShoot} aria-label="Pull down for power" onPointerDown={e=>down(e,true)} {...handlers}>
     <i style={{height:power*100+'%'}}/><span>{power?Math.round(power*100)+'%':'PULL ↓'}</span></button>}
    {!!contact&&<span className="stick-contact" aria-label={'First contact '+contact} style={{background:ballColor(contact)}}><b>{contact}</b></span>}
    {power>0&&<output>{Math.round(100*power)}%</output>}
@@ -248,9 +272,17 @@ export function StickBoard(props:Props){
     {!editBalls&&<button className="stick-gold" onClick={()=>setMenu(null)}>Done</button>}
    </div>}
   </div>
-  <div className="stick-status" role="status">{error||status}</div>
+  <div className="stick-info">
+   {ready&&!menu&&!exploring&&<button onClick={()=>{cancel();camera.explore()}}>Explore{camera.zoom>1?' · '+zoomLabel:''}</button>}
+   <div className="stick-status" role="status">{exploring?'Pinch to zoom · Drag to pan':error||status}</div>
+   {ready&&!menu&&(exploring||camera.zoom>1)&&<button onClick={()=>{cancel();overhead()}}>Return</button>}
+  </div>
   <div className="stick-bar">
-   {error?<button onClick={()=>dispatch.current('state')}>Reconnect</button>:available&&view.submit?<button className="stick-gold" onClick={()=>dispatch.current('submit')}>Submit turn · {view.shots} {view.shots===1?'shot':'shots'}</button>:
+   {exploring?<><button aria-label="Zoom out" disabled={camera.zoom<=1} onClick={()=>camera.step(1/1.5)}>−</button>
+    <span className="stick-zoom">{zoomLabel}</span>
+    <button aria-label="Zoom in" disabled={camera.zoom>=maxZoom} onClick={()=>camera.step(1.5)}>+</button>
+    <button className="stick-gold" onClick={camera.freeze}>Freeze Here</button></>:
+    error?<button onClick={()=>dispatch.current('state')}>Reconnect</button>:available&&view.submit?<button className="stick-gold" onClick={()=>dispatch.current('submit')}>Submit turn · {view.shots} {view.shots===1?'shot':'shots'}</button>:
     available&&board?.choice?<><button onClick={()=>action('accept')}>{board.choice==='illegal'?'Accept table':'Spot 8'}</button><button onClick={()=>action('rerack')}>Rerack</button>
      {board.choice==='illegal'&&<button onClick={()=>action('return')}>They break</button>}</>:
     ready&&<>{menu==='place'?<button onClick={()=>setMenu(null)}>Cancel placement</button>:<>

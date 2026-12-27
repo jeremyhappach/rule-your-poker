@@ -23,6 +23,13 @@ Show the entire table from above, with six pockets, numbered balls and a cue.
 Keep the table clear of player characters. Fit the table and controls to the
 available space in the existing game shell.
 
+- **Explore.** Pinch or use the zoom buttons to magnify the table up to 4×.
+  Drag to pan. Moving the view cannot change aim or fire a shot.
+  **Freeze Here** locks the view and restores the shot controls. Tap
+  **Explore** again to adjust it, or **Return** to see the whole table
+  without losing the call, aim, placement or English. Releasing a valid
+  shot restores overhead before submission. Everyone sees shots and
+  replays from overhead. The view stays local to the shooter.
 - **Aim.** Rotate the cue around the cue ball. Draw its initial path and mark
   the predicted first contact. The first ball struck may differ from the ball
   called. Never aim the cue for the player or draw a suggested potting route.
