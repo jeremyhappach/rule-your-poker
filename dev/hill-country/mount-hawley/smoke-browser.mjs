@@ -52,7 +52,7 @@ await page.route('**/*',route=>{
         import {surveyScene} from '/scene.mjs'
         document.body.id='hillview'
         const mode='${mode}'
-        mountGolf(document.body,{matches:mode!=='arcade',mode,userId:'${user}',
+        window.stopGolf=mountGolf(document.body,{matches:mode!=='arcade',mode,userId:'${user}',
           asyncBoard:mode==='async'?{childId:'${game}'}:undefined,
           liveBoard:mode==='live'?{id:'${game}',snapshot:v=>window.latest=v}:undefined,
           storage:localStorage,request:window.read,subscribe:f=>window.wake=f,surveyArt:()=>surveyScene(),
@@ -203,7 +203,9 @@ try{
     await q('Tap').waitFor()
     assert.equal(await view(),'Putting green')
     assert(await q('Elevation').isHidden()&&await q('Wind').isHidden())
-    assert(await q('Hill').isVisible()&&await q('Break').isVisible())
+    assert(await q('Hill').isVisible())
+    assert.doesNotMatch(await q('Read').innerText(),/left|right|straight|←|→/i)
+    assert.equal(await q('Club').inputValue(),'5')
     await checkGuide()
     await capture('putt-straight-'+width)
     await q('R').evaluate(button=>{for(let i=0;i<12;i++)button.click()})
@@ -397,6 +399,9 @@ try{
   await page.evaluate(async ({h,b,shot})=>{
     const {surveyScene}=await import('/scene.mjs')
     const {playerCamera}=await import('/src/components/hillCountry/camera.mjs')
+    // The frame checks take over the film canvas and rotate the viewport.
+    // Disconnect the game observer before hiding its map.
+    window.stopGolf()
     document.querySelector('#hvGame').hidden=true
     document.querySelector('#hvReplay').hidden=false
     const canvas=document.querySelector('#hvFilm')
@@ -413,6 +418,35 @@ try{
     if(process.env.HILL_CAPTURES)await q('Film').screenshot({path:join(process.env.HILL_CAPTURES,name+'.png')})
   }
   assert.equal(checks.size,4)
+  for(const [width,height] of [[390,844],[844,390]]){
+    await page.setViewportSize({width,height})
+    for(const [feet,club] of [[1,5],[10,6],[30,7]]){
+      const ball=rest(h,[h.pin[0],h.pin[1]-feet/3],()=>0)
+      const putt=strike(h,ball,{club,aim:0,powerTap:h.meterMs},()=>0)
+      assert.equal(putt.after.ground,'rough')
+      assert(putt.trace.every(q=>q[3]===0))
+      const samples=await page.evaluate(async ({h,ball,putt})=>{
+        const {surveyScene}=await import('/scene.mjs')
+        const {playerCamera}=await import('/src/components/hillCountry/camera.mjs')
+        const scene=await surveyScene(),canvas=document.querySelector('#hvFilm')
+        const ground=[],paint=scene.ball
+        // Sample the actual ground beside the ball before painting it.
+        scene.ball=(ctx,x,y,r)=>{
+          const pt=ctx.getTransform().transformPoint({x:x+2*r,y})
+          const [red,green,blue]=ctx.getImageData(pt.x,pt.y,1,1).data
+          ground.push([red,green,blue])
+          paint(ctx,x,y,r)
+        }
+        const camera=playerCamera(canvas,h,ball,{},true,scene)
+        for(const [t] of putt.trace)camera.frame(putt,t)
+        return ground
+      },{h,ball,putt})
+      assert.equal(samples.length,putt.trace.length)
+      assert(samples.every(([,green,blue])=>green>blue),'rolling ball stays over turf at '+feet+' ft')
+      assert(new Set(samples.slice(-8).map(String)).size>1,'terrain moves through the end of the roll')
+      if(process.env.HILL_CAPTURES)await q('Film').screenshot({path:join(process.env.HILL_CAPTURES,'roll-'+width+'-'+feet+'.png')})
+    }
+  }
   assert.deepEqual(errors,[])
-  console.log('PASS flight, landing, bounce and rollout frames')
+  console.log('PASS flight, landing, bounce and rollout frames, all three putters into rough')
 }finally{await browser.close()}

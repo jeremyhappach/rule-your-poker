@@ -9,9 +9,9 @@ export default function LinksRules(){
     <p>Tap Swing to start. Tap again to set power as the marker moves out or while it’s still in the right half on its way back. When the button says Accuracy, tap a third time to stop the marker in teal.</p>
     <p>Center contact gives the best power for your lie. Left of center hooks the ball and right of center slices it. Outside teal you duff the shot. Missing the return pass costs a stroke and leaves the ball in place.</p>
     <p>The wind arrow points where the ball drifts relative to your aim. Up means a tailwind for extra carry. A headwind shortens the shot. Crosswinds push it sideways. In new rounds, long, high shots catch more wind than short chips. Putts ignore wind.</p>
-    <p>Beside the yardage, look for the rise or drop to the pin in feet. Allow more club or power uphill and less downhill. The landing marker includes wind and the terrain along your aim, assuming full power and centered contact.</p>
+    <p>The aim marker shows the club’s full distance on level ground in calm air. Check the wind, lie and rise or drop to the pin before you swing. Allow more club or power uphill and less downhill.</p>
     <p>Tap Breaks from the tee or any lie to see the full green from your ball’s direction. Tap again to return to your shot. The slope grid also appears automatically within 30 yards of the pin.</p>
-    <p>On the green, the grid shows the terrain. Dots flow downhill and move faster on steeper ground. The header shows the rise or drop to the cup in inches and the direction of the break. Distance is in feet. Aim and tap Putt, then Stop for power. In new rounds you can choose a putter from any lie. Short grass, rough and sand slow the ball progressively more.</p>
+    <p>On the green, read the break from the grid. Dots flow downhill and move faster on steeper ground. The header shows distance in feet and the rise or drop to the cup in inches. Aim and tap Putt, then Stop for power. In new rounds you can choose a putter from any lie. Short grass, rough and sand slow the ball progressively more.</p>
     <h3>What scores</h3>
     <p>One stroke under par is a birdie, two under is an eagle and one over is a bogey.</p>
     <p>Water and out of bounds add a penalty stroke. A missed swing counts as a stroke. Resume a saved round to continue from the last lie.</p>

@@ -74,10 +74,10 @@ export function sampleShotClock(e,previous,elapsed){
 }
 
 export function shotSummary(e,h){
-  if(e.whiff||e.holed||!e.after)return null
+  if(e.whiff||e.holed||putter(e.club)||!e.after)return null
   const format=(d,feet)=>feet?(3*d).toFixed(1)+' ft':Math.round(d)+' yd'
   return {
-    travel:format(dist(e.before.p,e.after.p),putter(e.club)),
+    travel:format(dist(e.before.p,e.after.p),false),
     remaining:format(dist(e.after.p,h.pin),e.after.ground==='green')
   }
 }

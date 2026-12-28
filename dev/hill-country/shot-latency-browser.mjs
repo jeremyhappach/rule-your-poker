@@ -30,7 +30,7 @@ function hasSky(canvas){
  for(let i=0;i<row.length;i+=4)if(row[i+2]>row[i+1]&&row[i+2]>row[i])sky++
  return sky>width*.25
 }
-async function scenario(mode,kind,finishDelay,fault){
+async function scenario(mode,kind,finishDelay,fault,score){
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
  page.setDefaultTimeout(12000)
  const errors=[]
@@ -39,7 +39,10 @@ async function scenario(mode,kind,finishDelay,fault){
  if(mode!=='arcade')apply(s,peer,{op:'accept',key:randomUUID(),id,join:s.invite},now)
  const putt=kind==='putt'
  const blockLegacyArt=!fault&&finishDelay===125
- if(putt)s.cards[0].ball=rest(s.h,[5.8511,211.1981],()=>0)
+ if(score){
+   s.cards[0].ball=rest(s.h,[s.h.pin[0],s.h.pin[1]-.25],()=>0)
+   s.cards[0].score=score-1
+ }else if(putt)s.cards[0].ball=rest(s.h,[5.8511,211.1981],()=>0)
  let rev=1,failedRead=false,offline=fault==='reopen'
  const calls=[],commands=[]
  const entry={id,name:mount.name,mode,phase:'play',hole:7}
@@ -56,6 +59,15 @@ async function scenario(mode,kind,finishDelay,fault){
    const {revision,segment,...intent}=body
    if(apply(s,user,intent,Date.now()))rev++
    const value=snapshot()
+   if(score&&body.op==='stroke'){
+     // Deliver the authoritative score after cup entry but before the
+     // movie ends. This is distinct from resuming a fully expired preview.
+     const e=value.me.shots.at(-1)
+     assert(e.holed)
+     await page.waitForFunction(cup=>parseFloat(document.querySelector('#hvElapsed').style.width)>cup,
+       100*e.trace.at(-1)[0]/e.ms)
+     assert(await page.locator('#hvScore').isHidden())
+   }
    await new Promise(r=>setTimeout(r,body.op==='begin'?90:finishDelay))
    if(fault==='lost'&&body.op==='stroke'){failedRead=true;return {failed:true}}
    return value
@@ -65,6 +77,7 @@ async function scenario(mode,kind,finishDelay,fault){
    if(url.hostname!=='127.0.0.1')return r.abort()
    if(path==='/')return r.fulfill({contentType:'text/html',body:html})
    if(path==='/play.css')return r.fulfill({contentType:'text/css',path:lib+'/play.css'})
+   if(path.startsWith('/ptown-links/'))return r.fulfill({path:'public'+path})
    if(blockLegacyArt&&['/tee','/wide','/green'].includes(path))return r.abort()
    const art=linksAssets[path.slice(1)]
    return art?r.fulfill({contentType:art.type,path:art.path}):r.abort()
@@ -72,7 +85,7 @@ async function scenario(mode,kind,finishDelay,fault){
  const open=async()=>{
    await page.goto('http://127.0.0.1/')
    await page.addScriptTag({content:js})
-   await page.evaluate(({mode,id,user})=>{
+   await page.evaluate(({mode,id,user,score})=>{
      let revision=1
      const host={
        userId:user,mode,matches:mode!=='arcade',images:{tee:'/tee',wide:'/wide',green:'/green'},
@@ -86,8 +99,15 @@ async function scenario(mode,kind,finishDelay,fault){
      }
      if(mode==='async')host.asyncBoard={childId:id,stamp:()=>({segment:1,revision}),afterHole:()=>{}}
      if(mode==='live')host.liveBoard={id,snapshot:()=>{}}
+     if(score){
+       window.results=[]
+       host.sound={enabled:()=>true,present:()=>{},result:(id,cue)=>{
+         const banner=document.querySelector('#hvScore')
+         results.push([id,cue.policy.group,banner.hidden?null:banner.textContent])
+       }}
+     }
      window.dispose=mountGolf(document.body,host)
-   },{mode,id,user})
+   },{mode,id,user,score})
    if(mode==='arcade'&&!commands.length)await page.getByText('Resume round',{exact:true}).tap()
  }
  await open()
@@ -102,7 +122,7 @@ async function scenario(mode,kind,finishDelay,fault){
    assert(await canvas.evaluate(hasSky),'Return from Map must restore Player View')
  }else await page.locator('#hvTall,#hvGreen,#hvWide').evaluateAll(xs=>Promise.all(xs.map(x=>x.decode())))
  await tap.tap()
- await page.waitForTimeout(putt?320:960)
+ await page.waitForTimeout(score?130:putt?320:960)
  await tap.tap()
  if(!putt){await page.waitForTimeout(1050);await tap.tap()}
  if(blockLegacyArt){
@@ -125,7 +145,13 @@ async function scenario(mode,kind,finishDelay,fault){
    assert(await page.evaluate(()=>Object.keys(localStorage).some(k=>k.includes('stroke:'))))
  }
  await page.waitForFunction(()=>!Object.keys(localStorage).some(k=>k.includes('stroke:')))
- await page.locator('#hvGame').waitFor()
+ if(score){
+   await page.locator('#hvScore').waitFor()
+   await page.waitForFunction(()=>results.length>0)
+   const name=['Birdie','Par','Bogey'][score-2]
+   assert.deepEqual(await page.evaluate(()=>results),[[id+':7:self:1:cup','links-'+name.toLowerCase(),name]])
+   assert(await page.locator('#hvSummary').isHidden())
+ }else await page.locator('#hvGame').waitFor()
  assert.equal(s.cards[0].shots.length,1)
  assert.equal(commands.length,fault==='reopen'?2:1)
  assert.deepEqual(commands[0],commands.at(-1))
@@ -142,6 +168,7 @@ async function scenario(mode,kind,finishDelay,fault){
 }
 try{
  for(const mode of ['async','arcade','live']){
+   await scenario(mode,'putt',0,undefined,{async:2,arcade:3,live:4}[mode])
    await scenario(mode,'putt',125)
    await scenario(mode,'drive',125)
    await scenario(mode,'putt',150,'reopen')

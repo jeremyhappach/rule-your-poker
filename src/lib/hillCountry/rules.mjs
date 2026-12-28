@@ -31,7 +31,7 @@ export function check(v, reason='Invalid request') { if(!v) throw Error(reason) 
 export const dist = ([x,y],[a,b]) => Math.hypot(x-a,y-b)
 export const bearing = ([x,y],[a,b]) => Math.atan2(a-x,b-y)*180/Math.PI
 const point = (p,q,f) => [p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f]
-const move = (p,degrees,d) => [p[0]+d*Math.sin(degrees*Math.PI/180),p[1]+d*Math.cos(degrees*Math.PI/180)]
+export const move = (p,degrees,d) => [p[0]+d*Math.sin(degrees*Math.PI/180),p[1]+d*Math.cos(degrees*Math.PI/180)]
 const round = p => p.map(x=>Math.round(x*10000)/10000)
 export function inside(poly,p) {
   let yes=false
@@ -87,8 +87,11 @@ export function recommend(h,b) {
       return gap<0||gap===0&&clubs[k][1]<clubs[best][1]?k:best
     })
   }
-  if(h.round&&b.ground==='fairway'&&d<12)return d<7?5:6
-  if(b.ground==='green')return bag.find(k=>clubs[k][1]+.001>=d*(powerOnly(h,k)?3:3.1))??7
+  if(b.ground==='green'||h.round&&b.ground==='fairway'&&d<12){
+    // Compare the printed ranges in feet. Saved ball coordinates are rounded.
+    const putters=legal(b,h).filter(putter)
+    return putters.find(k=>clubs[k][1]+.001>=d*3)??putters.at(-1)
+  }
   const suitable=b.range?bag.filter(i=>b.ground==='sand'?clubs[i][6]==='Wedge':b.ground!=='rough'||clubs[i][6]!=='Wood')
     .sort((i,j)=>clubs[j][1]-clubs[i][1]):bag
   return [...suitable].reverse().find(k=>clubs[k][1]*potential(b)/100>=d*.99)??suitable[0]

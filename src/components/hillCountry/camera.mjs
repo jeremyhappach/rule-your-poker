@@ -1,4 +1,4 @@
-import {dist,bearing,putter} from '../../lib/hillCountry/rules.mjs'
+import {dist,bearing,inside,putter} from '../../lib/hillCountry/rules.mjs'
 
 import {landingMark,target,greenGrid,greenHeight,puttGuide,closeApproach,approachGrid} from './contours.mjs'
 import {trackShot,mix,ease} from './tracking.mjs'
@@ -49,16 +49,23 @@ function putting(canvas,h,b,atlas,scene){
   const x=w/2,az=rad(center(h,b)),co=Math.cos(az),si=Math.sin(az)
   const basis=p=>[(p[0]-b.p[0])*co-(p[1]-b.p[1])*si,(p[0]-b.p[0])*si+(p[1]-b.p[1])*co]
   const depth=feet/(feet+14)
-  const position=p=>{
+  const project=p=>{
     const [dx,dy]=basis(p)
     const f=dy/Math.max(distance,.001),z=Math.max(.3,1+f*depth)
     const rise=greenHeight(h,b.p,p)/Math.max(distance,.001)
     return [x+dx*reach*1.7/(Math.max(distance,.001)*z),ballY-reach*(f*(1+depth)+rise*2.4)/z]
   }
-  const [,cupY]=position(h.pin)
+  const [,cupY]=project(h.pin)
   // Read the original green as an atlas: distant scenery, green surface,
   // ball and pin are separate drawing passes, independent of the old HUD.
   const sky=Math.min(cupY*.68,H*(.32-.24*depth))
+  // Beyond the cup, perspective must converge on turf below the horizon.
+  // Translating the camera alone also translates the sky under the ball.
+  const beyond=Math.max(1,cupY-sky-ballR)
+  const position=p=>{
+    const [u,v]=project(p)
+    return [u,v<cupY?cupY-beyond*Math.tanh((cupY-v)/beyond):v]
+  }
   const sx=Math.min(928,Math.max(325,355*w/sky))
   const skyTop=clamp(514-sky*sx/w,158,239)
   if(scene?.putting&&(h.frontNine||h.surveyed))scene.putting(g,w,h.surveyed?sky+H*.16:sky+1,h,b)
@@ -121,6 +128,7 @@ function putting(canvas,h,b,atlas,scene){
     const size=(cupY-top)*.19
     g.fillStyle='#c83d26';g.beginPath();g.moveTo(x,top);g.lineTo(x+size,top+size*.29);g.lineTo(x,top+size*.59);g.fill()
   }
+  let exitDistance,patch
   function ball(u,v,r){
     ellipse(c,u-r*.55,v+r*.68,1.45*r,.39*r,'#17220fc4')
     c.save();c.beginPath();c.arc(u,v,r,0,tau);c.clip()
@@ -142,7 +150,13 @@ function putting(canvas,h,b,atlas,scene){
     frame(e,t){
       const {p,close,drop}=trackShot(e,t)
       const [u,v]=position(p)
-      // Translate the green and the cup with the ball, even on a long miss.
+      // Ease into the course's ground view before crossing the fringe.
+      // The preview and confirmed shot share the same trace coordinates.
+      if(exitDistance===undefined){
+        const exit=e.trace.find(([,x,y])=>!inside(h.green,[x,y]))
+        exitDistance=exit?dist(b.p,exit.slice(1,3)):Infinity
+      }
+      const follow=e.holed?0:ease(2*dist(b.p,p)/Math.max(.001,exitDistance)-1)
       const zoom=1+close*(.85+.58*depth)
       const px=clamp(mix(u,x,close),w*.13,w*.87)
       const py=clamp(mix(v,H*.57,close),H*.16,H*.85)
@@ -154,13 +168,19 @@ function putting(canvas,h,b,atlas,scene){
         c.save();c.globalAlpha=clamp((e.contactMs+390-t)/170,0,1)
         putterHead(c,x,ballY,ballR,e,t);c.restore()
       }
-      const r=ballR*clamp(1-(ballY-v)/reach*.58,.28,1)
+      c.restore()
+      if(follow>0){
+        patch??=landingPlate(h,h.pin,center(h,b),w,H,0,scene?.map)
+        c.save();c.globalAlpha=follow
+        patch.draw(c,p,px,py,zoom)
+        c.restore()
+      }
+      const r=ballR*clamp(1-(ballY-v)/reach*.58,.28,1)*zoom
       if(drop<1){
         const radius=r*(1-drop)
-        ellipse(c,u,v+drop*r,radius+1/zoom,radius+1/zoom,'#152820')
-        ball(u,v+drop*r,radius)
+        ellipse(c,px,py+drop*r,radius+1,radius+1,'#152820')
+        ball(px,py+drop*r,radius)
       }
-      c.restore()
     }
   }
 }

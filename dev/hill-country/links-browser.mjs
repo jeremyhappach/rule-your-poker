@@ -371,10 +371,15 @@ try{
      await capture('cup')
      await page.getByText('Practice complete').waitFor()
      assert.equal(await el('Summary').isVisible(),false)
+   }else if(expected==='putt'||expected==='mute'){
+     await el('Tap').waitFor()
+     await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+     assert.equal(shot.holed,false)
+     assert.equal(await el('Summary').isVisible(),false)
+     assert(await el('Tap').isEnabled())
    }else if(expected!=='timeout'){
      await el('Summary').waitFor()
-     assert.match(await el('Travel').innerText(),accuracy?/yd/:/ft/)
-     if(!accuracy)assert.match(await el('Remaining').innerText(),/ft/)
+     assert.match(await el('Travel').innerText(),/yd/)
      const center=await el('Summary').boundingBox(),game=await el('Game').boundingBox()
      assert(Math.abs(center.x+center.width/2-game.x-game.width/2)<1)
      assert(Math.abs(center.y+center.height/2-game.y-game.height/2)<1)

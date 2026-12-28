@@ -105,6 +105,20 @@ test('putters have one power tap and lose speed through longer grass and sand',(
  assert(resistance[0]>resistance[1]&&resistance[1]>resistance[2]&&resistance[2]>resistance[3])
  assert(dist(b.p,project(h,b,5,0,10))<dist(b.p,project(h,b,5,0,20)))
 })
+test('green and short fairway defaults use the shortest covering putter, including saved cards',()=>{
+ const h=freeze(mount,1,0,8,configuration(1,18))
+ const fringe=rest(h,[11.7313,168.0505],()=>0)
+ assert.equal(fringe.ground,'fairway')
+ assert.equal(Math.round(dist(fringe.p,h.pin)*3),25)
+ assert.equal(recommend(h,fringe),5)
+ for(const [ft,club] of [[1,5],[21,5],[29.9,5],[30,5],[30.1,6],[99.9,6],[100,6],[100.1,7],[200,7],[205,7]]){
+   const p=[h.pin[0],h.pin[1]-ft/3]
+   const b={p,ground:'green',range:[100,100]}
+   assert.equal(recommend(h,b),club)
+   assert.equal(recommend({...h,putting:undefined},{p,ground:'green',mul:100}),club)
+   if(ft<36)assert.equal(recommend(h,{...b,ground:'fairway'}),club)
+ }
+})
 test('all 72 tee defaults match the nearest listed yardage and leave manual choices available',()=>{
  const parThrees=[]
  for(let i=0;i<18;i++)for(let tee=0;tee<4;tee++){

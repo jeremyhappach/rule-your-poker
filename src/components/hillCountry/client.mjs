@@ -7,7 +7,7 @@ import {totals,order,MOUNT} from '../../lib/hillCountry/rounds.mjs'
 import {illustrate} from './art.mjs'
 import {map} from './course.mjs'
 
-import {target,windRead,pinElevation,puttRead,greenPreview} from './contours.mjs'
+import {initialAim,target,windRead,pinElevation,puttRead,greenPreview} from './contours.mjs'
 import {playImpact,preloadSounds,holeOut,scoreName} from './impact.mjs'
 import {courseGestures,minSurveyZoom,maxSurveyZoom} from './gestures.mjs'
 import {shotSummary,sampleShotClock,meterFrame,powerOffset,foregroundShot} from './tracking.mjs'
@@ -638,17 +638,18 @@ function round(v){
   show(q('Read'),green)
   if(!green)say('Elevation',pinElevation(h,ball.p))
   if(green){
-    const {hill,side,rise}=puttRead(h,ball.p)
+    const {hill,rise}=puttRead(h,ball.p)
     const change=Math.abs(rise)*36
     say('Hill',hill+(hill==='Uphill'||hill==='Downhill'?' '+(change<10?change.toFixed(1):Math.round(change))+'″':''))
-    say('Break',side==='Straight'?'Straight':side==='Left'?'← Left':'Right →')
   }
   show(q('Lie'),true)
   const [min,max]=ball.range??[ball.mul,ball.mul]
   say('Name',lies[ball.id][0]);say('Mul',min===max?max+'%':min+'–'+max+'%')
   illustrate(q('Thumb'),ball.id,(min+max)/2)
   const preset={flat:4,sloped:4,pitch:17}
-  k=!v.me.shots.length&&Object.hasOwn(preset,h.practice)?preset[h.practice]:recommend(h,ball);angle=bearing(ball.p,(h.frontNine||h.surveyed)&&h.scene.dogleg&&ball.ground==='tee'?h.scene.route[1]:h.pin);camera='player'
+  k=!v.me.shots.length&&Object.hasOwn(preset,h.practice)?preset[h.practice]:recommend(h,ball)
+  angle=initialAim(h,ball,k)
+  camera='player'
   bag.replaceChildren()
   legal(ball,h).forEach(i=>bag.add(new Option(clubs[i][0]+' · '+clubs[i][1]+(putter(i)?' ft':' yd'),i)))
   bag.value=k;say('Pick',bag.selectedOptions[0].textContent)
@@ -1212,7 +1213,10 @@ function animate(){
       f.cup=true
       say('Score',scoreName(e.score,game.h.par));show(q('Score'),true)
       f.scoreEnd=ts+1500
-      if(audible&&previous<=cup&&sound.enabled()){
+      // A local preview can cross the cup before the saved score arrives.
+      // The first confirmed banner owns its sound. A reconnect still has
+      // to cross the cup on screen to be audible.
+      if(audible&&(f.delivery?.confirmed||previous<=cup)&&sound.enabled()){
         stopVoice()
         announcement=new AbortController()
         try{holeOut(sound,id,e,game.h.par,announcement.signal)}catch{/* Muted or unavailable. */}

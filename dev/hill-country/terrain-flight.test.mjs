@@ -5,8 +5,8 @@ import {mount,freeze,reference,resolveHole} from '../../server/hillCountry/impor
 import {create,apply,view} from '../../server/hillCountry/game.mjs'
 import {linksStep,compactBoard,hydrateBoard} from '../../server/hillCountry/async.mjs'
 import {configuration,roundCard,order,roundWind,localWind} from '../../src/lib/hillCountry/rounds.mjs'
-import {rest,legal,putter,contact,band,swingDuration,dist,elevation,bearing,project,strike} from '../../src/lib/hillCountry/rules.mjs'
-import {target,windRead,pinElevation,closeApproach} from '../../src/components/hillCountry/contours.mjs'
+import {rest,legal,putter,contact,band,swingDuration,dist,elevation,bearing,project,strike,recommend,clubs,inside,move} from '../../src/lib/hillCountry/rules.mjs'
+import {initialAim,target,windRead,pinElevation,closeApproach} from '../../src/components/hillCountry/contours.mjs'
 
 const flight={version:'terrain/2',seed:'83fb1da3-32ce-44be-b863-f9ac29269fff'}
 const cfg={...configuration(1,18),flight}
@@ -15,6 +15,43 @@ const tee=h=>rest(h,h.tee.at,()=>0,true)
 const center={club:0,aim:0,powerTap:1200,accuracyTap:2256}
 const play=(h,b,input=center)=>strike(h,b,input,()=>0)
 const near=(x,y,tol=.0001)=>assert(Math.abs(x-y)<tol,x+' vs '+y)
+
+test('opening aim bisects the fairway on all four tees without reading conditions',()=>{
+  for(let n=1;n<=18;n++)for(let i=0;i<4;i++){
+    const h=roundCard(mount,i,n,updated),b=tee(h),club=recommend(h,b)
+    const aim=initialAim(h,b,club)
+    assert.equal(initialAim({...h,wind:[-15,0],terrain:null},b,club),aim)
+    if(h.par===3){
+      assert.equal(aim,bearing(b.p,h.pin))
+      continue
+    }
+    // A few forward tees run out of fairway or face a gap. Test the
+    // direction against the last stretch, with the marker still at full range.
+    const short=n===4&&i===3||n===10&&i>=2||n===16&&i<2
+    const radius=short ? .95*Math.max(...h.fairway.map(p=>dist(b.p,p))) : clubs[club][1]
+    const onLine=a=>[h.fairway,...(h.fairwayIslands??[])].some(poly=>inside(poly,move(b.p,a,radius)))
+    assert(onLine(aim),'aim on '+n+' '+h.tee.name)
+    const room=sign=>{
+      let steps=0
+      while(steps<120&&onLine(aim+sign*(steps+1)*.1))steps++
+      return steps
+    }
+    assert(Math.abs(room(1)-room(-1))<=1,'centered on '+n+' '+h.tee.name)
+    near(dist(b.p,target(h,b,club,aim)),clubs[club][1])
+  }
+})
+
+test('a poor lie changes the shot without shortening or steering the yardage marker',()=>{
+  const h=roundCard(mount,1,1,updated),b=rest(h,[6,314],()=>2)
+  assert.equal(b.ground,'rough')
+  for(const k of legal(b,h)){
+    const full=clubs[k][1]/(putter(k)?3:1)
+    const aim=initialAim(h,b,k)
+    assert.equal(aim,bearing(b.p,h.pin))
+    near(dist(b.p,target(h,b,k,aim)),full)
+    near(dist(target(h,b,k,90),[b.p[0]+full,b.p[1]]),0)
+  }
+})
 
 test('prevailing wind is geographic, including doglegs and back-nine wrap',()=>{
   for(const side of ['front','back']){
@@ -82,7 +119,7 @@ test('same driver, surveyed uphill, level and downhill, first contact follows te
   assert(carries[0]<254&&Math.abs(carries[1]-260)<.25&&carries[2]>266)
 })
 
-for(const config of [cfg,updated])test(config.flight.version+' all 18 holes and all long clubs use the same wind and terrain for preview and contact',()=>{
+for(const config of [cfg,updated])test(config.flight.version+' all 18 holes and long clubs show neutral yardage while contact uses wind and terrain',()=>{
   for(const n of order(config)){
     const h=roundCard(mount,1,n,config),b=tee(h)
     assert.deepEqual(h.wind,roundCard(mount,1,n,cfg).wind)
@@ -90,7 +127,11 @@ for(const config of [cfg,updated])test(config.flight.version+' all 18 holes and 
     const aim=bearing(b.p,h.scene.dogleg?h.scene.route[1]:h.pin)
     for(const club of legal(b,h).filter(k=>!putter(k))){
       const hit=play(h,b,{...center,aim,club})
-      near(dist(target(h,b,club,aim),hit.land),0)
+      const marker=target(h,b,club,aim)
+      near(dist(b.p,marker),clubs[club][1])
+      near(bearing(b.p,marker),aim)
+      assert.deepEqual(marker,target({...h,wind:[0,0],terrain:null},b,club,aim))
+      near(dist(project(h,b,club,aim),hit.land),0)
       assert.deepEqual(hit.trace.find(t=>t[0]>hit.contactMs&&t[3]===0).slice(1,3),hit.land)
       assert(dist(hit.land,project({...h,wind:[0,0]},b,club,aim))>.5)
     }
@@ -197,6 +238,7 @@ test('Mount Hawley 10 shows the climb and leaves a centered 149-yard approach sh
   const old=play({...h,round:cfg},b,input),hit=play(h,b,input)
   near(dist(b.p,old.land),145.95,.01)
   near(dist(b.p,hit.land),142.06,.01)
+  near(dist(b.p,target(h,b,3,input.aim)),150)
   assert(dist(b.p,hit.after.p)<147)
   near(dist(project(h,b,3,input.aim,149.375),hit.land),0)
 })

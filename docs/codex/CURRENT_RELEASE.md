@@ -1,3 +1,19 @@
+# P-Town Links · Aim and putting · December 28, 2026 · device smoke pending
+
+Driving holes start aimed down the middle of the fairway at the selected
+club’s full distance. If the fairway ends sooner, its last stretch sets
+the direction. Par 3s still point toward the pin. The marker shows listed
+yardage in calm air on level ground. Wind, elevation and lie still affect
+the actual shot. On Hole 10, compare the 150-yard 7-iron marker with an
+uphill approach and check that changing the aim moves the wind dial.
+
+Try a short fringe putt and a putt at 30 ft. Both should select the
+30 ft putter. Check that the header shows elevation without naming the
+break, an overhit putt rolls into the rough and a miss skips the distance
+popup. Listen for the cup and score sound once when the confirmed score
+appears, including on a slow connection. Scoring, replays, saved shot
+paths and settlement are unchanged. Checkpoint `links-aim-putting-20261228`.
+
 # Shootin’ Stick · Inspect aim · December 28, 2026 · device smoke pending
 
 After aiming in Shoot, switch to Explore to inspect the cue, aim line

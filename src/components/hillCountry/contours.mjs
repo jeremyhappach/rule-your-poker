@@ -1,16 +1,41 @@
-import {dist,bearing,elevation,grade,rollGrade,graduated,project,putter,clubs,potential,surface,inside} from '../../lib/hillCountry/rules.mjs'
+import {dist,bearing,move,elevation,grade,rollGrade,graduated,putter,clubs,surface,inside} from '../../lib/hillCountry/rules.mjs'
 
-export function target(h,b,k,a){
-  if(!putter(k))return project(h,b,k,a)
-  const distance=dist(b.p,h.pin)
-  if(h.round&&b.ground!=='green'){
-    const full=project(h,b,k,a)
-    // Center the read on the cup when it is reachable at reduced power.
-    if(dist(b.p,full)<=distance)return full
-    const f=distance/dist(b.p,full)
-    return full.map((x,i)=>b.p[i]+(x-b.p[i])*f)
+// Bisect the fairway at the club's listed carry. Only the shape of the
+// fairway matters here. Wind, grade, hazards and the pin don't steer a drive.
+export function initialAim(h,b,k){
+  const pin=bearing(b.p,h.pin)
+  if(b.ground!=='tee'||h.par===3)return pin
+  const fairways=[h.fairway,...(h.fairwayIslands??[])]
+  const carry=clubs[k][1]
+  // Some forward tees face a gap or the end of the fairway at full range.
+  // Use the center of the last stretch for direction, keeping full yardage.
+  const end=Math.max(...h.fairway.map(p=>dist(b.p,p)))
+  for(const radius of [carry,Math.min(carry,end)*.95]){
+    const edges=[]
+    for(const poly of fairways){
+      for(let i=0;i<poly.length;i++){
+        const [x,y]=poly[i],next=poly[(i+1)%poly.length]
+        const dx=next[0]-x,dy=next[1]-y,rx=x-b.p[0],ry=y-b.p[1]
+        // Intersect this edge with the circle centered on the tee.
+        const length=dx*dx+dy*dy
+        const dot=rx*dx+ry*dy
+        const disc=radius*radius*length-(rx*dy-ry*dx)**2
+        if(!length||disc<0)continue
+        for(const root of [-Math.sqrt(disc),Math.sqrt(disc)]){
+          const t=(root-dot)/length
+          if(t>=0&&t<1)edges.push(bearing(b.p,[x+t*dx,y+t*dy]))
+        }
+      }
+    }
+    if(edges.length>=2)return (Math.min(...edges)+Math.max(...edges))/2
   }
-  return project(h,b,k,a,Math.min(clubs[k][1],distance*3))
+  return pin
+}
+
+// A neutral yardage reference. Only the putting guide stops at the cup.
+export function target(h,b,k,a){
+  const yards=clubs[k][1]/(putter(k)?3:1)
+  return move(b.p,a,b.ground==='green'?Math.min(yards,dist(b.p,h.pin)):yards)
 }
 
 // Draw in screen space so distance and perspective never shrink the guide
@@ -152,8 +177,7 @@ export function contours(c,h,b,k,angle,center,screen,{pixel,scale,zoom}){
     quad.forEach(([u,v],j)=>j?c.lineTo(u,v):c.moveTo(u,v))
     c.closePath();c.fillStyle=shade[level];c.fill()
     const spread=Math.max(step*.6,length*Math.sin(clubs[k][2]*Math.PI/360))
-    const loss=length*(1-(b.range?.[0]??potential(b))/potential(b))
-    const strength=Math.exp(-1.25*((dx/spread)**2+((dy+loss*.28)/Math.max(step,length*.026+loss*.45))**2))
+    const strength=Math.exp(-1.25*((dx/spread)**2+(dy/Math.max(step,length*.026))**2))
     c.fillStyle='rgba(255,215,84,'+strength*.46+')';c.fill()
     if(!level||i%2!==1||j%2!==1)continue
     const at=t=>projectPoint([p[0]-gx*step*t/slope,p[1]-gy*step*t/slope])

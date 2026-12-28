@@ -419,12 +419,12 @@ test('driver stays at address then tracks in air and follows the bounce through 
  assert.notDeepEqual(e.after.p,e.land)
  assert.deepEqual(shotSummary(e,h),{travel:Math.round(dist(e.before.p,e.after.p))+' yd',remaining:Math.round(dist(h.pin,e.after.p))+' yd'})
 })
-test('settled distances use club and final surface independently and omit the cup',()=>{
+test('only non-putter misses show distances, using the final surface for remaining distance',()=>{
  const e={before:{p:[0,0]},after:{p:[0,3],ground:'green'},club:4}
  const pin={pin:[0,5]}
  assert.deepEqual(shotSummary(e,pin),{travel:'3 yd',remaining:'6.0 ft'})
- assert.deepEqual(shotSummary({...e,club:5},pin),{travel:'9.0 ft',remaining:'6.0 ft'})
- assert.deepEqual(shotSummary({...e,club:5,after:{p:[0,3],ground:'rough'}},pin),{travel:'9.0 ft',remaining:'2 yd'})
+ for(const club of [5,6,7])for(const ground of ['green','rough','fairway','sand'])
+   assert.equal(shotSummary({...e,club,after:{p:[0,3],ground}},pin),null)
  assert.equal(shotSummary({...e,holed:true,after:null},pin),null)
 })
 test('cup call follows the committed score and par, with an appropriate fanfare',()=>{

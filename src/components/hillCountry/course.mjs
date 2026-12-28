@@ -1,4 +1,4 @@
-import {dist,bearing,project,putter} from '../../lib/hillCountry/rules.mjs'
+import {dist,bearing,clubs,putter} from '../../lib/hillCountry/rules.mjs'
 
 import {landscape} from './landscape.mjs'
 import {contours,landingMark,target,puttGuide,closeApproach,approachGrid} from './contours.mjs'
@@ -33,7 +33,7 @@ export function map(canvas,h,ball,overview=false,club,focus=null,scene,plan) {
   const g=surface.getContext('2d'),c=canvas.getContext('2d')
   const green=ball.ground==='green'&&!overview
   const from=overview?h.tee.at:ball.p
-  const landing=club!==undefined&&!putter(club)?dist(from,project(h,ball,club,bearing(from,h.pin))):0
+  const landing=club!==undefined&&!putter(club)?clubs[club][1]:0
   const span=Math.max(green?2.6:overview&&!scene?410:55,dist(from,h.pin),landing*1.05)
   const horizontal=w/H>1.25&&!green
   const spanAtFocus=!focus?0:green?Math.max(1.6,dist(ball.p,focus)*1.35):Math.max(22,dist(ball.p,focus)*.32)
