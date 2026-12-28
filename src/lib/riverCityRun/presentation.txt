@@ -257,6 +257,81 @@
     .player-hand .card + .card { margin-left:calc(-1 * var(--card-w) + clamp(14px,calc(210px / max(1,var(--count) - 1)),24px)); }
     #dealerCards .card + .card { margin-left:calc(-1 * var(--card-w) + 23px); }
 
+    /* Only the active Boat table can expand the road's narrow canvas frame. */
+    #game:has(> .casino[data-course="the-boat"]:not([hidden])) {
+      width:min(100%,64rem);
+      container:boat / size;
+    }
+    /* Keep the original phone portrait composition when both hands fit. */
+    @container boat (min-width:30rem) or (max-height:34rem) {
+      .felt {
+        max-height:120cqw;
+        --dealer-h:18cqh;
+        --tray-h:5cqh;
+        --card-w:min(14cqw,17cqh);
+      }
+      .dealer-portrait { width:calc(1.4 * var(--dealer-h)); }
+      .dealer-portrait img { width:100%; }
+      .dealer-name { left:50%;transform:translateX(-50%);width:max-content;font-size:clamp(6px,1.35cqh,11px); }
+      .dealer-hand { top:24%; }
+      .table-rule { top:48.5%;font-size:clamp(8px,2.2cqh,16px);line-height:1.4; }
+      .table-message,.outcome { top:52.5%;font-size:clamp(13px,3.6cqh,28px); }
+      #playerHands { top:58%; }
+      .player-hand .hand-label { position:absolute;right:calc(100% + 12px);top:20%; }
+      #dealerTotal,.hand-label b { font-size:clamp(18px,4.5cqh,32px); }
+      #singleWager { bottom:3%; }
+      .cards {
+        /* Reserve room for the total, then fan each hand by its actual count. */
+        --step:min(calc(.58 * var(--card-w)),calc((74cqw - var(--card-w)) / max(1,var(--count) - 1)));
+      }
+      .card { padding:min(1.1cqw,calc(.1 * var(--step)));font-size:min(calc(.38 * var(--card-w)),calc(.75 * var(--step))); }
+      .player-hand .card + .card,#dealerCards .card + .card { margin-left:calc(var(--step) - var(--card-w)); }
+      .player-hand .card.enter,#dealerCards .card.enter { --from-x:calc(34cqw - var(--card-index) * var(--step)); }
+    }
+    /* Use one consistent control row so the felt stays put from Deal to payout. */
+    @container boat (min-width:42rem) and (height > 34rem) {
+      .table-head { display:grid;grid-template-columns:1fr auto; }
+      .table-stats { grid-area:1 / 2 / 3 / 3;align-self:center; }
+      .table-controls { display:grid;grid-template-rows:4rem auto;align-items:center; }
+      #betControls {
+        display:grid;grid-template-columns:1fr minmax(17rem,1.35fr) .55fr .7fr;
+        grid-template-rows:auto auto;gap:3px 8px;align-items:center;
+      }
+      .bet-row { grid-area:2 / 1;margin:0; }
+      .chip-rack { grid-area:1 / 2 / 3 / 3;margin:0; }
+      .chip-rack button { width:44px;height:44px; }
+      .chip-rack button.clear { height:44px; }
+      #dealButton { grid-area:1 / 3 / 3 / 4; }
+      #leaveBefore { grid-area:1 / 4 / 3 / 5;min-height:44px; }
+    }
+    /* A short playing area needs the action targets beside the felt. */
+    @container boat (min-width:32rem) and (max-height:34rem) {
+      .casino {
+        display:grid;grid-template-columns:minmax(0,1fr) clamp(14rem,33cqw,18rem);
+        grid-template-rows:auto 1fr auto;column-gap:12px;
+        padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right));
+      }
+      .felt { grid-area:1 / 1 / -1 / 2;max-height:none; }
+      .table-head { display:flex;align-items:center;justify-content:space-between; }
+      .table-head h2 { display:none; }
+      .table-stats { margin:0; }
+      .table-controls { grid-area:2 / 2;align-self:center; }
+      .player-bank { grid-area:3 / 2; }
+      #betControls { display:grid;grid-template-columns:1fr 1fr;column-gap:6px; }
+      #betControls :is(label,.bet-row,.chip-rack) { grid-column:1 / -1; }
+      .play-controls { grid-template-columns:1fr; }
+      .rules[open] { bottom:5%; }
+    }
+    @container boat (max-height:34rem) {
+      #singleWager { bottom:3%; }
+      #wagerReadout { position:absolute;left:100%;top:25%; }
+      .dealer-name { display:none; }
+      .table-rule,.outcome,.table-message { top:53%;transform:translateY(-50%); }
+      .felt:has(.outcome:not(:empty)) .table-rule { display:none; }
+      .felt[data-phase="betting"] .table-message { top:54%; }
+      .settlement-ledger { top:60%; }
+    }
+
     .war .casino{background:linear-gradient(135deg,#101632,#070a17 64%,#182544);color:#defcff}
     .war .table-head h2{font:900 24px/1.15 system-ui;color:#f5d680;letter-spacing:.06em;text-transform:uppercase;text-shadow:0 0 13px #f49c4b94}
     .war .felt{background:repeating-linear-gradient(#202e590d 0 2px,#01051025 2px 4px),radial-gradient(ellipse,#1c4870,#0f2152 66%,#101431);border:8px solid #2d3547;border-radius:18px;box-shadow:inset 0 0 0 2px #50e9de,inset 0 0 24px #27c5f852,0 0 0 2px #030716}
@@ -283,7 +358,7 @@
   <div id="feedback" aria-hidden="true"></div><div id="tolerance" role="status"><i id="marker1"></i><i id="marker2"></i><span id="hitStatus">2 hits to spare</span><span id="wrenchStatus">Wrenches 0/4</span></div><div id="arrival" hidden><span class="eyebrow">East Peoria · Illinois River</span><b>PAR-A-DICE</b></div>
   <section id="start" class="veil" aria-label="Start run"><div class="panel"><div class="eyebrow">Peoria → Par-A-Dice · 3 minute drive</div><h1>One bridge.<br>One night.</h1><p>Take the skid steer across the river. Read the hazards, choose your fork, and bring it home.<br>Moneybags add points. Four wrenches repair a hit. Read the road—there are no gesture cues.</p><div class="instructions"><div><b>↑</b><span>Jump</span></div><div><b>↓</b><span>Duck · 1.2 sec</span></div><div><b>← →</b><span>One lane</span></div></div><button id="startButton" class="primary">Start the night <span aria-hidden="true">↗</span></button><span class="note">Swipe or use arrow keys · Sound on for impacts</span></div></section>
   <section id="finish" class="veil arrived" aria-label="Arrival decision" hidden><div class="panel"><div id="resultLabel" class="eyebrow">Par-A-Dice · arrival</div><h1>Go inside and play?</h1><div class="tally"><span>Distance points</span><b id="distanceScore">0</b><span id="moneyLabel">Moneybag points</span><b id="pickupScore">0</b><span>Clean-finish bonus</span><b id="cleanScore">0</b><span class="total">Balance · points</span><b id="totalScore" class="total">0</b></div><div class="decision"><button id="bankButton" class="secondary">Bank &amp; Leave</button><button id="insideButton" class="primary">Go Inside</button></div><span class="note">Up to 3 blackjack deals · risk any or all of your points</span></div></section>
-  <section id="casino" class="casino" aria-label="Par-A-Dice blackjack" hidden>
+  <section id="casino" class="casino" data-course="__COURSE_ID__" aria-label="Par-A-Dice blackjack" hidden>
     <header class="table-head"><div class="eyebrow">Par-A-Dice · Points only</div><h2>The night isn’t over.</h2><div class="table-stats"><span id="dealNumber">Deal 1 of 3</span></div><div id="sampleBadge" hidden></div></header>
     <div class="felt"><div class="dealer-portrait" role="img" aria-label="Asian woman dealer with dark hair and a burgundy vest">
       <img src="/river-city-run/dealer.png" alt="" width="180" height="195" decoding="async"><span class="dealer-name">PAR-A-DICE</span></div><div class="dealer-tray" aria-label="Dealer chip tray"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="shoe" aria-label="Card shoe">◆</div><div class="dealer-hand"><span id="dealerTotal" aria-label="Dealer total"></span><div id="dealerCards" class="cards"></div></div><div class="table-rule">BLACKJACK PAYS 3:2 · DEALER STANDS ON 17</div><div id="playerHands"></div><div id="singleWager" class="betting-spot"><div id="wagerChips" class="chip-stack"></div><div id="wagerReadout"></div></div><div id="chipMotion"></div><div id="outcomeBanner" class="outcome" role="status"></div><div id="settlementLedger" class="settlement-ledger" hidden></div><div id="tableMessage" role="status" class="table-message">Choose your wager.</div></div>
@@ -354,6 +429,7 @@ function renderCasino(){
  const el=id=>document.getElementById(id),playing=c.phase==='playing',settled=['payout','settled','closed'].includes(c.phase),wager=c.phase==='betting'?c.draftBet:c.hands.reduce((n,h)=>n+h.bet,0);
  const showCards=!['betting','settled','closed'].includes(c.phase);
  setText(el('dealNumber'),'Deal '+(c.phase==='betting'?c.deals+1:c.deals)+' of 3');el('sampleBadge').hidden=true;
+ el('dealerCards').style.setProperty('--count',c.dealer.length);
  el('dealerCards').innerHTML=showCards?cardsHTML(c.dealer,!c.holeRevealed,'d',cardFx):'';setText(el('dealerTotal'),showCards&&c.holeRevealed?String(handValue(c.dealer)):'');
  el('playerHands').innerHTML=showCards?c.hands.map(h=>'<div class="player-hand" style="--count:'+h.cards.length+'"><div class="hand-label"><b>'+handValue(h.cards)+'</b></div><div class="cards">'+cardsHTML(h.cards,false,'p0',cardFx)+'</div></div>').join(''):'';
  setText(el('tableMessage'),c.notice);el('tableMessage').hidden=!c.notice;

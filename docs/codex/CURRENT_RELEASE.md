@@ -1,3 +1,20 @@
+# River City Run · Par-A-Dice cards · December 28, 2026 · device smoke pending
+
+The Boat's blackjack table now sizes both hands and their exposed corners
+from the available felt. Short landscape layouts put controls beside the
+table. The road, War Drive, blackjack rules and scoring are unchanged.
+
+The [touch check](../../dev/river-city-run/table-browser.mjs) passed 96
+layouts in Edge browser and standalone windows, including a ten-card hand,
+dealer reveal and payout. At 820×1180 the cards grew from 48×67 to 109×153
+CSS pixels. At 1180×820 they reached 94×132. Three portrait phone and four
+War Drive screenshots matched the previous release pixel for pixel.
+
+On iPad and iPhone, check Safari and the installed app. Enter Par-A-Dice,
+deal, rotate, take a hit and finish a hand. Check that ranks, suits, totals
+and action buttons stay clear through payout. Checkpoint
+`river-city-run-par-a-dice-20261228`.
+
 # Shootin’ Stick shot calls and Async handoff · December 28, 2026 · phone smoke pending
 
 Add route used to discard the called ball. The seven-ball preview looked
