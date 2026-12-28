@@ -3,7 +3,7 @@ import {band,clubs,dist,flight,legal,lies,bearing,recommend,putter,powerOnly,swi
 import {playerCamera} from './camera.mjs'
 import {coursePicker} from './selection.mjs'
 import {paper} from './card.mjs'
-import {totals,order,MOUNT} from '../../lib/hillCountry/rounds.mjs'
+import {totals,order,MOUNT,golfTitle} from '../../lib/hillCountry/rounds.mjs'
 import {illustrate} from './art.mjs'
 import {map} from './course.mjs'
 
@@ -630,7 +630,7 @@ function round(v){
   if(h.round||h.frontNine){
     const {delta}=totals(h,v.prior)
     const rel=delta===0?'E':(delta>0?'+':'')+delta
-    heading('Mt. Hawley · '+rel)
+    heading(golfTitle(h.hash)+' · '+rel)
   }else heading(v.mode==='live'?'You  '+v.me.score+'   ·   '+v.other.score+'  Opponent':v.mode==='arcade'?h.course:'Async · '+h.course)
   q('Game').querySelector('.hdr span').textContent=h.number+' · PAR '+h.par
   say('Distance',rangeText(h,ball))

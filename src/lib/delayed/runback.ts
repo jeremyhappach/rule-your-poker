@@ -1,7 +1,7 @@
 import type {Home} from './client';
 import {SEALED_POLICY} from './sealedRounds';
 import {ADJUSTABLE_LOFT,isHistoricBradley,BRADLEY,discConfig,FIXED_PUTT,PARK_WOODS} from '@/lib/frolf/identity.mjs';
-import {MOUNT,configuration,lengths} from '@/lib/hillCountry/rounds.mjs';
+import {isGolfRound,configuration,lengths} from '@/lib/hillCountry/rounds.mjs';
 import {isTerrainFlight} from '@/lib/hillCountry/rules.mjs';
 import {competitionConfig,type MegaCompetitionConfig} from '@/lib/megaCardGolf/competition';
 import {MEGA_RULESET,MEGA_SEQUENTIAL_RULESET,MEGA_STAND_PAT_RULESET,type CourseConfig} from '@/lib/megaCardGolf/config';
@@ -45,7 +45,7 @@ const family=(value:unknown)=>typeof value==='string'?value.replace(/\/\d+$/,'')
 function effectiveRules(game:string,rules:Rules,realMoney:boolean):Rules{
  const result={...rules};
  // Weather is drawn on each new offer, never copied into Run It Back.
- if(game==='hill-country'&&rules.course===MOUNT&&record(rules.flight)&&isTerrainFlight(rules.flight.version))delete result.flight;
+ if(game==='hill-country'&&isGolfRound(rules.course)&&record(rules.flight)&&isTerrainFlight(rules.flight.version))delete result.flight;
  // Admission stamps these known profiles again for the new offer.
  if(game==='hill-country'&&rules.course===BRADLEY){
   if(rules.putt===FIXED_PUTT)delete result.putt;
@@ -108,11 +108,11 @@ export function reviewConfiguration(entry:InviteEntry,caps:Capabilities,realMone
  }
  if(entry.game==='hill-country'&&record(saved)&&saved.course===BRADLEY){
   if(realMoney||!lengths.includes(saved.rounds)||!['front','back'].includes(String(saved.side)))return {issue:'Choose a Bradley Park play-chip round.'};
-  rules=discConfig(Number(saved.rounds),String(saved.side));
+  rules=discConfig(Number(saved.rounds),String(saved.side),String(saved.course));
  }else if(entry.game==='hill-country'){
-  if(!record(saved)||saved.course!==MOUNT||!lengths.includes(saved.rounds)||!['front','back'].includes(String(saved.side))||
-    ![0,1,2,3].includes(Number(saved.tee))||saved.pin!==0)return {issue:'Choose a Mt. Hawley round for the new match.'};
-  rules=configuration(Number(saved.tee),Number(saved.rounds),String(saved.side));
+  if(!record(saved)||!isGolfRound(saved.course)||!lengths.includes(saved.rounds)||!['front','back'].includes(String(saved.side))||
+    ![0,1,2,3].includes(Number(saved.tee))||saved.pin!==0)return {issue:'Choose a Links round for the new match.'};
+  rules=configuration(Number(saved.tee),Number(saved.rounds),String(saved.side),String(saved.course));
  }
  if(entry.game==='mega-card-golf'){
   const course=(saved as MegaCompetitionConfig|null)?.course;

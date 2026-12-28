@@ -6,13 +6,12 @@ import type {ReviewEvent} from '@/lib/delayed/reviews';
 import {Board,type AsyncBoard} from './GolfArcade';
 import FrolfArcade from '../frolf/FrolfSurface';
 import {BRADLEY} from '@/lib/frolf/identity.mjs';
-import {MOUNT,roundCard} from '@/lib/hillCountry/rounds.mjs';
-import {loadMount} from '@/lib/hillCountry/assets.mjs';
+import {roundCard} from '@/lib/hillCountry/rounds.mjs';
+import {loadSurvey} from '@/lib/hillCountry/assets.mjs';
 
 async function survey(h:any){
  if(!h?.round||h.terrain||h.hash===BRADLEY)return h;
- if(h.hash!==MOUNT)throw Error('Unknown course revision');
- return roundCard(await loadMount(),h.teeIndex,h.number,h.round);
+ return roundCard(await loadSurvey(h.hash),h.teeIndex,h.number,h.round);
 }
 
 type Identity={userId:string;matchId:string;childId:string};

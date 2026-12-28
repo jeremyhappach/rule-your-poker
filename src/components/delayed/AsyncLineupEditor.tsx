@@ -10,7 +10,7 @@ import {AmountControl} from '@/components/midnight/Settings';
 import {BRADLEY} from '@/lib/frolf/identity.mjs';
 import FrolfPicker from '@/components/frolf/FrolfPicker';
 import CoursePicker,{type RoundConfig} from '../hillCountry/CoursePicker';
-import {MOUNT} from '@/lib/hillCountry/rounds.mjs';
+import {isGolfRound,golfTitle} from '@/lib/hillCountry/rounds.mjs';
 import {MegaCompetitionSettings} from '@/components/megaCardGolf/MegaCompetitionConfig';
 import type {MegaCompetitionConfig} from '@/lib/megaCardGolf/competition';
 
@@ -31,7 +31,8 @@ export function AsyncLineupEditor({lineup,caps,reviews,lineupValid,editing,setEd
   const fixed=settings?.fixedStake;
   const golf=editing?.game==='hill-country';
   const disc=golf&&pickingDisc;
-  const round=golf&&(editing.config as RoundConfig)?.course===(disc?BRADLEY:MOUNT)?editing.config as RoundConfig:null;
+  const course=(editing?.config as RoundConfig)?.course;
+  const round=golf&&(disc?course===BRADLEY:isGolfRound(course))?editing.config as RoundConfig:null;
   const issue=golf&&!round?null:review?.issue;
   const invalidStake=!!editing&&!validInviteStake(editing.stake);
   const valid=!!editing&&(!golf||!!round)&&!issue&&!invalidStake;
@@ -84,7 +85,7 @@ export function AsyncLineupEditor({lineup,caps,reviews,lineupValid,editing,setEd
       <button type="button" className="midnight-primary" disabled={!valid||locked||(index<0&&lineup.length>=caps.max_children)} onClick={commit}>OK</button>
     </>}
     {stage==='review'&&<><div className="midnight-review-list">{groups.map(group=>{const first=group.entries[0],stakeLabel=amount(first.stake);return <div className="midnight-review-card async-brand-surface" data-brand={first.game} key={group.key}>
-      <span className="midnight-quantity" data-multiple={group.entries.length>1}>{group.entries.length}×</span><button type="button" className="midnight-review-edit" aria-label={`Edit ${inviteGameName(first.game)}, ${stakeLabel}`} onClick={()=>edit(first)}>{(first.config as RoundConfig)?.course===BRADLEY?<strong>P-Town Frolf · Bradley Park Lower · {(first.config as RoundConfig).rounds} / {(first.config as RoundConfig).side}</strong>:<AsyncGameTitle game={first.game} name={inviteGameName(first.game)}/>}<small>{first.game==='darts'?String((first.config as {variant:string}).variant)+' · ':''}{stakeLabel} stake{group.entries.length>1?' each':''}{first.game==='hill-country'&&(first.config as RoundConfig)?.course===MOUNT?' · Mt. Hawley · '+(first.config as RoundConfig).rounds+' / '+(first.config as RoundConfig).side:''}</small></button><AsyncGameArtwork game={first.game}/><div className="midnight-review-actions">
+      <span className="midnight-quantity" data-multiple={group.entries.length>1}>{group.entries.length}×</span><button type="button" className="midnight-review-edit" aria-label={`Edit ${inviteGameName(first.game)}, ${stakeLabel}`} onClick={()=>edit(first)}>{(first.config as RoundConfig)?.course===BRADLEY?<strong>P-Town Frolf · Bradley Park Lower · {(first.config as RoundConfig).rounds} / {(first.config as RoundConfig).side}</strong>:<AsyncGameTitle game={first.game} name={inviteGameName(first.game)}/>}<small>{first.game==='darts'?String((first.config as {variant:string}).variant)+' · ':''}{stakeLabel} stake{group.entries.length>1?' each':''}{first.game==='hill-country'&&isGolfRound((first.config as RoundConfig)?.course)?' · '+golfTitle((first.config as RoundConfig).course)+' · '+(first.config as RoundConfig).rounds+' / '+(first.config as RoundConfig).side:''}</small></button><AsyncGameArtwork game={first.game}/><div className="midnight-review-actions">
       <button type="button" aria-label={`Remove one ${inviteGameName(first.game)}, ${stakeLabel}`} onClick={()=>remove(group.entries.at(-1)!.key)}><Minus size={19}/></button>
       <button type="button" disabled={lineup.length>=caps.max_children} aria-label={`Copy ${inviteGameName(first.game)}, ${stakeLabel}`} onClick={()=>onChange([...lineup,{...structuredClone(first),key:crypto.randomUUID()}])}><Plus size={19}/></button></div>
     </div>;})}</div>

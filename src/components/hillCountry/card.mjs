@@ -1,4 +1,4 @@
-import {order} from '../../lib/hillCountry/rounds.mjs'
+import {golfTitle,PEORIA,order} from '../../lib/hillCountry/rounds.mjs'
 const ink=['','M3 7 L8 3 7 22','M2 7 Q5 0 10 4 Q15 8 3 21 L12 22','M2 4 Q13 0 11 8 L6 12 Q15 11 11 19 Q7 25 1 20','M9 2 L2 15 13 14 M10 4 L9 23','M12 3 L4 3 3 12 Q13 7 12 17 Q10 25 2 20','M11 3 Q3 5 2 16 Q2 25 10 21 Q16 15 9 13 Q5 12 3 16','M1 4 L13 3 Q8 12 6 23','M7 12 Q-1 5 6 3 Q16 1 11 9 L4 15 Q-1 22 8 22 Q17 21 7 12Z']
 const signed=n=>n===0?'E':n>0?'+'+n:String(n)
 export function paper(parent,h,scores,peers,start=0){
@@ -13,7 +13,7 @@ export function paper(parent,h,scores,peers,start=0){
  const sum=values=>values.reduce((n,x)=>n+x,0)
  const par=sum(complete.map(c=>c.par)),total=sum(scores)
  const title=element(card,'header')
- element(title,'b','Mt. Hawley')
+ element(title,'b',golfTitle(h.hash))
  element(title,'span',h.tee.name+' · '+holes.length+' holes')
  for(let offset=0;offset<holes.length;offset+=9){
    const slice=holes.slice(offset,offset+9)
@@ -34,6 +34,7 @@ export function paper(parent,h,scores,peers,start=0){
    row('Hole',slice.map(x=>x.number),slice[0].number===10?'IN':'OUT')
    row('Par',slice.map(x=>x.par),sum(slice.map(x=>x.par)))
    row('Yds',yards,sum(yards))
+   if(h.hash===PEORIA)row('Hcp',slice.map(x=>x.handicap.men),'')
    const mine=scores.slice(offset,offset+9)
    row('You',mine,mine.length?sum(mine):'–',true)
    if(peers){

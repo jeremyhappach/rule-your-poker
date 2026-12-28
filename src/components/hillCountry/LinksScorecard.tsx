@@ -1,5 +1,6 @@
 import type {ChildSummary,Home} from '@/lib/delayed/client';
-import {holeNumber} from '@/lib/hillCountry/rounds.mjs';
+import peoriaCard from '@/lib/hillCountry/peoria-card.json';
+import {PEORIA,holeNumber} from '@/lib/hillCountry/rounds.mjs';
 import {scoreName} from './impact.mjs';
 import {sources} from '@/lib/hillCountry/mount-hawley-v5.json';
 import {holes as originalHoles} from '@/lib/hillCountry/hill-country.json';
@@ -21,7 +22,7 @@ function linksScores({home,child,userId}:Props){
  const players=[{id:userId,name:'You',values:mine},{id:opponent.id,name:opponent.name,values:other}];
  // Thru includes sealed holes. Only the disclosed ordinals contribute strokes
  // and par, including when a Back start wraps from hole 18 to hole 1.
- const course=holes.length===1?originalHoles:sources.scorecard.holes;
+ const course=holes.length===1?originalHoles:child.config.course===PEORIA?peoriaCard.holes:sources.scorecard.holes;
  const leaderboard=players.map(({id,name,values})=>{
   const shown=holes.filter(n=>values.has(n));
   const strokes=sum(values);

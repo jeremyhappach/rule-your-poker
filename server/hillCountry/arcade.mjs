@@ -1,7 +1,7 @@
 import {BRADLEY,TIMBER,isDisc} from '../../src/lib/frolf/identity.mjs'
 import {bradley,timberCourse} from '../frolf/competition.mjs'
 import {apply,create,due,recover,uid,view} from './game.mjs'
-import {hill,mount,reference,resolveHole} from './import.mjs'
+import {hill,mount,peoria,reference,resolveHole} from './import.mjs'
 import {order,configuration} from '../../src/lib/hillCountry/rounds.mjs'
 import {exercise} from './practice.mjs'
 
@@ -34,13 +34,16 @@ export async function hillArcade(rpc,user,body,practiceKey){
   if(op==='access')return call(op)
   if(op==='abandon'){
     requireValid((body.frolf===true||body.frolf===undefined)&&Number.isSafeInteger(body.revision)&&body.revision>=0)
-    const row=await call(op,{p_revision:body.revision,p_version:body.frolf===true?BRADLEY:mount.hash})
+    // Abandon is pinned to the owner and stored course, including a lobby resume.
+    const version=body.frolf===true?BRADLEY:(await call('read')).state.h.hash
+    requireValid(body.frolf===true||version===mount.hash||version===peoria.hash)
+    const row=await call(op,{p_revision:body.revision,p_version:version})
     return {id:row.state.id,phase:row.state.phase,revision:row.revision}
   }
   if(op==='lobby'){
     const {games,board,now}=await call('lobby')
     return {now,board,games:games.map(row=>({...row,mode:'arcade',name:row.name??hill.name})),
-      courses:[{name:mount.name,id:mount.id,hash:mount.hash}]}
+      courses:[mount,peoria].map(({name,id,hash})=>({name,id,hash}))}
   }
   let row
   if(op==='create'){
@@ -54,11 +57,12 @@ export async function hillArcade(rpc,user,body,practiceKey){
       const s=create(body.id,user,'arcade',course===BRADLEY?bradley:timberCourse,0,0,Date.now(),first-1,cfg)
       row=await call('create',{p_state:s,p_version:course})
     }else{
-    requireValid(body.course===mount.hash)
-    const config=configuration(body.tee,body.rounds,body.side)
-    const s=create(body.id,user,'arcade',mount,config.tee,0,Date.now(),order(config)[0]-1,config)
+    const course=body.course===peoria.hash?peoria:mount
+    requireValid(body.course===course.hash)
+    const config=configuration(body.tee,body.rounds,body.side,course.hash)
+    const s=create(body.id,user,'arcade',course,config.tee,0,Date.now(),order(config)[0]-1,config)
     s.h=reference(s.h,config.tee)
-    row=await call('create',{p_state:s,p_version:mount.hash})
+    row=await call('create',{p_state:s,p_version:course.hash})
     }
   }else{
     row=await call('read')

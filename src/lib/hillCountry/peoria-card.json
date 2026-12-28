@@ -1,0 +1,242 @@
+{
+  "course": "Country Club of Peoria",
+  "location": "Peoria Heights, Illinois",
+  "source": "Owner Gold card / Stymie district-aligned tee rows",
+  "units": "yards",
+  "holes": [
+    {
+      "number": 1,
+      "par": 4,
+      "yards": {
+        "gold": 361,
+        "blue": 355,
+        "chairman": 355,
+        "green": 348
+      },
+      "handicap": {
+        "men": 3
+      }
+    },
+    {
+      "number": 2,
+      "par": 5,
+      "yards": {
+        "gold": 504,
+        "blue": 490,
+        "chairman": 441,
+        "green": 441
+      },
+      "handicap": {
+        "men": 11
+      }
+    },
+    {
+      "number": 3,
+      "par": 5,
+      "yards": {
+        "gold": 519,
+        "blue": 510,
+        "chairman": 404,
+        "green": 404
+      },
+      "handicap": {
+        "men": 9
+      }
+    },
+    {
+      "number": 4,
+      "par": 3,
+      "yards": {
+        "gold": 140,
+        "blue": 133,
+        "chairman": 133,
+        "green": 114
+      },
+      "handicap": {
+        "men": 15
+      }
+    },
+    {
+      "number": 5,
+      "par": 4,
+      "yards": {
+        "gold": 393,
+        "blue": 388,
+        "chairman": 314,
+        "green": 314
+      },
+      "handicap": {
+        "men": 7
+      }
+    },
+    {
+      "number": 6,
+      "par": 4,
+      "yards": {
+        "gold": 385,
+        "blue": 375,
+        "chairman": 332,
+        "green": 332
+      },
+      "handicap": {
+        "men": 1
+      }
+    },
+    {
+      "number": 7,
+      "par": 4,
+      "yards": {
+        "gold": 279,
+        "blue": 272,
+        "chairman": 272,
+        "green": 254
+      },
+      "handicap": {
+        "men": 17
+      }
+    },
+    {
+      "number": 8,
+      "par": 5,
+      "yards": {
+        "gold": 516,
+        "blue": 508,
+        "chairman": 414,
+        "green": 414
+      },
+      "handicap": {
+        "men": 5
+      }
+    },
+    {
+      "number": 9,
+      "par": 3,
+      "yards": {
+        "gold": 157,
+        "blue": 144,
+        "chairman": 144,
+        "green": 131
+      },
+      "handicap": {
+        "men": 13
+      }
+    },
+    {
+      "number": 10,
+      "par": 4,
+      "yards": {
+        "gold": 295,
+        "blue": 288,
+        "chairman": 288,
+        "green": 270
+      },
+      "handicap": {
+        "men": 14
+      }
+    },
+    {
+      "number": 11,
+      "par": 4,
+      "yards": {
+        "gold": 420,
+        "blue": 412,
+        "chairman": 365,
+        "green": 365
+      },
+      "handicap": {
+        "men": 4
+      }
+    },
+    {
+      "number": 12,
+      "par": 3,
+      "yards": {
+        "gold": 176,
+        "blue": 164,
+        "chairman": 140,
+        "green": 104
+      },
+      "handicap": {
+        "men": 10
+      }
+    },
+    {
+      "number": 13,
+      "par": 5,
+      "yards": {
+        "gold": 602,
+        "blue": 578,
+        "chairman": 471,
+        "green": 471
+      },
+      "handicap": {
+        "men": 2
+      }
+    },
+    {
+      "number": 14,
+      "par": 4,
+      "yards": {
+        "gold": 353,
+        "blue": 345,
+        "chairman": 345,
+        "green": 272
+      },
+      "handicap": {
+        "men": 8
+      }
+    },
+    {
+      "number": 15,
+      "par": 4,
+      "yards": {
+        "gold": 312,
+        "blue": 307,
+        "chairman": 286,
+        "green": 226
+      },
+      "handicap": {
+        "men": 16
+      }
+    },
+    {
+      "number": 16,
+      "par": 4,
+      "yards": {
+        "gold": 335,
+        "blue": 305,
+        "chairman": 245,
+        "green": 245
+      },
+      "handicap": {
+        "men": 12
+      }
+    },
+    {
+      "number": 17,
+      "par": 3,
+      "yards": {
+        "gold": 211,
+        "blue": 185,
+        "chairman": 122,
+        "green": 122
+      },
+      "handicap": {
+        "men": 6
+      }
+    },
+    {
+      "number": 18,
+      "par": 4,
+      "yards": {
+        "gold": 274,
+        "blue": 257,
+        "chairman": 248,
+        "green": 248
+      },
+      "handicap": {
+        "men": 18
+      }
+    }
+  ]
+}

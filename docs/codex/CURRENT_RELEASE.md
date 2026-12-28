@@ -1,3 +1,7 @@
+# P-Town Links · Country Club of Peoria · December 28, 2026 · device smoke pending
+
+[Peoria v1 evidence and verification](../../dev/hill-country/peoria/README.md) cover the approved 6,232-yard Gold order, four tees, measured terrain and 72 course openings. The candidate admission migration passed a hosted rollback proof. After deployment, verify the Back 18 wrap on device, resume and abandon in Arcade, the Live and Async cards, and elevation on 3 and 16.
+
 # P-Town Links · Aim and putting · December 28, 2026 · device smoke pending
 
 Driving holes start aimed down the middle of the fairway at the selected

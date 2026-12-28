@@ -1,7 +1,11 @@
 import {BRADLEY} from '../frolf/identity.mjs'
 import {bearing,isTerrainFlight} from './rules.mjs'
 export const MOUNT='02072c3e6f8bdd66a1167808f1b10976631b01ef8b8389291164adf601858361'
+export const PEORIA='3c3b132c23cf66eabe63f81966346355b919f3fa9b42882496f33c9b6e5679e8'
+export const isGolfRound=hash=>hash===MOUNT||hash===PEORIA
+export const golfTitle=hash=>hash===PEORIA?'Peoria CC':'Mt. Hawley'
 export const tees=['Black','White','Gold','Red']
+export const golfTees=hash=>hash===PEORIA?['Gold','Blue','Chairman','Green']:tees
 export const lengths=[3,6,9,18]
 export function order({rounds,side}){
   if(!lengths.includes(rounds)||!['front','back'].includes(side))throw Error('Invalid round')
@@ -9,12 +13,13 @@ export function order({rounds,side}){
 }
 // Replays and receipts stay keyed by ordinal. Only the display label wraps.
 export function holeNumber(config,ordinal){
-  return config?.course===MOUNT||config?.course===BRADLEY?order(config)[Math.min(config.rounds,ordinal)-1]??ordinal:ordinal
+  return isGolfRound(config?.course)||config?.course===BRADLEY?order(config)[Math.min(config.rounds,ordinal)-1]??ordinal:ordinal
 }
-export function configuration(tee=1,rounds=9,side='front'){
+export function configuration(tee=1,rounds=9,side='front',course=MOUNT){
+  if(!isGolfRound(course))throw Error('Invalid course')
   order({rounds,side})
-  if(!Number.isInteger(tee)||!tees[tee])throw Error('Invalid tee')
-  return {version:'ptown-golf/1',course:MOUNT,tee,pin:0,rounds,side}
+  if(!Number.isInteger(tee)||!golfTees(course)[tee])throw Error('Invalid tee')
+  return {version:'ptown-golf/1',course,tee,pin:0,rounds,side}
 }
 // Each survey's +Y axis follows the whole hole. Its compass observation
 // follows only the first route segment, which can differ on doglegs.
@@ -47,7 +52,7 @@ export function roundCard(course,tee,number,settings){
   const {rounds,side}=settings
   const item=course.holes[number-1]
   const ordinal=order(settings).indexOf(number)
-  if(ordinal<0||course.hash!==MOUNT||!item?.tees[tee])throw Error('Unknown round')
+  if(ordinal<0||!isGolfRound(course.hash)||!item?.tees[tee])throw Error('Unknown round')
   const round={rounds,side}
   let wind=course.wind
   if(Object.hasOwn(settings,'flight')){

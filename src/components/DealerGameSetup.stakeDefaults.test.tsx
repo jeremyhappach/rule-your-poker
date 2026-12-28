@@ -124,7 +124,8 @@ it.each(['front','back'].flatMap(side=>[3,6,9,18].map(rounds=>({side,rounds}))))
  fireEvent.change(await screen.findByLabelText('Match stake ($)'),{target:{value:'13'}});
  const button=(name:string|RegExp)=>screen.getByRole('button',{name});
  expect(screen.queryByText('Hill Country')).toBeNull();
- expect(screen.getAllByText('Coming Soon')).toHaveLength(6);
+ expect(screen.getAllByText('Coming Soon')).toHaveLength(5);
+ expect(screen.getByText('Peoria CC')).toBeTruthy();
  fireEvent.click(button(/Mt. Hawley/));
  fireEvent.click(button(String(rounds)));
  fireEvent.click(button(side==='front'?'Front':'Back'));

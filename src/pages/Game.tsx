@@ -1,3 +1,4 @@
+import {golfTitle} from '@/lib/hillCountry/rounds.mjs';
 import {LinksTable} from '@/components/hillCountry/LinksTable';
 import {BackgammonTable} from '@/components/backgammon/BackgammonTable';
 import {ChessTable} from '@/components/chess/ChessTable';
@@ -5783,11 +5784,11 @@ const [anteAnimationTriggerId, setAnteAnimationTriggerId] = useState<string | nu
             auto_ante_runback: freshCurrentPlayer.auto_ante_runback,
             isRunBack
           });
-          const matchRules=(currentDealerGame?.config as {rules?:{variant?:string;rounds?:number;side?:string;version?:string}}|null)?.rules;
+          const matchRules=(currentDealerGame?.config as {rules?:{course?:string;variant?:string;rounds?:number;side?:string;version?:string}}|null)?.rules;
           setAnteDialogIdentity(anteGameType ? {
             matchDetails:anteGameType==='shootin-stick'?'8-ball · Binding called routes':anteGameType==='darts'?matchRules?.variant:
               anteGameType==='hill-country'&&matchRules?.version==='ptown-golf/1'&&matchRules.side
-                ? 'Mt. Hawley · '+matchRules.rounds+' holes · '+(matchRules.side==='back'?'Back':'Front'):undefined,
+                ? golfTitle(matchRules.course)+' · '+matchRules.rounds+' holes · '+(matchRules.side==='back'?'Back':'Front'):undefined,
             dealerGameId: game.current_game_uuid,
             gameType: anteGameType,
             playerId: freshCurrentPlayer.id,

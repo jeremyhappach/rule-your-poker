@@ -3,7 +3,7 @@ export {MatchList};
 import {BRADLEY} from '@/lib/frolf/identity.mjs';
 import {LinksLobbyScores} from '@/components/hillCountry/LinksScorecard';
 import {MatchScorecard} from '@/components/frolf/AsyncScorecard';
-import {holeNumber} from '@/lib/hillCountry/rounds.mjs';
+import {golfTitle,golfTees,holeNumber} from '@/lib/hillCountry/rounds.mjs';
 import {lazy,Suspense} from 'react';
 import {useNavigationType} from 'react-router-dom';
 import {AsyncTurnPause,turnLabel} from '@/components/delayed/AsyncTurnPause';
@@ -117,7 +117,7 @@ function MatchHome({id,userId}:{id:string;userId:string}){
     {c.game==='darts'&&<p>{String(c.config.variant)} · Up to three darts per visit · 72 hours</p>}
     {c.game==='backgammon'&&!c.terminal&&<p>Maximum loss {home.realMoney?'$':''}{3*c.stake} · No doubling cube</p>}
     {scores}{card}
-    {c.game==='hill-country'&&<p>{c.config.course===BRADLEY?'P-Town Frolf · Bradley Park · '+c.config.rounds+' holes · '+c.config.side+' start · Hole '+holeNumber(c.config,c.round??1):c.config.side?'Mt. Hawley · '+c.config.rounds+' holes · '+(c.config.side==='back'?'Back':'Front')+' start · '+['Black','White','Gold','Red'][c.config.tee]+' tees · Hole '+holeNumber(c.config,c.round??1):c.config.rounds===9?'Mount Hawley · Hole '+Math.min(9,c.round??1)+' of 9 · '+['Black','White','Gold','Red'][c.config.tee]+' tees':'Hill Country · '+(c.config.tee===1?'White':'Gold')+' tees · Pin '+((c.config.pin??0)+1)} · 48 hours</p>}
+    {c.game==='hill-country'&&<p>{c.config.course===BRADLEY?'P-Town Frolf · Bradley Park · '+c.config.rounds+' holes · '+c.config.side+' start · Hole '+holeNumber(c.config,c.round??1):c.config.side?golfTitle(c.config.course)+' · '+c.config.rounds+' holes · '+(c.config.side==='back'?'Back':'Front')+' start · '+golfTees(c.config.course)[c.config.tee]+' tees · Hole '+holeNumber(c.config,c.round??1):c.config.rounds===9?'Mount Hawley · Hole '+Math.min(9,c.round??1)+' of 9 · '+['Black','White','Gold','Red'][c.config.tee]+' tees':'Hill Country · '+(c.config.tee===1?'White':'Gold')+' tees · Pin '+((c.config.pin??0)+1)} · 48 hours</p>}
     {c.game==='five-alive'&&home.acceptedAt&&<FiveAliveMatchWords key={c.id} childId={c.id} revision={c.revision} opponentName={home.players.find(p=>p.id!==userId)?.name??'Opponent'}/>}
     {holeReview&&<div className="async-review-actions"><AsyncResultLink userId={userId} className="delayed-primary" to={postRoundPath(id,c.id,c.completedRounds?.[userId]??0)}>View hole results</AsyncResultLink></div>}
     {c.turnPause&&!home.removedAt&&<div className="delayed-turn-status" data-turn="own">

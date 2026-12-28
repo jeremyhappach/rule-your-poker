@@ -1,7 +1,7 @@
 import {BRADLEY} from '../../src/lib/frolf/identity.mjs'
 import {apply,card,recover} from './game.mjs'
 import {freeze,courseByHash,reference,resolveHole} from './import.mjs'
-import {MOUNT,order} from '../../src/lib/hillCountry/rounds.mjs'
+import {isGolfRound,order} from '../../src/lib/hillCountry/rounds.mjs'
 
 // Only one player's board enters the shared shot engine. Pairing, submission,
 // opponent visibility and money remain with the sealed-round coordinator.
@@ -11,7 +11,7 @@ function snapshot(h,c,expires) {
 export function linksStep(board,config,id,user,intent,now,expiry,round=1,openedAt=0) {
   if(intent.type==='start'){
     const course=courseByHash(config.course)
-    const multi=config.course===MOUNT||config.course===BRADLEY
+    const multi=isGolfRound(config.course)||config.course===BRADLEY
     const number=multi?order(config)[round-1]:round
     if(board||!course||config.version!==course.rules||!Number.isInteger(round)||round<1||!number||number>course.holes.length||
       !multi&&(config.rounds??1)!==course.holes.length)throw Error('delayed:invalid_course')

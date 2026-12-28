@@ -1,4 +1,4 @@
-import {MOUNT,configuration,lengths,order,tees} from '../../lib/hillCountry/rounds.mjs'
+import {MOUNT,PEORIA,isGolfRound,configuration,lengths,order,golfTees} from '../../lib/hillCountry/rounds.mjs'
 
 // Seven original field illustrations. See the local course notes for
 // historical scorecards and the landmarks behind each small landscape.
@@ -43,12 +43,12 @@ const css=`
 .links-courses *{box-sizing:border-box}
 .links-courses .links-heading{font:700 10px/1.4 system-ui;letter-spacing:.17em;text-transform:uppercase;color:#edcd86;margin:3px 0}
 .links-courses .links-card{display:grid!important;grid-template-columns:minmax(62px,32%) 1fr auto;gap:9px;width:100%;align-items:center;min-height:0!important;height:54px!important;border:1px solid #57737069;border-radius:9px;overflow:hidden;background:#103039;padding:0 9px 0 0!important;text-align:left;box-shadow:none;opacity:1!important;color:#e1ede7;cursor:default}
-.links-courses .links-card:first-of-type{background:#12443c;border-color:#e2c276;color:#fff5d4;cursor:pointer}
+.links-courses .links-card:enabled{background:#12443c;border-color:#e2c276;color:#fff5d4;cursor:pointer}
 .links-courses .links-card svg{width:100%;height:100%;display:block;min-width:0}
 .links-courses .links-card b{display:block;white-space:nowrap;font:600 clamp(14px,4cqi,17px)/1.15 Georgia,serif;letter-spacing:-.025em;text-transform:none}
 .links-courses .links-card small,.links-courses .links-summary{font:500 10px/1.5 system-ui;color:#c4d5ce;display:block;text-align:left;letter-spacing:0;text-transform:none;margin:2px 0 0}
 .links-courses .links-card em{font:700 9px/1.1 system-ui;letter-spacing:.07em;text-transform:uppercase;color:#b5c9c8;text-align:right;max-width:53px}
-.links-courses .links-card:first-of-type em{color:#ffdc86;font-size:12px}
+.links-courses .links-card:enabled em{color:#ffdc86;font-size:12px}
 .links-courses .links-options{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
 .links-courses .links-options button{display:block;width:100%;border-radius:7px;background:#163844;color:#f5f2df;border:1px solid #446268;padding:0;min-height:42px;font:600 14px system-ui;box-shadow:none;cursor:pointer}
 .links-courses .links-options button[aria-pressed=true]{background:#f5d084;color:#142d32;border-color:#ffe6a7}
@@ -63,21 +63,22 @@ export function coursePicker(container,initial,onChange){
   if(tag==='button')el.type='button'
   parent.append(el);return el
  }
- let config=initial?.course===MOUNT?initial:null
+ let config=isGolfRound(initial?.course)?initial:null
  function paint(){
   container.replaceChildren()
   make('style','',css)
   make('div','links-heading',config?'Round settings':'Choose a course')
   for(const [i,[title,desc,par]] of courses.entries()){
-   if(config&&i)break
+   const hash=i===0?MOUNT:i===3?PEORIA:null
+   if(config&&config.course!==hash)continue
    const btn=make('button','links-card','')
    btn.innerHTML=illustration(i)
    const copy=make('span','','',btn)
    make('b','',title,copy)
-   make('small','',i===0?'18 holes · Par '+par:desc,copy)
-   make('em','',i?'Coming Soon':config?'Change':'Play ›',btn)
-   btn.disabled=i!==0
-   btn.onclick=()=>{config=config?null:configuration();paint();onChange(config)}
+   make('small','',hash?'18 holes · Par '+par:desc,copy)
+   make('em','',!hash?'Coming Soon':config?'Change':'Play ›',btn)
+   btn.disabled=!hash
+   btn.onclick=()=>{config=config?null:configuration(1,9,'front',hash);paint();onChange(config)}
   }
   if(!config){
    const credit=make('small','links-credit','')
@@ -89,6 +90,8 @@ export function coursePicker(container,initial,onChange){
    link('© OpenStreetMap contributors','https://www.openstreetmap.org/copyright')
    credit.append(' · ')
    link('ODbL 1.0','https://opendatacommons.org/licenses/odbl/1-0/')
+   credit.append(' · ')
+   link('Peoria map data',import.meta.env?.DEV?'/src/lib/hillCountry/peoria-geometry.json':'/api/arcade?linksAsset=peoria-geometry-'+PEORIA).download='peoria-geometry.json'
    credit.append(' · ')
    link('Map data','/ptown-links/mount-hawley-geometry.json').download='mount-hawley-geometry.json'
    return
@@ -109,6 +112,7 @@ export function coursePicker(container,initial,onChange){
   }
   options('Holes','rounds',lengths)
   options('Start on','side',['front','back'],['Front','Back'])
+  const tees=golfTees(config.course)
   options('Tees','tee',[0,1,2,3],tees)
   const line=make('div','links-summary','')
   function summary(){

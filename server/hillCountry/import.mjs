@@ -3,7 +3,7 @@ import {bradley,timberCourse,freezeDisc,discLayout} from '../frolf/competition.m
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {check,version,inside,surface,dist} from '../../src/lib/hillCountry/rules.mjs'
-import {MOUNT,roundCard} from '../../src/lib/hillCountry/rounds.mjs'
+import {MOUNT,PEORIA,isGolfRound,roundCard} from '../../src/lib/hillCountry/rounds.mjs'
 
 const count=(n,max=9999)=>Number.isInteger(n)&&n>0&&n<=max
 const vec=(v,lim=1200)=>Array.isArray(v)&&v.length===2&&v.every(n=>Number.isFinite(n)&&Math.abs(n)<=lim)
@@ -65,7 +65,7 @@ export function freeze(c,tee=0,pin=0,index=0,settings={rounds:18,side:'front'}){
   const h=c.holes[index]
   check(h&&Number.isInteger(index),'Hole index')
   check(Number.isInteger(tee)&&h.tees[tee]&&Number.isInteger(pin)&&h.pins[pin])
-  if(c.hash===MOUNT)return structuredClone(roundCard(c,tee,index+1,settings))
+  if(isGolfRound(c.hash))return structuredClone(roundCard(c,tee,index+1,settings))
   return structuredClone({...h,course:c.name,courseId:c.id,hash:c.hash,theme:c.theme,version:c.version,rules:c.rules,
     accuracy:h.shotModel==='contact/1'?'return/2':undefined,
     ...(c.id==='mount-hawley'&&c.version===4&&c.holes.length===9?{frontNine:true,scorecard:c.sources.scorecard.holes.slice(0,9)}:{}),
@@ -77,7 +77,9 @@ export const hill=validate(JSON.parse(readFileSync(new URL('../../src/lib/hillCo
 export const hawley=validatePackage(JSON.parse(readFileSync(new URL('../../src/lib/hillCountry/mount-hawley-v4.json',import.meta.url))),4000000)
 export const mount=validatePackage(JSON.parse(readFileSync(new URL('../../src/lib/hillCountry/mount-hawley-v5.json',import.meta.url))),5000000)
 check(mount.hash===MOUNT,'Survey changed')
-export const courseByHash=hash=>[hill,hawley,mount,bradley,timberCourse].find(c=>c.hash===hash)
+export const peoria=validatePackage(JSON.parse(readFileSync(new URL('../../src/lib/hillCountry/peoria-v1.json',import.meta.url))),5000000)
+check(peoria.hash===PEORIA,'Peoria survey changed')
+export const courseByHash=hash=>[hill,hawley,mount,peoria,bradley,timberCourse].find(c=>c.hash===hash)
 
 // Live recovery plans repeat the active hole in each future state. Bind a
 // compact reference to the immutable survey instead of copying its DEM.
