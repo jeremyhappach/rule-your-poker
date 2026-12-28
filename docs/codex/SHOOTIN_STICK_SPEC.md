@@ -19,17 +19,19 @@ stake selection, invitation or buy-in consent, payouts, rematches and accounting
 
 ## One table and one set of controls
 
-Show the entire table from above, with six pockets, numbered balls and a cue.
+Show the entire table from above, with six pockets and numbered balls.
 Keep the table clear of player characters. Fit the table and controls to the
 available space in the existing game shell.
 
-- **Explore.** Pinch or use the zoom buttons to magnify the table up to 4×.
-  Drag to pan. Moving the view cannot change aim or fire a shot.
-  **Freeze Here** locks the view and restores the shot controls. Tap
-  **Explore** again to adjust it, or **Return** to see the whole table
-  without losing the call, aim, placement or English. Releasing a valid
-  shot restores overhead before submission. Everyone sees shots and
-  replays from overhead. The view stays local to the shooter.
+- **Explore.** Start every shot here at 1×, including earned shots. Drag to
+  pan, pinch or use the zoom buttons up to 4×. Return restores overhead
+  and stays in Explore. Hide all shot controls, guides, calls and the cue.
+- **Shoot.** Lock the camera where it is and show the cue and shot controls.
+  The selector and table frame stay in place. Switching either way preserves
+  the aim, power, placement, English, call and any unfinished route. A mode
+  change disarms an active pull. Only a fresh pull can shoot. The camera
+  stays local. Restore overhead on release before submission and keep all
+  inputs disabled through motion and replay.
 - **Aim.** Rotate the cue around the cue ball. Draw its initial path and mark
   the predicted first contact. The first ball struck may differ from the ball
   called. Never aim the cue for the player or draw a suggested potting route.
@@ -45,6 +47,22 @@ available space in the existing game shell.
   cushion and pocket-jaw rebounds, rolling resistance and spin after contact
   and off rails. Resolve scratches, hanging balls and slow rolls to a stable
   result on the server. A browser animation ending cannot advance the game.
+
+## Table size and compatibility
+
+New admissions use the 7-foot bar table in `shootin-stick/2`. All three
+modes measure the bed between cushion noses. The same 1,000 × 2,000 coordinate
+system represents 39 × 78 inches here and 50 × 100 inches in `shootin-stick/1`.
+The 2.25-inch ball diameter therefore changes from 45 to 57.6923 units,
+from 4.50% to 5.77% of width and from 2.25% to 2.88% of length. Rack spacing
+retains the small separation between adjacent balls. Bar pockets measure
+4.5 inches across opposite corner tips and 5 inches at the sides. A glancing
+jaw contact reflects against the corresponding cushion. The 58-inch cue
+clips at the frame. Zoom transforms the entire drawing.
+
+Existing offers, games and replays keep their original geometry. A saved
+practice rack changes size only when its owner selects Rerack. Reset cue
+ball and Place cue ball keep the current geometry.
 
 ## Arcade practice
 

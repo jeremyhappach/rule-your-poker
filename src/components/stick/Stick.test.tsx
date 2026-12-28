@@ -2,7 +2,7 @@
 import {act,cleanup,fireEvent,render,screen} from '@testing-library/react';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import {MemoryRouter,Route,Routes} from 'react-router-dom';
-import {rack} from '@/lib/stick/engine.mjs';
+import {rack,version} from '@/lib/stick/engine.mjs';
 import Stick from './Stick';
 
 const request=vi.hoisted(()=>vi.fn());
@@ -14,7 +14,7 @@ vi.mock('@/lib/canonicalShell/FullscreenGameShell',()=>({
 }));
 
 const board={...rack('00112233'),groups:['SOLIDS','STRIPES'],breaking:false,hand:null};
-const turn={id:'rack',matchId:'match',side:0,turn:0,visit:3,seq:8,board,stake:5,
+const turn={version,id:'rack',matchId:'match',side:0,turn:0,visit:3,seq:8,board,stake:5,
  replay:[{actor:'other',label:'Wrong pocket or route'}],watched:1,shots:0};
 const closed={...turn,seq:9,submit:true,shots:2,latest:{actor:'me',label:'Call missed'}};
 const sent={...turn,seq:10,visit:4,turn:1,waiting:true,replay:[],watched:0};
@@ -36,6 +36,8 @@ afterEach(()=>{cleanup();vi.useRealTimers()});
 it('keeps the seven on Add route, confirms without playing and clears the call only on a new revision',async()=>{
  request.mockResolvedValue(turn);
  await mount();
+ expect(button('Explore').getAttribute('aria-pressed')).toBe('true');
+ tap('Shoot');
  expect(screen.getByRole('status').textContent).toContain('Opponent · Wrong pocket or route');
  for(const name of ['Call shot','Ball 7','bottom right','Add route','top rail'])tap(name);
  const label='Call 7 · top rail → bottom right';
@@ -49,13 +51,30 @@ it('keeps the seven on Add route, confirms without playing and clears the call o
  expect(button(label)).toBeTruthy();
  request.mockResolvedValue({...turn,seq:9,shots:1,latest:{actor:'me',label:'Made 7 · shoot again'}});
  fireEvent.focus(window);await tick(5500);
+ expect(button('Explore').getAttribute('aria-pressed')).toBe('true');
+ tap('Shoot');
  expect(button('Call shot')).toBeTruthy();
  expect(button('Pull down for power').disabled).toBe(true);
  expect(ops()).toEqual(['state','state','state']);
 });
 
-it('keeps incomplete kicks, pending deflections and wrong-group calls out of play',async()=>{
+it('hides a partial call while exploring and preserves it across Return and an equal revision',async()=>{
  request.mockResolvedValue(turn);await mount();
+ expect(screen.queryByRole('button',{name:'English'})).toBeNull();
+ expect(screen.queryByRole('button',{name:'Call shot'})).toBeNull();
+ for(const name of ['Shoot','Call shot','Ball 7','bottom right','Add route','top rail','Explore','Zoom in','Return'])tap(name);
+ expect(screen.queryByRole('dialog')).toBeNull();
+ expect(button('Explore').getAttribute('aria-pressed')).toBe('true');
+ fireEvent.focus(window);await tick();
+ tap('Shoot');
+ expect(button('Confirm call').disabled).toBe(false);
+ tap('Confirm call');
+ expect(button('Call 7 · top rail → bottom right')).toBeTruthy();
+ expect(ops()).toEqual(['state','state']);
+});
+
+it('keeps incomplete kicks, pending deflections and wrong-group calls out of play',async()=>{
+ request.mockResolvedValue(turn);await mount();tap('Shoot');
  for(const name of ['Call shot','Ball 11','bottom right'])tap(name);
  expect(button('Confirm call').disabled).toBe(true);
  for(const name of ['Ball 7','Add route','Start at cue','top rail'])tap(name);
@@ -119,6 +138,8 @@ it('does not submit a paused visit or navigate away from a later turn',async()=>
  expect(ops()).toEqual(['state']);
  fireEvent.focus(window);await tick();
  tap('Reconnect');await tick(5500);
+ expect(button('Explore').getAttribute('aria-pressed')).toBe('true');
+ tap('Shoot');
  expect(button('Call shot')).toBeTruthy();
  expect(ops()).toEqual(['state','state','submit','state']);
 });

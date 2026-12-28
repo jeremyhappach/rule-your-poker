@@ -26,7 +26,6 @@ function measure(points:Map<number,Position>,frame:DOMRect){
 
 export function useTableView(){
  const [view,setView]=useState(full);
- const [exploring,setExploring]=useState(false);
  const touches=useRef(new Map<number,Position>());
  // A pointer can lift before React has painted the latest pinch.
  const latest=useRef(view);
@@ -34,14 +33,12 @@ export function useTableView(){
   latest.current=next;setView(next);
  }
  const origin=useRef<{view:View;anchor:ReturnType<typeof measure>}>();
- const reset=useCallback(()=>{
+ const stop=useCallback(()=>{
   touches.current.clear();origin.current=undefined;
-  latest.current=full;setExploring(false);setView(full);
  },[]);
- function freeze(){
-  touches.current.clear();origin.current=undefined;
-  setExploring(false);
- }
+ const reset=useCallback(()=>{
+  stop();latest.current=full;setView(full);
+ },[stop]);
  function start(e:PointerEvent<HTMLCanvasElement>){
   const points=touches.current;
   if(e.button!==0||points.size>=2)return;
@@ -63,8 +60,8 @@ export function useTableView(){
   origin.current=points.size?{view:latest.current,anchor:measure(points,e.currentTarget.parentElement!.getBoundingClientRect())}:undefined;
  }
  return {
-  exploring,zoom:view.zoom,reset,freeze,explore:()=>setExploring(true),
-  step:(factor:number)=>update(reframe(latest.current,center,center,factor)),
+  zoom:view.zoom,reset,stop,
+  step:(factor:number)=>{stop();update(reframe(latest.current,center,center,factor))},
   transform:view.zoom===1?undefined:`translate(${view.x*100}%,${view.y*100}%) scale(${view.zoom})`,
   handlers:{onPointerDown:start,onPointerMove:move,onPointerUp:end,onPointerCancel:end,onLostPointerCapture:end}
  };

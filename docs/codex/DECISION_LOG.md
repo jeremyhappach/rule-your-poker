@@ -30,6 +30,14 @@ and finish key. Async retries also retain the original segment and revision.
 A correction to an unsettled Links hole must preserve immutable events and
 reconcile the card, replay, viewer progress and total in one transaction.
 
+# December 28, 2026 · Shootin’ Stick table size
+
+New racks use the 7-foot `shootin-stick/2` table. The frozen offer or saved
+rack determines both simulation and playback geometry. Only an explicit
+Arcade rerack can upgrade a saved practice table. A new accepted shot
+revision resets local setup even inside the same visit. Explore, Shoot
+and Return never change the authoritative shot or advance a turn.
+
 # December 27, 2026 · Shootin’ Stick
 
 Jeremy approved binding routes. The server follows the moving ball through

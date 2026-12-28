@@ -15,7 +15,7 @@ export const bowling = {
 export const stick = {
   ...solo, modes:['multiplayer','arcade'], moneyModes:['real'], players:{min:2,max:2,selection:'active-roster'},
   id:'shootin-stick', defaultsKey:'shootin-stick', availability:'shootin-stick', name:'Shootin’ Stick', order:33,
-  rules:{kind:'versioned',key:'shootin-stick',fixedVersion:'shootin-stick/1',load:()=>import('@/components/rules/StickRules')},
+  rules:{kind:'versioned',key:'shootin-stick',fixedVersion:'shootin-stick/2',supportedVersions:['shootin-stick/1','shootin-stick/2'],load:()=>import('@/components/rules/StickRules')},
   artwork:'shootin-stick',
 } satisfies GameDescriptor;
 

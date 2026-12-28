@@ -1,4 +1,4 @@
-import {guide,W,H,R,pockets} from '../../lib/stick/engine.mjs'
+import {guide,W,H,seven,pockets} from '../../lib/stick/engine.mjs'
 
 export const edge=92
 const tau=Math.PI*2
@@ -21,7 +21,8 @@ function path(c,points,stroke,width){
  for(const [x,y] of points)c.lineTo(x,y)
  c.lineWidth=width;c.strokeStyle=stroke;c.stroke()
 }
-function cabinet(){
+function cabinet(table){
+ const bar=table===seven
  const surface=document.createElement('canvas')
  surface.width=W+2*edge;surface.height=H+2*edge
  const c=surface.getContext('2d')
@@ -54,10 +55,15 @@ function cabinet(){
    const offset=k*1000
    c.save();c.translate(offset,0)
    c.shadowColor='#001e1caa';c.shadowBlur=14;c.shadowOffsetY=7
-   c.beginPath();c.moveTo(27,-33);c.lineTo(973,-33);c.lineTo(946,0);c.lineTo(54,0);c.closePath()
+   const long=angle!==0&&angle!==Math.PI
+   const left=long&&k===1?table.side:table.corner,right=long&&k===0?table.side:table.corner
+   const depth=bar?W*1.875/39:33
+   const cut=lip=>bar?depth*Math.tan((lip===table.side?14:52)*Math.PI/180):27
+   c.beginPath();c.moveTo(left-cut(left),-depth);c.lineTo(W-right+cut(right),-depth)
+   c.lineTo(W-right,0);c.lineTo(left,0);c.closePath()
    c.fillStyle=gradient(c.createLinearGradient(0,-34,0,2),'#093b27','#248759','#0d5f41','#083727');c.fill()
    c.shadowBlur=c.shadowOffsetY=0
-   path(c,[[29,-32],[971,-32]],'#bbe5aa72',3)
+   path(c,[[left-cut(left)+2,1-depth],[W-right+cut(right)-2,1-depth]],'#bbe5aa72',3)
    for(let j=1;j<4;j++){
     const dx=j*250
     c.beginPath();c.moveTo(dx-9,-55);c.lineTo(dx,-67);c.lineTo(dx+9,-55);c.lineTo(dx,-46);c.closePath();c.fillStyle=gold;c.fill()
@@ -67,37 +73,41 @@ function cabinet(){
   c.restore()
  }
  for(const [x,y] of pockets){
-  const radius=y===1000?46:51
+  const radius=bar?(y===H/2?table.side-9:table.corner-12):y===1000?46:51
   disk(c,x,y,radius+6,'#1b0f0b',gold,5)
   disk(c,x,y,radius,gradient(c.createRadialGradient(x,y,9,x,y,radius),'#010404','#030809','#291c13','#100907'))
  }
  return surface
 }
-let bed
-export function draw(canvas,{balls,angle,power=0,spin=[0,0],aim=false,call,head=false,place=false}){
+const beds=new Map()
+export function draw(canvas,{balls,angle,table=seven,power=0,spin=[0,0],aim=false,call,head=false,place=false}){
  if(!canvas||!balls)return
  const c=canvas.getContext('2d')
  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,canvas.width,canvas.height)
- bed??=cabinet()
+ const {R,scale}=table
+ if(!beds.has(table))beds.set(table,cabinet(table))
+ const bed=beds.get(table)
  c.drawImage(bed,0,0);c.translate(edge,edge)
  if(head){
   c.setLineDash([14,10]);path(c,[[0,1500],[W,1500]],'#d9ffda77',3);c.setLineDash([])
  }
  if(call&&pockets[call.pocket]){
   const [x,y]=pockets[call.pocket]
-  disk(c,x,y,60,null,'#ffe285',8)
+  disk(c,x,y,60*scale,null,'#ffe285',8)
  }
  const cue=balls[0]
  let first=0
  if(cue&&aim&&!place){
-  const [x,y]=cue,g=guide(balls,angle)
+  const [x,y]=cue,g=guide(balls,angle,table)
   first=g.first
   c.setLineDash([17,13])
   path(c,[[x,y],[g.x,g.y]],'#ffffffcf',4);c.setLineDash([])
   disk(c,g.x,g.y,R,'#ffffff1a','#fffbd8',3)
-  c.save();c.translate(x,y);c.rotate(angle);c.translate(-R-9-power*255,0)
+  c.save();c.translate(x,y);c.rotate(angle);c.translate(-R-(9+power*255)*scale,0)
+  // A 58-inch cue with a half-inch tip. The table frame clips the butt.
+  if(table===seven)c.scale(58*W/39/840,scale)
   c.shadowColor='#001b1b88';c.shadowBlur=9;c.shadowOffsetY=6
-  c.beginPath();c.moveTo(0,-5);c.lineTo(-840,-16);c.lineTo(-840,16);c.lineTo(0,5);c.closePath()
+  c.beginPath();c.moveTo(0,-5);c.lineTo(-840,table===seven?-12.5:-16);c.lineTo(-840,table===seven?12.5:16);c.lineTo(0,5);c.closePath()
   c.fillStyle=gradient(c.createLinearGradient(0,-11,0,11),'#7f421c','#f5c780','#fff4c1','#b36e33','#613413');c.fill()
   c.clip();c.shadowBlur=c.shadowOffsetY=0
   rect(c,-840,-18,400,36,0,'#391a12')
@@ -108,22 +118,22 @@ export function draw(canvas,{balls,angle,power=0,spin=[0,0],aim=false,call,head=
  balls.forEach((p,i)=>{
   if(!p)return
   const [x,y]=p
-  if(i===first)disk(c,x,y,R+10,null,'#edffbb',4)
+  if(i&&i===first)disk(c,x,y,R+10,null,'#edffbb',4)
   if(i===call?.ball||(!i&&place))disk(c,x,y,R+6,null,'#ffcc43',5)
   c.save();c.translate(x,y)
-  disk(c,2,6,R+1,'#001a1a7a')
+  disk(c,2*scale,6*scale,R+1,'#001a1a7a')
   const color=colors[i>8?i-8:i]
   disk(c,0,0,R,i>8?'#fff9e8':color)
   c.clip()
-  if(i>8)rect(c,-R,-13,R*2,26,0,color)
+  if(i>8)rect(c,-R,-13*scale,R*2,26*scale,0,color)
   if(i){
-   disk(c,0,0,12.8,'#fff9e9')
-   c.fillStyle='#101219';c.font='900 21px Arial';c.textAlign='center';c.textBaseline='middle'
-   c.fillText(String(i),0,1,23)
+   disk(c,0,0,12.8*scale,'#fff9e9')
+   c.fillStyle='#101219';c.font='900 '+21*scale+'px Arial';c.textAlign='center';c.textBaseline='middle'
+   c.fillText(String(i),0,scale,23*scale)
   }
   disk(c,0,0,R,gradient(c.createRadialGradient(-5,-7,1,0,0,R),'#fff0','#fff0','#00000010','#00000060'))
-  disk(c,-8,-13,4,'#ffffffb0')
-  if(!i&&aim&&Math.hypot(...spin)>.01)disk(c,spin[0]*15,spin[1]*15,3.7,'#ce3030')
+  disk(c,-8*scale,-13*scale,4*scale,'#ffffffb0')
+  if(!i&&aim&&Math.hypot(...spin)>.01)disk(c,spin[0]*15*scale,spin[1]*15*scale,3.7*scale,'#ce3030')
   c.restore()
  })
 }

@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {describe as describeCall,free,guide,judge,made,play,rack,simulate,validCall} from './engine.mjs';
+import {describe as describeCall,free,guide,judge,made,play,rack,simulate,validCall,seven,nine,W,H,version,tableFor} from './engine.mjs';
 import {stick} from '../../../server/arcade/stick.mjs';
 
 const fresh=()=>rack('12345678');
@@ -12,7 +12,63 @@ function outcome(events:unknown[],call:unknown=direct,board:any=open()){
  for(const [kind,i] of events as [string,number][])if(kind==='pot')balls[i]=null;
  return judge(board,0,call,{events,balls});
 }
-describe('Shootin’ Stick / 1',()=>{
+describe('Shootin’ Stick shared rules',()=>{
+ it('scales rack, contact, placement and pocket jaws from the same cushion nose dimensions',()=>{
+  expect(2*seven.R/W).toBeCloseTo(2.25/39,10);
+  expect(2*seven.R/H).toBeCloseTo(2.25/78,10);
+  expect(seven.corner*Math.SQRT2*39/W).toBeCloseTo(4.5);
+  expect(seven.side*2*39/W).toBeCloseTo(5);
+  for(const geometry of [nine,seven]){
+   const {balls}=rack('12345678',geometry);
+   const diameter=2*geometry.R;
+   const neighbors=balls.slice(1).flatMap(([x,y]:number[],i:number)=>balls.slice(i+2).map(([a,b]:number[])=>Math.hypot(x-a,y-b)));
+   expect(neighbors.filter((d:number)=>d<diameter+.05)).toHaveLength(30);
+   expect(Math.min(...neighbors)).toBeGreaterThanOrEqual(diameter);
+   expect(guide(balls,shot.angle,geometry).y).toBeCloseTo(500+diameter);
+   expect(free(balls,[500,500+diameter-.01],'any',geometry)).toBe(false);
+   expect(free(balls,[500,500+diameter+.01],'any',geometry)).toBe(true);
+  }
+ });
+ it('retains the original full-power break and rejects unknown versions',()=>{
+  const replay=simulate(rack('12345678',nine).balls,shot,true,tableFor('shootin-stick/1'));
+  expect([replay.ticks,replay.events.length,replay.balls[0]]).toEqual([2310,55,[513.78207,814.76437]]);
+  expect(replay.film.at(-1)).toEqual(replay.balls);
+  expect(()=>tableFor('unknown')).toThrow();
+ });
+ it('resolves actual bar-table banks, combinations, and side pocket lips in order',()=>{
+  function trace(points:number[][],angle:number){
+   const balls=Array(16).fill(null);
+   points.forEach((p,i)=>balls[i]=p);
+   return simulate(balls,{...shot,power:.26,angle}).events.map((e:unknown[])=>e.slice(0,3));
+  }
+  const slope=1000/(W-seven.R-500+(W-seven.R)*1.25);
+  const bank=trace([[250,1000-250*slope],[500,1000]],Math.atan(slope));
+  expect(bank).toEqual([['hit',0,1],['rail',1,'R'],['pot',1,4]]);
+  expect(made(bank,{ball:1,pocket:4,route:[1,'R']})).toBe(true);
+  expect(made(bank,{ball:1,pocket:4,route:[1]})).toBe(false);
+  expect(trace([[500,500],[350,350],[220,220]],shot.angle-Math.PI/4)).toEqual([['hit',0,1],['hit',1,2],['pot',2,0]]);
+  expect(trace([[500,1000]],0)).toEqual([['pot',0,3]]);
+  expect(trace([[500,1045]],0)[0]).toEqual(['rail',0,'R']);
+ });
+ it('uses the saved rules for both clients and upgrades practice only on an explicit rerack',async()=>{
+  const uid=crypto.randomUUID(),id=crypto.randomUUID(),seed='12345678';
+  const state={id,users:[uid],seed,mode:'practice',rules:{version:nine.version},turn:0,phase:'play'};
+  const row={state,side:0,revision:3,practiceRules:{version}};
+  const request={mode:'practice',id,op:'state',stickVersion:version};
+  const old=await stick(async()=>row,uid,request);
+  expect(old.board).toEqual(rack(seed,nine));
+  const active={...row,state:{...state,rules:{version}}};
+  expect((await stick(async()=>active,uid,request)).board).toEqual(rack(seed,seven));
+  await expect(stick(async()=>active,uid,{...request,stickVersion:undefined})).rejects.toThrow('refresh_required');
+  for(const action of ['reset','rerack']){
+   let upgrade;
+   await stick(async(_:string,args:any)=>{
+    if(args.p_op==='play')upgrade=args.p_play.nextRules;
+    return row;
+   },uid,{...request,op:'play',requestId:crypto.randomUUID(),seq:3,input:{action}});
+   expect(upgrade).toEqual(action==='rerack'?{version}:undefined);
+  }
+ });
  it('breaks an open rack with the eight centered and opposite corner groups',()=>{
   const start=fresh();
   expect(start.balls[8][0]).toBe(500);

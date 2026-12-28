@@ -16,7 +16,7 @@ function play(client,actor,mode,rack,cmd){
   assert.equal(fn,'stick_step')
   const args=['p_actor','p_mode','p_id','p_op','p_revision','p_request','p_input','p_play'].map(k=>p[k]??null)
   return (await client.query('select public.stick_step($1,$2,$3,$4,$5,$6,$7,$8) v',args)).rows[0].v
- },actor,{game:'shootin-stick',mode,id:rack,...cmd})
+ },actor,{game:'shootin-stick',stickVersion:'shootin-stick/2',mode,id:rack,...cmd})
 }
 async function start(mode,paid=true){
  await sql("select set_config('request.jwt.claim.sub',$1,false)",[a])
@@ -43,7 +43,7 @@ async function fixture(mode,d,board){
 async function handoff(){
  const {first,d,gid}=await start('async'),second=first===a?b:a
  const balls=Array(16).fill(null)
- balls[0]=[500,500];balls[3]=[250,250];balls[4]=[640.696,140.696];balls[8]=[670,1100];balls[1]=[250,1400]
+ balls[0]=[500,500];balls[3]=[250,250];balls[4]=[644.90766,144.90766];balls[8]=[670,1100];balls[1]=[250,1400]
  await fixture('async',d,{balls,breaking:false,hand:null,groups:null})
  const see=who=>play(left,who,'async',d,{op:'state'})
  let v=await see(first)

@@ -10,7 +10,7 @@ import audit from '../../../dev/lobby-catalog/rules-audit-20261104.json';
 // Preserve the historical audit and enumerate additions separately.
 const candidates=vi.hoisted(()=>[
  {game:'bowling',id:'bowling/2',config:{version:'bowling/2'}},
- {game:'shootin-stick',id:'shootin-stick/1',config:{version:'shootin-stick/1'}},
+ {game:'shootin-stick',id:'shootin-stick/2',config:{version:'shootin-stick/2'}},
  {game:'darts',id:'darts/2',config:{version:'darts/2'}},
  {game:'frolf',id:'ptown-frolf/1',config:{version:'ptown-frolf/1'}},
  {game:'charlies-challenge',id:'charlies-challenge/1',config:{version:'charlies-challenge/1'}},

@@ -1,3 +1,20 @@
+# Shootin’ Stick · Explore and Shoot · December 28, 2026 · device smoke pending
+
+New games use the 7-foot bar table. Existing games, pending offers and
+replays keep their original size. Choose Practice → Rerack in Shoot to
+start a new bar rack from a saved 9-foot practice table.
+
+Each shot starts in Explore at full view. Shoot locks the current camera.
+The selector preserves placement, aim, power, English and the call.
+Return resets the view in Explore. The table frame stays in place.
+Every shot and opponent replay plays overhead with input disabled.
+
+[Qualification and rollout](SHOOTIN_STICK_QUALIFICATION.md) cover the two
+versions, hosted rollback tests, local concurrent settlement, fixed bounds
+and touch and mouse checks. On iPhone and iPad try a zoomed bank, switch
+back and forth, tap Return, shoot, then check an earned shot and Async
+review. Checkpoint `shootin-stick-seven-foot-20261228`.
+
 # River City Run · Par-A-Dice cards · December 28, 2026 · device smoke pending
 
 The Boat's blackjack table now sizes both hands and their exposed corners

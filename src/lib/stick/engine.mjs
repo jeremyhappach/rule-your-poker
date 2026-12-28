@@ -1,5 +1,15 @@
 // One fixed-step table in portrait coordinates. Ball zero is the cue.
-export const version='shootin-stick/1', W=1000,H=2000,R=22.5
+export const version='shootin-stick/2',W=1000,H=2000
+// Coordinates stay normalized to the cushion noses. Scale distances, speeds
+// and rolling deceleration together, preserving the physical stroke.
+const inch=W/39
+export const nine=Object.freeze({version:'shootin-stick/1',R:22.5,scale:1,corner:54,side:54})
+export const seven=Object.freeze({version,R:1.125*inch,scale:50/39,corner:4.5*inch/Math.SQRT2,side:2.5*inch})
+export function tableFor(id){
+ if(id===version)return seven
+ if(id===nine.version)return nine
+ throw Error('arcade:refresh_required')
+}
 export const pockets=[[0,0],[W,0],[0,H/2],[W,H/2],[0,H],[W,H]]
 export const pocketNames=['top left','top right','left side','right side','bottom left','bottom right']
 export const rails={T:'top',B:'bottom',L:'left',R:'right'}
@@ -7,7 +17,8 @@ const round=x=>Math.round(x*1e5)/1e5
 const len=Math.hypot
 const requireValid=b=>{if(!b)throw Error('arcade:invalid_action')}
 const group=n=>n===8?null:n<8?'SOLIDS':'STRIPES'
-export function rack(seed){
+export function rack(seed,table=seven){
+ const spacing=45.02*table.scale
  const balls=[[500,1520]],ids=Array.from({length:15},(_,i)=>i+1).filter(n=>n!==8)
  let v=parseInt(seed.slice(0,8),16)
  const pick=n=>((v=(Math.imul(v,1664525)+1013904223)>>>0)%n)
@@ -18,25 +29,26 @@ export function rack(seed){
  let k=0
  for(let row=0;row<=4;row++)for(let x=0;x<=row;x++,k++){
   const id=k===4?8:k===10?a:k===14?b:ids.pop()
-  balls[id]=[500+(x-row/2)*45.02,round(500-row*45.02*Math.sqrt(.75))]
+  balls[id]=[500+(x-row/2)*spacing,round(500-row*spacing*Math.sqrt(.75))]
  }
  return {balls,breaking:true,hand:'head',groups:null}
 }
-export function free(balls,p,hand='any'){
+export function free(balls,p,hand='any',table=seven){
+ const {R}=table
  if(!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite))return false
  const [x,y]=p
  return x>=R&&x<=W-R&&y>=R&&y<=H-R&&(hand!=='head'||y>1500)
-  &&pockets.every(([u,v])=>len(x-u,y-v)>44)
+  &&pockets.every(([u,v])=>len(x-u,y-v)>44*table.scale)
   &&balls.every((b,i)=>!i||!b||len(x-b[0],y-b[1])>=2*R)
 }
-function spot(balls,y){
+function spot(balls,y,table){
  for(let step=0;step<200;step++)for(const dy of [-step,step]){
   const p=[500,y+dy*10]
-  if(free(balls,p))return p
+  if(free(balls,p,'any',table))return p
  }
  throw Error('arcade:no_space')
 }
-export function guide(balls,angle){
+export function guide(balls,angle,{R}=seven){
  const [x,y]=balls[0],u=Math.cos(angle),v=Math.sin(angle)
  let d=Math.min(((u>0?W-R:R)-x)/(u||1e-12),((v>0?H-R:R)-y)/(v||1e-12)),first=0
  if(Math.abs(u)<1e-10)d=((v>0?H-R:R)-y)/v
@@ -51,14 +63,46 @@ export function guide(balls,angle){
  return {first,x:x+u*d,y:y+v*d}
 }
 
+// A bar-table mouth spans the two visible cushion tips. A grazing
+// ball can hit a rounded jaw before its centre crosses the pocket shelf.
+// Reflect only approaching contacts, once, against the named cushion.
+function barPocket(p,v,rail){
+ const {corner,side,R}=seven
+ const right=p[0]>W/2,bottom=p[1]>H/2
+ const x=right?W-p[0]:p[0],y=bottom?H-p[1]:p[1]
+ if(x>=R&&y>=R)return -1
+ const sx=right?-1:1,sy=bottom?-1:1
+ function jaw(dx,dy,name){
+  const dist=len(dx,dy)
+  if(dist>=R||!dist)return
+  const nx=sx*dx/dist,ny=sy*dy/dist
+  p[0]+=(R-dist)*nx;p[1]+=(R-dist)*ny
+  const normal=v[0]*nx+v[1]*ny
+  if(normal<0){
+   v[0]-=1.78*normal*nx;v[1]-=1.78*normal*ny
+   rail(name)
+  }
+ }
+ if(x<corner&&y<corner){
+  if(x<R)jaw(x,y-corner,right?'R':'L')
+  if(y<R)jaw(x-corner,y,bottom?'B':'T')
+  if(x+y<corner-R*.65)return (bottom?4:0)+Number(right)
+ }else if(x<R&&H/2-y<side){
+  jaw(x,y-(H/2-side),right?'R':'L')
+  if(x<=0)return 2+Number(right)
+ }
+ return -1
+}
+
 // Velocity in table units per second. Maximum travel per substep is
 // below a quarter diameter even at break speed. Frames never drive physics.
-export function simulate(balls,input,frames=false){
+export function simulate(balls,input,frames=false,table=seven){
+ const {R,scale}=table
  const {angle,power,spin}=input
  requireValid(Number.isFinite(angle)&&Math.abs(angle)<=7&&Number.isFinite(power)&&power>0&&power<=1
   &&Array.isArray(spin)&&spin.length===2&&spin.every(Number.isFinite)&&len(...spin)<=1.00001)
  const b=balls.map(p=>p&&[...p]),vel=b.map(()=>[0,0]),events=[],film=[]
- const speed=80+5100*power,dt=1/600
+ const speed=(80+5100*power)*scale,dt=1/600
  vel[0]=[speed*Math.cos(angle),speed*Math.sin(angle)]
  let side=spin[0],follow=-spin[1],time=0,hit=false
  const event=(...data)=>events.push([...data,time])
@@ -75,15 +119,19 @@ export function simulate(balls,input,frames=false){
    p[0]+=v[0]*dt;p[1]+=v[1]*dt
    // The cushion ends at the jaw. Inside its opening a ball can
    // cross the cushion line without recording a phantom bank.
-   const hole=pockets.findIndex(([x,y])=>{
+   const hole=table===nine?pockets.findIndex(([x,y])=>{
     const dx=Math.abs(p[0]-x),dy=Math.abs(p[1]-y)
     if(y===1000)return dx<R&&dy<44||len(dx,dy)<37
     return Math.min(dx,dy)<R&&Math.max(dx,dy)<60||len(dx,dy)<43
-   })
+   }):barPocket(p,v,rail=>event('rail',i,rail))
    if(hole>=0){event('pot',i,hole);b[i]=null;continue}
    for(let axis=0;axis<2;axis++){
     const high=axis?H:W,positive=p[axis]>high-R
     if(!positive&&p[axis]>=R)continue
+    if(table===seven){
+     const along=p[1-axis],length=axis?W:H
+     if(along<seven.corner||along>length-seven.corner||(!axis&&Math.abs(along-H/2)<seven.side))continue
+    }
     const sign=positive?-1:1
     p[axis]=positive?high-R:R
     if(v[axis]*sign>=0)continue
@@ -92,7 +140,7 @@ export function simulate(balls,input,frames=false){
     v[axis]*=-.78
     if(!i){side*=.58;follow*=.7}
    }
-   const now=len(...v),factor=now<7?0:Math.max(0,1-dt*(365/now+.16))
+   const now=len(...v),factor=now<7*scale?0:Math.max(0,1-dt*(365*scale/now+.16))
    v[0]*=factor;v[1]*=factor
   }
   if(!moving)break
@@ -211,35 +259,35 @@ export function judge(board,side,call,{balls,events}){
  }
  return result('Made '+call.ball+' · shoot again',false)
 }
-export function play(board,side,input,seed,practice=false){
+export function play(board,side,input,seed,practice=false,table=seven){
  const {action,place,call}=input
  const start={...board,balls:board.balls.slice()}
  const change=(board,label,pass=false)=>({board,label,pass,won:null,events:[]})
- if(practice&&action==='rerack')return change(rack(seed),'New rack')
+ if(practice&&action==='rerack')return change(rack(seed,table),'New rack')
  if(practice&&(action==='reset'||action==='place')){
-  requireValid(action==='reset'||free(start.balls,place))
-  start.balls[0]=action==='reset'?spot(start.balls,1520):place
+  requireValid(action==='reset'||free(start.balls,place,'any',table))
+  start.balls[0]=action==='reset'?spot(start.balls,1520,table):place
   return change(start,'Cue ready')
  }
  if(board.choice){
   const illegal=board.choice==='illegal'
-  if(action==='rerack'||(illegal&&action==='return'))return change(rack(seed),'New break',action==='return')
+  if(action==='rerack'||(illegal&&action==='return'))return change(rack(seed,table),'New break',action==='return')
   requireValid(action==='accept')
-  if(!illegal)start.balls[8]=spot(start.balls,500)
+  if(!illegal)start.balls[8]=spot(start.balls,500,table)
   if(board.choice==='eightFoul')start.hand='head'
   start.choice=null
   return change(start,illegal?'Table accepted':'8 spotted')
  }
  requireValid(action==='shot'&&(practice||board.breaking?!call:validCall(board,side,call)))
  if(place){
-  requireValid((practice||board.hand)&&free(start.balls,place,practice?'any':board.hand))
+  requireValid((practice||board.hand)&&free(start.balls,place,practice?'any':board.hand,table))
   start.balls[0]=place
  }
  requireValid(start.balls[0])
- const {balls,events,ticks}=simulate(start.balls,input)
+ const {balls,events,ticks}=simulate(start.balls,input,false,table)
  if(practice){
   const scratch=!balls[0]
-  if(scratch)balls[0]=spot(balls,1520)
+  if(scratch)balls[0]=spot(balls,1520,table)
   return {...change({...board,balls,breaking:false,hand:null},scratch?'Scratch · cue reset':'Ready'),events,ticks}
  }
  return {...judge(start,side,call,{balls,events}),events,ticks}

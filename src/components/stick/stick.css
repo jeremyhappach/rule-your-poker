@@ -5,12 +5,14 @@
 .stick-shell .fullscreen-game-actions:empty{display:none}
 .stick-shell .fullscreen-game-actions{justify-content:center}
 .stick-shell .fullscreen-game-actions button{color:#ffdb93;min-height:2.5rem}
-.stick{position:absolute;inset:0;pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:.28rem;isolation:isolate;user-select:none;-webkit-user-select:none;color:#fff5d9;touch-action:manipulation}
+.stick{container-type:size;position:absolute;inset:0;pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:.28rem;isolation:isolate;user-select:none;-webkit-user-select:none;color:#fff5d9;touch-action:manipulation}
 .stick-players,.stick-bar{width:min(100%,34rem);display:flex;align-items:center;justify-content:center;gap:.4rem}
 .stick-players>div{flex:1;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:.4em;border:1px solid #ffffff20;border-radius:.6rem;font-size:clamp(.64rem,3.1cqi,.84rem);padding:.4rem .12rem;background:#031514}
 .stick-players>div[data-active=true]{border-color:#f4c468;background:#4c391e}
 .stick-players>div[data-active=true] span:before{content:'● ';color:#fcd479}
 .stick-players b{letter-spacing:.045em;color:#f3d496}
+.stick-play{width:100%;min-height:0;flex:1;display:flex;flex-direction:column;align-items:center;gap:.28rem}
+.stick-controls{flex:none;width:min(100%,34rem);display:grid;gap:.28rem;grid-template-rows:2.75rem 2.9rem}
 .stick-stage{flex:1;min-height:0;width:100%;container-type:size;display:grid;place-items:center;position:relative}
 .stick-frame{width:min(calc(100cqi - 2.75rem),54.21cqb);margin-right:2.5rem;position:relative;overflow:clip;touch-action:none;clip-path:inset(0)}
 .stick-frame canvas{width:100%;height:auto;display:block;touch-action:none;transform-origin:0 0}
@@ -29,10 +31,30 @@
 .stick-stage output{position:absolute;top:2%;background:#08231eee;border-radius:1rem;padding:.25rem .75rem;color:#ffd78d;font-weight:750;pointer-events:none}
 .stick-info{width:min(100%,34rem);min-height:2.7rem;display:flex;align-items:center;gap:.4rem}
 .stick-info button{flex:none;color:#ffdf9f}
+.stick-modes{position:relative;isolation:isolate;display:grid;grid-template-columns:1fr 1fr;width:clamp(8.6rem,43cqi,11rem);border-radius:2rem;background:#051b18;box-shadow:inset 0 0 0 1px #f3ca8166}
+.stick-modes::before{content:'';position:absolute;inset:.16rem auto .16rem .16rem;width:calc(50% - .16rem);z-index:-1;border-radius:2rem;background:linear-gradient(#ffe7ae,#e0a545);box-shadow:0 1px 5px #0008;transform:translateX(100%);transition:transform .16s ease}
+.stick-modes[data-explore=true]::before{transform:none}
+@media(prefers-reduced-motion:reduce){.stick-modes::before{transition:none}}
+.stick .stick-modes button{transition:color .16s ease;padding:0;border:none;background:none;border-radius:2rem}
+.stick .stick-modes button[aria-pressed=true]{color:#20190f;outline:none}
+.stick .stick-modes button:focus-visible{outline:2px solid #fff9e0}
+.stick-return{width:2.5rem;flex:none}
+.stick .stick-return button{display:grid;place-items:center;padding:0;width:100%;border-radius:50%}
+.stick-return svg{width:1.1rem;height:1.1rem}
+.stick .stick-status{max-height:100%;overflow:auto;overscroll-behavior:contain}
+.stick .stick-bar button{flex:none;max-height:100%}
+.stick .stick-bar .stick-call{flex:1;min-width:0;max-width:16rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@container (min-aspect-ratio: 5/4) and (min-width: 36rem){
+ .stick-play{flex-direction:row;justify-content:center;gap:1rem}
+ .stick-play .stick-stage{flex:none;height:100%;width:min(47%,calc(54.21cqb + 2.75rem))}
+ .stick-controls{width:min(48%,24rem);grid-template-rows:6rem 3rem}
+ .stick-info{flex-wrap:wrap;justify-content:center;align-content:center}
+ .stick-info .stick-status{flex:0 0 100%;height:2.6rem}
+}
 .stick-zoom{min-width:3.3rem;text-align:center;font-variant-numeric:tabular-nums;color:#ffdf9f}
 .stick-status{font-size:clamp(.72rem,3.3cqi,.94rem);text-align:center;line-height:1.22;flex:1;min-width:0;overflow-wrap:anywhere}
 .stick-bar{min-height:2.9rem;gap:.3rem}
-.stick-bar button{max-height:4.8rem;overflow:auto}
+.stick-bar button{overflow:auto}
 .stick .stick-white{position:relative;flex:none;min-width:0;min-height:0;width:2.65rem;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff,#fff9e9 36%,#d8cdb5 67%,#82745e 82%);box-shadow:0 .2rem .4rem #0007}
 .stick-white i{display:block;position:absolute;width:15%;aspect-ratio:1;transform:translate(-50%,-50%);background:#d51f24;border-radius:50%;box-shadow:0 1px 2px #69000055;pointer-events:none}
 .stick-pop{position:absolute;width:min(100%,23rem);max-height:100%;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:stretch;gap:.5rem;z-index:1;border-radius:1.1rem;padding:.9rem;background:linear-gradient(145deg,#10392f,#061b18);border:1px solid #e2c180;box-shadow:0 1rem 3rem #000c;text-align:center}

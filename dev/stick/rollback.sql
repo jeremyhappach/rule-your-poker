@@ -40,6 +40,8 @@ begin
   insert into public.profiles(id,username,is_active) values(who,'Stick proof '||who,true) on conflict(id) do update set is_active=true;
  end loop;
  v:=pg_temp.stick_call(a,'practice',null,'state',null,null,null);
+ perform pg_temp.assert_stick(v#>>'{state,rules,version}'='shootin-stick/2' and v->'practiceRules'=private.stick_rules()
+   and not private.stick_known_rules(null) and not private.stick_known_rules('{"version":"shootin-stick/2"}'),'seven foot admission');
  d:=(v#>>'{state,id}')::uuid;req:=gen_random_uuid();
  cmd:=$practice$PRACTICE_CASE$practice$::jsonb;
  update private.stick_practice set state=state||jsonb_build_object('board',cmd#>'{play,before}') where id=d;
@@ -53,6 +55,20 @@ begin
  begin perform pg_temp.stick_call(b,'practice',d,'state',null,null,null);
  exception when no_data_found then failed:=true;end;
  perform pg_temp.assert_stick(failed,'practice ownership');
+ -- Only the synthetic practice row is moved back to test a saved legacy rack.
+ update private.stick_practice set state=jsonb_set(state,'{rules,version}','"shootin-stick/1"') where id=d;
+ v:=pg_temp.stick_call(a,'practice',null,'state',null,null,null);
+ perform pg_temp.assert_stick(v#>>'{state,rules,version}'='shootin-stick/1' and v#>>'{state,id}'=d::text,'legacy resume');
+ cmd:=jsonb_set($next$NEXT_RACK$next$::jsonb,'{play,nextRules}',private.stick_rules());
+ failed:=false;
+ begin perform pg_temp.stick_call(a,'practice',d,'play',1,gen_random_uuid(),jsonb_set(cmd,'{input,action}','"reset"'));
+ exception when others then if sqlerrm<>'stick:identity' then raise;end if;failed:=true;end;
+ perform pg_temp.assert_stick(failed,'no implicit resize');
+ req:=gen_random_uuid();
+ v:=pg_temp.stick_call(a,'practice',d,'play',1,req,cmd);
+ other:=pg_temp.stick_call(a,'practice',d,'play',1,req,cmd);
+ perform pg_temp.assert_stick(v->'state'=other->'state' and v#>>'{state,rules,version}'='shootin-stick/2'
+   and v->>'revision'='2' and v#>'{state,board}'=cmd#>'{play,board}','explicit rerack once');
  foreach lane in array array['live','async','async-play'] loop
   paid:=lane<>'async-play';
   kind:=case when paid then lane else 'async' end;
@@ -103,6 +119,7 @@ begin
     perform pg_temp.assert_stick(not exists(select from public.game_results where game_id=gid),'late replay isolated');
    end if;
    v:=pg_temp.stick_call(first_id,kind,d,'state',null,null,null);
+   perform pg_temp.assert_stick(v#>>'{state,rules,version}'='shootin-stick/2','version '||lane);
    failed:=false;
    begin perform pg_temp.stick_call(bad,kind,d,'state',null,null,null);
    exception when no_data_found then failed:=true;end;

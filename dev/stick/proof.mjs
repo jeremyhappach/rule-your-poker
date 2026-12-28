@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import {play,rack} from '../../src/lib/stick/engine.mjs'
-export const migration='supabase/migrations/20261227182947_async_stick_play_money.sql'
+export const migration='supabase/migrations/20261228213451_stick_seven_foot.sql'
 
 // Synthetic table positions exercise both possible winners under the real reducer.
 export function casesFor(mode){
@@ -23,7 +23,9 @@ export function proof(candidate){
  const practice={input,play:{before:start,...play(start,0,input,'12345678',true)}}
  return ['begin;', "set local lock_timeout='1500ms';set local statement_timeout='30s';",
   candidate?fs.readFileSync(migration,'utf8'):'',
-  fs.readFileSync('dev/stick/rollback.sql','utf8').replace('STICK_CASES',JSON.stringify(vectors)).replace('MIXED_CASES',JSON.stringify(vectors.async.slice(0,2))).replace('PRACTICE_CASE',JSON.stringify(practice)),
+  fs.readFileSync('dev/stick/activate-seven.sql','utf8'),
+  fs.readFileSync('dev/stick/rollback.sql','utf8').replace('STICK_CASES',JSON.stringify(vectors)).replace('MIXED_CASES',JSON.stringify(vectors.async.slice(0,2))).replace('PRACTICE_CASE',JSON.stringify(practice))
+   .replace('NEXT_RACK',JSON.stringify({input:{action:'rerack'},play:{before:practice.play.board,...play(practice.play.board,0,{action:'rerack'},'23456789',true)}})),
   "rollback; select 'PASS' as stick, to_regprocedure('public.stick_step(uuid,text,uuid,text,bigint,uuid,jsonb,jsonb)') is not null as installed, (select count(*) from public.profiles where username like 'Stick proof %') as proof_users;"].join('\n')
 }
 if(process.argv.includes('--candidate')||process.argv.includes('--installed'))console.log(proof(process.argv.includes('--candidate')))

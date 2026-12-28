@@ -1,3 +1,37 @@
+# Shootin’ Stick · 7-foot table and controls · December 28, 2026
+
+The [shared rules](SHOOTIN_STICK_SPEC.md#table-size-and-compatibility) describe
+the 39 × 78 inch bed. The renderer, input guide, referee and replay all select
+geometry from the admitted version. A cached client without bar-table support
+cannot play a v2 shot. Preserve both sizes when changing any of these owners.
+
+The [migration](../../supabase/migrations/20261228213451_stick_seven_foot.sql)
+accepts both exact configurations and keeps pending offers at their frozen size.
+The initial and installed hosted rollback transactions both passed with no
+proof profiles remaining. The [proof](../../dev/stick/proof.mjs) temporarily
+selects v2 inside the transaction and covers the original payout, timeout,
+duplicate, late replay, authorization, tie and terminal checks in addition to
+legacy practice resume, rejected implicit resize and one explicit rerack.
+The [activation](../../dev/stick/activate-seven.sql) selects v2 for new racks
+after the production bundle matches. It changes no saved positions.
+
+A disposable Postgres clone passed simultaneous completion and expiry calls
+in Live and both Async money modes. The three-shot private handoff, replay
+cursor, reload during review, Live break and practice controls passed.
+Comparing 128 seeded shots against the previous engine produced identical
+v1 contacts, every frame and final positions. The same 128 v2 shots settled
+within the simulation bound and matched server results with frames enabled.
+[Engine tests](../../src/lib/stick/engine.test.ts) include a physical bank,
+combination, side pocket, grazing jaw, legal placement and close rack.
+
+[Touch and mouse checks](../../dev/stick/explore.mjs) passed 24 layout cases
+across Arcade, Live and Async in Edge. They check stable bounds, locked
+camera, captured pull interruption with a second finger, identical canvas
+on return, spin, cancellation, full-table playback and the next Explore.
+[Calls](../../dev/stick/calls.mjs) checked seven routes in both competitive
+modes, including the 320-pixel-wide multi-rail case. Real-device smoke remains
+pending.
+
 # Shootin’ Stick · December 27, 2026
 
 **Financial release gate PASS.** Checkpoint `shootin-stick-v1-release-20261227` identifies

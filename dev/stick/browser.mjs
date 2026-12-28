@@ -56,7 +56,7 @@ window.fixture=JSON.parse(new URLSearchParams(location.search).get('data'));awai
 export async function check({left,right,a,play,handoff,start}){
  await withTables(play,async({page,btn,shot,sent})=>{
   const p=await page(a,'practice',undefined,undefined,left)
-  await btn(p,'Practice').waitFor()
+  await btn(p,'Shoot').waitFor()
   for(const [width,height] of [[320,568],[375,667],[430,932],[844,390],[1280,800],[390,844]]){
    await p.setViewportSize({width,height})
    await p.waitForFunction(()=>document.querySelector('.stick-stage')?.offsetHeight>0)
@@ -65,18 +65,18 @@ export async function check({left,right,a,play,handoff,start}){
    assert(Math.abs(rect.width/rect.height-1184/2184)<.01)
   }
   await p.screenshot({path:path.join(tmpdir(),'stick-table.png')})
-  await btn(p,'English').tap()
+  await btn(p,'Shoot').tap();await btn(p,'English').tap()
   const dot=await p.locator('.stick-spin').boundingBox()
   await p.touchscreen.tap(dot.x+dot.width*.60,dot.y+dot.height*.35)
   await btn(p,'Done').tap()
   await shot(p)
-  await btn(p,'Practice').waitFor()
+  await btn(p,'Shoot').waitFor()
   const cmd=sent.find(c=>c.op==='play')
   assert.equal(cmd.input.angle,-Math.PI/2);assert(cmd.input.spin[0]>.1&&cmd.input.spin[1]<-.1)
   for(const op of ['Rerack','Place cue ball','Reset cue ball']){
-   await btn(p,'Practice').tap();await btn(p,op).tap()
+   await btn(p,'Shoot').tap();await btn(p,'Practice').tap();await btn(p,op).tap()
    if(op==='Place cue ball')await p.locator('canvas').tap({position:{x:85,y:250}})
-   await btn(p,'Practice').waitFor().catch(async e=>{console.log(op,await p.locator('body').innerText());throw e})
+   await btn(p,'Shoot').waitFor().catch(async e=>{console.log(op,await p.locator('body').innerText());throw e})
   }
   assert.deepEqual(sent.filter(c=>c.op==='play').map(c=>c.input.action),['shot','rerack','place','reset'])
   await p.close()
@@ -87,7 +87,7 @@ export async function check({left,right,a,play,handoff,start}){
   await review.reload()
   await review.getByText(/Replay 2\/3/).waitFor()
   await review.getByText(/Replay 3\/3/).waitFor()
-  await btn(review,'Call shot').waitFor()
+  await btn(review,'Shoot').tap();await btn(review,'Call shot').waitFor()
   assert.equal((await see(second)).watched,3)
   await btn(review,'Call shot').tap()
   await btn(review,'Ball 8').tap();await btn(review,'top left').tap()
@@ -99,7 +99,7 @@ export async function check({left,right,a,play,handoff,start}){
   console.log('PASS mid-review reload and automatic return')
   const live=await start('live')
   const firstPage=await page(live.first,'live',live.d,undefined,left)
-  await btn(firstPage,'English').waitFor()
+  await btn(firstPage,'Shoot').tap();await btn(firstPage,'English').waitFor()
   await shot(firstPage)
   await firstPage.waitForFunction(()=>!document.body.innerText.includes('Opening table')&&!document.querySelector('output'))
   await firstPage.waitForFunction(()=>/break|Scratch|table open/i.test(document.querySelector('.stick-status').innerText)&&!document.body.innerText.includes('pull back'))
