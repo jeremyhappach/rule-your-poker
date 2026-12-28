@@ -17,8 +17,8 @@ type Shot={actor:string;key:string;seq:number;label:string;before:Board;board:Bo
 type View={id:string;seq:number;turn:number;side:number;visit:number;shots:number;mode:string;paused:boolean;waiting:boolean;submit:boolean;
  board:Board;replay:Shot[];watched:number;delivery?:Shot;latest?:Shot;matchId?:string;stake:number;result?:string;reason?:string;
  table?:{finished:boolean;deadline?:number;pauseVersion:number;players:{name:string}[]}};
-type Props={id?:string;mode:'practice'|'live'|'async';userId:string;matchId?:string;onView?:(view:View)=>void;onPresented?:()=>void;onSubmitted?:()=>void};
-type Menu='practice'|'english'|'call'|'route'|'place'|null;
+type Props={id?:string;mode:'practice'|'live'|'async';userId:string;matchId?:string;onView?:(view:View)=>void;onPresented?:()=>void;onBackToLobby?:()=>void};
+type Menu='practice'|'english'|'call'|'routeStart'|'route'|'place'|null;
 const zero:Point=[0,0],up=-Math.PI/2;
 const empty:Call={ball:0,pocket:-1,route:[]};
 const clamp=(n:number)=>Math.max(0,Math.min(1,n));
@@ -36,6 +36,18 @@ export function StickBoard(props:Props){
  const [call,setCall]=useState<Call>(empty),[off,setOff]=useState(false),[placement,setPlacement]=useState<Point>();
  const [shooter,setShooter]=useState(''),[invalidPlace,setInvalidPlace]=useState(false);
  const [busy,setBusy]=useState(true),[playing,setPlaying]=useState(false),[message,setMessage]=useState('Opening table…'),[error,setError]=useState('');
+ const [submitted,setSubmitted]=useState(false);
+ const lobbyTimer=useRef<number>();
+ function backToLobby(){
+  if(lobbyTimer.current===undefined)return;
+  window.clearTimeout(lobbyTimer.current);lobbyTimer.current=undefined;
+  callbacks.current.onBackToLobby?.();
+ }
+ useEffect(()=>{
+  if(!submitted)return;
+  lobbyTimer.current=window.setTimeout(backToLobby,5000);
+  return ()=>{window.clearTimeout(lobbyTimer.current);lobbyTimer.current=undefined};
+ },[submitted]);
  const dispatch=useRef<(op:string,input?:unknown)=>void>(noop);
  const gesture=useRef<{id:number;kind:string;x:number;y:number;angle:number;power:number}|null>(null);
  const pointer=useRef<number>();
@@ -49,6 +61,9 @@ export function StickBoard(props:Props){
  const available=!!view&&!busy&&!view.waiting&&!view.result&&!view.paused&&!error;
  const ready=available&&!view.submit&&!board?.choice;
  const canShoot=ready&&!camera.exploring&&!!balls?.[0]&&valid&&!menu;
+ const editingRoute=menu==='routeStart'||menu==='route';
+ const editBalls=menu==='call'||editingRoute;
+ const canConfirm=ready&&editBalls&&valid&&!off;
  useLayoutEffect(()=>{
   if(!playing)draw(canvas.current,{balls,angle,spin,power,aim:ready,place:menu==='place',head:!practice&&board?.hand==='head',call:called?null:call});
  },[playing,board,placement,angle,spin,power,ready,menu,practice,called,call,layer]);
@@ -60,8 +75,20 @@ export function StickBoard(props:Props){
  useEffect(()=>{
   if(!layer)return;
   let active=true,running=false,dirty=false,current:View|undefined,frame=0,deadlineTimer:number|undefined,seen='',lastSeq=-1;
-  const request=(op:string,input?:unknown)=>arcadeRequest<View>({game:'shootin-stick',mode,id:current?.id??id,op,
-   ...(op==='state'?{}:{requestId:crypto.randomUUID(),seq:current?.seq,input})});
+  let closing:{seq:number;visit:number;requestId:string;label:string}|undefined,finished=false;
+  setSubmitted(false);
+  const request=(op:string,input?:unknown,key?:string)=>arcadeRequest<View>({game:'shootin-stick',mode,id:current?.id??id,op,
+   ...(op==='state'?{}:{requestId:key??crypto.randomUUID(),seq:current?.seq,input})});
+  // A reconnect can observe the handoff even if its reply never arrived.
+  // Never dismiss a newer visit, a spectator's board or an unsubmitted turn.
+  function acceptHandoff(v:View){
+   if(!closing||v.id!==id||v.matchId!==matchId||v.seq!==closing.seq+1||v.visit!==closing.visit+1||
+    v.submit||(!v.waiting&&!v.result))return false;
+   finished=true;
+   callbacks.current.onView?.(v);
+   setView(v);setMessage(closing.label);setSubmitted(true);
+   return true;
+  }
   const animate=(ms:number,paint:(t:number)=>void)=>new Promise<void>(done=>{
    const start=performance.now();
    const tick=(now:number)=>{
@@ -91,7 +118,7 @@ export function StickBoard(props:Props){
    seen=shot.key;
   }
   async function run(op:string,input?:unknown){
-   if(!active)return;
+   if(!active||finished)return;
    if(running){if(op==='state')dirty=true;return}
    running=true;
    if(op!=='state'||!current)setBusy(true);
@@ -100,6 +127,8 @@ export function StickBoard(props:Props){
     const v=await request(op,input);
     if(!active||v.seq<lastSeq)return;
     if((id&&v.id!==id)||(matchId&&v.matchId!==matchId))throw Error('Table changed. Reopen your match.');
+    if(acceptHandoff(v))return;
+    if(closing&&v.seq>closing.seq)closing=undefined;
     const changed=v.seq!==lastSeq;
     // A cancelled pointer or an incoming revision must never fire a shot.
     current=v;lastSeq=v.seq;
@@ -114,6 +143,14 @@ export function StickBoard(props:Props){
       if(ack.seq!==v.seq){dirty=true;return}
      }
     }
+    // The server closes the entire visit. Submit it even if playback stalls
+    // in a background tab. The five seconds only govern the local exit.
+    let submission:Promise<View|Error>|undefined;
+    if(mode==='async'&&callbacks.current.onBackToLobby&&v.submit&&v.turn===v.side&&!v.waiting&&!v.paused&&!v.result){
+     setBusy(true);
+     closing??={seq:v.seq,visit:v.visit,requestId:crypto.randomUUID(),label:v.delivery?.label??v.latest?.label??'Turn complete'};
+     submission=request('submit',undefined,closing.requestId).catch(e=>e instanceof Error?e:Error('Reconnect to check your turn.'));
+    }
     if(changed&&v.delivery)await show(v.delivery,'');
     else if(mode==='live'&&changed&&v.latest&&v.latest.actor!==userId)await show(v.latest,'');
     if(!active)return;
@@ -125,8 +162,11 @@ export function StickBoard(props:Props){
      setMessage(previous?(previous.actor===userId?'':'Opponent · ')+previous.label:
       (v.board.breaking?'Drag to aim · pull back to break':'Drag to aim · pull back to shoot'));
     }
-    if(op==='submit'&&mode==='async'){
-     callbacks.current.onSubmitted?.();
+    if(submission){
+     const next=await submission;
+     if(!active)return;
+     if(next instanceof Error)throw next;
+     if(!acceptHandoff(next))throw Error('Reconnect to check your turn.');
      return;
     }
     if(v.result){
@@ -160,10 +200,21 @@ export function StickBoard(props:Props){
   if(camera.zoom>1)flushSync(overhead);
   dispatch.current('play',{action:'shot',angle,power:strength,spin,place:placement,call:called?undefined:call});
  }
+ function editRoute(route:Call['route']){
+  setOff(false);setCall({...call,route});setMenu('route');
+ }
  function tapBall(n:number){
-  if(menu==='route'){
-   setCall({...call,route:[...call.route,off?'o'+n:n]});setOff(false);
-  }else setCall({...call,ball:n,route:[n]});
+  if(!editingRoute){setCall({...call,ball:n,route:[n]});return}
+  // A rail extends the preselected ball for a bank. An explicit first
+  // ball still starts a combination (or reselects the same ball once).
+  if(menu==='routeStart'&&!off)editRoute([n]);
+  else editRoute([...call.route,off?'o'+n:n]);
+ }
+ function confirmCall(){
+  if(!canConfirm)return;
+  // Keep this revision's call for aiming. Only shoot() sends it.
+  setMenu(null);
+  setMessage(balls?.[0]?'Call confirmed · Aim and pull':'Call confirmed · Place cue ball');
  }
  function down(e:PointerEvent,strip=false){
   if(!e.isPrimary||e.button!==0||!ready||camera.exploring||gesture.current||!canvas.current||!balls)return;
@@ -228,13 +279,14 @@ export function StickBoard(props:Props){
   return ()=>surface.removeEventListener('touchstart',consume);
  },[exploring]);
  const zoomLabel=Number(camera.zoom.toFixed(1))+'×';
- const editBalls=menu==='call'||menu==='route';
  const action=(action:string)=>{setMenu(null);dispatch.current('play',{action})};
+ const callText=!call.ball?'Call shot':call.pocket<0?'Ball '+call.ball+' · choose pocket':
+  !call.route.length?'Call '+call.ball+' · choose contacts for '+pocketNames[call.pocket]:describe(call);
  const status=view?.paused?'Paused':playing?message:view?.result?(view.reason==='timeout_forfeit'?'Time expired · ':'')+view.result:
-  view?.submit?message+' · Turn complete':view?.waiting?'Opponent shooting · '+message:
+  submitted?message+' · Turn sent':view?.submit?message+' · Sending turn…':view?.waiting?'Opponent shooting · '+message:
+  editBalls?(!call.ball?'Choose a ball and pocket':callText):
   menu==='place'?(invalidPlace?'Cannot place here · try clear felt':'Tap clear felt')+(board?.hand==='head'&&!practice?' behind the line':''):message;
  const contact=ready&&balls?.[0]&&!menu?guide(balls,angle).first:0;
- const callText=call.ball&&call.pocket>=0?describe(call):call.ball?'Ball '+call.ball+' · choose pocket':'Call shot';
  return <><span ref={anchor}/>{layer&&createPortal(<div className="stick" data-mode={mode}>
   {!practice&&view&&<div className="stick-players">{[view.side,1-view.side].map((n,i)=><div key={n} data-active={playing?i===(shooter===userId?0:1):!view.result&&n===view.turn}>
    <span>{i?'Opponent':!view.waiting&&!view.result&&!playing&&!view.submit?'Your turn':'You'}</span><b>{board?.groups?.[n]??'OPEN TABLE'}</b></div>)}</div>}
@@ -249,7 +301,7 @@ export function StickBoard(props:Props){
     <span>{power?Math.round(power*100)+'%':'PULL'}</span></button>}
    {!!contact&&<span className="stick-contact" aria-label={'First contact '+contact} style={{background:ballColor(contact)}}><b>{contact}</b></span>}
    {power>0&&<output>{Math.round(100*power)}%</output>}
-   {menu&&menu!=='place'&&<div className="stick-pop" role="dialog" aria-label={menu}>
+   {menu&&menu!=='place'&&<div className="stick-pop" role="dialog" aria-label={editingRoute?'route':menu}>
     {menu==='practice'&&<><strong>Practice</strong><button onClick={()=>action('rerack')}>Rerack</button>
      <button onClick={()=>action('reset')}>Reset cue ball</button><button onClick={()=>setMenu('place')}>Place cue ball</button></>}
     {menu==='english'&&<><strong>English · Follow</strong>
@@ -258,18 +310,18 @@ export function StickBoard(props:Props){
      <button onClick={()=>setSpin(zero)}>Center</button></>}
     {editBalls&&<>
      <strong>{menu==='call'?'Call a ball and pocket':'Route from the cue ball'}</strong>
-     {menu==='route'&&<small>Tap the balls and rails in order. Use Off for a deflection. Include the called ball.</small>}
+     {editingRoute&&<small>Tap rails to bank the {call.ball}. For a kick or combination, start at the cue and tap contacts in order. Use Off for a deflection.</small>}
      <div className="stick-numbers">{balls?.map((p,i)=>i>0&&<button key={i} aria-label={'Ball '+i} disabled={!p} aria-pressed={call.ball===i}
       style={{background:i>8?'linear-gradient(#fff 18%, '+ballColor(i)+' 19% 81%, #fff 82%)':ballColor(i)}} onClick={()=>tapBall(i)}><span>{i}</span></button>)}</div>
      {menu==='call'?<><div className="stick-pockets">{pocketNames.map((name:string,i:number)=><button key={name} aria-pressed={call.pocket===i} onClick={()=>setCall({...call,pocket:i})}>{name}</button>)}</div>
-      <button disabled={!call.ball||call.pocket<0} onClick={()=>{setCall({...call,route:[]});setMenu('route')}}>Add route</button></>:
-      <><div className="stick-options">{Object.entries(rails).map(([id,name])=><button key={id} onClick={()=>setCall({...call,route:[...call.route,id]})}>{String(name)} rail</button>)}</div>
-       <div className="stick-options"><button aria-pressed={off} onClick={()=>setOff(!off)}>Off</button>
-       <button onClick={()=>setCall({...call,route:call.route.slice(0,-1)})}>Undo</button>
-       <button onClick={()=>setMenu('call')}>Ball &amp; pocket</button></div></>}
-     <small>{callText}</small>
-     {valid&&<button className="stick-gold" onClick={()=>setMenu(null)}>Confirm call</button>}
-     <button onClick={()=>{setCall(empty);setMenu(null)}}>Clear call</button>
+      <button disabled={!call.ball||call.pocket<0} onClick={()=>setMenu(call.route.length===1&&call.route[0]===call.ball?'routeStart':'route')}>Add route</button></>:
+      <><div className="stick-options">{Object.entries(rails).map(([id,name])=><button key={id} disabled={off} onClick={()=>editRoute([...call.route,id])}>{String(name)} rail</button>)}</div>
+       <div className="stick-options"><button onClick={()=>editRoute([])}>Start at cue</button>
+       <button aria-pressed={off} onClick={()=>setOff(!off)}>Off</button>
+       <button disabled={!off&&!call.route.length} onClick={()=>off?setOff(false):editRoute(call.route.slice(0,-1))}>Undo</button>
+       <button disabled={off} onClick={()=>setMenu('call')}>Ball &amp; pocket</button></div></>}
+     {off?<small>Tap the ball to deflect off.</small>:!!call.ball&&call.pocket>=0&&!valid&&
+      <small>{editingRoute?'Check the contacts and finish on the '+call.ball+'.':'Choose a legal ball and route.'}</small>}
     </>}
     {!editBalls&&<button className="stick-gold" onClick={()=>setMenu(null)}>Done</button>}
    </div>}
@@ -284,10 +336,12 @@ export function StickBoard(props:Props){
     <span className="stick-zoom">{zoomLabel}</span>
     <button aria-label="Zoom in" disabled={camera.zoom>=maxZoom} onClick={()=>camera.step(1.5)}>+</button>
     <button className="stick-gold" onClick={camera.freeze}>Freeze Here</button></>:
-    error?<button onClick={()=>dispatch.current('state')}>Reconnect</button>:available&&view.submit?<button className="stick-gold" onClick={()=>dispatch.current('submit')}>Submit turn · {view.shots} {view.shots===1?'shot':'shots'}</button>:
+    error?<button onClick={()=>dispatch.current('state')}>Reconnect</button>:submitted?<button className="stick-gold" onClick={backToLobby}>Back to Lobby</button>:
     available&&board?.choice?<><button onClick={()=>action('accept')}>{board.choice==='illegal'?'Accept table':'Spot 8'}</button><button onClick={()=>action('rerack')}>Rerack</button>
      {board.choice==='illegal'&&<button onClick={()=>action('return')}>They break</button>}</>:
-    ready&&<>{menu==='place'?<button onClick={()=>setMenu(null)}>Cancel placement</button>:<>
+    ready&&<>{editBalls?<><button onClick={()=>{setCall(empty);setOff(false);setMenu(null);setMessage('Call a ball and pocket')}}>Clear call</button>
+     <button className="stick-gold" disabled={!canConfirm} onClick={confirmCall}>Confirm call</button></>:
+     menu==='place'?<button onClick={()=>setMenu(null)}>Cancel placement</button>:<>
      <button disabled={!!menu} className="stick-white" aria-label="English" onClick={()=>setMenu('english')}>{dot}</button>
      {practice?<button onClick={()=>setMenu('practice')}>Practice</button>:<>
       {board?.hand&&<button onClick={()=>setMenu('place')}>Place cue ball</button>}
@@ -299,13 +353,14 @@ export function StickBoard(props:Props){
  </div>,layer)}</>;
 }
 
-export default function Stick({userId,childId,matchId,onReviewed}:{userId:string;childId?:string;matchId?:string;onReviewed?:()=>void}){
+export default function Stick({userId,childId,matchId,onReviewed,lobbyPath='/delayed'}:{userId:string;childId?:string;matchId?:string;onReviewed?:()=>void;lobbyPath?:string}){
  const [stake,setStake]=useState<number>();
  const navigate=useNavigate();
  return <main className="arcade-run" data-shell-presentation-mode="fullscreen">
   <FullscreenGameShell className="stick-shell" title="Shootin’ Stick" description={matchId?(stake?'$'+stake:'8-ball'):'Practice'}
    activeTab="cards" setActiveTab={noop} panel={null} navigation={<Link to={matchId?'/delayed/'+matchId:'/arcade'}>{matchId?'Match home':'Arcade'}</Link>}>
-   <StickBoard id={childId} mode={matchId?'async':'practice'} {...{matchId,userId}} onView={v=>setStake(v.stake)} onPresented={onReviewed} onSubmitted={()=>navigate('/delayed/'+matchId,{replace:true})}/>
+   <StickBoard id={childId} mode={matchId?'async':'practice'} {...{matchId,userId}} onView={v=>setStake(v.stake)} onPresented={onReviewed}
+    onBackToLobby={matchId&&!onReviewed?()=>navigate(lobbyPath,{replace:true}):undefined}/>
   </FullscreenGameShell>
  </main>;
 }

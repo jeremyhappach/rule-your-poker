@@ -9,7 +9,7 @@ import {useNavigationType} from 'react-router-dom';
 import {AsyncTurnPause,turnLabel} from '@/components/delayed/AsyncTurnPause';
 import {AsyncResultLink} from '@/components/delayed/AsyncResultLink';
 import {preparedTransition} from '@/lib/delayed/preparedTransition';
-import {isLinksRound,postRoundPath,SEALED_POLICY,simultaneousCard,newSimultaneousCard,finalReviewAvailable,finalReviewLabel,bonusRoundAvailable} from '@/lib/delayed/sealedRounds';
+import {isLinksRound,postRoundPath,returnToLobbyPath,SEALED_POLICY,simultaneousCard,newSimultaneousCard,finalReviewAvailable,finalReviewLabel,bonusRoundAvailable} from '@/lib/delayed/sealedRounds';
 import {AdminBoardUndo} from '@/components/admin/AdminBoardUndo';
 import {ChessHistoryButton} from '@/components/chess/ChessHistory';
 import {CompletedMatchRecord} from '@/components/delayed/CompletedMatchRecord';
@@ -172,7 +172,7 @@ function ChildTurn({childId,matchId,userId}:{childId:string;matchId:string;userI
  const child=home?.lineup.find(c=>c.id===childId);
  useUpdates(userId,matchId,refresh,child?.game!=='ptown-words'||!!child.turnPause);
  if(!child)return error?<AsyncTurnStage matchId={matchId} title={error}/>:<AsyncTurnEntry/>;
- if(child.game==='shootin-stick')return <Suspense fallback={<AsyncTurnEntry/>}><StickTurn key={userId+':'+childId} {...{childId,matchId,userId}}/></Suspense>;
+ if(child.game==='shootin-stick')return <Suspense fallback={<AsyncTurnEntry/>}><StickTurn key={userId+':'+childId} {...{childId,matchId,userId}} lobbyPath={returnToLobbyPath(home!)}/></Suspense>;
  if(child.game==='darts')return <Suspense fallback={<AsyncTurnEntry/>}><DartsTurn key={userId+':'+childId} {...{childId,matchId,userId}}/></Suspense>;
  if(child.game==='hill-country')return <Suspense fallback={<AsyncTurnEntry/>}><LinksTurn expectedRound={expectedRound} home={home!} disc={child.config.course===BRADLEY} key={userId+':'+childId} {...{childId,matchId,userId}}/></Suspense>;
  if(child.game==='five-alive')return <FiveAliveSession key={userId+':'+childId} mode="async" id={childId} userId={userId} matchId={matchId} expectedRound={expectedRound} opponentName={home!.players.find(p=>p.id!==userId)?.name??'Opponent'}/>;

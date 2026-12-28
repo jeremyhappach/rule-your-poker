@@ -105,8 +105,11 @@ Every competitive shot after the break requires an explicit **ball** and
 numbered ball and one of six pockets for a direct shot. Highlight both
 selections and show a short, editable description clear of the aim line.
 
-For a complex shot, open **Route**. The shooter can select intermediate
-balls, specify which ball contacts which, and tap cushions in order. Support
+For a bank, **Add route** keeps the called ball as the first contact. Tap
+the cushions in order. For a kick or combination, **Start at cue** clears
+the contacts and keeps the selected ball and pocket. Tap the contacts in
+order, including the called ball. **Confirm call** closes the editor and
+keeps the declaration for aiming. Only cue release sends the shot. Support
 several contacts, a repeated cushion, and a mixture of banks, combinations
 and caroms. Identify the moving ball for each leg. Allow undo and clear.
 Reject incomplete or contradictory calls without consuming a shot.
@@ -159,13 +162,15 @@ for example **Called 3 off 5 · Wrong pocket · Alex to shoot**.
    notify the opponent, hand over control, expose partial results or settle
    the match. Reload resumes at the next earned shot without a do-over.
 2. **Finish.** A miss, foul, rules decision belonging to the other player or
-   rack-ending shot closes the turn. Show the outcome and **Submit turn**.
-   A player cannot submit early, drop a shot, replay a miss to improve it
-   or shoot again after the turn closes. Reload restores a pending submission.
+   rack-ending shot closes the turn. The client automatically submits the
+   closed turn, including after reload. A player cannot submit early, drop
+   a shot, replay a miss to improve it or shoot again after the turn closes.
 3. **Submit.** Publish the ordered turn, settled table, groups, ball-in-hand,
    next actor or terminal outcome in one transaction. One submission produces
-   one handoff or one terminal result. Duplicate taps and lost responses
-   recover the original receipt. The existing server deadline and recovery
+   one handoff or one terminal result. After confirmation and shot playback,
+   keep the outcome on the table with **Back to Lobby** for five seconds,
+   then return automatically. A lost response requires checking the saved
+   turn before returning to the lobby. The existing server deadline and recovery
    path must complete a closed turn if the player disconnects or withholds
    submission. A completed loss cannot be erased by abandoning the app.
 4. **Review.** Begin from the submitted turn's starting table. Show each

@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {free,guide,judge,made,play,rack,simulate,validCall} from './engine.mjs';
+import {describe as describeCall,free,guide,judge,made,play,rack,simulate,validCall} from './engine.mjs';
 import {stick} from '../../../server/arcade/stick.mjs';
 
 const fresh=()=>rack('12345678');
@@ -45,6 +45,28 @@ describe('Shootin’ Stick / 1',()=>{
   expect(made([hit,['rail',3,'T'],pot],direct)).toBe(false);
   expect(made([hit,['hit',3,5],pot],direct)).toBe(false);
   expect(made([hit,['rail',3,'R'],['rail',3,'B'],pot],{...direct,route:[3,'B','R']})).toBe(false);
+ });
+ it('binds the seven and bottom-right pocket to the ordered contacts, distinguishing banks from kicks',()=>{
+  const own={...open(),groups:['SOLIDS','STRIPES']};
+  const seven=['hit',0,7],top=['rail',7,'T'],pocket=['pot',7,5];
+  const bank={ball:7,pocket:5,route:[7,'T']};
+  expect(describeCall(bank)).toBe('Call 7 · top rail → bottom right');
+  expect(validCall(own,0,{...bank,route:['T']})).toBe(false);
+  expect(validCall(own,1,bank)).toBe(false);
+  for(const [route,contacts] of [
+   [[7],[seven]],
+   [[7,'T'],[seven,top]],
+   [['T',7],[['rail',0,'T'],seven]],
+   [[1,7],[['hit',0,1],['hit',1,7]]],
+   [[7,'T','L','T'],[seven,top,['rail',7,'L'],top]],
+  ] as const){
+   const call={...bank,route};
+   expect(validCall(own,0,call)).toBe(true);
+   expect(outcome([...contacts,pocket],call,own)).toMatchObject({label:'Made 7 · shoot again',pass:false});
+   expect(made([...contacts,['pot',7,4]],call)).toBe(false);
+  }
+  expect(made([['rail',0,'T'],seven,pocket],bank)).toBe(false);
+  expect(made([seven,top,pocket],{...bank,route:['T',7]})).toBe(false);
  });
  it('leaves incidental balls down without assigning groups or extending the turn',()=>{
   for(const events of [[hit,['pot',9,0]],[hit,['pot',3,2]],[hit,pot,['pot',0,3]]]){

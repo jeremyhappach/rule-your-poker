@@ -129,7 +129,12 @@ export function simulate(balls,input,frames=false){
 
 export function describe(call){
  if(!call)return 'Break'
- return 'Call '+call.ball+' · '+call.route.map(x=>rails[x]?rails[x]+' rail':typeof x==='string'?'off '+x.slice(1):x).join(' → ')+' → '+pocketNames[call.pocket]
+ const steps=call.route.map(x=>rails[x]?rails[x]+' rail':typeof x==='string'?'off '+x.slice(1):x)
+ // The heading already names the first ball on a direct shot or bank.
+ // Show the cue explicitly when contacts precede the called ball.
+ if(call.route[0]===call.ball)steps.shift()
+ else steps.unshift('cue')
+ return 'Call '+call.ball+(steps.length?' · '+steps.join(' → '):'')+' → '+pocketNames[call.pocket]
 }
 // On an open table with one entire group already down, calling eight
 // claims that group for this shot (WPA 4.4).

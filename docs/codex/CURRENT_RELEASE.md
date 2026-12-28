@@ -1,3 +1,29 @@
+# Shootin’ Stick shot calls and Async handoff · December 28, 2026 · phone smoke pending
+
+Add route used to discard the called ball. The seven-ball preview looked
+complete with just a rail, but the shot had no object-ball contact. The
+gold control reopened the selector. The previous opponent result was
+separate. A local copy of the reported position reproduced the failure
+and confirmed the corrected bank without a database repair.
+
+Live and Async keep the called ball for banks. Start at cue builds a kick
+or combination. Confirm call keeps the selection through aiming and sends
+nothing until cue release. Async automatically submits a server-closed
+turn, including on recovery. After acknowledgement and playback, Back to
+Lobby and the five-second return share the standard Async destination.
+Gameplay rules, deadlines, settlement and replay requirements are unchanged.
+
+The [touch checks](../../dev/stick/calls.mjs) cover seven routes in each
+mode. [Component tests](../../src/components/stick/Stick.test.tsx) cover
+invalid drafts, refresh, earned shots, retry, review and both exits.
+The build passed 5,325 application tests, 241 harness tests and 47 release
+checks. The three-mode Explore, aim, spin and power checks also passed.
+
+On the phone, resume the same rack, choose 7 and bottom right, tap Add
+route then top rail, and confirm. Check PULL before shooting. When a turn
+ends, check that the table stays visible until leaving or five seconds pass.
+Checkpoint `shootin-stick-calls-20261228`.
+
 # Kid accounts can save solo Links shots · December 27, 2026 · iPad smoke pending
 
 The [kid access check](../../server/kidAccess.ts) now accepts the solo Links
