@@ -1,3 +1,11 @@
+# Shootin’ Stick · Inspect aim · December 28, 2026 · device smoke pending
+
+After aiming in Shoot, switch to Explore to inspect the cue, aim line
+and first contact. Pinch, pan and tap Return. The aim should stay fixed
+to the felt. Only Shoot accepts shot input. Check that each new shot
+starts clear, even after a made call earns another shot. Placement and
+opponent playback keep their existing behavior. No rules or database changes.
+
 # Shootin’ Stick · Explore and Shoot · December 28, 2026 · device smoke pending
 
 New games use the 7-foot bar table. Existing games, pending offers and

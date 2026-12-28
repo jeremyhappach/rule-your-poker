@@ -33,6 +33,7 @@ export function StickBoard(props:Props){
  useLayoutEffect(()=>setLayer(anchor.current?.parentElement?.querySelector<HTMLElement>('[data-canonical-felt-interaction-layer]')??null),[]);
  const [view,setView]=useState<View>(),[still,setStill]=useState<Board>(),[editor,setMenu]=useState<Menu>(null);
  const [explore,setExplore]=useState(true);
+ const [inspectAim,setInspectAim]=useState(false);
  const table=tableFor(view?.version??version);
  const [angle,setAngle]=useState(up),[power,setPower]=useState(0),[spin,setSpin]=useState<Point>(zero);
  const [call,setCall]=useState<Call>(empty),[off,setOff]=useState(false),[placement,setPlacement]=useState<Point>();
@@ -63,21 +64,23 @@ export function StickBoard(props:Props){
  const available=!!view&&!busy&&!view.waiting&&!view.result&&!view.paused&&!error;
  const ready=available&&!playing&&!view.submit&&!board?.choice;
  const exploring=ready&&explore,shooting=ready&&!explore;
+ // A visible guide can follow the camera without granting shot input.
+ const aim=ready&&!!balls?.[0]&&editor!=='place'&&(shooting||inspectAim);
  const menu=shooting?editor:null;
  const canShoot=shooting&&!!balls?.[0]&&valid&&!menu;
  const editingRoute=menu==='routeStart'||menu==='route';
  const editBalls=menu==='call'||editingRoute;
  const canConfirm=ready&&editBalls&&valid&&!off;
  useLayoutEffect(()=>{
-  if(!playing)draw(canvas.current,{table,balls,angle,spin,power,aim:shooting,place:menu==='place',head:shooting&&!practice&&board?.hand==='head',call:shooting&&!called?call:null});
- },[playing,board,placement,angle,spin,power,shooting,menu,practice,called,call,layer,table]);
- useLayoutEffect(()=>{setExplore(true);overhead()},[overhead,mode,id,matchId,userId]);
+  if(!playing)draw(canvas.current,{table,balls,angle,spin:shooting?spin:zero,power,aim,place:menu==='place',head:shooting&&!practice&&board?.hand==='head',call:shooting&&!called?call:null});
+ },[playing,board,placement,angle,spin,power,aim,shooting,menu,practice,called,call,layer,table]);
+ useLayoutEffect(()=>{setExplore(true);setInspectAim(false);overhead()},[overhead,mode,id,matchId,userId]);
  function selectMode(next:boolean){
   if(!ready||next===explore)return;
   // Retire the old gesture. Only a new pull can release a preserved power setting.
   camera.stop();pointer.current=undefined;
   if(gesture.current)setPower(gesture.current.power);
-  gesture.current=null;setExplore(next);
+  gesture.current=null;setInspectAim(next&&aim);setExplore(next);
  }
  // A second finger tapping the selector during a captured drag does not
  // produce a browser click. Disarm that drag before either finger lifts.
@@ -85,7 +88,7 @@ export function StickBoard(props:Props){
   if(!e.isPrimary&&e.pointerType==='touch'){e.preventDefault();selectMode(next)}
  }
  function reset(){
-  overhead();setExplore(true);pointer.current=undefined;
+  overhead();setExplore(true);setInspectAim(false);pointer.current=undefined;
   setInvalidPlace(false);setMenu(null);setCall(empty);setOff(false);setPower(0);setSpin(zero);setPlacement(undefined);gesture.current=null;
  }
  useEffect(()=>{

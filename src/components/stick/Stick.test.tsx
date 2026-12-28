@@ -6,9 +6,11 @@ import {rack,version} from '@/lib/stick/engine.mjs';
 import Stick from './Stick';
 
 const request=vi.hoisted(()=>vi.fn());
+const draw=vi.hoisted(()=>vi.fn());
+const frame=()=>draw.mock.lastCall?.[1];
 vi.mock('@/lib/arcade/client',()=>({arcadeRequest:request}));
 vi.mock('@/integrations/supabase/client',()=>({supabase:{}}));
-vi.mock('./table.mjs',()=>({colors:[],draw:()=>{},edge:92}));
+vi.mock('./table.mjs',()=>({colors:[],draw,edge:92}));
 vi.mock('@/lib/canonicalShell/FullscreenGameShell',()=>({
  FullscreenGameShell:({children}:{children:React.ReactNode})=><div>{children}<div data-canonical-felt-interaction-layer/></div>,
 }));
@@ -30,8 +32,35 @@ async function mount(lobbyPath?:string,onReviewed?:()=>void){
  </Routes></MemoryRouter>);
  await tick();
 }
-beforeEach(()=>{vi.useFakeTimers();request.mockReset()});
+beforeEach(()=>{vi.useFakeTimers();request.mockReset();draw.mockClear()});
 afterEach(()=>{cleanup();vi.useRealTimers()});
+
+it('keeps a visible aim through camera changes and clears it on an earned shot',async()=>{
+ request.mockResolvedValue(turn);await mount();
+ expect(frame().aim).toBe(false);
+ tap('Shoot');tap('Fine aim right');
+ const {angle}=frame();
+ expect(frame().aim).toBe(true);
+ tap('Explore');tap('Zoom in');tap('Return');
+ expect(frame()).toMatchObject({aim:true,angle,call:null});
+ expect(screen.queryByRole('button',{name:'Pull down for power'})).toBeNull();
+ fireEvent.focus(window);await tick();
+ expect(frame()).toMatchObject({aim:true,angle});
+ request.mockResolvedValue({...turn,seq:turn.seq+1,shots:1});
+ fireEvent.focus(window);await tick();
+ expect(frame().aim).toBe(false);
+ expect(ops()).toEqual(['state','state','state']);
+});
+
+it('does not invent an aim while placing the cue ball',async()=>{
+ request.mockResolvedValue({...turn,board:{...board,hand:'any'}});await mount();
+ tap('Shoot');tap('Place cue ball');
+ expect(frame()).toMatchObject({place:true,aim:false});
+ tap('Explore');
+ expect(frame()).toMatchObject({place:false,aim:false});
+ tap('Shoot');
+ expect(frame()).toMatchObject({place:true,aim:false});
+});
 
 it('keeps the seven on Add route, confirms without playing and clears the call only on a new revision',async()=>{
  request.mockResolvedValue(turn);

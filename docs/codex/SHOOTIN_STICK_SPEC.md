@@ -25,7 +25,10 @@ available space in the existing game shell.
 
 - **Explore.** Start every shot here at 1×, including earned shots. Drag to
   pan, pinch or use the zoom buttons up to 4×. Return restores overhead
-  and stays in Explore. Hide all shot controls, guides, calls and the cue.
+  and stays in Explore. Start with no cue or guide. When returning from
+  Shoot, keep the visible cue, aim line and contact point on the felt for
+  inspection. Hide the shot controls and call highlights. Camera gestures
+  cannot adjust the shot. Placement and new shots start without a guide.
 - **Shoot.** Lock the camera where it is and show the cue and shot controls.
   The selector and table frame stay in place. Switching either way preserves
   the aim, power, placement, English, call and any unfinished route. A mode

@@ -41,6 +41,7 @@ await withTables(service,async({page,btn,shot,sent})=>{
    for(const name of ['Fine aim left','Fine aim right','Call shot','Freeze Here'])assert.equal(await btn(p,name).count(),0)
   }
   await checkExplore()
+  const clean=await drawing()
   {
    for(const [width,height] of [[320,568],[375,667],[430,932],[844,390],[820,1180],[1180,820],[1440,900],[390,844]]){
     await p.setViewportSize({width,height})
@@ -66,7 +67,11 @@ await withTables(service,async({page,btn,shot,sent})=>{
     assert(await p.evaluate(()=>[...document.querySelectorAll('.stick button')].every(b=>{
      const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))
     })), 'A control is obstructed at '+width)
+    const aiming=await drawing()
     await tap('Explore');await tap('Return');await checkExplore();assert.deepEqual(await frame(),full)
+    const inspecting=await drawing()
+    assert.notEqual(inspecting,clean,'The aim must remain on the table')
+    if(mode==='practice')assert.equal(inspecting,aiming,'The cue and contact point must stay put')
    }
   }
   if(mode==='practice'){
@@ -90,7 +95,6 @@ await withTables(service,async({page,btn,shot,sent})=>{
    await btn(p,'Explore').click();await btn(p,'Return').click()
    await p.setViewportSize({width:390,height:844})
   }
-  const clean=await drawing()
   await tap('Shoot')
   if(mode==='async'){
    await tap('Call shot');await tap('Ball 3');await tap('top left');await tap('Add route');await tap('top rail');await tap('Confirm call')
@@ -115,13 +119,19 @@ await withTables(service,async({page,btn,shot,sent})=>{
   await btn(p,'Return').waitFor()
   await touch('touchEnd')
   await checkExplore()
-  assert.equal(await drawing(),clean)
-  await tap('Zoom in');await tap('Return');await tap('Shoot')
+  const heldPreview=await drawing()
+  assert.notEqual(heldPreview,clean)
+  await tap('Zoom in');await tap('Return')
+  assert.equal(await drawing(),heldPreview)
+  await tap('Shoot')
   assert.equal(await drawing(),retained)
   assert.equal(plays().length,0)
   await touch('touchStart',{...pos,y:pos.y+50});await touch('touchMove',pos);await touch('touchEnd')
   assert.equal(await drawing(),configured)
   await tap('Explore')
+  const preview=await drawing()
+  assert.notEqual(preview,heldPreview,'The cue must follow the revised pull distance')
+  assert.notEqual(preview,clean)
   assert.equal(await pull.count(),0)
   const f=await frame()
   const point=(x,y,id=1)=>({x:f.x+x*f.width,y:f.y+y*f.height,id})
@@ -139,10 +149,11 @@ await withTables(service,async({page,btn,shot,sent})=>{
   near(moved.x-initial.x,-.06*f.width,2)
   near(moved.y-initial.y,-.1*f.height,2)
   assert.equal(plays().length,0)
+  assert.equal(await drawing(),preview,'Pinching and panning must leave the aim unchanged')
   await tap('Shoot')
   assert.equal(await drawing(),configured)
   for(let i=0;i<3;i++){
-   await tap('Explore');assert.equal(await drawing(),clean)
+   await tap('Explore');assert.equal(await drawing(),preview)
    await tap('Shoot');assert.equal(await drawing(),configured)
   }
   await p.screenshot({path:path.join(tmpdir(),'stick-shoot-'+mode+'.png')})
