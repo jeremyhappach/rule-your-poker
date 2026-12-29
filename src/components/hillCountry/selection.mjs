@@ -1,10 +1,13 @@
-import {MOUNT,PEORIA,COYOTE,OLMOS,isGolfRound,configuration,lengths,order,golfTees} from '../../lib/hillCountry/rounds.mjs'
+import {MOUNT,PEORIA,COYOTE,OLMOS,peoriaArea,isGolfRound,configuration,lengths,order,golfTees} from '../../lib/hillCountry/rounds.mjs'
 
+import {linksAssetURL} from '../../lib/hillCountry/assets.mjs'
+
+const [donovan,madison,kellogg,weaver]=peoriaArea
 // Original field illustrations. See the local course notes for
 // historical scorecards and the landmarks behind each small landscape.
 const courses=[
   ['Mt. Hawley','Pond carry',71,'5489ae','ffda95','39693c'],
-  ['Donovan','Historic parkland',71,'d68063','ffe2ae','95743b'],
+  ['Donovan','Historic 2014',71,'d68063','ffe2ae','95743b'],
   ['Madison','Level parkland',69,'58aab4','ffebaf','558538'],
   ['Peoria CC','River bluffs',72,'65749c','ffc997','2e6454'],
   ['Coyote Creek','Stone bridges',72,'427c88','f9d79e','497337'],
@@ -71,15 +74,14 @@ export function coursePicker(container,initial,onChange){
   make('style','',css)
   make('div','links-heading',config?'Round settings':'Choose a course')
   for(const [i,[title,desc,par]] of courses.entries()){
-   const hash=i===0?MOUNT:i===3?PEORIA:i===4?COYOTE:i===7?OLMOS:null
+   const hash=[MOUNT,donovan.hash,madison.hash,PEORIA,COYOTE,kellogg.hash,weaver.hash,OLMOS][i]
    if(config&&config.course!==hash)continue
    const btn=make('button','links-card','')
    btn.innerHTML=illustration(i)
    const copy=make('span','','',btn)
    make('b','',title,copy)
-   make('small','',hash===OLMOS?'San Antonio · Par 72 · Blue':hash?'18 holes · Par '+par:desc,copy)
-   make('em','',!hash?'Coming Soon':config?'Change':'Play ›',btn)
-   btn.disabled=!hash
+   make('small','',hash===OLMOS?'San Antonio · Par 72 · Blue':hash===donovan.hash?desc+' · Par '+par:'18 holes · Par '+par,copy)
+   make('em','',config?'Change':'Play ›',btn)
    btn.onclick=()=>{config=config?null:configuration(golfTees(hash).length===1?0:1,9,'front',hash);paint();onChange(config)}
   }
   if(!config){
@@ -98,6 +100,10 @@ export function coursePicker(container,initial,onChange){
    link('Peoria map data',import.meta.env?.DEV?'/src/lib/hillCountry/peoria-geometry.json':'/api/arcade?linksAsset=peoria-geometry-'+PEORIA).download='peoria-geometry.json'
    credit.append(' · ')
    link('Map data','/ptown-links/mount-hawley-geometry.json').download='mount-hawley-geometry.json'
+   for(const {id,title} of [madison,kellogg,weaver]){
+    credit.append(' · ')
+    link(title+' map data',linksAssetURL(id)).download=id+'-v1.json'
+   }
    return
   }
   const options=(label,field,values,labels=values)=>{

@@ -3,7 +3,7 @@ import {bradley,timberCourse,freezeDisc,discLayout} from '../frolf/competition.m
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {check,version,inside,surface,dist} from '../../src/lib/hillCountry/rules.mjs'
-import {MOUNT,PEORIA,COYOTE,OLMOS,isGolfRound,roundCard} from '../../src/lib/hillCountry/rounds.mjs'
+import {MOUNT,PEORIA,COYOTE,OLMOS,peoriaArea,isGolfRound,roundCard} from '../../src/lib/hillCountry/rounds.mjs'
 
 const count=(n,max=9999)=>Number.isInteger(n)&&n>0&&n<=max
 const vec=(v,lim=1200)=>Array.isArray(v)&&v.length===2&&v.every(n=>Number.isFinite(n)&&Math.abs(n)<=lim)
@@ -83,7 +83,13 @@ export const coyote=validatePackage(JSON.parse(readFileSync(new URL('../../src/l
 check(coyote.hash===COYOTE,'Coyote Creek survey changed')
 export const olmos=validatePackage(JSON.parse(readFileSync(new URL('../../src/lib/hillCountry/olmos-v1.json',import.meta.url))),5000000)
 check(olmos.hash===OLMOS,'Olmos Basin survey changed')
-export const courseByHash=hash=>[hill,hawley,mount,peoria,coyote,olmos,bradley,timberCourse].find(c=>c.hash===hash)
+export const areaSurveys=peoriaArea.map(({id,hash,tee,pars})=>{
+  const course=validatePackage(JSON.parse(readFileSync(new URL('../../src/lib/hillCountry/'+id+'-v1.json',import.meta.url))),5000000)
+  check(course.hash===hash&&course.id===id&&course.version===1&&course.holes.length===18&&
+    course.holes.every((h,i)=>h.tees.length===1&&h.tees[0].name===tee&&h.par===Number(pars[i])),'Regional survey changed')
+  return course
+})
+export const courseByHash=hash=>[hill,hawley,mount,peoria,coyote,olmos,...areaSurveys,bradley,timberCourse].find(c=>c.hash===hash)
 
 // Live recovery plans repeat the active hole in each future state. Bind a
 // compact reference to the immutable survey instead of copying its DEM.

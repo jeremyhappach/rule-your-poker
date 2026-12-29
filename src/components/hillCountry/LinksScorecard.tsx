@@ -2,7 +2,7 @@ import type {ChildSummary,Home} from '@/lib/delayed/client';
 import olmosCard from '@/lib/hillCountry/olmos-card.json';
 import coyoteCard from '@/lib/hillCountry/coyote-card.json';
 import peoriaCard from '@/lib/hillCountry/peoria-card.json';
-import {COYOTE,OLMOS,PEORIA,holeNumber} from '@/lib/hillCountry/rounds.mjs';
+import {COYOTE,OLMOS,PEORIA,areaCourse,holeNumber} from '@/lib/hillCountry/rounds.mjs';
 import {scoreName} from './impact.mjs';
 import {sources} from '@/lib/hillCountry/mount-hawley-v5.json';
 import {holes as originalHoles} from '@/lib/hillCountry/hill-country.json';
@@ -24,7 +24,10 @@ function linksScores({home,child,userId}:Props){
  const players=[{id:userId,name:'You',values:mine},{id:opponent.id,name:opponent.name,values:other}];
  // Thru includes sealed holes. Only the disclosed ordinals contribute strokes
  // and par, including when a Back start wraps from hole 18 to hole 1.
- const course=holes.length===1?originalHoles:child.config.course===OLMOS?olmosCard.holes:child.config.course===COYOTE?coyoteCard.holes:child.config.course===PEORIA?peoriaCard.holes:sources.scorecard.holes;
+ const regional=areaCourse(child.config.course);
+ const course=holes.length===1?originalHoles:regional?
+   Array.from(regional.pars as string,par=>({par:Number(par)})):
+   child.config.course===OLMOS?olmosCard.holes:child.config.course===COYOTE?coyoteCard.holes:child.config.course===PEORIA?peoriaCard.holes:sources.scorecard.holes;
  const leaderboard=players.map(({id,name,values})=>{
   const shown=holes.filter(n=>values.has(n));
   const strokes=sum(values);

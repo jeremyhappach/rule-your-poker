@@ -4,10 +4,18 @@ export const MOUNT='02072c3e6f8bdd66a1167808f1b10976631b01ef8b8389291164adf60185
 export const PEORIA='3c3b132c23cf66eabe63f81966346355b919f3fa9b42882496f33c9b6e5679e8'
 export const COYOTE='931653a4868b76ebe10e54000d904da688da831a0ba1d22c55939a5cc200f3fd'
 export const OLMOS='8240f5232dd2242715d136ef520e39b424c21f6e52d55b96c238c5fd8d52be2a'
-export const isGolfRound=hash=>hash===OLMOS||hash===MOUNT||hash===PEORIA||hash===COYOTE
-export const golfTitle=hash=>hash===OLMOS?'Olmos Basin':hash===COYOTE?'Coyote Creek':hash===PEORIA?'Peoria CC':'Mt. Hawley'
+// The lobby needs only the par sequence. Fetch the full survey on selection.
+export const peoriaArea=[
+  {id:'donovan',title:'Donovan 2014',tee:'Blue',pars:'453444444444434543',hash:'461398b6d3a74a55b7efd0a20d22d741b7f529a34c118e73feaa1ab77d07f665'},
+  {id:'madison',title:'Madison',tee:'Blue',pars:'454344344444344434',hash:'103eca35614b2c64fe780096250d524bfb629fecff7b79c85572621210714bb2'},
+  {id:'kellogg',title:'Kellogg',tee:'Blue',pars:'454354434453444354',hash:'cfdf58d816c501c498d44b6e52a1eb41a585e9e4f5fdacf864b9880cb8d2766b'},
+  {id:'weaverridge',title:'WeaverRidge',tee:'Gold',pars:'545344434453444435',hash:'ee5534710636db190d2d00a9ec9cd562ef3995a6453225935acc4f6d508b1616'}
+]
+export const areaCourse=hash=>peoriaArea.find(course=>course.hash===hash)
+export const isGolfRound=hash=>!!areaCourse(hash)||hash===OLMOS||hash===MOUNT||hash===PEORIA||hash===COYOTE
+export const golfTitle=hash=>areaCourse(hash)?.title??(hash===OLMOS?'Olmos Basin':hash===COYOTE?'Coyote Creek':hash===PEORIA?'Peoria CC':'Mt. Hawley')
 export const tees=['Black','White','Gold','Red']
-export const golfTees=hash=>hash===OLMOS?['Blue']:hash===COYOTE?['Black','Blue','White','Gold','Black-Blue']:hash===PEORIA?['Gold','Blue','Chairman','Green']:tees
+export const golfTees=hash=>areaCourse(hash)?[areaCourse(hash).tee]:hash===OLMOS?['Blue']:hash===COYOTE?['Black','Blue','White','Gold','Black-Blue']:hash===PEORIA?['Gold','Blue','Chairman','Green']:tees
 export const lengths=[3,6,9,18]
 export function order({rounds,side}){
   if(!lengths.includes(rounds)||!['front','back'].includes(side))throw Error('Invalid round')

@@ -1,7 +1,7 @@
 export default function LinksRules(){
   return <>
     <h3>How to play</h3>
-    <p>Play 3, 6, 9 or 18 holes at Mt. Hawley, Peoria CC, Coyote Creek or Olmos Basin. Olmos Basin uses the Blue tees (6,502 yards, par 72) and men’s stroke indexes. A Back start tees off on 10 and wraps to 1 after 18. One stake covers a multiplayer round. The lowest total wins. A tie leaves both balances unchanged.</p>
+    <p>Play 3, 6, 9 or 18 holes at Mt. Hawley, historic Donovan (2014), Madison, Peoria CC, Coyote Creek, Kellogg, WeaverRidge or Olmos Basin. Donovan, Madison, Kellogg and Olmos Basin use Blue tees. WeaverRidge uses the rated Gold tees. A Back start tees off on 10 and wraps to 1 after 18. One stake covers a multiplayer round. The lowest total wins. A tie leaves both balances unchanged.</p>
     <p>Both players get the same tee, pin and wind on each hole. In new rounds the breeze can shift between holes. Each hole closes at eight strokes.</p>
     <h3>Making a shot</h3>
     <p>Swipe left or right to aim, or use the arrows. Off the green, swipe up for more club or down for less. Tap the club to open your bag. On the green, use the bag or the arrows beside the putter to change its range.</p>

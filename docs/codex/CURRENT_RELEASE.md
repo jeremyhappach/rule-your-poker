@@ -1,3 +1,18 @@
+# P-Town Links | Four Peoria courses | December 29, 2026 | Device smoke pending
+
+Historic Donovan (2014), Madison and Kellogg use Blue. WeaverRidge uses
+the rated Gold set. All four support 3, 6, 9 and 18 from either nine.
+The [implementation report](../../dev/hill-country/peoria-batch/README.md)
+lists the evidence, hole-by-hole cards, modeled features and limitations.
+Existing course packages, mechanics and controls are unchanged.
+
+TypeScript, 5,574 application and harness tests, 174 Links checks, the
+production build and 72 local browser views passed. Each course passed
+the Live and Async rollback fixtures before and after the migration
+with no residual test users. Jeremy's device check remains pending.
+Verify the historic label, both starts and the 18-hole wrap, then check
+the existing Peoria CC and Coyote Creek rounds.
+
 # Chucky Showdown · Larger suits · December 29, 2026 · device smoke pending
 
 Arcade, Async and Live use larger red and black suit symbols on the same

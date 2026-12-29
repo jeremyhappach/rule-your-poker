@@ -40,7 +40,12 @@ it.each(['front','back'].flatMap(side=>[3,6,9,18].map(rounds=>({side,rounds}))))
  expect(screen.queryByLabelText('Stake 1')).toBeNull();
  const button=(name:string|RegExp)=>screen.getByRole('button',{name});
  expect(screen.queryByText('Hill Country')).toBeNull();
- expect(screen.getAllByText('Coming Soon')).toHaveLength(4);
+ expect(screen.queryByText('Coming Soon')).toBeNull();
+ for(const course of [/Donovan.*Historic 2014/,/Madison/,/Kellogg/,/WeaverRidge/]){
+  fireEvent.click(button(course));
+  expect(button(course.source==='WeaverRidge'?'Gold':'Blue').getAttribute('aria-pressed')).toBe('true');
+  fireEvent.click(button(/Change/));
+ }
  fireEvent.click(button(/Olmos Basin/));
  expect(button('Blue').getAttribute('aria-pressed')).toBe('true');
  expect(screen.queryByRole('button',{name:'White'})).toBeNull();

@@ -1,7 +1,7 @@
 import {BRADLEY,TIMBER,isDisc} from '../../src/lib/frolf/identity.mjs'
 import {bradley,timberCourse} from '../frolf/competition.mjs'
 import {apply,create,due,recover,uid,view} from './game.mjs'
-import {hill,mount,peoria,coyote,olmos,reference,resolveHole} from './import.mjs'
+import {hill,mount,peoria,coyote,olmos,areaSurveys,reference,resolveHole} from './import.mjs'
 import {order,configuration,isGolfRound} from '../../src/lib/hillCountry/rounds.mjs'
 import {exercise} from './practice.mjs'
 
@@ -43,7 +43,7 @@ export async function hillArcade(rpc,user,body,practiceKey){
   if(op==='lobby'){
     const {games,board,now}=await call('lobby')
     return {now,board,games:games.map(row=>({...row,mode:'arcade',name:row.name??hill.name})),
-      courses:[mount,peoria,coyote,olmos].map(({name,id,hash})=>({name,id,hash}))}
+      courses:[mount,peoria,coyote,olmos,...areaSurveys].map(({name,id,hash})=>({name,id,hash}))}
   }
   let row
   if(op==='create'){
@@ -57,7 +57,7 @@ export async function hillArcade(rpc,user,body,practiceKey){
       const s=create(body.id,user,'arcade',course===BRADLEY?bradley:timberCourse,0,0,Date.now(),first-1,cfg)
       row=await call('create',{p_state:s,p_version:course})
     }else{
-    const course=[mount,peoria,coyote,olmos].find(c=>c.hash===body.course)
+    const course=[mount,peoria,coyote,olmos,...areaSurveys].find(c=>c.hash===body.course)
     requireValid(!!course)
     const config=configuration(body.tee,body.rounds,body.side,course.hash)
     const s=create(body.id,user,'arcade',course,config.tee,0,Date.now(),order(config)[0]-1,config)

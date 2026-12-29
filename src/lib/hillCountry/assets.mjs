@@ -1,10 +1,13 @@
 import {throwMedia} from '../arcade/throwMedia.mjs'
 import {BRADLEY,CLASSIC_HASH} from '../frolf/identity.mjs'
-import {MOUNT,PEORIA,COYOTE,OLMOS,isGolfRound} from './rounds.mjs'
+import {MOUNT,PEORIA,COYOTE,OLMOS,peoriaArea,areaCourse,isGolfRound} from './rounds.mjs'
 
 // Only public course files belong here. Cache keys are content revisions.
 export const linksAssets={
   ...throwMedia,
+  ...Object.fromEntries(peoriaArea.map(({id,hash})=>[id,{
+    key:id+'-'+hash,path:'src/lib/hillCountry/'+id+'-v1.json',type:'application/json'
+  }])),
   classic:{key:'bradley-1998-'+CLASSIC_HASH,path:'src/lib/hillCountry/bradley-1998.json',type:'application/json'},
   bradley:{key:'bradley-'+BRADLEY,path:'dev/frolf/bradley/ledgestone-2025.json',type:'application/json'},
   olmos:{key:'olmos-'+OLMOS,path:'src/lib/hillCountry/olmos-v1.json',type:'application/json'},
@@ -29,7 +32,8 @@ const surveys=new Map()
 export function loadMount(){return loadSurvey(MOUNT)}
 export function loadSurvey(hash){
   if(!isGolfRound(hash))throw Error('Unknown course revision')
-  const [asset,id,version]=hash===OLMOS?['olmos','olmos-basin',1]:
+  const regional=areaCourse(hash)
+  const [asset,id,version]=regional?[regional.id,regional.id,1]:hash===OLMOS?['olmos','olmos-basin',1]:
     hash===COYOTE?['coyote','coyote-creek',1]:
     hash===PEORIA?['peoria','country-club-of-peoria',1]:['map','mount-hawley',5]
   if(surveys.has(hash))return surveys.get(hash)

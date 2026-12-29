@@ -1,0 +1,118 @@
+{
+  "d0air.jpg": {
+    "url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-9974615,4976032,-9973415,4977272/1200x1240.jpg?collection=naip&item=il_m_4008912_sw_16_1_20140724_20141029&assets=image&bidx=1&bidx=2&bidx=3&coord_crs=epsg%3A3857&dst_crs=epsg%3A3857",
+    "sha256": "f581f6e78926fe26280a46f3e2187cdbf4a17dd690a62bdc152ab21fa3a6f0fc"
+  },
+  "d4008912_s_2012.jpg": {
+    "url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-9974615,4976032,-9973415,4977272/1200x1240.jpg?collection=naip&item=il_m_4008912_sw_16_1_20120620_20120820&assets=image&bidx=1&bidx=2&bidx=3&coord_crs=epsg%3A3857&dst_crs=epsg%3A3857",
+    "sha256": "ecaa76689ca01ef53effe0bc5300b67ac4f3b2d76db3b2083af82574d11efbbb"
+  },
+  "dortho.jpg": {
+    "url": "https://gis.peoriacounty.gov/arcgis/rest/services/RL/Orthos2011/MapServer/export?bbox=-9974615,4976032,-9973415,4977272&bboxSR=3857&imageSR=3857&size=1200,1240&format=jpg&f=image",
+    "sha256": "e5bd1e337530fe29436e9cfa43eef998caf92fe057811c0e4e35be14d3fcb5ad"
+  },
+  "d15.jpg": {
+    "url": "https://gis.peoriacounty.gov/arcgis/rest/services/RL/Orthos2015/MapServer/export?bbox=-9974615,4976032,-9973415,4977272&bboxSR=3857&imageSR=3857&size=1200,1240&format=jpg&f=image",
+    "sha256": "cebfaa7c1a7fae9a21ebfc82e2510a2e798c8dc530b9a96064fa3fc64cceeb0f"
+  },
+  "m0air.jpg": {
+    "url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-9978975,4965425,-9977255,4966595/1720x1170.jpg?collection=naip&item=il_m_4008919_se_16_060_20250701&assets=image&bidx=1&bidx=2&bidx=3&coord_crs=epsg%3A3857&dst_crs=epsg%3A3857",
+    "sha256": "1a9b341c716ca228f61b1d0dd0e0024276a647a7030377fbb1c31b35243a026e"
+  },
+  "k0air.jpg": {
+    "url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-9979918,4979404,-9978668,4981034/1250x1630.jpg?collection=naip&item=il_m_4008911_se_16_060_20250814&assets=image&bidx=1&bidx=2&bidx=3&coord_crs=epsg%3A3857&dst_crs=epsg%3A3857",
+    "sha256": "e714d63d9afabc260a6d4e30fe769ea36d652033edceaccdba3b350215af8ab2"
+  },
+  "wnorth.jpg": {
+    "url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-9981769,4975527,-9979769,4976277/2000x750.jpg?collection=naip&item=il_m_4008911_se_16_060_20250814&assets=image&bidx=1&bidx=2&bidx=3&coord_crs=epsg%3A3857&dst_crs=epsg%3A3857",
+    "sha256": "88bc320c01fdcfe22e08ceac79860eb477c31e40f6bf082afe1b2aad820012ca"
+  },
+  "wsouth.jpg": {
+    "url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-9981769,4974177,-9979769,4975527/2000x1350.jpg?collection=naip&item=il_m_4008919_ne_16_060_20250701&assets=image&bidx=1&bidx=2&bidx=3&coord_crs=epsg%3A3857&dst_crs=epsg%3A3857",
+    "sha256": "0b25e1e885a8293adca9ff9aef6a547b7da44418d6a998ad05b6b6c1ab5b696a"
+  },
+  "m4008919_s_2023.jpg": {
+    "url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-9978975,4965425,-9977255,4966595/1720x1170.jpg?collection=naip&item=il_m_4008919_se_16_030_20230725_20240209&assets=image&bidx=1&bidx=2&bidx=3&coord_crs=epsg%3A3857&dst_crs=epsg%3A3857",
+    "sha256": "58c6da0c97bf07e79acad8b10b90e3db8c872f536d7ee773af7c58d428b85738"
+  },
+  "k4008911_s_2023.jpg": {
+    "url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-9979918,4979404,-9978668,4981034/1250x1630.jpg?collection=naip&item=il_m_4008911_se_16_030_20230725_20240209&assets=image&bidx=1&bidx=2&bidx=3&coord_crs=epsg%3A3857&dst_crs=epsg%3A3857",
+    "sha256": "8978c4c81694079e72be0aedd66128a3c5e030a3c135ace99e97286e34a2c629"
+  },
+  "w4008911_s_2023.jpg": {
+    "url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-9981769,4975277,-9979769,4976277/2000x1000.jpg?collection=naip&item=il_m_4008911_se_16_030_20230725_20240209&assets=image&bidx=1&bidx=2&bidx=3&coord_crs=epsg%3A3857&dst_crs=epsg%3A3857",
+    "sha256": "f63ed2e74fb7053fe207f19385fe6e1fd4cf33eaf9a152f4bbf723cd8598aac1"
+  },
+  "w4008919_n_2023.jpg": {
+    "url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-9981769,4974177,-9979769,4975677/2000x1500.jpg?collection=naip&item=il_m_4008919_ne_16_030_20230725_20240209&assets=image&bidx=1&bidx=2&bidx=3&coord_crs=epsg%3A3857&dst_crs=epsg%3A3857",
+    "sha256": "964d7d8e20c8646fb1a737f514ad1a9d7f6422a8989097d795d06aa9f5a754b3"
+  },
+  "m0.jpg": {
+    "url": "https://ppdgolf.org/wp-content/uploads/PPD_Golf_Scorecard-Madison_12x4.5_021926-scaled.jpg",
+    "sha256": "ee0ac9bcd66c8588514acebcfde91c1934d4e2d7e2aca3613fb27f7d9e6a0276"
+  },
+  "m1.jpg": {
+    "url": "https://ppdgolf.org/wp-content/uploads/PPD_Golf_Scorecard-Madison_12x4.5_0219262-scaled.jpg",
+    "sha256": "9614fbd52ef8dd9caf8d3a438beeabb10563c812113cdef13fea7672cd25fa47"
+  },
+  "k0.jpg": {
+    "url": "https://ppdgolf.org/wp-content/uploads/PPD_Golf_Scorecard-Kellogg_12x4.5_02192026-scaled.jpg",
+    "sha256": "05dda00c3600a38802b95a54bc4080463b81e51b4b0753d21fd51a116f78a40c"
+  },
+  "k1.jpg": {
+    "url": "https://ppdgolf.org/wp-content/uploads/PPD_Golf_Scorecard-Kellogg_12x4.5_021920262-scaled.jpg",
+    "sha256": "efd9abe6b36ef3b1b545a48f9d6b75affa52a8eeffcab12e55fffd5e8f2f5bbe"
+  },
+  "wr.png": {
+    "url": "https://www.weaverridge.com/images/pictures/weaver-scorecard.png",
+    "sha256": "6812a997d1354fcd28cc053c15caf46959e2e7dcea62b0d134368cdb1905abde"
+  },
+  "dg.html": {
+    "url": "https://offcourse.co/courses/scorecard/leo-donovan-golf-course/",
+    "sha256": "e4fd7b6cb29124df454acfb4cd08f20d17e115bba97ba2bef0c96d3534294592"
+  },
+  "df.html": {
+    "url": "https://gcr.foretee.com/golf-course-scorecard/illinois/peoria/usa/leo-donovan-golf-course%2C-closed-2014/4600/",
+    "sha256": "cd4310fe0ad45818a4e714c54ca49920bfa2005cfe569724fd368222367b2355"
+  },
+  "ddem.tif": {
+    "url": "https://gis.peoriacounty.gov/arcgis/rest/services/Elevation/peoriadtm/ImageServer/exportImage?bbox=-9974615,4976032,-9973415,4977272&bboxSR=3857&imageSR=3857&size=1200,1240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+    "sha256": "953cd7e5dfe0a35605695f53a640e3c8f6a40b87f64a99320c49eaba5a4e051f"
+  },
+  "mdem.tif": {
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-9978975,4965425,-9977255,4966595&bboxSR=3857&imageSR=3857&size=1720,1170&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+    "sha256": "ab3c87254ad454869824afefae5981b7c3602bc9a73b6313c41a0baeb008eb26"
+  },
+  "kdem.tif": {
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-9979918,4979404,-9978668,4981034&bboxSR=3857&imageSR=3857&size=1250,1630&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+    "sha256": "bb4447991d54558a075cbd98893b0a0c811098b4a5ea74cab19a01a876b89136"
+  },
+  "wdem.tif": {
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-9981769,4974177,-9979769,4976277&bboxSR=3857&imageSR=3857&size=2000,2100&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+    "sha256": "a890b81a49aed8307c09dfa70db69a6cc63756eee029effc9cae5f3467b8ce96"
+  },
+  "mortho.jpg": {
+    "url": "https://gis.peoriacounty.gov/arcgis/rest/services/RL/Orthos2024/MapServer/export?bbox=-9978975,4965425,-9977255,4966595&bboxSR=3857&imageSR=3857&size=1720,1170&format=jpg&f=image",
+    "sha256": "3b0e44e18672ca7477f612e27a5efa64896e678d6b0308706fbb722d14e46ffd"
+  },
+  "kortho.jpg": {
+    "url": "https://gis.peoriacounty.gov/arcgis/rest/services/RL/Orthos2024/MapServer/export?bbox=-9979918,4979404,-9978668,4981034&bboxSR=3857&imageSR=3857&size=1250,1630&format=jpg&f=image",
+    "sha256": "194291eac518a5563dc65d276f3780309470bccc2b4dc8cf83f330a35d0cf73a"
+  },
+  "wortho.jpg": {
+    "url": "https://gis.peoriacounty.gov/arcgis/rest/services/RL/Orthos2024/MapServer/export?bbox=-9981769,4974177,-9979769,4976277&bboxSR=3857&imageSR=3857&size=2000,2100&format=jpg&f=image",
+    "sha256": "a29d65ff8d967ca324531c7a023b5a1bf71679d8bc5d4a1acb933043104bad12"
+  },
+  "m.osm": {
+    "url": "https://api.openstreetmap.org/api/0.6/map?bbox=-89.651,40.675,-89.624,40.690",
+    "sha256": "65d75aca55bb44e1481a8f8f5ab2c301c0ac263bdfb9bbd44f0de9708bfbff83"
+  },
+  "k.osm": {
+    "url": "https://api.openstreetmap.org/api/0.6/map?bbox=-89.662,40.768,-89.633,40.799",
+    "sha256": "43d72f00adea92bb56aa1d5adfdd1b2534639e632327037a1f2ddb906684dbbe"
+  },
+  "w.osm": {
+    "url": "https://api.openstreetmap.org/api/0.6/map?bbox=-89.669,40.740,-89.648,40.756",
+    "sha256": "dc726c0ce036401cfef2250f5a1a75f41b8765ff4dcc5c75d47e1edd88388ea2"
+  }
+}

@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import handler from '../../api/arcade';
 import middleware from '../../middleware';
 import {linksAssets,linksAssetURL,loadMount} from '../../src/lib/hillCountry/assets.mjs';
-import {mount,peoria,coyote} from './import.mjs';
+import {mount,peoria,coyote,areaSurveys} from './import.mjs';
 
 async function request(method:string,url:string){
   const headers:Record<string,string>={};
@@ -37,7 +37,7 @@ it.each(Object.entries(linksAssets))('serves only the checked-in %s revision',as
     const geometry=JSON.parse(res.body.toString());
     expect(geometry.holes.map((h:any)=>h.green)).toEqual(survey.holes.map((h:any)=>h.green));
   }
-  const digest=survey?survey.hash:name==='map'?mount.hash:bradleyCourse||name==='olmos'||name==='peoria'||name==='coyote'
+  const digest=survey?survey.hash:name==='map'?mount.hash:bradleyCourse||areaSurveys.some(({id})=>id===name)||name==='olmos'||name==='peoria'||name==='coyote'
     ?createHash('sha256').update(JSON.stringify(JSON.parse(res.body.toString()))).digest('hex')
     :createHash('sha256').update(res.body).digest('hex').slice(0,12);
   expect(asset.key.endsWith('-'+digest)).toBe(true);
