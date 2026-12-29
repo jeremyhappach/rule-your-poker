@@ -1,4 +1,6 @@
-// War Drive presentation only. Survey stations are ten meters apart, in local
+import {paintFront} from './streetArt.mjs';
+
+// Street presentation only. Survey stations are ten meters apart, in local
 // east/north/up meters. Lateral setbacks are scaled to the three playable lanes.
 export function createWarScene(survey,art,draw){
  return streetScene(survey,art,draw,null);
@@ -6,17 +8,22 @@ export function createWarScene(survey,art,draw){
 export function createMainScene(survey,art,draw,driveEnd){
  return streetScene(survey,art,draw,driveEnd);
 }
-function streetScene({route,buildings,junctions,diamonds,sites,mainContinuation},art,draw,driveEnd){
+function streetScene({route,buildings,junctions,diamonds,sites,school,mainContinuation},art,draw,driveEnd){
  const {box,plane,polygon,worldText,glow,sprite}=draw;
  const signs=Object.fromEntries(Object.entries(art).map(([name,url])=>{
   const asset=new Image();asset.src=url;return [name,asset];
  }));
+ const paint=draw.paintFront??paintFront;
+ for(const [,,,name,w,h] of sites??[])if(w)signs[name]=paint(name,w,h);
+ if(school)signs[school.name]=paint(school.name,school.width,school.height);
  const crossStreets=junctions.filter(([,name])=>/Grand|Prospect|Central|Wisconsin/.test(name));
  const model=(s)=>{
   const i=Math.max(0,Math.min(route.length-2,Math.floor(s/10))),u=s/10-i;
   const a=route[i],b=route[i+1];
   return [a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u];
  };
+ // Keep the sunset in the west as the bluff road bends from north to west.
+ const panorama=sites?1:1.5;
  let local=false;
  let eye,fx,fy,cos,sin,distance;
  const cache=new Map();
@@ -35,8 +42,8 @@ function streetScene({route,buildings,junctions,diamonds,sites,mainContinuation}
   if(!q){
    const p=model(distance+z),dx=p[0]-eye[0],dy=p[1]-eye[1];
    q=[dx*fy-dy*fx,p[2]-eye[2],dx*fx+dy*fy,1,0];
-   // Rotate each road slice about its own tangent on the Farmington turn.
-   if(sites){
+   // Rotate each slice along its local tangent, including the Grand Blvd bend.
+   if(z!==0){
     const a=model(distance+z-6),b=model(distance+z+6),u=b[0]-a[0],v=b[1]-a[1],len=Math.hypot(u,v);
     q[3]=(u*fx+v*fy)/len;q[4]=(v*fx-u*fy)/len;
    }
@@ -49,7 +56,7 @@ function streetScene({route,buildings,junctions,diamonds,sites,mainContinuation}
   const g=c.createLinearGradient(0,0,0,horizon+26);
   for(const [v,col] of [[0,'#101e36'],[.36,'#344267'],[.69,'#ae6570'],[.89,'#ffab6e'],[1,'#f9c78a']])g.addColorStop(v,col);
   c.fillStyle=g;c.fillRect(0,0,w,h);
-  c.fillStyle='#ffdf9f';c.beginPath();c.arc(w*.68,horizon-18,w*.067,0,Math.PI*2);c.fill();
+  c.fillStyle='#ffdf9f';c.beginPath();c.arc(w*.68/panorama,horizon-18,w*.067/panorama,0,Math.PI*2);c.fill();
   for(let i=0;i<25;i++){
    c.fillStyle=i%2?'#ffd2a931':'#4d426540';
    c.beginPath();c.ellipse((i*153)%w,horizon*(.5+(i*31%42)/100),w*(.045+(i%6)*.03),1+i%4,-.03,0,Math.PI*2);c.fill();
@@ -214,6 +221,7 @@ function streetScene({route,buildings,junctions,diamonds,sites,mainContinuation}
    for(const side of [-1,1]){
     plane(4.32*side,76*side,z,z+5,-.13,wooded?'#465745':'#4e5050',-.3);
     plane(4.36*side,5.7*side,z,z+5,-.03,wooded?'#817a6c':'#a99989',-.1);
+    if(side>0&&s>=school.station-85&&s<1230)continue; // Clear the campus frontage.
     if(s>105&&s%20===0&&z>0&&!besideLandmark(s,side,0)){
      const h=9+((s/20+side)%5);
      // Canopy behind the lots, and well back of the ball fields.
@@ -247,6 +255,13 @@ function streetScene({route,buildings,junctions,diamonds,sites,mainContinuation}
     }
    }
   }
+  const schoolZ=school.station-d;
+  if(schoolZ> -24&&schoolZ<165){
+   const side=Math.sign(school.offset);
+   for(let i=-25;i<15;i+=5)plane(5.7*side,42*side,schoolZ+i,schoolZ+i+5,-.04,'#71804b',.01);
+   plane(5.7*side,14*side,schoolZ-3,schoolZ+1,.005,'#ccad8c',.03);
+   sprite(signs[school.name],side*(11+school.width/2),0,schoolZ,school.width,school.height);
+  }
   ballfields(d);
   for(const [at,name] of junctions){
    const z=at-d;if(z<-20||z>170)continue;
@@ -268,7 +283,7 @@ function streetScene({route,buildings,junctions,diamonds,sites,mainContinuation}
     }
     for(let stripe=-6;stripe<=6;stripe++)plane(side*4.7,side*6.1,z+stripe*.94,z+stripe*.94+.42,.02,'#f5ddad',.06);
    }
-   signal(z+span+1,name.includes('Wisconsin')?'Wisconsin Ave':name.split(' / ')[0]);
+   if(z+span>4)signal(z+span+1,name.includes('Wisconsin')?'Wisconsin Ave':name.split(' / ')[0]);
   }
   for(const b of buildings){
    const z=b[0]-d;if(z>145||z< -24)continue;
@@ -337,7 +352,7 @@ function streetScene({route,buildings,junctions,diamonds,sites,mainContinuation}
    const z=at-d;if(z< -20||z>145)continue;
    const side=Math.sign(r),w=Math.min(17,depth*.45),l=Math.min(42,len*.84);
    const x=side*(Math.max(6.4,(Math.abs(r)-depth*.5)*.6)+w/2);
-   const h=levels?Math.min(35,levels*3.15):at<840?8+id%9:4+id%4;
+   const h=levels?Math.min(35,levels*3.15):at<840&&len>=10?8+id%9:4+id%4;
    const brick=['#aa7255','#936457','#76585b','#b69478','#835957','#886b64'][id%6];
    box(x,0,z,w,h,l,[brick,'#5d5259','#684b4c']);
    box(x,h,z,w+.17,.31,l+.15,['#513e42','#b39981','#846d63']);
@@ -352,7 +367,7 @@ function streetScene({route,buildings,junctions,diamonds,sites,mainContinuation}
   }
   // Face the illustrated frontages toward the camera. Ground the signs at
   // their mapped station, with setbacks scaled for the three-lane view.
-  for(const [at,r,,name] of sites){
+  for(const [at,r,,name,w,h] of sites){
    const z=at-d;if(z< -22||z>146)continue;
    const side=Math.sign(r);
    if(name==="Duck's"){
@@ -365,15 +380,35 @@ function streetScene({route,buildings,junctions,diamonds,sites,mainContinuation}
     sprite(signs[name],-16.4,0,z,21,18);
     sprite(signs.gateway,-11.4,0,z-38,11.6,5.8);
    }else{
-    const courthouse=name==='Courthouse',w=courthouse?24:11,h=courthouse?17:10;
-    const x=side*(6.4+w/2);
-    box(x,0,z,w,h,10,['#ad8669','#efc99a','#734f46']);
-    for(let y=1;y<h-1;y+=2.8)box(x,y,z-5.12,w*.91,1.6,.16,['#35414a','#81716c','#444455']);
-    const neon=courthouse?'#f8dfab':'#ffe48e';
-    box(x,3.22,z-5.5,w,2.25,1.58,courthouse?steel:['#842e2d','#fa9567','#7a3840']);
-    worldText(courthouse?'PEORIA COUNTY':name.toUpperCase(),x,3.85,z-6.4,1.55,neon,'Georgia');
+    // Leave room to see the next storefront past the Madison marquee.
+    const edge=side*(name==='Madison'?10:6),x=edge+side*w/2;
+    const depth=name==='Madison'?6:Math.min(19,w*.85),glass=name==='Becker';
+    const wall=glass?'#244764':name==='Père Marquette'?'#603937':'#785754';
+    plane(edge,edge+side*w,z-1,z+depth,.01,'#2a1f2b66',.04);
+    polygon([[edge,0,z],[edge,h*.91,z],[edge,h*.91,z+depth],[edge,0,z+depth]],wall);
+    if(z<75)for(let y=1;y<h*.9-1.5;y+=3.15){
+     for(let i=1;i<depth-2;i+=3.4){
+      polygon([[edge,y,z+i],[edge,y+1.6,z+i],[edge,y+1.6,z+i+2],[edge,y,z+i+2]],glass?'#5688a0':'#383342');
+     }
+    }
+    sprite(signs[name],x,0,z,w,h);
    }
   }
  }
- return {begin,project,sky,roadside:sites?mainStreet:roadside,car};
+ return {begin,project,sky,roadside:sites?mainStreet:roadside,car,panorama,
+  get pan(){return sites?0:Math.min(panorama-1,Math.max(0,Math.atan2(fy,-fx)*.44));},
+  get caption(){
+   if(school)return distance>school.station-110&&distance<school.station-6?'Washington School →':'';
+   if(distance>700)return '';
+   // Identify the closest visible frontage on each side in the existing HUD.
+   let left='',right='';
+   for(const [at,r,,name] of sites){
+    if(at>distance+105)break;
+    if(at<distance+16)continue;
+    if(r<0&&!left)left='← '+name;
+    if(r>0&&!right)right=name+' →';
+   }
+   return left&&right?left+' · '+right:left||right;
+  }
+ };
 }

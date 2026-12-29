@@ -1,3 +1,13 @@
+# River City Run · Downtown and Washington School · December 29, 2026 · device smoke pending
+
+[Main Street to Duck’s](RIVER_MAIN_DUCKS.md) adds six illustrated downtown
+landmarks and redraws the Apollo, courthouse and Madison. Check both sides
+of Jefferson and Madison in the first 20 seconds. On [War Drive to
+Crusens](RIVER_WAR_DRIVE.md) watch the road curve left, with Washington
+School on the right around 1:11–1:18 before Grand Boulevard. The courses
+keep their existing controls, clocks, scoring, obstacles and finishes.
+Checkpoint `river-landmarks-bend-20261229`.
+
 # P-Town Links · Olmos Basin · December 29, 2026 · device smoke pending
 
 Olmos Basin in San Antonio joins Arcade, Live and Async with the redesigned

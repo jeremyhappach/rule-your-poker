@@ -609,7 +609,7 @@ let width = 0, height = 0, focal = 0, pointer = null, lastFrame = null, faces = 
 const nightBackdrop=document.createElement('canvas'), lampHalo=document.createElement('canvas');
 function bakeNightScenery(dpr) {
   // Static river, skyline and lamp sprite are rasterized once per resize, never per frame.
-  nightBackdrop.width=Math.round(width*dpr); nightBackdrop.height=Math.round(height*dpr);
+  nightBackdrop.width=Math.round(width*dpr*(street?.panorama??1)); nightBackdrop.height=Math.round(height*dpr);
   const c=nightBackdrop.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0);
   const horizon=height*.36-focal*Math.tan(.13), sky=c.createLinearGradient(0,0,0,horizon+20);
   sky.addColorStop(0,'#08101e'); sky.addColorStop(.7,'#17263b'); sky.addColorStop(1,'#364250');
@@ -652,7 +652,7 @@ function bakeNightScenery(dpr) {
   for(let i=0;i<30;i++) { c.fillStyle=i%3?'#a27c4a':'#e5ad63'; c.fillRect(i*width/29,horizon+1,2,2); }
   c.fillStyle='#7592a41b';
   for(let i=0;i<55;i++) c.fillRect((i*71)%Math.max(1,width),horizon+14+(i*i*7)%(height-horizon),12+(i%9)*4,1);
-  if(street)street.sky(c,width,height,horizon);
+  if(street)street.sky(c,width*street.panorama,height,horizon);
   lampHalo.width=64; lampHalo.height=64;
   const l=lampHalo.getContext('2d'), halo=l.createRadialGradient(32,32,1,32,32,32);
   halo.addColorStop(0,'#ffd99ce0'); halo.addColorStop(.15,'#ffc67870'); halo.addColorStop(.45,'#efa34828'); halo.addColorStop(1,'#e6983000');
@@ -667,7 +667,10 @@ function resize() {
   focal = Math.min(width, height * .9);
   bakeNightScenery(dpr);
 }
-const resizeObserver=new ResizeObserver(()=>{resize();render();});resizeObserver.observe(game);
+function refreshScene(){resize();render();}
+const resizeObserver=new ResizeObserver(refreshScene);resizeObserver.observe(game);
+// A restored 2D surface is empty, including the cached backdrop.
+for(const surface of [canvas,nightBackdrop,lampHalo])surface.addEventListener('contextrestored',refreshScene);
 let soundedHits=0;
 function unlockAudio(){send({kind:'unlock'});}
 function tableSound(type){send({kind:'sound',type});}
@@ -1067,13 +1070,15 @@ function cachedMaintenanceCart(x,y,duck,hit){
  faces.push(...cartFaces);
 }
 function sprite(image,x,y,z,w,h){
- const p=camera([x,y,z]);if(p[2]<2||!image.naturalWidth)return;
+ const p=camera([x,y,z]);if(p[2]<2||!(image.naturalWidth??image.width))return;
  const k=focal/p[2];
  faces.push({depth:p[2]-.5,layer:1,sprite:[image,width/2+p[0]*k-w*k/2,height*.36-p[1]*k-h*k,w*k,h*k]});
 }
 function drawScene() {
   const night=visualMode==='night';
-  if(night) ctx.drawImage(nightBackdrop,0,0,width,height);
+  const distance = state.distance;
+  if(street)street.begin(distance);
+  if(night) ctx.drawImage(nightBackdrop,-width*(street?.pan??0),0,width*(street?.panorama??1),height);
   else {
     const sky = ctx.createLinearGradient(0,0,0,height);
     sky.addColorStop(0,'#0e181f'); sky.addColorStop(.44,'#25363b'); sky.addColorStop(.45,'#0e1b21'); sky.addColorStop(1,'#081014');
@@ -1083,8 +1088,7 @@ function drawScene() {
     for (let i=0;i<18;i++) { const h=9+(i*17%39); ctx.fillRect(i*width/17,horizon-h,width/22,h+10); }
   }
   faces.length=0;faceCursor=0;
-  const distance = state.distance;
-  if(street){street.begin(distance);street.roadside();}
+  if(street)street.roadside();
   // Segments keep distant geometry correctly sorted behind near objects.
   for (let worldZ = Math.floor((distance-(street?30:8))/4)*4; worldZ < Math.min(distance+205,pokerCards?DRIVE_SECONDS*SPEED+205:867+LANDMARK_OFFSET); worldZ+=4) {
     const near=worldZ-distance, far=near+4;
@@ -1197,8 +1201,8 @@ function render() {
   if(pokerCards){
     const d=state.distance;
     const area=d<840?'Downtown':d<2330?'West Bluff':d<2930?'Bradley University':d<3048.5?'Farmington Rd ↱':d<3550?'Bradley Park':'Duck’s';
-    setText(document.getElementById('modeLabel'),(d<3048.5?'Main St':'Farmington Rd')+' / '+area);
-  }
+    setText(document.getElementById('modeLabel'),street.caption||(d<3048.5?'Main St':'Farmington Rd')+' / '+area);
+  }else if(street)setText(document.getElementById('modeLabel'),street.caption||'War Drive / Peoria');
   const running=state.phase==='running';
   game.style.touchAction=['running','approach','arrival'].includes(state.phase)?'none':'pan-y';
   ui.pickup.hidden=state.phase==='ready'||state.phase==='casino';setText(ui.pickup,points(state.finalScore!==null?state.finalScore:scoreFor(state).total)+' points');

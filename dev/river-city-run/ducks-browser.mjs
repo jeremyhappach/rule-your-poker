@@ -59,13 +59,14 @@ try{
     await page.waitForTimeout(150)
   }
   const original=createRun(r.id,r.owner,0,'main-ducks')
-  for(const [time,name] of [[0,'start'],[2.2,'court'],[66,'hill'],[157.28,'one-world'],[159.2,'university'],[161.2,'bradley'],[200.65,'turn'],[203,'junction'],[220,'park'],[238,'finish'],[243.1,'arrival']]){
+  for(const [time,name] of [[0,'start'],[2.2,'court'],[9,'commerce'],[11,'becker'],[17.2,'hotel'],[18.8,'madison'],[21.15,'hoops'],[30.5,'bison'],[42.8,'coffee'],[66,'hill'],[157.28,'one-world'],[159.2,'university'],[161.2,'bradley'],[200.65,'turn'],[203,'junction'],[220,'park'],[238,'finish'],[243.1,'arrival']]){
     at=time*1000
     r=original
     for(const a of paths.raised.filter(a=>a.at<=time))r=applyIntent(r,{type:'input',...a},a.at*1000)
     r=recoverRun(r,at)
     await refresh()
     await shot(name)
+    if(name==='hotel')assert.equal(await frame.locator('#modeLabel').textContent(),'← Père Marquette · Madison →')
   }
   at=248000;r={...arrive(),id:r.id,owner:r.owner}
   await refresh()
@@ -93,8 +94,32 @@ try{
   await frame.locator('#leaveButton').click()
   await frame.locator('#retryButton').click()
   await page.getByRole('heading',{name:'Main Street to Duck’s'}).waitFor()
+  const war=JSON.parse(readFileSync(new URL('war-paths.json',import.meta.url)))
+  for(const [width,height] of [[390,844],[820,1180]]){
+    const west=createRun(randomUUID(),randomUUID(),0,'war-drive')
+    at=0;r=west
+    await page.setViewportSize({width,height})
+    await page.goto(origin+'dev/river-city-run/index.html?run='+west.id)
+    await frame.locator('.brand').waitFor()
+    for(const time of [69,72,74.5,76,79,82]){
+      at=time*1000
+      r=west
+      for(const a of war.raised.filter(a=>a.at<=time))r=applyIntent(r,{type:'input',...a},a.at*1000)
+      r=recoverRun(r,at)
+      await refresh()
+      const sky=await frame.locator('#scene').evaluate(async canvas=>{
+        const ctx=canvas.getContext('2d')
+        if(ctx.isContextLost())await new Promise(resolve=>canvas.addEventListener('contextrestored',resolve,{once:true}))
+        const [red,,blue]=ctx.getImageData(1,1,1,1).data
+        return blue>red&&blue>25
+      })
+      assert.ok(sky,'Expected the dusk sky at '+time+'s on '+width+'px')
+      await shot('war-'+width+'-'+time)
+      assert.equal(await frame.locator('#modeLabel').textContent(),time>=72&&time<=76?'Washington School →':'War Drive / Peoria')
+    }
+  }
   assert.deepEqual(errors,[])
-  console.log('PASS Main Street, landmarks, arrival, video poker, hold, draw and leaderboard')
+  console.log('PASS Main Street, landmarks, arrival, video poker, hold, draw, leaderboard and Washington School bend')
 }catch(error){console.error(error);throw error}finally{
   await browser.close()
   server.httpServer.close()

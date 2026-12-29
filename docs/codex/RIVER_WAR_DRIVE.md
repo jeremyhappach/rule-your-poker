@@ -17,6 +17,7 @@ ends. There is no additional driving or score for entering the lot.
 
 | Station | OSM feature | Location relative to the player |
 | ---: | --- | --- |
+| 1,171 m | [Washington School](https://www.openstreetmap.org/way/64330504) | Right, on the bend before Grand Blvd |
 | 1,236.6 m | [Grand Blvd](https://www.openstreetmap.org/node/1202687728) | Signal at the bend |
 | 1,590.4 m | [Emo’s Dairy Mart](https://www.openstreetmap.org/way/63874780) | Left, southeast corner, 29 m before the crossing |
 | 1,619 m | [Prospect Rd](https://www.openstreetmap.org/node/236813868) | Westbound signal |
@@ -60,6 +61,21 @@ colors and unnamed buildings are stylized. The game uses original illustrated
 elevations, with no third-party photographs bundled. Keep `crusens.svg` at 2:1
 with the ground at the bottom for the course tile and finish. The freestanding
 `crusensMarquee.svg` has its own pole and position in `warScenery.mjs`.
+
+## Washington School bend
+
+The [county aerial](https://gis.peoriacounty.gov/arcgis/rest/services/RL/Orthos2024/MapServer/export?bbox=-89.5722968,40.7291861,-89.5646032,40.7342739&bboxSR=4326&imageSR=3857&size=880,765&format=jpg&f=image)
+and [campus outline](https://www.openstreetmap.org/way/974674542) place the
+school on the outside of the left bend. The route crosses North Grand
+Boulevard here. The approach caption uses Washington School from about
+1:11 to 1:18. The entrance carries the [district's current name, Reservoir
+Gifted Academy](https://www.peoriapublicschools.org/o/rga/page/welcome).
+See the [city record of the name change](https://www.peoriagov.org/Archive/ViewFile/Item/650#page=3).
+
+The school station and signed offset in the survey locate the building.
+The setback, windows, entrance and sign are stylized for the three-lane view.
+Like Farmington, each road segment turns with the surveyed centerline.
+The sunset moves across the view as the cart heads west.
 
 ## Landmark references
 

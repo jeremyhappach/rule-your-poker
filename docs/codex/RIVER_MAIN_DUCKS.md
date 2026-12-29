@@ -24,6 +24,22 @@ cart’s clock. Signs and buildings can come into view before their station.
 | 3:23 | 3,049 | [Turn right at the signal](https://www.openstreetmap.org/node/1216899386). Descend roughly 25 m, curving west with [Bradley Park](https://peoriaparks.org/places/parks/bradley-park/) on the right. [Turn and bend aerial](https://gis.peoriacounty.gov/arcgis/rest/services/RL/Orthos2024/MapServer/export?bbox=-89.6270483,40.6990859,-89.6198517,40.7031741&bboxSR=4326&imageSR=3857&size=940,702&format=jpg&f=image) |
 | 4:03 | 3,618 | [Duck’s](https://crusenspeoria.com/ducks/) on the left, about 17 m south of the road centre. [Location](https://www.openstreetmap.org/node/14021385701) and [finish aerial](https://gis.peoriacounty.gov/arcgis/rest/services/RL/Orthos2024/MapServer/export?bbox=-89.6264016,40.7020122,-89.6243184,40.7030478&bboxSR=4326&imageSR=3857&size=640,418&format=jpg&f=image). |
 
+### Downtown from the driver's seat
+
+| Main Street block | Left | Right |
+| --- | --- | --- |
+| Adams to Jefferson | [Apollo](https://www.meanwhilebackinpeoria.com/blog/2018/9/22/the-marty-monologues-update-the-apollo-theatre) | [County courthouse](https://qclightsllc.com/blog/lighting-up-history-qc-lights-installs-gemstone-permanent-lighting-at-the-peoria-county-courthouse) |
+| Jefferson to Madison | [Becker Building, 401 Main](https://www.hgsuw.com/News-and-Views-Aug-2015.pdf#page=2) | [416 Main](https://hubercommercial.net/property/416-main-former-commerce-building/) |
+| Madison to Monroe | [Père Marquette](https://www.jtcampo.com/project-pere-marquette-historical) | [Madison Theatre](https://www.meanwhilebackinpeoria.com/blog/2018/5/3/places-in-peoria-the-madison-theater), then [Hoops](https://peoria.org/listing/hoops-pub-and-pizza/) |
+| Monroe to Perry | [Neon Bison](https://www.theneonbison.com/about) | |
+| Perry to Glendale | | [Intuition Coffee](https://www.intuitioncoffee.com/about-us) |
+
+The course label identifies the nearest approaching landmark on each side.
+Check the opening view, the towers around 0:09, the hotel opposite the
+theatre at 0:17, Hoops at 0:21, Neon Bison at 0:30 and Intuition at 0:43.
+The drawings in [streetArt.mjs](../../src/lib/riverCityRun/streetArt.mjs)
+use simplified elevations and lettering to keep these details legible.
+
 ### Timing and illustration
 
 15 metres per second for 239.7 seconds covers 3,595.5 m. The existing
@@ -45,7 +61,8 @@ The route stores east, north and [Peoria County terrain](https://gis.peoriacount
 in metres every 10 m, plus draw distance. West Main beyond the turn uses
 reversed ways 1528735800 and 105679133. Junctions store station, label,
 side (zero for both), node and signal flag. Sites store station, signed
-offset, source ID and name. Buildings use station, offset, length, depth,
+offset, source ID and name, plus drawn width and height for downtown
+frontages. Buildings use station, offset, length, depth,
 way and mapped floors. Each offset is signed relative to the local heading,
 positive to the right.
 
