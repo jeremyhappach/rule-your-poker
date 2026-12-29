@@ -1,4 +1,4 @@
-import {MOUNT,PEORIA,isGolfRound,configuration,lengths,order,golfTees} from '../../lib/hillCountry/rounds.mjs'
+import {MOUNT,PEORIA,COYOTE,isGolfRound,configuration,lengths,order,golfTees} from '../../lib/hillCountry/rounds.mjs'
 
 // Seven original field illustrations. See the local course notes for
 // historical scorecards and the landmarks behind each small landscape.
@@ -69,7 +69,7 @@ export function coursePicker(container,initial,onChange){
   make('style','',css)
   make('div','links-heading',config?'Round settings':'Choose a course')
   for(const [i,[title,desc,par]] of courses.entries()){
-   const hash=i===0?MOUNT:i===3?PEORIA:null
+   const hash=i===0?MOUNT:i===3?PEORIA:i===4?COYOTE:null
    if(config&&config.course!==hash)continue
    const btn=make('button','links-card','')
    btn.innerHTML=illustration(i)
@@ -90,6 +90,8 @@ export function coursePicker(container,initial,onChange){
    link('© OpenStreetMap contributors','https://www.openstreetmap.org/copyright')
    credit.append(' · ')
    link('ODbL 1.0','https://opendatacommons.org/licenses/odbl/1-0/')
+   credit.append(' · ')
+   link('Coyote Creek map data',import.meta.env?.DEV?'/src/lib/hillCountry/coyote-geometry.json':'/api/arcade?linksAsset=coyote-geometry-'+COYOTE).download='coyote-geometry.json'
    credit.append(' · ')
    link('Peoria map data',import.meta.env?.DEV?'/src/lib/hillCountry/peoria-geometry.json':'/api/arcade?linksAsset=peoria-geometry-'+PEORIA).download='peoria-geometry.json'
    credit.append(' · ')
@@ -113,7 +115,7 @@ export function coursePicker(container,initial,onChange){
   options('Holes','rounds',lengths)
   options('Start on','side',['front','back'],['Front','Back'])
   const tees=golfTees(config.course)
-  options('Tees','tee',[0,1,2,3],tees)
+  options('Tees','tee',tees.map((_,i)=>i),tees)
   const line=make('div','links-summary','')
   function summary(){
     const ns=order(config)

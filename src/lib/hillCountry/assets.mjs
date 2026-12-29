@@ -1,12 +1,14 @@
 import {throwMedia} from '../arcade/throwMedia.mjs'
 import {BRADLEY,CLASSIC_HASH} from '../frolf/identity.mjs'
-import {MOUNT,PEORIA,isGolfRound} from './rounds.mjs'
+import {MOUNT,PEORIA,COYOTE,isGolfRound} from './rounds.mjs'
 
 // Only public course files belong here. Cache keys are content revisions.
 export const linksAssets={
   ...throwMedia,
   classic:{key:'bradley-1998-'+CLASSIC_HASH,path:'src/lib/hillCountry/bradley-1998.json',type:'application/json'},
   bradley:{key:'bradley-'+BRADLEY,path:'dev/frolf/bradley/ledgestone-2025.json',type:'application/json'},
+  coyoteGeometry:{key:'coyote-geometry-'+COYOTE,path:'src/lib/hillCountry/coyote-geometry.json',type:'application/json'},
+  coyote:{key:'coyote-'+COYOTE,path:'src/lib/hillCountry/coyote-v1.json',type:'application/json'},
   peoriaGeometry:{key:'peoria-geometry-'+PEORIA,path:'src/lib/hillCountry/peoria-geometry.json',type:'application/json'},
   peoria:{key:'peoria-'+PEORIA,path:'src/lib/hillCountry/peoria-v1.json',type:'application/json'},
   map:{key:'mount-'+MOUNT,path:'src/lib/hillCountry/mount-hawley-v5.json',type:'application/json'},
@@ -26,13 +28,14 @@ const surveys=new Map()
 export function loadMount(){return loadSurvey(MOUNT)}
 export function loadSurvey(hash){
   if(!isGolfRound(hash))throw Error('Unknown course revision')
-  const peoria=hash===PEORIA
+  const [asset,id,version]=hash===COYOTE?['coyote','coyote-creek',1]:
+    hash===PEORIA?['peoria','country-club-of-peoria',1]:['map','mount-hawley',5]
   if(surveys.has(hash))return surveys.get(hash)
   // Share the survey across snapshots and replays. A failed download is retryable.
-  const pending=fetch(linksAssetURL(peoria?'peoria':'map')).then(async response=>{
+  const pending=fetch(linksAssetURL(asset)).then(async response=>{
     if(!response.ok)throw Error('Course download failed')
     const course=await response.json()
-    if(course.id!==(peoria?'country-club-of-peoria':'mount-hawley')||course.version!==(peoria?1:5)||course.holes?.length!==18)throw Error('Unknown course revision')
+    if(course.id!==id||course.version!==version||course.holes?.length!==18)throw Error('Unknown course revision')
     return {...course,hash}
   }).catch(error=>{surveys.delete(hash);throw error})
   surveys.set(hash,pending)

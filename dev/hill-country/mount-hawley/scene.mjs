@@ -351,6 +351,7 @@ export async function surveyScene(skyImage='/prairie-sky.png',treeImage='/canopy
     g.drawImage(surface,left,bottom,width,height)
     h.scene.crowns.forEach(([x,y,r],i)=>g.drawImage(leaves(i),x-r,y-r,r*2,r*2))
     for(const t of h.tees){
+      if(t.name==='Black-Blue')continue // Combo reuses an existing set of markers.
       const color={Blue:'#3183ec',Chairman:'#da8850',Green:'#125c40',Black:'#192531',White:'#fffce0',Gold:'#ffbf29',Red:'#dc4222'}[t.name]
       for(const side of [-1,1])ellipse(g,t.at[0]+3*side,t.at[1],.89,.89,color)
     }
@@ -466,7 +467,8 @@ export async function surveyScene(skyImage='/prairie-sky.png',treeImage='/canopy
     g.lineTo(fx,fy-pole+cloth*.64)
     g.fill()
     if(b.ground==='tee'){
-      const color={Blue:'#3183ec',Chairman:'#da8850',Green:'#125c40',Black:'#202430',White:'#fffde8',Gold:'#ffc32d',Red:'#cc341d'}[h.tee.name]
+      const marker=h.tee.name==='Black-Blue'?h.tees.find(t=>t.yards===h.tee.yards):h.tee
+      const color={Blue:'#3183ec',Chairman:'#da8850',Green:'#125c40',Black:'#202430',White:'#fffde8',Gold:'#ffc32d',Red:'#cc341d'}[marker.name]
       for(const side of [-1,1]){
         const [u,v]=screen([h.tee.at[0]+3*side,h.tee.at[1]])
         ellipse(g,u+3,v+3,7,2,'#1b2d1366')

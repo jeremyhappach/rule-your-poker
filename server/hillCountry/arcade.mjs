@@ -1,8 +1,8 @@
 import {BRADLEY,TIMBER,isDisc} from '../../src/lib/frolf/identity.mjs'
 import {bradley,timberCourse} from '../frolf/competition.mjs'
 import {apply,create,due,recover,uid,view} from './game.mjs'
-import {hill,mount,peoria,reference,resolveHole} from './import.mjs'
-import {order,configuration} from '../../src/lib/hillCountry/rounds.mjs'
+import {hill,mount,peoria,coyote,reference,resolveHole} from './import.mjs'
+import {order,configuration,isGolfRound} from '../../src/lib/hillCountry/rounds.mjs'
 import {exercise} from './practice.mjs'
 
 const args={
@@ -36,14 +36,14 @@ export async function hillArcade(rpc,user,body,practiceKey){
     requireValid((body.frolf===true||body.frolf===undefined)&&Number.isSafeInteger(body.revision)&&body.revision>=0)
     // Abandon is pinned to the owner and stored course, including a lobby resume.
     const version=body.frolf===true?BRADLEY:(await call('read')).state.h.hash
-    requireValid(body.frolf===true||version===mount.hash||version===peoria.hash)
+    requireValid(body.frolf===true||isGolfRound(version))
     const row=await call(op,{p_revision:body.revision,p_version:version})
     return {id:row.state.id,phase:row.state.phase,revision:row.revision}
   }
   if(op==='lobby'){
     const {games,board,now}=await call('lobby')
     return {now,board,games:games.map(row=>({...row,mode:'arcade',name:row.name??hill.name})),
-      courses:[mount,peoria].map(({name,id,hash})=>({name,id,hash}))}
+      courses:[mount,peoria,coyote].map(({name,id,hash})=>({name,id,hash}))}
   }
   let row
   if(op==='create'){
@@ -57,7 +57,7 @@ export async function hillArcade(rpc,user,body,practiceKey){
       const s=create(body.id,user,'arcade',course===BRADLEY?bradley:timberCourse,0,0,Date.now(),first-1,cfg)
       row=await call('create',{p_state:s,p_version:course})
     }else{
-    const course=body.course===peoria.hash?peoria:mount
+    const course=body.course===coyote.hash?coyote:body.course===peoria.hash?peoria:mount
     requireValid(body.course===course.hash)
     const config=configuration(body.tee,body.rounds,body.side,course.hash)
     const s=create(body.id,user,'arcade',course,config.tee,0,Date.now(),order(config)[0]-1,config)

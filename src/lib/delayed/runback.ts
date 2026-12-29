@@ -1,7 +1,7 @@
 import type {Home} from './client';
 import {SEALED_POLICY} from './sealedRounds';
 import {ADJUSTABLE_LOFT,isHistoricBradley,BRADLEY,discConfig,FIXED_PUTT,PARK_WOODS} from '@/lib/frolf/identity.mjs';
-import {isGolfRound,configuration,lengths} from '@/lib/hillCountry/rounds.mjs';
+import {isGolfRound,configuration,lengths,golfTees} from '@/lib/hillCountry/rounds.mjs';
 import {isTerrainFlight} from '@/lib/hillCountry/rules.mjs';
 import {competitionConfig,type MegaCompetitionConfig} from '@/lib/megaCardGolf/competition';
 import {MEGA_RULESET,MEGA_SEQUENTIAL_RULESET,MEGA_STAND_PAT_RULESET,type CourseConfig} from '@/lib/megaCardGolf/config';
@@ -111,7 +111,7 @@ export function reviewConfiguration(entry:InviteEntry,caps:Capabilities,realMone
   rules=discConfig(Number(saved.rounds),String(saved.side),String(saved.course));
  }else if(entry.game==='hill-country'){
   if(!record(saved)||!isGolfRound(saved.course)||!lengths.includes(saved.rounds)||!['front','back'].includes(String(saved.side))||
-    ![0,1,2,3].includes(Number(saved.tee))||saved.pin!==0)return {issue:'Choose a Links round for the new match.'};
+    !golfTees(saved.course)[Number(saved.tee)]||saved.pin!==0)return {issue:'Choose a Links round for the new match.'};
   rules=configuration(Number(saved.tee),Number(saved.rounds),String(saved.side),String(saved.course));
  }
  if(entry.game==='mega-card-golf'){

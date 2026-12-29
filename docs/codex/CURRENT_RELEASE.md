@@ -1,3 +1,7 @@
+# P-Town Links · Coyote Creek · December 28, 2026 · device smoke pending
+
+[Coyote Creek v1](../../dev/hill-country/coyote/README.md) uses the 6,667-yard rated card, five choices and 90 openings. Check a Black-Blue invitation from acceptance to resume, a Back 18 wrap, the two targets on the shared green and the drop on 17. Compare the Arcade, Live and Async cards.
+
 # P-Town Links · Putter selection · December 28, 2026 · device smoke pending
 
 On the green, swiping up or down keeps the selected putter. Check a short

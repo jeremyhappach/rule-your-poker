@@ -1,0 +1,260 @@
+{
+  "course": "Coyote Creek Golf Club",
+  "location": "Bartonville, Illinois",
+  "source": "CDGA 90 / USGA 7706, Ariad rated rows",
+  "units": "yards",
+  "holes": [
+    {
+      "number": 1,
+      "par": 4,
+      "yards": {
+        "black": 336,
+        "blue": 309,
+        "white": 285,
+        "gold": 247,
+        "black-blue": 336
+      },
+      "handicap": {
+        "men": 15
+      }
+    },
+    {
+      "number": 2,
+      "par": 4,
+      "yards": {
+        "black": 435,
+        "blue": 414,
+        "white": 402,
+        "gold": 318,
+        "black-blue": 414
+      },
+      "handicap": {
+        "men": 1
+      }
+    },
+    {
+      "number": 3,
+      "par": 5,
+      "yards": {
+        "black": 546,
+        "blue": 524,
+        "white": 494,
+        "gold": 438,
+        "black-blue": 546
+      },
+      "handicap": {
+        "men": 7
+      }
+    },
+    {
+      "number": 4,
+      "par": 4,
+      "yards": {
+        "black": 307,
+        "blue": 285,
+        "white": 260,
+        "gold": 231,
+        "black-blue": 307
+      },
+      "handicap": {
+        "men": 13
+      }
+    },
+    {
+      "number": 5,
+      "par": 4,
+      "yards": {
+        "black": 369,
+        "blue": 345,
+        "white": 330,
+        "gold": 280,
+        "black-blue": 369
+      },
+      "handicap": {
+        "men": 3
+      }
+    },
+    {
+      "number": 6,
+      "par": 3,
+      "yards": {
+        "black": 160,
+        "blue": 133,
+        "white": 114,
+        "gold": 83,
+        "black-blue": 160
+      },
+      "handicap": {
+        "men": 9
+      }
+    },
+    {
+      "number": 7,
+      "par": 4,
+      "yards": {
+        "black": 320,
+        "blue": 295,
+        "white": 265,
+        "gold": 180,
+        "black-blue": 320
+      },
+      "handicap": {
+        "men": 11
+      }
+    },
+    {
+      "number": 8,
+      "par": 4,
+      "yards": {
+        "black": 264,
+        "blue": 258,
+        "white": 250,
+        "gold": 208,
+        "black-blue": 264
+      },
+      "handicap": {
+        "men": 17
+      }
+    },
+    {
+      "number": 9,
+      "par": 4,
+      "yards": {
+        "black": 449,
+        "blue": 419,
+        "white": 349,
+        "gold": 319,
+        "black-blue": 419
+      },
+      "handicap": {
+        "men": 5
+      }
+    },
+    {
+      "number": 10,
+      "par": 4,
+      "yards": {
+        "black": 404,
+        "blue": 368,
+        "white": 358,
+        "gold": 270,
+        "black-blue": 368
+      },
+      "handicap": {
+        "men": 4
+      }
+    },
+    {
+      "number": 11,
+      "par": 3,
+      "yards": {
+        "black": 141,
+        "blue": 136,
+        "white": 128,
+        "gold": 122,
+        "black-blue": 141
+      },
+      "handicap": {
+        "men": 12
+      }
+    },
+    {
+      "number": 12,
+      "par": 5,
+      "yards": {
+        "black": 563,
+        "blue": 527,
+        "white": 496,
+        "gold": 414,
+        "black-blue": 563
+      },
+      "handicap": {
+        "men": 16
+      }
+    },
+    {
+      "number": 13,
+      "par": 3,
+      "yards": {
+        "black": 200,
+        "blue": 189,
+        "white": 166,
+        "gold": 118,
+        "black-blue": 200
+      },
+      "handicap": {
+        "men": 6
+      }
+    },
+    {
+      "number": 14,
+      "par": 5,
+      "yards": {
+        "black": 589,
+        "blue": 523,
+        "white": 502,
+        "gold": 412,
+        "black-blue": 523
+      },
+      "handicap": {
+        "men": 10
+      }
+    },
+    {
+      "number": 15,
+      "par": 4,
+      "yards": {
+        "black": 375,
+        "blue": 356,
+        "white": 331,
+        "gold": 273,
+        "black-blue": 375
+      },
+      "handicap": {
+        "men": 18
+      }
+    },
+    {
+      "number": 16,
+      "par": 4,
+      "yards": {
+        "black": 434,
+        "blue": 407,
+        "white": 371,
+        "gold": 306,
+        "black-blue": 407
+      },
+      "handicap": {
+        "men": 2
+      }
+    },
+    {
+      "number": 17,
+      "par": 4,
+      "yards": {
+        "black": 344,
+        "blue": 317,
+        "white": 300,
+        "gold": 255,
+        "black-blue": 344
+      },
+      "handicap": {
+        "men": 14
+      }
+    },
+    {
+      "number": 18,
+      "par": 4,
+      "yards": {
+        "black": 431,
+        "blue": 384,
+        "white": 336,
+        "gold": 295,
+        "black-blue": 384
+      },
+      "handicap": {
+        "men": 8
+      }
+    }
+  ]
+}

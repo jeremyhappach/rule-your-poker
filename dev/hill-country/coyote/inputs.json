@@ -1,0 +1,46 @@
+{
+  "naip0.jpg": {
+    "url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-9988625,4956967,-9987345,4958167/1600x1500.jpg?collection=naip&item=il_m_4008927_nw_16_060_20250701&assets=image&bidx=1&bidx=2&bidx=3&coord_crs=epsg%3A3857&dst_crs=epsg%3A3857",
+    "sha256": "fbb65886555b8b88c32dd7b19a0ddbc040738c2edd19bc67122fc913c7a2971c"
+  },
+  "naip1.jpg": {
+    "url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-9988625,4956967,-9987345,4958167/1600x1500.jpg?collection=naip&item=il_m_4008919_sw_16_060_20250701&assets=image&bidx=1&bidx=2&bidx=3&coord_crs=epsg%3A3857&dst_crs=epsg%3A3857",
+    "sha256": "6c7c0b74c9637da8edb0b206f688c34981bbb87b27214c5100a86a748540848d"
+  },
+  "usgs.tif": {
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-9988625%2C4956967%2C-9987345%2C4958167&bboxSR=3857&imageSR=3857&size=1024%2C960&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+    "sha256": "f516e06d475c88ecc5cb8714749f28efcd9ecedea5eb9efe97f30aa237aefc1f"
+  },
+  "dtm.tif": {
+    "url": "https://gis.peoriacounty.gov/arcgis/rest/services/Elevation/peoriadtm/ImageServer/exportImage?bbox=-9988625%2C4956967%2C-9987345%2C4958167&bboxSR=3857&imageSR=3857&size=1024%2C960&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+    "sha256": "e1f4ea5a11a71c596cdf599b315cfdd126bee31770e32f230c585587ea4401f9"
+  },
+  "osm.xml": {
+    "url": "https://api.openstreetmap.org/api/0.6/map?bbox=-89.739,40.614,-89.707,40.640",
+    "sha256": "4f86967bb8a170cd566ff155e9d489dd5cfed8d7b8fa4b62e519f6dddc829abd"
+  },
+  "county-small.jpg": {
+    "url": "https://gis.peoriacounty.gov/arcgis/rest/services/RL/Orthos2024/MapServer/export?bbox=-9988625%2C4956967%2C-9987345%2C4958167&bboxSR=3857&imageSR=3857&size=1600%2C1500&format=jpg&f=image",
+    "sha256": "529b6f64fe26dfba7d31b338450a207594fcdc1305200e5cc5d6a6daa81400e5"
+  },
+  "tnm.json": {
+    "url": "https://tnmaccess.nationalmap.gov/api/v1/products?bbox=-89.729,40.624,-89.718,40.632&datasets=Digital%20Elevation%20Model%20%28DEM%29%201%20meter&outputFormat=JSON",
+    "sha256": "f7a5c2fab1870adac89b33d88e18815c48a37bf384bfb9d4cd184043ca5361b7"
+  },
+  "naip23-00.jpg": {
+    "url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-9988625,4957567,-9987985,4958167/1600x1500.jpg?collection=naip&item=il_m_4008919_sw_16_030_20230719_20240209&assets=image&bidx=1&bidx=2&bidx=3&coord_crs=epsg%3A3857&dst_crs=epsg%3A3857",
+    "sha256": "53ca53f7218f8951cd99a5a1b7dc33ef672d2dc3ccce7513a5d7d2cb3303507a"
+  },
+  "naip23-01.jpg": {
+    "url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-9987985,4957567,-9987345,4958167/1600x1500.jpg?collection=naip&item=il_m_4008919_sw_16_030_20230719_20240209&assets=image&bidx=1&bidx=2&bidx=3&coord_crs=epsg%3A3857&dst_crs=epsg%3A3857",
+    "sha256": "86a184ea46578558f53153dfbc75ee676a5645cea40466406b81583e60beaa51"
+  },
+  "naip23-10.jpg": {
+    "url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-9988625,4956967,-9987985,4957567/1600x1500.jpg?collection=naip&item=il_m_4008919_sw_16_030_20230719_20240209&assets=image&bidx=1&bidx=2&bidx=3&coord_crs=epsg%3A3857&dst_crs=epsg%3A3857",
+    "sha256": "05ec175c6eb0e42f2dff1f435ca8b702896deb9b603511292720272ceb0f0ae1"
+  },
+  "naip23-11.jpg": {
+    "url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-9987985,4956967,-9987345,4957567/1600x1500.jpg?collection=naip&item=il_m_4008919_sw_16_030_20230719_20240209&assets=image&bidx=1&bidx=2&bidx=3&coord_crs=epsg%3A3857&dst_crs=epsg%3A3857",
+    "sha256": "0a2dbd05166682b6f67eb2d942f7d274b866942c38088d42cfb66da28dc4d1a3"
+  }
+}

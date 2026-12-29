@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import handler from '../../api/arcade';
 import middleware from '../../middleware';
 import {linksAssets,linksAssetURL,loadMount} from '../../src/lib/hillCountry/assets.mjs';
-import {mount} from './import.mjs';
+import {mount,peoria,coyote} from './import.mjs';
 
 async function request(method:string,url:string){
   const headers:Record<string,string>={};
@@ -31,7 +31,13 @@ it.each(Object.entries(linksAssets))('serves only the checked-in %s revision',as
   expect(res.headers['Cache-Control']).toContain('immutable');
   expect(res.body.equals(readFileSync(asset.path))).toBe(true);
   const bradleyCourse=name==='bradley'||name==='classic';
-  const digest=name==='map'?mount.hash:bradleyCourse
+  // ODbL extracts are served under the revision of the matching survey.
+  const survey=name==='coyoteGeometry'?coyote:name==='peoriaGeometry'?peoria:null;
+  if(survey){
+    const geometry=JSON.parse(res.body.toString());
+    expect(geometry.holes.map((h:any)=>h.green)).toEqual(survey.holes.map((h:any)=>h.green));
+  }
+  const digest=survey?survey.hash:name==='map'?mount.hash:bradleyCourse||name==='peoria'||name==='coyote'
     ?createHash('sha256').update(JSON.stringify(JSON.parse(res.body.toString()))).digest('hex')
     :createHash('sha256').update(res.body).digest('hex').slice(0,12);
   expect(asset.key.endsWith('-'+digest)).toBe(true);
