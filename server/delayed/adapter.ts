@@ -121,7 +121,8 @@ export async function transition(row:Child,intent:Intent,rpc:Rpc):Promise<Transi
   if(!row.sealed)throw Error('delayed:wrong_flow');
   const {linksStep,compactBoard,hydrateBoard}=await import('../hillCountry/async.mjs');
   if(!s.board)s.segmentStartedAt=now;
-  const next=linksStep(hydrateBoard(s.board),row.config,row.id,row.actor,intent,now,expiry,s.round,s.segmentStartedAt??0);
+  const prior=s.attempts.find(a=>a.actor===actor(s)&&(a.board as {card?:{bag?:string[]}})?.card?.bag)?.board as {card?:{bag?:string[]}}|undefined;
+  const next=linksStep(hydrateBoard(s.board),row.config,row.id,row.actor,intent,now,expiry,s.round,s.segmentStartedAt??0,prior?.card?.bag);
   s.board=compactBoard(next,(row.config as Record<string,number>).tee);
   if((s.board as Record<string,unknown>).phase==='stage_complete'){await complete(s,row,now,rpc);advanced=true;}
   return {state:s,advanced,at,forfeit:false};

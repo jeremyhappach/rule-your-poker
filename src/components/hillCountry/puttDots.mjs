@@ -117,3 +117,30 @@ export function puttDots(c,h,from,screen,intervals,pixel,clip){
     ctx.restore()
   }
 }
+
+// Away from the ball-to-cup putting line each cell has its own downhill
+// vector. Sample the actual relief once, then animate in projected pixels.
+export function terrainDots(c,h,points,screen,pixel,clip,gradient=rollGrade){
+  const lanes=[]
+  for(const p of points){
+    const center=screen(p)
+    if(lanes.some(q=>dist(center,q.center)<31*pixel))continue
+    const [gx,gy]=gradient(h,p),slope=Math.hypot(gx,gy)
+    const [x,y]=center
+    const [u,v]=screen([p[0]-gx*.1,p[1]-gy*.1])
+    const norm=Math.hypot(u-x,v-y)
+    const flat=slope<=.05||norm<.00001
+    lanes.push({center,dx:flat?0:(u-x)/norm,dy:flat?0:(v-y)/norm,
+      rate:flat?0:speed(slope),phase:.3+lanes.length%3*.2})
+  }
+  if(!lanes.length)return
+  return (time,ctx=c)=>{
+    ctx.save();clip(ctx);ctx.lineCap='round'
+    for(const {center:[x,y],dx,dy,rate,phase} of lanes){
+      const t=(phase+rate*time/24000)%1
+      const offset=(t-.5)*24*pixel
+      dot(ctx,x+dx*offset,y+dy*offset,2.55*pixel,dx,dy,Math.min(1,t*5,(1-t)*5),pixel)
+    }
+    ctx.restore()
+  }
+}

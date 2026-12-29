@@ -1,7 +1,8 @@
 import {add,sub,dot,norm,mul,cross,up,mesh,lerp,tau,display} from './mesh.mjs'
 import {classicMesh,followPassage} from './historic.mjs'
 import {timberField} from '../../lib/frolf/field.mjs'
-import {bag,unit,clamp,dist,feet} from '../../lib/frolf/course.mjs'
+import {discFor} from '../../lib/frolf/discs.mjs'
+import {unit,clamp,dist,feet} from '../../lib/frolf/course.mjs'
 import {woods,drawBasket,basketPoint} from './woods.mjs'
 import {discMesh,player} from './player.mjs'
 import {mix,ease} from '../hillCountry/tracking.mjs'
@@ -198,7 +199,7 @@ export function createView(canvas,overlay,field=timberField,signal){
     drawBasket(body,chains?ms-chains.ms:-1,target)
     const phase=ms/contactMs
     const hand=!scout&&phase<1.9&&player(body,before,aim,style,putting,phase,height)
-    const col=bag.find(d=>d.id===disc).color
+    const col=discFor(field,disc).color
     const frame=sample(trace,ms),pos=ms<contactMs?hand:frame.slice(0,3)
     const bank=ms<contactMs?(style==='forehand'?-angle:angle):frame[3]
     discMesh(body,pos,bank,aim,col,ms)

@@ -1,3 +1,4 @@
+import {modern,profile} from './discs.mjs'
 import {inside,check,elevation,grade} from '../hillCountry/rules.mjs'
 import {dist,pin,trees,bounds,tee,height,slope,rough,par,clamp,courseId} from './course.mjs'
 import {historicField} from './historic.mjs'
@@ -23,8 +24,10 @@ function parkTrees({trees,pin}){
 export function withRoundRules(field,settings){
   const {putt,woods,loft}=settings??{}
   check(isHistoricBradley(woods)===(field.course===classic.key),'Bradley revision mismatch')
-  if(putt===undefined&&woods===undefined&&loft===undefined)return field
-  const result={...field}
+  const custom=settings?.discFlight!==undefined
+  if(custom)check(modern(settings),'Unknown flight profile')
+  if(putt===undefined&&woods===undefined&&loft===undefined&&!custom)return field
+  const result={...field,...(custom?profile(settings.difficulty):{})}
   if(loft!==undefined){
     check(loft===ADJUSTABLE_LOFT,'Unknown launch model')
     result.loft=loft

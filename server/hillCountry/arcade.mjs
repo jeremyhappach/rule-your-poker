@@ -23,7 +23,8 @@ export async function hillArcade(rpc,user,body,practiceKey){
   const op=body.op
   requireValid(uid(user)&&typeof op==='string'&&Object.hasOwn(args,op))
   const fields=args[op]
-  requireValid(Object.keys(body).every(k=>['op','game','presentationVersion','frolf',...fields].includes(k)))
+  if(body.difficulty!==undefined)requireValid(op==='create'&&body.frolf===true&&['easy','medium','hard'].includes(body.difficulty))
+  requireValid(Object.keys(body).every(k=>['op','game','presentationVersion','frolf','difficulty',...fields].includes(k)))
   if(fields.includes('id'))requireValid(uid(body.id))
   if(fields.includes('key'))requireValid(uid(body.key))
   // Only this authenticated service builds game state. The browser supplies tap offsets and intent.
@@ -55,6 +56,7 @@ export async function hillArcade(rpc,user,body,practiceKey){
       const first=rounds===1?number:order(cfg)[0]
       requireValid(Number.isInteger(first)&&first>=1&&first<=18&&(rounds!==1||side==='front'))
       const s=create(body.id,user,'arcade',course===BRADLEY?bradley:timberCourse,0,0,Date.now(),first-1,cfg)
+      if(body.difficulty!==undefined)s.difficulty=body.difficulty
       row=await call('create',{p_state:s,p_version:course})
     }else{
     const course=[mount,peoria,coyote,olmos,...areaSurveys].find(c=>c.hash===body.course)

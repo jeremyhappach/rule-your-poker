@@ -14,6 +14,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      frolf_bags: {
+        Row: { user_id: string; discs: string[] }
+        Insert: { user_id: string; discs: string[] }
+        Update: { discs?: string[] }
+        Relationships: [{ foreignKeyName: "frolf_bags_user_id_fkey"; columns: ["user_id"]; isOneToOne: true; referencedRelation: "profiles"; referencedColumns: ["id"] }]
+      }
       arcade_lobby_layout: {
         Row: {id:boolean;layout:Json;revision:number;updated_at:string;updated_by:string|null}
         Insert: {id?:boolean;layout:Json;revision?:number;updated_at?:string;updated_by?:string|null}

@@ -1,4 +1,4 @@
-import {puttDots} from './puttDots.mjs'
+import {puttDots,terrainDots} from './puttDots.mjs'
 import {dist,bearing,move,elevation,grade,rollGrade,graduated,putter,clubs,surface,inside} from '../../lib/hillCountry/rules.mjs'
 
 // Bisect the fairway at the club's listed carry. Only the shape of the
@@ -89,7 +89,7 @@ export function landingMark(c,x,y,r,aspect){
 }
 
 // Use the map's course projection for the mask, including the visible tree
-// crowns. Clip moving arrows and the still relief to exactly the same area.
+// crowns. Clip moving dots and the still relief to exactly the same area.
 function surfaceMask(h,p,screen,scale,w,height){
   const ground=surface(h,p)
   if(ground==='out'||ground==='water')return
@@ -126,6 +126,7 @@ function surfaceMask(h,p,screen,scale,w,height){
 
 export function contours(c,h,b,k,angle,center,screen,{pixel,scale,zoom}){
   const putt=putter(k),length=dist(b.p,center)
+  if(b.ground!=='green'&&(putt||inside(h.green,center)))return approachGrid(c,h,screen,pixel/zoom,b)
   const clip=surfaceMask(h,putt?b.p:center,screen,scale,c.canvas.width,c.canvas.height)
   if(!clip)return
   if(putt){
@@ -160,13 +161,12 @@ export function contours(c,h,b,k,angle,center,screen,{pixel,scale,zoom}){
   const data=Array.from({length:count+1},(_,j)=>Array.from({length:count+1},(_,i)=>dot(i,j)))
   const lines=tones.map(()=>new Path2D()),markers=[]
   function localize(){
-    c.save()
     clip(c)
     c.beginPath()
     c.ellipse(...screen(origin),width*scale,reach*scale,rotation,0,2*Math.PI)
     c.clip()
   }
-  localize()
+  c.save();localize()
   c.lineJoin='round';c.lineCap='round'
   function line(path,a,b){path.moveTo(...a);path.lineTo(...b)}
   for(let j=0;j<count;j++)for(let i=0;i<count;i++){
@@ -183,32 +183,14 @@ export function contours(c,h,b,k,angle,center,screen,{pixel,scale,zoom}){
     const spread=Math.max(step*.6,length*Math.sin(clubs[k][2]*Math.PI/360))
     const strength=Math.exp(-1.25*((dx/spread)**2+(dy/Math.max(step,length*.026))**2))
     c.fillStyle='rgba(255,215,84,'+strength*.46+')';c.fill()
-    if(!level||i%2!==1||j%2!==1)continue
-    const at=t=>projectPoint([p[0]-gx*step*t/slope,p[1]-gy*step*t/slope])
-    const a=at(-.54),b2=at(.54)
-    const vx=b2[0]-a[0],vy=b2[1]-a[1],len=Math.hypot(vx,vy)
-    const r=Math.min((2.25+level*.55)*pixel,dist(quad[0],quad[1])*.22,len*.39)
-    if(r<pixel||len<2*pixel)continue
-    markers.push({a,vx,vy,x:r*vx/len,y:r*vy/len,level,phase:(i+j)%4*.25})
+    if(i%2&&j%2)markers.push(p)
   }
   for(const [i,path] of lines.entries()){
     c.lineWidth=(1.85+.25*i)*pixel;c.strokeStyle='#071f24b3';c.stroke(path)
     c.lineWidth=(.66+.17*i)*pixel;c.strokeStyle=tones[i]+(i?'d9':'99');c.stroke(path)
   }
   c.restore()
-  if(!markers.length)return
-  return time=>{
-    localize();c.lineCap='round';c.lineJoin='round'
-    for(const {a,vx,vy,x,y,level,phase} of markers){
-      const f=(time*[0,.00046,.00078,.00125][level]+phase)%1
-      const u=a[0]+f*vx,v=a[1]+f*vy
-      c.globalAlpha=Math.min(1,.55+Math.min(f,1-f)*4)
-      c.beginPath();c.moveTo(u-x-y,v-y+x);c.lineTo(u+x,v+y);c.lineTo(u-x+y,v-y-x)
-      c.lineWidth=3.6*pixel;c.strokeStyle='#0a2026';c.stroke()
-      c.lineWidth=1.85*pixel;c.strokeStyle=tones[level];c.stroke()
-    }
-    c.restore()
-  }
+  return terrainDots(c,h,markers,projectPoint,pixel,localize,grade)
 }
 
 // Aim and wind are clockwise from course north. The arrow shows where the
@@ -310,13 +292,12 @@ export function approachGrid(c,h,screen,pixel=1,ball){
   }
   const read=ball?.ground==='green'?ball:null
   const intervals=read?Math.max(2,Math.min(16,Math.round(dist(screen(read.p),[x,y])/(25*pixel)))):0
-  return greenGrid(c,h,{p:h.pin},screen,{step,across:extent,behind:extent,ahead:extent,pixel,clip,read,intervals})
+  return greenGrid(c,h,{p:h.pin},screen,{step,across:extent,behind:extent,ahead:extent,pixel,clip,read,intervals,from:ball?.p})
 }
 
-// Keep the full relief mesh. Only off-green approach views need arrows
-// across the entire green. Putting reads the line from ball to cup.
-export function greenGrid(c,h,b,screen,{step,across,behind,ahead,pixel=1,clip,intervals,read=b.ground==='green'?b:null}){
-  const rad=bearing(b.p,h.pin)*Math.PI/180,co=Math.cos(rad),si=Math.sin(rad)
+// Orient the pin-centered green mesh to the current shot, even from far away.
+export function greenGrid(c,h,b,screen,{step,across,behind,ahead,pixel=1,clip,intervals,from=b.p,read=b.ground==='green'?b:null}){
+  const rad=bearing(from,h.pin)*Math.PI/180,co=Math.cos(rad),si=Math.sin(rad)
   const point=(i,j)=>[b.p[0]+step*(i*co+j*si),b.p[1]+step*(j*co-i*si)]
   const mesh=new Path2D(),markers=[],cells=[]
   const row=j=>Array.from({length:across*2+1},(_,i)=>screen(point(i-across,j)))
@@ -332,16 +313,11 @@ export function greenGrid(c,h,b,screen,{step,across,behind,ahead,pixel=1,clip,in
       mesh.moveTo(...b2);mesh.lineTo(...a);mesh.lineTo(...d)
       if(j===ahead-1){mesh.lineTo(...e)}
       if(i===across-1){mesh.moveTo(...b2);mesh.lineTo(...e)}
+      if(!read&&inside(h.green,p))markers.push(p)
       if(m<.05)continue
       // A light wash keeps the original turf visible under the lines.
       const color=greenHeight(h,h.pin,p)>0?'255,190,69':'52,205,202'
       cells.push({a,b2,d,e,color,alpha:Math.min(.10,m*.026)})
-      // Space arrows in the projected view so the far side stays legible.
-      if(read||m<.3||!inside(h.green,p)||markers.some(q=>dist(center,q.center)<52*pixel))continue
-      const at=t=>screen(p.map((v,k)=>v-grade[k]*step*t/m))
-      const start=at(-.42),end=at(.42),len=dist(start,end)
-      if(len<.5*pixel)continue
-      markers.push({center,dx:(end[0]-start[0])/len,dy:(end[1]-start[1])/len,m})
     }
     lower=upper
   }
@@ -353,20 +329,6 @@ export function greenGrid(c,h,b,screen,{step,across,behind,ahead,pixel=1,clip,in
   c.globalAlpha=.53
   c.lineWidth=1.5*pixel;c.strokeStyle='#0c321d62';c.stroke(mesh)
   c.lineWidth=.9*pixel;c.strokeStyle='#eeffddbc';c.stroke(mesh)
-  if(markers.length){
-    const arrows=new Path2D()
-    for(const {center:[x,y],dx,dy,m} of markers){
-      const half=(4.5+Math.min(6,m)*1.4)*pixel,head=Math.min(half*.8,5*pixel)
-      const tipX=x+half*dx,tipY=y+half*dy
-      arrows.moveTo(x-half*dx,y-half*dy);arrows.lineTo(tipX,tipY)
-      arrows.moveTo(tipX-head*(dx+.72*dy),tipY-head*(dy-.72*dx))
-      arrows.lineTo(tipX,tipY)
-      arrows.lineTo(tipX-head*(dx-.72*dy),tipY-head*(dy+.72*dx))
-    }
-    c.globalAlpha=1
-    c.lineWidth=3.6*pixel;c.strokeStyle='#173e2ec9';c.stroke(arrows)
-    c.lineWidth=1.8*pixel;c.strokeStyle='#fffde1';c.stroke(arrows)
-  }
   c.restore()
-  if(read)return puttDots(c,h,read.p,screen,intervals,pixel,clip)
+  return read?puttDots(c,h,read.p,screen,intervals,pixel,clip):terrainDots(c,h,markers,screen,pixel,clip)
 }

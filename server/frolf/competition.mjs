@@ -1,10 +1,11 @@
 import {readFileSync} from 'node:fs'
 import {check} from '../../src/lib/hillCountry/rules.mjs'
-import {version,bag,windOptions} from '../../src/lib/frolf/course.mjs'
+import {version,windOptions} from '../../src/lib/frolf/course.mjs'
 import {BRADLEY,TIMBER,isHistoricBradley} from '../../src/lib/frolf/identity.mjs'
 import {fieldFor,withRoundRules} from '../../src/lib/frolf/field.mjs'
 import {checkLoft,isPutt} from '../../src/lib/frolf/flight.mjs'
-import {resolveThrow,passMs,endMs} from '../../src/lib/frolf/throws.mjs'
+import {discFor,modern,validBag} from '../../src/lib/frolf/discs.mjs'
+import {resolveThrow,timingFor} from '../../src/lib/frolf/throws.mjs'
 import {rules,fields98} from './round.mjs'
 
 const data=JSON.parse(readFileSync(new URL('../../dev/frolf/bradley/ledgestone-2025.json',import.meta.url)))
@@ -29,17 +30,26 @@ export function freezeDisc(c,tee,pin,index,settings){
   if(rules.putt)round.putt=rules.putt
   if(rules.woods)round.woods=rules.woods
   if(rules.loft)round.loft=rules.loft
+  if(modern(rules))Object.assign(round,{discFlight:rules.discFlight,difficulty:rules.difficulty})
   return {course:c.name,courseId:layout.id,version:layout.version,hash:c.hash,rules:version,
     teeIndex:0,tee:{name:c.name,at:[0,0]},pin:field.pin,number:index+1,surveyed:true,round}
 }
 export const discField=h=>withRoundRules(h.hash===TIMBER?fieldFor():parkFields(h.round)[h.number-1],h.round)
-export function beginDisc(h,c,r,now){
-  const {disc,angle,style,loft}=r.club??{}
-  check(Object.keys(r.club??{}).every(k=>['disc','angle','style','loft'].includes(k))&&bag.some(d=>d.id===disc)&&[-18,0,18].includes(angle)&&
+export function beginDisc(h,c,r,now,prior){
+  const {bag,...club}=r.club??{}
+  const {disc,angle,style,loft}=club
+  const field=discField(h)
+  check(Object.keys(club).every(k=>['disc','angle','style','loft'].includes(k))&&discFor(field,disc)&&[-18,0,18].includes(angle)&&
     ['forehand','backhand'].includes(style)&&Number.isFinite(r.aim)&&Math.abs(r.aim)<=360)
-  const field=discField(h),putt=isPutt(c.ball.p,disc,field)
+  const putt=isPutt(c.ball.p,disc,field)
+  const {passMs,endMs}=timingFor(field,disc)
   checkLoft(loft,field,putt)
-  return {key:r.key,at:now,club:{...r.club},aim:r.aim,due:now+(putt?passMs:endMs)+600}
+  if(modern(field)){
+    const locked=c.bag??prior
+    check(validBag(bag)&&bag.includes(disc)&&(!locked||locked.every((id,i)=>bag[i]===id)),'Invalid round bag')
+    c.bag=[...bag]
+  }else check(bag===undefined)
+  return {key:r.key,at:now,club,aim:r.aim,due:now+(putt?passMs:endMs)+600}
 }
 export function throwDisc(h,c,a,r,now){
   const field=discField(h),putt=isPutt(c.ball.p,a.club.disc,field)

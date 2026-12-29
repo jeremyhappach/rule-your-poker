@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {coyote,mount,peoria} from '../../server/hillCountry/import.mjs'
 import {configuration,roundCard} from '../../src/lib/hillCountry/rounds.mjs'
 import {move,rest} from '../../src/lib/hillCountry/rules.mjs'
-import {puttRows,puttDots} from '../../src/components/hillCountry/puttDots.mjs'
+import {puttRows,puttDots,terrainDots} from '../../src/components/hillCountry/puttDots.mjs'
 
 const screen=([x,y])=>[195+x*30,480-y*30]
 const green=[[-30,-30],[30,-30],[30,30],[-30,30]]
@@ -62,4 +62,17 @@ test('the three approved lines read a right break, a double break and a downhill
   const finish=read(peoria,17,24,315)
   assert(finish.slice(0,5).every(r=>r.kind==='break'&&r.side>0))
   assert(finish.slice(-4).every(r=>r.kind==='straight'&&r.along>0))
+})
+
+test('approach dots follow each projected downhill vector with stable spacing and still flats',()=>{
+  const points=[]
+  const c={save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fill(){},arc(x,y){points.push([x,y])}}
+  const flow=terrainDots(c,{},[[0,0],[.01,0],[0,3],[0,6]],([x,y])=>[20*y,20*x],1,()=>{},
+    (_,p)=>[p[1]===0?2:p[1]===3?-2:0,0])
+  flow(0)
+  const first=points.splice(0)
+  assert.equal(first.length,3)
+  flow(100)
+  assert.ok(points[0][1]<first[0][1]&&points[1][1]>first[1][1])
+  assert.deepEqual(points[2],first[2])
 })

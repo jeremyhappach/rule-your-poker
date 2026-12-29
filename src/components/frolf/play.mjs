@@ -1,10 +1,13 @@
 import {courses,paper} from './scorecard.mjs'
 import {fieldFor,withRoundRules} from '../../lib/frolf/field.mjs'
 import {ADJUSTABLE_LOFT,FIXED_PUTT,FULL_PUTT_FEET} from '../../lib/frolf/identity.mjs'
-import {bag,dist,bearing,feet,clamp,windOptions,tee,version} from '../../lib/frolf/course.mjs'
+import {discFor,modern,starterBag} from '../../lib/frolf/discs.mjs'
+import {preferences} from './bags.mjs'
+import {builder,thumbnail} from './flightPreview.mjs'
+import {bag as originalBag,dist,bearing,feet,clamp,windOptions,tee,version} from '../../lib/frolf/course.mjs'
 import {isPutt,simulate,lowLoft,highLoft} from '../../lib/frolf/flight.mjs'
 import {contactHint} from './projection.mjs'
-import {examples,resolveThrow,passMs,position,strength,endMs} from '../../lib/frolf/throws.mjs'
+import {examples,resolveThrow,timingFor,position,strength} from '../../lib/frolf/throws.mjs'
 import {courseGestures} from '../hillCountry/gestures.mjs'
 import {meterFrame,sampleShotClock} from '../hillCountry/tracking.mjs'
 import {windRead} from '../hillCountry/contours.mjs'
@@ -20,7 +23,50 @@ const dialog=root.querySelector('dialog')
 const registry=new AbortController()
 const audio=sound($('audioBtn'),registry.signal)
 const angleName=n=>n<0?'Hyzer':n>0?'Anhyzer':'Straight'
-const label=d=>bag.find(b=>b.id===d).name
+const label=d=>discFor(field,d).name
+let bag=originalBag,bagIds=starterBag,offered=false,editing=false,bagStatus='',locked=false
+const defaults=preferences(host?.userId,host?.defaults,(ids,status,failed)=>{
+  if(registry.signal.aborted)return
+  bagStatus=status
+  const notice=$('bagNotice')
+  notice.hidden=!failed&&status!=='Saving default…'&&status!=='Only in this session'
+  notice.disabled=!failed
+  notice.textContent=status
+  notice.onclick=()=>defaults.save(ids)
+  if(locked||meter||editing)return
+  useBag(ids)
+  if(dialog.open&&dialog.classList.contains('builder'))buildBag()
+})
+function useBag(ids){
+  bagIds=ids
+  bag=ids.map(id=>discFor(field,id))
+  if(mode==='plan'){
+    if(!ids.includes(disc))disc=suggest()
+    plan()
+  }
+}
+function suggest(){
+  const distance=dist(card.lie,pin)
+  if(distance<56)return 'putter'
+  return distance<83?bag[2].id:bag[1].id
+}
+function buildBag(){
+  editing=false
+  dialog.classList.add('builder')
+  openSheet('Build your bag')
+  builder($('sheet'),bagIds,bagStatus,field.difficulty,ids=>{
+    editing=false
+    dialog.close()
+    useBag(ids)
+    disc=suggest()
+    plan()
+    void defaults.save(ids)
+  },()=>{editing=true})
+}
+dialog.addEventListener('close',()=>{
+  editing=false
+  dialog.classList.remove('builder')
+})
 const handName=s=>s==='backhand'?'Backhand':'Forehand'
 const requestKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')
 const pct=p=>Math.round(p*100)+'%'
@@ -103,6 +149,7 @@ $('loft').oninput=()=>{
   loft=$('loft').valueAsNumber
   plan()
 }
+button('buildBag',()=>{if(canPlan()&&!locked)buildBag()})
 button('normalLoft',()=>{if(canPlan()){loft=0;plan()}})
 function readDistance(yards){
   const value=feet(yards)+' ft to basket'
@@ -131,9 +178,10 @@ function plan(){
   $('loftChoice').querySelector('b').textContent=loftName(loft)
   $('loft').value=loft
   $('loft').setAttribute('aria-valuetext',loftName(loft))
+  $('buildBag').hidden=!modern(field)||locked
   const d=bag.find(b=>b.id===disc)
   $('discChoice').style.setProperty('--disc',d.color)
-  $('discChoice').querySelector('b').textContent=d.name.replace(' driver','')
+  $('discChoice').querySelector('b').textContent=d.name.replace(' driver','').replace('Lightning #1 Helix','#1 Helix')
   $('flightChoice').querySelector('b').textContent=angleName(angle)
   showBank($('flightChoice').querySelector('svg'),angle)
   $('handChoice').querySelector('b').textContent=handName(style)
@@ -286,8 +334,7 @@ function setMode(next){
 }
 function fresh(){
   zoomReset();map=false
-  const remaining=dist(card.lie,pin)
-  disc=remaining<56?'putter':remaining<83?'mid':'fairway'
+  disc=suggest()
   angle=0;loft=0;aim=card.score===0?(field.teeAim??(card.data?heading():-3)):heading()
   showLoft(false)
   $('countLabel').textContent='Throw'
@@ -295,6 +342,12 @@ function fresh(){
   previewPower=1
   setMode('plan')
   plan()
+  if(modern(field)&&!locked&&!offered&&!host?.liveBoard)queueMicrotask(()=>{
+    if(!registry.signal.aborted&&canPlan()&&!offered){
+      offered=true
+      buildBag()
+    }
+  })
 }
 
 // The preview is local to this viewer and tee. Mark it on entry so closing
@@ -375,8 +428,8 @@ function pick(title,key,choices,current,select){
   dialog.showModal()
 }
 button('discChoice',()=>pick('Choose a disc','disc',bag.map(d=>({
-  value:d.id,name:d.name,color:d.color,icon:$('discChoice').querySelector('.puck').cloneNode(true),
-  ratings:'Speed '+d.speed+' · Glide '+d.glide+' · Turn '+d.turn+' · Fade '+d.fade
+  value:d.id,name:d.name,color:d.color,icon:d.demand?thumbnail(d):$('discChoice').querySelector('.puck').cloneNode(true),
+  ratings:d.demand?d.demand+' · '+d.description:'Speed '+d.speed+' · Glide '+d.glide+' · Turn '+d.turn+' · Fade '+d.fade
 })),disc,value=>{disc=value}))
 button('flightChoice',()=>pick('Choose a flight','angle',[-18,0,18].map(value=>{
   const icon=$('flightChoice').querySelector('svg').cloneNode(true)
@@ -534,10 +587,21 @@ function present(data,cmd){
   if(!render){
     style??=card.shots.findLast(s=>s.style==='forehand'||s.style==='backhand')?.style??'backhand'
     field=withRoundRules(fieldFor(card.data),host?card.v.h.round:card.config)
+    if(modern(field)){
+      useBag(starterBag)
+      if(!card.bag&&!card.config.chosen&&!card.review)void defaults.load()
+    }
     pin=field.pin;par=field.par
     root.querySelector('.hole').textContent=String(field.number).padStart(2,'0')
     root.querySelector('.course small').textContent=(field.inventory?'Bradley Park ’98':card.data?'Bradley Park':'Timber Hollow')+' · Par '+par
     render=createView($('game'),$('guide'),field,registry.signal)
+  }
+  if(modern(field)){
+    const chosen=card.bag??card.config.chosen
+    if(chosen){
+      locked=true
+      useBag(chosen)
+    }
   }
   if(!host){
     if(cmd.op==='throw'&&card.shots.length===cmd.seq)play(card.shots.at(-1),'live')
@@ -604,11 +668,11 @@ async function submit(cmd){
 let generation=0,ticker
 function startMeter(){
   setMode('meter')
-  meter={start:performance.now(),putt:putting(),frames:[0]}
+  meter={...timingFor(field,disc),start:performance.now(),putt:putting(),frames:[0]}
   // Start on contact like Links. The server may be starting the same
   // attempt while power is selected; finish still waits for its exact key.
   if(host){
-    meter.command={op:'begin',seq:card.shots.length,input:{club:selection(),aim}}
+    meter.command={op:'begin',seq:card.shots.length,input:{club:{...selection(),...(modern(field)?{bag:bagIds}:{})},aim}}
     meter.begin=submit(meter.command)
   }
   $('action').textContent=meter.putt?'Release putt':'Lock power'
@@ -631,7 +695,7 @@ async function finishMeter(input){
 function meterFrameAt(now){
   if(!meter)return
   const t=now-meter.start
-  const limit=meter.putt?passMs:endMs
+  const limit=meter.putt?meter.passMs:meter.endMs
   if(t>limit){
     if(host){void finishMeter();return}
     meter=null
@@ -640,10 +704,10 @@ function meterFrameAt(now){
     return
   }
   meter.frames.push(t)
-  $('needle').style.left=position(t)+'%'
+  $('needle').style.left=position(t,meter.passMs)+'%'
   if(!meter.powerMs){
-    $('fill').style.width=position(t)+'%'
-    $('percent').textContent=pct(position(t)/100)
+    $('fill').style.width=position(t,meter.passMs)+'%'
+    $('percent').textContent=pct(position(t,meter.passMs)/100)
   }
   raf=requestAnimationFrame(meterFrameAt)
 }
@@ -660,7 +724,7 @@ function tap(stamp){
   const t=meterFrame(meter.frames,stamp-meter.start)
   if(!(t>0))return
   if(!meter.powerMs){
-    const locked=strength(t,meter.putt)
+    const locked=strength(t,meter.putt,meter.passMs)
     if(!locked)return
     meter.powerMs=t
     $('percent').textContent=pct(locked)
@@ -677,8 +741,8 @@ function tap(stamp){
       $('hint').textContent='Tap in teal on the way back'
       return
     }
-  }else if(t<=passMs||t<=meter.powerMs)return
-  const input={...selection(),aim,powerMs:meter.powerMs,...(meter.putt?{}:{releaseMs:t})}
+  }else if(t<=meter.passMs||t<=meter.powerMs)return
+  const input={...selection(),...(!host&&modern(field)?{bag:bagIds}:{}),aim,powerMs:meter.powerMs,...(meter.putt?{}:{releaseMs:t})}
   void finishMeter(input)
 }
 $('controls').addEventListener('pointerdown',e=>{
@@ -708,7 +772,7 @@ function trackingPanel(shot){
   const min=Math.min(0,...points.map(p=>p[0]))
   const spread=Math.max((length-min)*.085,...points.map(p=>Math.abs(p[1])))
   const screen=([x,y])=>[24+672*(x-min)/(length-min),60+y*46/spread]
-  const col=bag.find(d=>d.id===shot.disc).color
+  const col=discFor(field,shot.disc).color
   const line=(path,color,width)=>{
     c.strokeStyle=color;c.lineWidth=width;c.beginPath()
     for(const p of path)c.lineTo(...screen(p))
@@ -843,7 +907,7 @@ function settled(shot,landed=false){
 }
 function restart(wind){
   dialog.close()
-  submit({op:'new',id:card.id,score:card.score,wind})
+  submit({op:'new',id:card.id,score:card.score,wind,difficulty:field.difficulty??'medium'})
 }
 function openSheet(title){
   dialog.classList.remove('picker')
@@ -943,7 +1007,10 @@ function flights(){
   if(host?.asyncBoard)add('p','Match home saves your place. The 48-hour hole deadline still applies. Missing it costs one stake if your opponent finishes. If neither finishes, the game is a draw.')
   if(host?.liveBoard)add('p','Leaving the table keeps your stake in play. The clock runs unless the host pauses. Each missed turn costs a stroke. Two in a row end your hole at eight strokes or more.')
   if(card.data)scorecard()
-  else {
+  else if(modern(field)){
+    add('h3','Example flights')
+    for(const d of bag)row(simulate(tee,card.wind,{disc:d.id,style:'backhand',angle:0,aim:0,power:1},undefined,field),true)
+  }else {
   add('h3','Example flights')
   add('p','Watch either line through the trees. Examples leave your score untouched.')
   for(const input of examples)row(resolveThrow(tee,windOptions[0],input),true)
@@ -982,7 +1049,7 @@ if(host){
   dialog.addEventListener('close',()=>{host.scorecard?.(null);if(dirty&&mode!=='pending')wake()})
   $('return').addEventListener('click',()=>{if(dirty)wake()})
 }
-void submit({op:'read',invite})
+void submit({op:'read',invite,...(!host?{difficulty:'medium'}:{})})
 return ()=>{
   if(exit){exit.onclick=null;exit.hidden=true;exit.disabled=true}
   if(host?.tools){

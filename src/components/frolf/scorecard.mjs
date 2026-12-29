@@ -122,6 +122,7 @@ export function coursePicker(parent,initial,onChange,arcade=false){
   const list=node(box,'div',undefined,'fo-list')
   let choice=initial?catalog.find(c=>c.config?.().course===initial.course):null
   let config=initial
+  let difficulty=initial?.difficulty??'medium'
   function paint(){
     list.replaceChildren()
     if(!choice)node(list,'div','Choose a course','fo-title')
@@ -138,13 +139,12 @@ export function coursePicker(parent,initial,onChange,arcade=false){
       node(btn,'strong',choice?'Change':'Play ›')
       btn.onclick=()=>{
         choice=choice?null:entry
-        config=choice?entry.config(arcade?18:9):null
+        config=choice?entry.config(arcade?18:9,'front',difficulty):null
         paint()
         onChange(config)
       }
     }
-    if(!choice)return
-    node(list,'div',choice.description,'fo-heading')
+    if(choice)node(list,'div',choice.description,'fo-heading')
     function options(title,key,values){
       node(list,'div',title,'fo-heading')
       const row=node(list,'div',undefined,'fo-row')
@@ -153,14 +153,17 @@ export function coursePicker(parent,initial,onChange,arcade=false){
       for(const [value,label] of values){
         const btn=node(row,'button',label,'fo-option')
         btn.type='button'
-        btn.setAttribute('aria-pressed',String(config[key]===value))
+        btn.setAttribute('aria-pressed',String((key==='difficulty'?difficulty:config[key])===value))
         btn.onclick=()=>{
-          config={...config,[key]:value}
+          if(key==='difficulty')difficulty=value
+          if(config)config={...config,[key]:value}
           paint()
-          onChange(config)
+          onChange(config,difficulty)
         }
       }
     }
+    if(arcade||choice)options('Difficulty','difficulty',[['easy','Easy'],['medium','Medium'],['hard','Hard']])
+    if(!choice)return
     options('Holes','rounds',[...(arcade?[[1,'1']]:[]),...lengths.map(n=>[n,n])])
     if(config.rounds===1){
       const select=node(list,'select')
@@ -176,17 +179,19 @@ export function courses(parent,card,start){
   const picker=node(parent,'div')
   const play=node(parent,'button','Play','primary')
   play.hidden=true
-  coursePicker(picker,null,config=>{
+  let difficulty='medium'
+  coursePicker(picker,null,(config,level)=>{
+    difficulty=level??config?.difficulty??difficulty
     play.hidden=!config
     if(!config)return
     const entry=catalog.find(c=>c.config?.().course===config.course)
     play.textContent='Play '+entry.name
-    play.onclick=()=>start({course:entry.layout.key,rounds:config.rounds,
+    play.onclick=()=>start({course:entry.layout.key,difficulty,rounds:config.rounds,
       side:config.rounds===1?'front':config.side,number:config.rounds===1?(config.number??1):undefined,wind:0})
   },true)
   const practice=node(parent,'button','Timber Hollow')
   node(practice,'span','Practice · 285 ft')
-  practice.onclick=()=>start({course:timber.key,rounds:1,wind:0})
+  practice.onclick=()=>start({course:timber.key,difficulty,rounds:1,wind:0})
   if(card.shots.length||card.index)node(parent,'p','Starting a course replaces your current practice card.')
   const reference=node(parent,'details')
   node(reference,'summary','Main layout · Scorecard only')

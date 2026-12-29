@@ -54,6 +54,7 @@
     <div id="tools">
       <button id="switch" aria-label="Bird’s-eye view"><svg><use href="#fold"/></svg></button>
       <button id="zoom" aria-label="Toggle zoom">2×</button>
+      <button id="buildBag" aria-haspopup="dialog" hidden>Bag</button>
       <button id="explore" hidden>Explore</button>
     </div>
     <div id="flight" hidden></div>
@@ -76,6 +77,7 @@
     <div id="scoutHint" hidden>Swipe to travel · Drag sideways to orbit · Pinch to zoom</div>
   </section>
   <section id="dock">
+    <button type="button" id="bagNotice" hidden aria-live="polite"></button>
     <div id="controls" hidden>
       <div id="meter" aria-label="Power and accuracy meter">
         <div class="bar"><div id="fill"></div><span id="sweet"></span><i id="goal"></i><i id="powerLock" hidden></i><b id="needle"></b></div>

@@ -6,6 +6,7 @@ import {check} from '../../src/lib/hillCountry/rules.mjs'
 import {settings,windOptions,version} from '../../src/lib/frolf/course.mjs'
 import {classic,timber,selection,ledgestone,total} from '../../src/lib/frolf/rounds.mjs'
 import {fieldFor,withRoundRules} from '../../src/lib/frolf/field.mjs'
+import {discs,profile,validBag,modern} from '../../src/lib/frolf/discs.mjs'
 import {resolveThrow} from '../../src/lib/frolf/throws.mjs'
 
 const historical=JSON.parse(readFileSync(new URL('../../src/lib/hillCountry/bradley-1998.json',import.meta.url)))
@@ -19,15 +20,15 @@ export function rules(survey){
   const digest=createHash('sha256').update(JSON.stringify(survey)).digest('hex')
   check(digest===BRADLEY)
   const holes=survey.map(fieldFor)
-  function admit({course=timber.key,rounds=1,side='front',number,wind=0}){
+  function admit({course=timber.key,rounds=1,side='front',number,wind=0,difficulty}){
     check(Number.isInteger(wind)&&windOptions[wind])
     check(course===classic.key||course===ledgestone.key||course===timber.key)
     if(course===timber.key)check(rounds===1&&side==='front')
     const layout=course===timber.key?timber:course===classic.key?classic:ledgestone
     const round=selection(layout,rounds,side,layout===timber?1:number)
-    return {...round,putt:FIXED_PUTT,loft:ADJUSTABLE_LOFT,...(layout===classic?{woods:OPEN_FAIRWAYS}:layout===ledgestone?{woods:PARK_WOODS}:{}),
+    return {...round,...(difficulty===undefined?{}:profile(difficulty)),putt:FIXED_PUTT,loft:ADJUSTABLE_LOFT,...(layout===classic?{woods:OPEN_FAIRWAYS}:layout===ledgestone?{woods:PARK_WOODS}:{}),
       survey:layout===timber?null:layout===classic?CLASSIC_HASH:digest,wind:windOptions[wind],
-      bag:settings.bag,basket:settings.basket}
+      bag:difficulty===undefined?settings.bag:discs,basket:settings.basket}
   }
   function field(config,index){
     const h=config.holes[index]
@@ -43,8 +44,11 @@ export function rules(survey){
   function apply(config,index,prior,input){
     const h=field(config,index)
     check(!prior||prior.number===h.number&&!prior.holed)
-    const result=resolveThrow(prior?.after??h.tee,config.wind,input,h)
-    return {...result,number:h.number,ordinal:index+1,seq:(prior?.seq??0)+1,
+    const {bag,...taps}=input
+    if(modern(h))check(validBag(bag)&&bag.includes(taps.disc)&&(!config.chosen||config.chosen.every((id,i)=>bag[i]===id)))
+    else check(bag===undefined)
+    const result=resolveThrow(prior?.after??h.tee,config.wind,taps,h)
+    return {...result,input,number:h.number,ordinal:index+1,seq:(prior?.seq??0)+1,
       score:(prior?.score??0)+1+(result.penalty??0),rules:version,course:config.course}
   }
   function view(id,config,index,history){
@@ -53,7 +57,8 @@ export function rules(survey){
     const last=shots.at(-1)
     const scores=history.filter(e=>e.holed).map(e=>e.score)
     const totals=total(config,scores)
-    return {id,rules:version,course:config.course,config,index,number:h.number,
+    const chosen=history[0]?.input?.bag
+    return {id,rules:version,course:config.course,config:chosen?{...config,chosen}:config,index,number:h.number,
       data:config.survey===CLASSIC_HASH?park98[h.number-1]:config.survey?survey[h.number-1]:null,wind:config.wind,shots,score:last?.score??0,
       done:!!last?.holed,lie:last?.after??h.tee,scores,totals}
   }

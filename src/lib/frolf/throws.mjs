@@ -1,5 +1,6 @@
 import {check,meterPercent,tealCenter,swingDuration} from '../hillCountry/rules.mjs'
-import {bag,clamp} from './course.mjs'
+import {discFor,modern} from './discs.mjs'
+import {clamp} from './course.mjs'
 import {isPutt,simulate} from './flight.mjs'
 
 // Reuse the Links outward and return passes. No club contact or ball rules.
@@ -8,22 +9,31 @@ const meter={meterMs:1200,putting:'power',shotModel:'contact/1',accuracy:'return
 export const passMs=meter.meterMs
 export const centerMs=Math.round(passMs*(2-tealCenter/100))
 export const endMs=swingDuration(meter,0)
-export const position=ms=>meterPercent(meter,0,passMs,ms)
-export function strength(ms,putt){
-  if(!Number.isFinite(ms)||ms<=0||ms>endMs)return
-  if(ms>passMs&&(putt||position(ms)<50))return
-  return position(ms)/100
+export function timingFor(field,id){
+  if(!modern(field))return {passMs,endMs}
+  const global={easy:1.2,medium:1,hard:.8}[field.difficulty]
+  const demand={Novice:1.08,Intermediate:1,Expert:.92}[discFor(field,id)?.demand]
+  check(global&&demand)
+  const T=Math.round(passMs*global*demand)
+  return {passMs:T,endMs:swingDuration({...meter,meterMs:T},0)}
+}
+export const position=(ms,T=passMs)=>meterPercent(meter,0,T,ms)
+export function strength(ms,putt,T=passMs){
+  if(!Number.isFinite(ms)||ms<=0||ms>1.5*T)return
+  if(ms>T&&(putt||position(ms,T)<50))return
+  return position(ms,T)/100
 }
 
 export function resolveThrow(lie,wind,input,field){
   const {disc,style,angle,aim,powerMs,releaseMs,loft}=input
-  check(bag.some(d=>d.id===disc)&&Object.keys(input).every(k=>
+  check(discFor(field,disc)&&Object.keys(input).every(k=>
     ['disc','style','angle','aim','powerMs','releaseMs','loft'].includes(k)))
-  const putt=isPutt(lie,disc,field),power=strength(powerMs,putt)
+  const {passMs,endMs}=timingFor(field,disc)
+  const putt=isPutt(lie,disc,field),power=strength(powerMs,putt,passMs)
   check(power!==undefined)
   if(putt)check(releaseMs===undefined)
   else check(Number.isFinite(releaseMs)&&releaseMs>Math.max(powerMs,passMs)&&releaseMs<=endMs)
-  const error=putt?0:clamp((position(releaseMs)-tealCenter)/12,-1,1)
+  const error=putt?0:clamp((position(releaseMs,passMs)-tealCenter)/12,-1,1)
   return {...simulate(lie,wind,{disc,style,angle,loft,aim,power,error},undefined,field),input}
 }
 

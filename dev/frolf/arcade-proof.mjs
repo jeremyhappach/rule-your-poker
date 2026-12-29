@@ -20,7 +20,11 @@ const rpc=async(name,args)=>{
  assert.equal(args.p_actor,user)
  if(memory){
   if(args.p_action==='lobby')return {games:saved?.state.phase==='play'?[{...saved.state,name:'Bradley Park',revision:saved.revision}]:[]}
-  if(args.p_action==='create')saved={state:args.p_state,revision:0}
+  if(args.p_action==='create'){
+   const {difficulty,...state}=args.p_state
+   state.h.round={...state.h.round,difficulty,discFlight:'bag/1',putt:'fixed/2',loft:'angle/1'}
+   saved={state,revision:0}
+  }
   assert.equal(saved.state.id,args.p_run)
   if(['commit','abandon'].includes(args.p_action)){
    assert.equal(saved.revision,args.p_revision)
@@ -80,6 +84,13 @@ try{
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
  page.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,120))})
+ let preference=null,offline=true
+ await page.route('**/rest/v1/frolf_bags*',route=>{
+  const post=route.request().method()==='POST'
+  if(post&&offline)return route.fulfill({status:403,json:{message:'Fixture save failed'}})
+  if(post)preference=route.request().postDataJSON()
+  return route.fulfill({json:post?preference:preference?[preference]:[]})
+ })
  const at=id=>page.locator('#'+id)
  const lobby='http://127.0.0.1:4236/arcade/frolf'
  const header=page.locator('.fullscreen-game-toolbar')
@@ -146,6 +157,17 @@ try{
  const run=lobby+'/run/'+(await (await created).json()).id
  await page.waitForURL(run,{timeout:3500})
  await at('skip').tap()
+ if(memory){
+  await page.getByLabel('Add Gazelle').tap()
+  await page.getByText('Replace Cheetah').tap()
+  await page.getByText('Use bag').tap()
+  await page.getByText(/Default not synced.*Retry save/).waitFor()
+  assert.equal(await at('action').isEnabled(),true)
+  offline=false
+  await at('bagNotice').tap()
+  await at('bagNotice').waitFor({state:'hidden'})
+  assert.deepEqual(preference.discs,['xclone','gazelle','roc','putter'])
+ }
  await at('action').waitFor()
  assert.match(await at('distance').innerText(),/274/)
  await checkDock(390,844,47,34)
@@ -221,10 +243,19 @@ try{
  assert.equal(await page.getByText(/Resume ·/).count(),0)
  await page.goto(run)
  await page.waitForURL(lobby)
+ if(memory)await page.evaluate(()=>{
+   for(const k of Object.keys(localStorage))if(k.startsWith('frolf-bag:'))localStorage.removeItem(k)
+ })
  await bradley.waitFor()
  await bradley.tap()
  await page.getByText('Play Bradley Park Lower').tap()
  await at('skip').tap()
+ if(memory){
+  await page.getByText('Use bag').waitFor()
+  await page.getByText(/X-Clone · Gazelle · Roc/).waitFor()
+  assert.deepEqual(preference.discs,['xclone','gazelle','roc','putter'])
+  await page.getByText('Use bag').tap()
+ }
  await checkHeader()
  confirm(true)
  await abandon.tap()

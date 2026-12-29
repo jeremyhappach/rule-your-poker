@@ -267,8 +267,8 @@ export function playerCamera(canvas,h,b,assets,animated=false,scene){
   const {g,c,w,H,reset}=layer(canvas)
   if(scene){
     const {x,y,size,screen}=scene.view(g,w,H,h,b)
-    if(!animated&&closeApproach(h,b))approachGrid(g,h,screen)
-    return shotView({c,w,H,reset,h,b,animated,x,y,size,screen,scene})
+    const flow=!animated&&closeApproach(h,b)?approachGrid(g,h,screen,1,b):null
+    return shotView({c,w,H,reset,h,b,animated,x,y,size,screen,scene,flow})
   }
   const wide=w/H>1.12,tee=b.ground==='tee',src=wide?assets.wide:assets.tee
   const remain=dist(b.p,h.pin),close=clamp(1-remain/300,0,1)
@@ -351,21 +351,25 @@ export function playerCamera(canvas,h,b,assets,animated=false,scene){
   return shotView({c,w,H,reset,h,b,animated,x,y,size,screen,turfMask})
 }
 
-function shotView({c,w,H,reset,h,b,animated,x,y,size,screen,turfMask,scene}){
+function shotView({c,w,H,reset,h,b,animated,x,y,size,screen,turfMask,scene,flow}){
   const finish=finishView(c,w,H,h)
   return {aim(k,a){
     reset()
     const p=target(h,b,k,a),[u,v]=screen(p)
-    c.save()
-    if(turfMask)c.clip(turfMask,'evenodd')
-    if(putter(k))puttGuide(c,[x,y-6],[u,v],{ballR:3})
-    else guide(c,x,y-6,u,v,clamp(H/184,2,3.4))
-    landingMark(c,u,v,Math.min(w,H)*.042,.36)
-    c.restore()
-    if(scene){
-      golfer(c,x,y,size,{club:k,contactMs:675},0)
-      scene.ball(c,x,y-3,Math.max(3.4,size*6))
+    const overlay=()=>{
+      c.save()
+      if(turfMask)c.clip(turfMask,'evenodd')
+      if(putter(k))puttGuide(c,[x,y-6],[u,v],{ballR:3})
+      else guide(c,x,y-6,u,v,clamp(H/184,2,3.4))
+      landingMark(c,u,v,Math.min(w,H)*.042,.36)
+      c.restore()
+      if(scene){
+        golfer(c,x,y,size,{club:k,contactMs:675},0)
+        scene.ball(c,x,y-3,Math.max(3.4,size*6))
+      }
     }
+    overlay()
+    if(flow)return time=>{flow(time,c);overlay()}
   },frame(e,t){
     const dt=t-(e.contactMs??0)
     const state=trackShot(e,t),{p,height,close,approach,drop,i}=state

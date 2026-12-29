@@ -10,12 +10,15 @@ import {OPEN_FAIRWAYS,PARK_WOODS,ADJUSTABLE_LOFT} from '../../src/lib/frolf/iden
 import {centerMs} from '../../src/lib/frolf/throws.mjs'
 import {throwPair} from './competition.mjs'
 
+const bags=process.argv.includes('--bags')
+const arcadeHoles=bags||process.argv.includes('--matches')?0:18
 const user=randomUUID()
 const woods=process.argv.includes('--2025')?PARK_WOODS:OPEN_FAIRWAYS
 let now=Date.now(),game,prior=[],revision=0
 function open(mode,index){
   game=create(index&&mode==='arcade'?game.id:randomUUID(),user,mode,bradley,0,0,now,index,
-    {rounds:mode==='arcade'?18:1,side:'front',putt:'fixed/2',woods,loft:ADJUSTABLE_LOFT})
+    {rounds:mode==='arcade'?18:1,side:'front',putt:'fixed/2',woods,loft:ADJUSTABLE_LOFT,
+      ...(bags?{discFlight:'bag/1',difficulty:mode==='live'?'hard':'easy'}:{})})
   if(mode!=='arcade')apply(game,randomUUID(),{id:game.id,key:randomUUID(),op:'accept',join:game.invite},now)
 }
 function command(cmd){
@@ -42,9 +45,14 @@ function finishHole(){
 const bootstrap=()=>`
 import {mountFrolf} from './play.mjs'
 import {session} from './session.mjs'
-const send=async cmd=>(await fetch('/command',{method:'POST',body:JSON.stringify(cmd)})).json()
+let current
+const send=async ({segment,revision,...cmd})=>{
+  if(cmd.op!=='read'&&'${game.mode}'==='async'&&(segment!==1||revision!==current.revision))throw Error('Stale stamp')
+  current=await (await fetch('/command',{method:'POST',body:JSON.stringify(cmd)})).json()
+  return current
+}
 const host={id:'${game.id}',userId:'${user}',send,subscribe(){},home(){},remount(){location.reload()}}
-if('${game.mode}'==='async')host.asyncBoard={stamp:()=>({})}
+if('${game.mode}'==='async')host.asyncBoard={stamp:()=>({revision:current.revision,segment:1})}
 if('${game.mode}'==='live')host.liveBoard={snapshot(){}}
 mountFrolf(document,{...host,request:session(host)})`
 const browser=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader']})
@@ -117,13 +125,14 @@ async function throwDisc(){
   await page.getByText('Lock power',{exact:true}).waitFor()
   await pressed('zoom',false)
   const lock=()=>at('action').evaluate(button=>button.click())
-  await page.clock.fastForward(720)
+  const T=bags?(game.mode==='live'?960:1440):1200
+  await page.clock.fastForward(.6*T)
   await lock()
   await page.getByText('Release',{exact:true}).waitFor()
   const mark=await at('powerLock').boundingBox()
   assert.ok(mark.width>=6)
   assert.equal((await at('meter').boundingBox()).y,top)
-  await page.clock.fastForward(centerMs-720)
+  await page.clock.fastForward((bags?Math.round(T*1.88):centerMs)-.6*T)
   assert.deepEqual(await at('powerLock').boundingBox(),mark)
   await lock()
   await page.clock.resume()
@@ -137,7 +146,11 @@ async function throwDisc(){
   if(game.h.number!==4&&!await at('watch').isVisible())await page.clock.fastForward(16000)
   assert.equal(game.cards[0].shots.length,1)
   assert.equal(game.cards[0].shots[0].power,.6)
-  assert.equal(game.cards[0].shots[0].error,0)
+  if(bags){
+    assert.ok(Math.abs(game.cards[0].shots[0].error)<.003)
+    assert.equal(game.cards[0].shots[0].disc,'gazelle')
+    assert.deepEqual(game.cards[0].bag,['xclone','gazelle','roc','putter'])
+  }else assert.equal(game.cards[0].shots[0].error,0)
 }
 async function replay(){
   await at('flight').or(page.getByText('Replay overhead',{exact:true})).filter({visible:true}).first().waitFor()
@@ -170,9 +183,11 @@ try{
     return route.abort()
   })
   const url='http://127.0.0.1:4257/'
-  open('arcade',0)
-  await page.goto(url)
-  for(let n=1;n<=18;n++){
+  if(arcadeHoles){
+    open('arcade',0)
+    await page.goto(url)
+  }
+  for(let n=1;n<=arcadeHoles;n++){
     await ready(n)
     if(n===1){
       await tap('handChoice')
@@ -231,6 +246,17 @@ try{
     open(mode,3)
     await page.goto(url)
     await ready(4)
+    if(bags){
+      if(mode==='live')await tap('buildBag')
+      await page.getByText('Use bag').waitFor()
+      if(mode==='async'){
+        await page.getByLabel('Add Gazelle').tap()
+        await page.getByText('Replace Cheetah').tap()
+      }
+      await page.getByText('Use bag').tap()
+      await tap('discChoice')
+      await page.locator('[data-disc=gazelle]').tap()
+    }
     await gestures()
     await throwDisc()
     if(mode==='live')await page.getByText('Opponent’s turn',{exact:true}).waitFor({timeout:18000})

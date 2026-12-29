@@ -640,7 +640,7 @@ function round(v){
   say('Distance',rangeText(h,ball))
   const green=ball.ground==='green'
   show(q('Read'),green)
-  say('GreenKey',green?'Faster dots show more slope · Still dots mean flat':'Arrows point downhill · Longer means steeper')
+  say('GreenKey','Dots move downhill · Faster means steeper · Still means flat')
   if(!green)say('Elevation',pinElevation(h,ball.p))
   if(green){
     const {hill,rise}=puttRead(h,ball.p)
@@ -839,7 +839,7 @@ function chooseClub(){
     const group=add('div','','club-row'+(members.length===3?' triple':''),list)
     for(const i of members){
       const [name,length]=clubs[i]
-      const item=add('button',name.replace('Pitching Wedge','Pitching').replace('Sand Wedge','Sand').replace('Lob Wedge','Lob'),'cursor-interaction',group)
+      const item=add('button',name.replace('Pitching Wedge','Pitching').replace('Sand Wedge','Sand').replace('Lob Wedge','Lob').replace('Approach Wedge','Approach'),'cursor-interaction',group)
       add('small',length+(putter(i)?' ft':' yd'),'',item)
       item.setAttribute('aria-label',name+' '+length+(putter(i)?' ft':' yd'))
       item.setAttribute('aria-pressed',String(i===k))

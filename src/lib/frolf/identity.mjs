@@ -13,6 +13,6 @@ export const PARK_WOODS='park/2'
 export const ADJUSTABLE_LOFT='angle/1'
 export const FIXED_PUTT='fixed/2'
 export const FULL_PUTT_FEET=50
-export const discConfig=(rounds=9,side='front')=>({
-  version:'ptown-frolf/1',course:BRADLEY,tee:0,pin:0,rounds,side
+export const discConfig=(rounds=9,side='front',difficulty='medium')=>({
+  version:'ptown-frolf/1',course:BRADLEY,tee:0,pin:0,rounds,side,difficulty
 })

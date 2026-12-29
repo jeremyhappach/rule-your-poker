@@ -32,7 +32,7 @@ export function practiceStore(path=':memory:'){
   }
   function apply(owner,cmd){
     check(typeof owner==='string'&&owner.length>0&&['read','new','throw','advance'].includes(cmd.op))
-    const run=latest.get(owner)??begin(owner,{},null)
+    const run=latest.get(owner)??begin(owner,{difficulty:cmd.difficulty},null)
     if(cmd.op==='read')return read(run)
     check(cmd.id===run.id,'Card changed')
     const card=read(run)

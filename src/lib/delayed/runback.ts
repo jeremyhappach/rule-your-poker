@@ -51,6 +51,8 @@ function effectiveRules(game:string,rules:Rules,realMoney:boolean):Rules{
   if(rules.putt===FIXED_PUTT)delete result.putt;
   if(rules.woods===PARK_WOODS||isHistoricBradley(rules.woods))delete result.woods;
   if(rules.loft===ADJUSTABLE_LOFT)delete result.loft;
+  if(rules.discFlight==='bag/1')delete result.discFlight;
+  result.difficulty??='medium';
  }
  if('version' in result)result.version=family(result.version);
  if(game==='run21'&&'preset' in result)result.preset=family(result.preset);
@@ -108,7 +110,7 @@ export function reviewConfiguration(entry:InviteEntry,caps:Capabilities,realMone
  }
  if(entry.game==='hill-country'&&record(saved)&&saved.course===BRADLEY){
   if(realMoney||!lengths.includes(saved.rounds)||!['front','back'].includes(String(saved.side)))return {issue:'Choose a Bradley Park play-chip round.'};
-  rules=discConfig(Number(saved.rounds),String(saved.side),String(saved.course));
+  rules=discConfig(Number(saved.rounds),String(saved.side),['easy','medium','hard'].includes(String(saved.difficulty))?String(saved.difficulty):'medium');
  }else if(entry.game==='hill-country'){
   if(!record(saved)||!isGolfRound(saved.course)||!lengths.includes(saved.rounds)||!['front','back'].includes(String(saved.side))||
     !golfTees(saved.course)[Number(saved.tee)]||saved.pin!==0)return {issue:'Choose a Links round for the new match.'};

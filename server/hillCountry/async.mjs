@@ -8,7 +8,7 @@ import {isGolfRound,order} from '../../src/lib/hillCountry/rounds.mjs'
 function snapshot(h,c,expires) {
   return {h,card:c,score:c.score,expires,phase:c.done?'stage_complete':'play',deadline:c.attempt?.due??null}
 }
-export function linksStep(board,config,id,user,intent,now,expiry,round=1,openedAt=0) {
+export function linksStep(board,config,id,user,intent,now,expiry,round=1,openedAt=0,bag) {
   if(intent.type==='start'){
     const course=courseByHash(config.course)
     const multi=isGolfRound(config.course)||config.course===BRADLEY
@@ -16,7 +16,9 @@ export function linksStep(board,config,id,user,intent,now,expiry,round=1,openedA
     if(board||!course||config.version!==course.rules||!Number.isInteger(round)||round<1||!number||number>course.holes.length||
       !multi&&(config.rounds??1)!==course.holes.length)throw Error('delayed:invalid_course')
     const h=freeze(course,config.tee,config.pin,number-1,config)
-    return snapshot(h,card(h),expiry)
+    const first=card(h)
+    if(bag&&config.course===BRADLEY)first.bag=bag
+    return snapshot(h,first,expiry)
   }
   if(!board||!['begin','finish','stroke'].includes(intent.type))throw Error('delayed:invalid_action')
   const {h,card:c,expires}=board

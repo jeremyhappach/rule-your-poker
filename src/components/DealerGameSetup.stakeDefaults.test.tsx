@@ -165,13 +165,15 @@ it('gates Live Frolf setup on a playable course, retaining the Bradley configura
  fireEvent.click(button(/Change/));
  expect(button('Tee Off').disabled).toBe(true);
  fireEvent.click(button(/Bradley Park Lower/));
+ expect(button('Medium').getAttribute('aria-pressed')).toBe('true');
+ fireEvent.click(button('Hard'));
  fireEvent.click(button('6'));
  fireEvent.click(button('Back'));
  fireEvent.change(await screen.findByLabelText('Match stake ($)'),{target:{value:'13'}});
  fireEvent.click(button('Tee Off'));
  const {BRADLEY}=await import('@/lib/frolf/identity.mjs');
  await waitFor(()=>expect(state.configure).toHaveBeenCalledWith(expect.objectContaining({
-   gameType:'hill-country',config:{ante_amount:13,course:BRADLEY,tee:0,pin:0,rounds:6,side:'back'}
+   gameType:'hill-country',config:{ante_amount:13,course:BRADLEY,tee:0,pin:0,rounds:6,side:'back',difficulty:'hard'}
  })));
 });
 

@@ -1,3 +1,58 @@
+# Links approaches and Frolf bags · December 29, 2026 · Production smoke pending
+
+New Links rounds on `terrain/6` include club 18, the 50-yard Approach Wedge.
+The Breaks panel and approach cameras use the green's downhill grade, the
+current ball-to-pin bearing and projected dot spacing. The on-green read
+still follows the putting line. Earlier round versions keep their clubs.
+
+New Frolf rounds use `bag/1`. Choose two drivers and one approach disc, plus
+the included putter. In Live, use Bag before starting the first throw.
+Arcade and Async open the chooser on the first playable tee. The default
+bag is per account. A failed write retains the choice locally and offers
+a retry. The first accepted meter start fixes the bag for that round.
+
+## Flight tuning
+
+These are game settings derived from the linked flight descriptions.
+Launch is in yards per second. Right and left are high-speed and low-speed
+bank targets in degrees for a flat right-handed backhand. Scale moves the
+speed threshold. The preview uses the shared simulator on level, calm
+ground. Carry ends at first contact. Total includes the skip and slide.
+The distances below are simulated feet at full power with centered release.
+
+| Disc and source | Demand | Launch | Glide | Right / left | Scale | Carry / total | Finish |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| [Cheetah](https://www.innovadiscs.com/disc/cheetah/) | Novice | 30 | 4 | 5 / 8 | 1 | 277 / 287 | 7 left |
+| [Gazelle](https://www.innovadiscs.com/disc/gazelle/) | Intermediate | 30 | 4 | 0 / 12 | 1 | 276 / 286 | 16 left |
+| [X-Clone](https://www.flyingdiscmuseum.com/the-wright-life-catalog--2000.pdf#page=9) | Expert | 36 | 4.7 | 0 / 27 | 1 | 341 / 352 | 40 left |
+| [Lightning #1 Helix](https://discsunlimited.net/image/data/lightning/Lightning_poster_11x17.pdf#page=1) | Expert | 34 | 5 | 26 / 23 | 1 | 328 / 338 | 13 right then 11 left |
+| [Roadrunner](https://www.innovadiscs.com/disc/roadrunner/) | Intermediate | 34 | 5 | 20 / 5 | .91 | 331 / 342 | 26 right |
+| [Roc](https://www.innovadiscs.com/disc/roc/) | Novice | 25 | 4 | 0 / 15 | 1 | 229 / 232 | 18 left |
+| [Stingray](https://www.innovadiscs.com/disc/stingray/) | Intermediate | 25 | 5 | 15 / 5 | .90 | 245 / 247 | 20 right |
+| [Panther](https://www.innovadiscs.com/disc/panther/) | Novice | 26 | 4 | 10 / 6 | .94 | 240 / 243 | 6 right |
+| Existing game putter | Novice | Original | Original | Original | Original | 196 / 199 | 10 left |
+
+The X-Clone's role follows the [archived Discraft description](https://www.flyingdiscmuseum.com/discoveringtheworld_1997.pdf#page=17).
+The [Helix description](https://trydiscs.com/product/lightning-discs/1-helix)
+supports early turn followed by strong fade. The Roadrunner gives players
+a long turnover option that stays right. The Gazelle finishes farther left
+than the Cheetah over nearly the same distance. The Panther's smaller turn
+separates it from the Stingray.
+
+A 1,200 ms meter pass is multiplied by 1.20 / 1 / .80 for Easy / Medium /
+Hard and 1.08 / 1 / .92 for Novice / Intermediate / Expert. Both factors
+change timing alone. The same normalized release gives the same path.
+
+## Evidence and remaining smoke
+
+The combined rollback proof in `dev/frolf/bag-proof.mjs` passed before and
+after migration. Local browser checks exercised the Links wedge and moving
+Breaks, each disc in Timber Hollow, restored bag selection with simulated
+account requests, and Easy Async and Hard Live throws with local match state.
+On real devices, check the close approach camera at different zoom levels,
+first-tee selection, actual signed-in restore on another device, offline retry,
+and bag retention through a multiplayer hole change. Jeremy owns acceptance.
+
 # Shootin’ Stick · Final shots and replay · December 29, 2026 · Production smoke pending
 
 Jeremy approved the previews and production release of `cd8b9e36f` on

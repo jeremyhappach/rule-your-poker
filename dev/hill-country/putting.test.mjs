@@ -4,7 +4,7 @@ import {randomUUID} from 'node:crypto'
 import {mount,peoria,coyote,olmos} from '../../server/hillCountry/import.mjs'
 import {practiceCard} from '../../server/hillCountry/practice.mjs'
 import {configuration,roundCard} from '../../src/lib/hillCountry/rounds.mjs'
-import {flight,rest,puttingFlight,spinFlight} from '../../src/lib/hillCountry/rules.mjs'
+import {flight,rest,legal,recommend,project,puttingFlight,spinFlight,approachFlight} from '../../src/lib/hillCountry/rules.mjs'
 
 const seed='83fb1da3-32ce-44be-b863-f9ac29269fff'
 const card=(course,version)=>roundCard(course,0,1,{...configuration(0,18,'front',course.hash),flight:{version,seed}})
@@ -43,12 +43,35 @@ test('flat, uphill, downhill, cup capture and off-green rolls keep their origina
 })
 
 test('practice uses the gentler rules and all four courses preserve spinning shots',()=>{
-  assert.equal(practiceCard(randomUUID(),randomUUID(),'tiered',0).h.practiceFlight,puttingFlight)
+  assert.equal(practiceCard(randomUUID(),randomUUID(),'tiered',0).h.practiceFlight,approachFlight)
   for(const course of [mount,peoria,coyote,olmos]){
     const shoot=version=>{
       const h=card(course,version)
       return flight(h,rest(h,h.tee.at,()=>0,true),{club:0,aim:0,powerTap:1200,accuracyTap:2256,spin:[.6,-.8]})
     }
     assert.deepEqual(shoot(puttingFlight),shoot(spinFlight))
+    assert.deepEqual(shoot(approachFlight),shoot(puttingFlight))
   }
+})
+
+test('50 yard wedge uses the frozen version, lie, power, wind and elevation',()=>{
+  const h=practiceCard(randomUUID(),randomUUID(),'pitch',0).h
+  Object.assign(h,{wind:[0,0],trees:[],elevation:[[0,0],[500,0]],terrain:{green:[0,0,0,0,60],mounds:[]},
+    pin:[0,365],slope:[0,0],green:[[-15,360],[15,360],[15,387],[-15,387]]})
+  const b=rest(h,[0,315],()=>0)
+  const saved=card(coyote,puttingFlight)
+  assert.ok(!legal(b,saved).includes(18))
+  assert.ok(legal(b,card(coyote,approachFlight)).includes(18))
+  assert.ok(!legal(rest(h,h.pin,()=>0),h).includes(18))
+  assert.equal(recommend(h,b),18)
+  const carry=(field=h,ball=b,power=1,club=18)=>flight(field,ball,{club,aim:0,powerTap:h.meterMs*power,accuracyTap:h.meterMs*1.88}).land
+  assert.deepEqual(carry(),[0,365])
+  assert.deepEqual(carry(h,b,.5),[0,340])
+  assert.deepEqual(carry(h,b,1,17),[0,385])
+  assert.deepEqual(carry(h,{...b,id:'settled',ground:'sand',range:[60,80]}),[0,355])
+  assert.ok(carry({...h,elevation:[[0,0],[315,0],[365,6],[500,6]]})[1]<365)
+  const windy={...h,wind:[4,-5]}
+  const [x,y]=carry(windy)
+  assert.ok(x>0&&y<365)
+  assert.ok(Math.hypot(...project(windy,b,18,0).map((v,i)=>v-[x,y][i]))<.001)
 })

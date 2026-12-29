@@ -18,9 +18,9 @@ const files=new Map()
 function allow(path,names){
   for(const file of names.split(' '))files.set('/'+path+file,new URL(path+file,base))
 }
-allow('src/lib/frolf/','course.mjs flight.mjs throws.mjs field.mjs rounds.mjs identity.mjs')
-allow('src/components/frolf/','play.css private.mjs play.mjs projection.mjs sound.mjs view.mjs player.mjs mesh.mjs woods.mjs scorecard.mjs')
-allow('src/components/hillCountry/','tracking.mjs gestures.mjs contours.mjs impact.mjs')
+allow('src/lib/frolf/','course.mjs flight.mjs throws.mjs field.mjs rounds.mjs identity.mjs discs.mjs historic.mjs')
+allow('src/components/frolf/','play.css private.mjs play.mjs projection.mjs sound.mjs view.mjs player.mjs mesh.mjs woods.mjs scorecard.mjs bags.mjs flightPreview.mjs historic.mjs')
+allow('src/components/hillCountry/','tracking.mjs gestures.mjs contours.mjs impact.mjs puttDots.mjs')
 allow('src/lib/hillCountry/','rules.mjs rounds.mjs')
 for(const clip of ['birdie','par','bogey','double-bogey']){
   files.set('/ptown-links/'+clip+'.flac',new URL('public/ptown-links/'+clip+'.flac',base))

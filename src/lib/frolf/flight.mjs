@@ -1,5 +1,6 @@
 import {inside,check} from '../hillCountry/rules.mjs'
-import {bag,basket,discRadius,dist,clamp,unit,rad} from './course.mjs'
+import {discFor} from './discs.mjs'
+import {basket,discRadius,dist,clamp,unit,rad} from './course.mjs'
 
 import {timberField,finishLie} from './field.mjs'
 import {ADJUSTABLE_LOFT,FIXED_PUTT,FULL_PUTT_FEET} from './identity.mjs'
@@ -48,11 +49,12 @@ function nearby(y,forest){
 export function simulate(lie,wind,{disc,style,angle,aim,power,error=0,loft},forest,field=timberField){
   const {height,pin,rough,slope,bounds}=field
   forest??=field.trees
-  const d=bag.find(b=>b.id===disc)
+  const d=discFor(field,disc)
   check(d&&['backhand','forehand'].includes(style)&&[-18,0,18].includes(angle))
   check([power,error,aim].every(Number.isFinite)&&power>0&&power<=1&&Math.abs(error)<=1&&Math.abs(aim)<=360)
   const putting=isPutt(lie,disc,field),spin=style==='backhand'?1:-1
   checkLoft(loft,field,putting)
+  const rated=d.launch??(20+d.speed*1.32)
   const contactMs=putting?445:740,trace=[],events=[]
   const [ux,uy]=unit(aim+error*(putting?0:13))
   const cross=dot(...wind,uy,-ux),head=-dot(...wind,ux,uy)
@@ -78,7 +80,7 @@ export function simulate(lie,wind,{disc,style,angle,aim,power,error=0,loft},fore
     speed=5.5+range*.54
     vz=(height(...pin)+puttHeight-z)/Math.max(.05,range/speed)+g*(range/speed)/2
   }else{
-    speed=(20+d.speed*1.32)*Math.pow(power,.79)*(style==='forehand'?.969:1)
+    speed=rated*Math.pow(power,.79)*(style==='forehand'?.969:1)
     vz=1+power*2.75
     if(loft){
       // Rotate the existing velocity without adding energy or altering bank.
@@ -106,14 +108,25 @@ export function simulate(lie,wind,{disc,style,angle,aim,power,error=0,loft},fore
       bank*=rolling?1:.9
     }else if(!putting&&!bounced){
       // Airspeed relative to the disc's rating determines when turn gives way to fade.
-      const fast=clamp((v+.47*head)/(20+d.speed*1.32),0,1.3)
-      const turn=-d.turn*9*clamp((fast-.59)/.41,0,1.6)
-      const fade=d.fade*10.2*clamp((.76-fast)/.43,0,1)
-      bank=clamp(bank+dt*(spin*(turn-fade)-bank*.24+cross*.21),-72,72)
+      const fast=clamp((v+.47*head)/rated,0,1.3)
+      if(d.launch){
+        // Relax toward a bank, so the early turn cannot accumulate into late roll.
+        const ratio=fast/d.scale
+        const turn=d.right*clamp((ratio-.74)/.26,0,1.15)
+        const fade=d.left*clamp((.70-ratio)/.28,0,1)*clamp(fast/.46,0,1)
+        const target=spin*(turn-fade+angle*Math.exp(-t*.74))
+        bank+=(target-bank)*dt/.26
+      }else{
+        const turn=-d.turn*9*clamp((fast-.59)/.41,0,1.6)
+        const fade=d.fade*10.2*clamp((.76-fast)/.43,0,1)
+        bank=clamp(bank+dt*(spin*(turn-fade)-bank*.24+cross*.21),-72,72)
+      }
       const side=Math.sin(bank*rad)*8.7
       const drag=.225-.009*(d.glide-4)+climb*climb
-      const ax=side*vy/v-drag*vx+wind[0]*.16
-      const ay=-side*vx/v-drag*vy+wind[1]*.16
+      // Keep headwind drag and reduce only the transverse push on new molds.
+      const correction=d.launch ? .12*cross : 0
+      const ax=side*vy/v-drag*vx+wind[0]*.16-correction*uy
+      const ay=-side*vx/v-drag*vy+wind[1]*.16+correction*ux
       vx+=ax*dt
       vy+=ay*dt
       const lift=clamp(fast*1.45,0,1.08)*Math.cos(bank*rad)
@@ -185,7 +198,7 @@ export function simulate(lie,wind,{disc,style,angle,aim,power,error=0,loft},fore
         grounded=rolling=true
         bank=Math.sign(bank)*82
         vx*=.61;vy*=.61;event('roll')
-      }else if(!bounced&&!putting&&!rough(x,y)&&v>9&&Math.abs(bank)<45&&d.speed>=7){
+      }else if(!bounced&&!putting&&!rough(x,y)&&v>9&&Math.abs(bank)<45&&(d.driver??d.speed>=7)){
         vz=Math.min(2.23,Math.abs(vz)*.41)
         vx*=.57;vy*=.57;bank*=.55;bounced=true;event('skip')
       }else{

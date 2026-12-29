@@ -11,7 +11,8 @@ export const clubs = [
   ['2 Iron',215,8.6,9,17,-.8,'Iron'],['3 Iron',205,8.1,8,20,-.4,'Iron'],
   ['4 Iron',195,7.5,7,23,.1,'Iron'],['6 Iron',168,6.5,5,30,.65,'Iron'],
   ['8 Iron',137,5.7,3.5,38,1.15,'Iron'],['9 Iron',124,5.4,3,42,1.5,'Iron'],
-  ['Sand Wedge',90,4.6,1.5,54,1.85,'Wedge'],['Lob Wedge',70,4.1,.9,60,1.6,'Wedge']
+  ['Sand Wedge',90,4.6,1.5,54,1.85,'Wedge'],['Lob Wedge',70,4.1,.9,60,1.6,'Wedge'],
+  ['Approach Wedge',50,3.8,.5,64,1.5,'Wedge']
 ]
 const longBag=[0,1,8,9,10,11,12,2,13,3,14,15,4,16,17]
 export const putter=k=>k>=5&&k<=7
@@ -19,7 +20,9 @@ export const graduated=h=>h?.shotModel==='contact/1'
 export const windElevation='terrain/3'
 export const spinFlight='terrain/4'
 export const puttingFlight='terrain/5'
-const spinEnabled=version=>version===spinFlight||version===puttingFlight
+export const approachFlight='terrain/6'
+const gentlePutts=version=>version===puttingFlight||version===approachFlight
+const spinEnabled=version=>version===spinFlight||gentlePutts(version)
 export const isTerrainFlight=version=>version==='terrain/2'||version===windElevation||spinEnabled(version)
 const flightVersion=h=>h?.round?.flight?.version??h?.practiceFlight
 const terrainFlight=h=>isTerrainFlight(flightVersion(h))
@@ -75,7 +78,10 @@ export function rest(h,p,random,tee=false) {
   return {p:round(p),ground,id,mul:min===max?min:min+random(max-min+1)}
 }
 const fullBag=[...longBag,5,6,7]
-export const legal = (b,h) => b.range&&b.ground!=='green'?(h?.round?fullBag:longBag):({tee:[0,1,2,3,4],fairway:[1,2,3,4],rough:[2,3,4],sand:[4],green:[5,6,7]})[b.ground]
+const approachBag=[...longBag,18]
+const approachFull=[...approachBag,5,6,7]
+const available=h=>flightVersion(h)===approachFlight?(h.round?approachFull:approachBag):(h?.round?fullBag:longBag)
+export const legal = (b,h) => b.range&&b.ground!=='green'?available(h):({tee:[0,1,2,3,4],fairway:[1,2,3,4],rough:[2,3,4],sand:[4],green:[5,6,7]})[b.ground]
 // The server freezes this profile on new cards. Saved holes without it retain
 // their original linear return, widths and deadline.
 const slowReturn=(h,k)=>graduated(h)&&h.accuracy==='return/2'&&!putter(k)
@@ -89,7 +95,7 @@ export function band(b,k,h) {
 }
 export const potential=b=>b.range?.[1]??b.mul
 export function recommend(h,b) {
-  const bag=legal(b), d=dist(b.p,h.pin)
+  const bag=legal(b,h).filter(k=>!putter(k)), d=dist(b.p,h.pin)
   if(b.ground==='tee'){
     // Match the yardage printed for this tee. Keep Driver available for a
     // manual choice on a par 3 and prefer the shorter club on an exact tie.
@@ -319,7 +325,7 @@ export function flight(h,b,{club:k,aim,powerTap,accuracyTap,spin}) {
     const scale=offGreen?puttResistance(b,ground):ground==='rough'?.25:1
     const step=roll*(2-2*f+1/n)*scale*sandDrag/n
     let slope=rollGrade(h,p,green)
-    if(green&&putt&&flightVersion(h)===puttingFlight){
+    if(green&&putt&&gentlePutts(flightVersion(h))){
       // Soften only cross-slope break. Keep the full grade along the putt.
       const along=unit[0]*slope[0]+unit[1]*slope[1]
       slope=slope.map((g,j)=>g-.30*(g-unit[j]*along))

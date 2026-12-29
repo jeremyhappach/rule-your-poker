@@ -44,13 +44,13 @@ function lobby(el:HTMLElement,open:(id:string)=>void,notice=''){
   message.textContent=e.message;retry.textContent='Reload rounds';retry.onclick=()=>lobby(el,open);
   el.append(message,retry);
  };
- const start=async({course,rounds,side='front',number=1}:{course:string;rounds:number;side:string;number?:number})=>{
+ const start=async({course,rounds,side='front',number=1,difficulty}:{course:string;rounds:number;side:string;number?:number;difficulty:string})=>{
   if(busy||![classic.key,timber.key].includes(course))return;
   busy=true;
   el.querySelectorAll('button').forEach(b=>b.disabled=true);
   try{
    const run=await solo<Run>({op:'create',mode:'arcade',id:crypto.randomUUID(),key:crypto.randomUUID(),
-    course:course===classic.key?BRADLEY:TIMBER,rounds,side,tee:0,pin:0,...(rounds===1?{number}:{})});
+    course:course===classic.key?BRADLEY:TIMBER,rounds,side,difficulty,tee:0,pin:0,...(rounds===1?{number}:{})});
    if(el.isConnected)open(run.id);
   }catch(e){error(e as Error);}
  };
@@ -133,7 +133,18 @@ export function FrolfSurface({userId,id,asyncBoard,liveBoard,home,toolbar}:Param
     .subscribe(status=>{if(status==='SUBSCRIBED')wake();});
   };
   const onAbandoned=()=>{if(frame.isConnected)navigate('/arcade/frolf',{replace:true});};
-  const stop=mountFrolf(root,{userId,liveBoard,asyncBoard,subscribe,scorecard:hasScorecard?setSlot:undefined,
+  const defaults=userId?{
+   async load(){
+    const {data,error}=await supabase.from('frolf_bags').select('discs').eq('user_id',userId).maybeSingle();
+    if(error)throw error;
+    return data?.discs;
+   },
+   async save(discs:string[]){
+    const {data,error}=await supabase.from('frolf_bags').upsert({user_id:userId,discs},{onConflict:'user_id'}).select('discs').single();
+    if(error||data?.discs.join()!==discs.join())throw error??Error('Default not saved');
+   }
+  }:undefined;
+  const stop=mountFrolf(root,{userId,defaults,liveBoard,asyncBoard,subscribe,scorecard:hasScorecard?setSlot:undefined,
    tools:toolbar?.tools.current,exit:toolbar?.exit.current,
    abandon:asyncBoard||liveBoard?undefined:async(revision:number,onConfirm:()=>void)=>{
     if(await abandon(run,revision,onConfirm))onAbandoned();

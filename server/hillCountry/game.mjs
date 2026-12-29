@@ -134,6 +134,7 @@ export function recover(s,now) {
   }
   return changed
 }
+const priorBag=(s,i)=>s.history?.find(h=>h.cards[i]?.bag)?.cards[i].bag
 export function apply(s,user,r,now){
   const disc=isDisc(s.h.hash)
   check(s.h.rules===(disc?discVersion:version)&&uid(user)&&uid(r.key)&&r.id===s.id)
@@ -169,7 +170,7 @@ export function apply(s,user,r,now){
     check(s.mode!=='live'||(i===s.turn&&now<s.turnDue&&now>=(s.notBefore??0)),'Wait for your turn')
     check(now>=(c.ready??0)&&(!s.expires||now<s.expires),'Outside play window')
     if(s.mode==='arcade'&&s.h.round)check(now>=(s.notBefore??0),'Wait for the previous shot')
-    if(disc)c.attempt=beginDisc(s.h,c,r,now)
+    if(disc)c.attempt=beginDisc(s.h,c,r,now,priorBag(s,i))
     else{
       check(legal(c.ball,s.h).includes(r.club)&&Number.isFinite(r.aim)&&Math.abs(r.aim)<=360)
       c.attempt={key:r.key,at:now,club:r.club,aim:r.aim,...(r.spin?{spin:r.spin}:{}),due:now+swingDuration(s.h,r.club)+clockTolerance}
@@ -228,7 +229,8 @@ export function view(s,user){
   if(s.phase==='invitation')return {...v,invite:s.invite}
   if(!s.cards.length)return v
   const me=s.cards[i],other=s.cards[1-i]
-  v.me={ball:me.ball,score:me.score,done:me.done,shots:playback(me),attempt:me.attempt,lastAttempt:me.lastAttempt,ready:me.ready}
+  const bag=me.bag??priorBag(s,i)
+  v.me={...(bag?{bag}:{}),ball:me.ball,score:me.score,done:me.done,shots:playback(me),attempt:me.attempt,lastAttempt:me.lastAttempt,ready:me.ready}
   if(s.mode==='live'){
     v.mine=s.turn===i;v.turnDue=s.turnDue;v.notBefore=s.notBefore;v.paused=s.pausedAt!=null
     v.events=s.events.map(e=>({mine:e.i===i,seq:e.seq,at:s.cards[e.i].shots[e.seq-1].at}))

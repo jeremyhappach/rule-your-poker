@@ -1,3 +1,12 @@
+# December 29, 2026 · Per-player Frolf bags
+
+Freeze difficulty and flight version in the admitted round. Store each player's
+validated bag on their card at the first meter reservation and carry it forward
+by seat or Async actor. The owner-only default is a preference for future
+rounds. It cannot change an existing reservation, score or replay. Older cards
+retain the original meter and discs. The preview and play use the same flight
+integrator with separate turn and fade targets.
+
 # December 27, 2026 · Links completed swings
 
 For Links, a completed meter creates a durable stroke command keyed to the

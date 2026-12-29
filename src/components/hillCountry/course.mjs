@@ -114,7 +114,7 @@ export function map(canvas,h,ball,overview=false,club,focus=null,scene,plan) {
       const p=target(h,ball,k,a)
       const [u,v]=trans(p)
       const detail=!longClub||scale*zoom>=10*d
-      const flow=closeApproach(h,ball)?approachGrid(c,h,trans,d):
+      const flow=closeApproach(h,ball)?approachGrid(c,h,trans,d/zoom,ball):
         (focus&&detail||green&&putter(k))?contours(c,h,ball,k,a,longClub?h.pin:p,trans,{scale,pixel:d,zoom}):null
       if(putter(k)){
         ballAt(ball.p)
@@ -122,27 +122,30 @@ export function map(canvas,h,ball,overview=false,club,focus=null,scene,plan) {
           pixel:d/Math.sqrt(zoom),ballR:(green?6:4.5)*d,cup:[x,y,cupR,cupR],flow
         })
       }
-      line([ball.p,p],true)
-      landingMark(c,u,v,Math.min(w,H)*.032/zoom,1)
-      if(longClub&&(focus||plan.view.scale<1)&&Math.hypot(u-x,v-y)>40*d){
-        c.save()
-        c.font='600 '+11*d+'px system-ui'
-        c.textAlign='center';c.textBaseline='middle'
-        function tag(px,py,text,color,below){
-          const width=c.measureText(text).width+14*d
-          const cx=below?px:px+(px>w*.56?-1:1)*(width/2+16*d)
-          const cy=below?py+25*d:py
-          c.fillStyle='#091e2de8'
-          c.beginPath();c.roundRect(cx-width/2,cy-10*d,width,20*d,9*d);c.fill()
-          c.fillStyle=color;c.fillText(text,cx,cy)
+      const overlay=()=>{
+        line([ball.p,p],true)
+        landingMark(c,u,v,Math.min(w,H)*.032/zoom,1)
+        if(longClub&&(focus||plan.view.scale<1)&&Math.hypot(u-x,v-y)>40*d){
+          c.save()
+          c.font='600 '+11*d+'px system-ui'
+          c.textAlign='center';c.textBaseline='middle'
+          function tag(px,py,text,color,below){
+            const width=c.measureText(text).width+14*d
+            const cx=below?px:px+(px>w*.56?-1:1)*(width/2+16*d)
+            const cy=below?py+25*d:py
+            c.fillStyle='#091e2de8'
+            c.beginPath();c.roundRect(cx-width/2,cy-10*d,width,20*d,9*d);c.fill()
+            c.fillStyle=color;c.fillText(text,cx,cy)
+          }
+          const across=Math.abs(x-u)>Math.abs(y-v)
+          tag(u,v,'Full '+Math.round(dist(ball.p,p))+' yd','#ffe39e',across)
+          tag(x,y,'Pin '+Math.round(dist(ball.p,h.pin))+' yd','#ffffff',across)
+          c.restore()
         }
-        const across=Math.abs(x-u)>Math.abs(y-v)
-        tag(u,v,'Full '+Math.round(dist(ball.p,p))+' yd','#ffe39e',across)
-        tag(x,y,'Pin '+Math.round(dist(ball.p,h.pin))+' yd','#ffffff',across)
-        c.restore()
+        ballAt(ball.p)
       }
-      ballAt(ball.p)
-      return flow
+      overlay()
+      if(flow)return time=>{flow(time);overlay()}
     },
     frame(e,t){
       reset()

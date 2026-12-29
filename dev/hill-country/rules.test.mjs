@@ -196,11 +196,11 @@ test('older saved rests keep rolled multipliers, bag and putting contract',()=>{
   assert.deepEqual(legal(rest(legacy,[42,60],max)),[2,3,4])
   assert.throws(()=>strike(legacy,rest(legacy,[30,280],max),input,min))
 })
-test('all 18 clubs, shot paths stay at address until impact, wind and terrain physics',()=>{
+test('all 18 legacy clubs, shot paths stay at address until impact, wind and terrain physics',()=>{
   const green=rest(h,[0,382],min)
   const bag=[...legal(tee),...legal(green)]
   assert.equal(new Set(bag).size,18)
-  assert.equal(clubs.length,18)
+  assert.equal(clubs.length,19)
   for(const k of bag){
     const ball=putter(k)?green:tee
     const shot=strike(h,ball,{club:k,aim:0,powerTap:850,...(putter(k)?{}:{accuracyTap:2256})},min)

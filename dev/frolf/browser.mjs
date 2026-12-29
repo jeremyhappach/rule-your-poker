@@ -36,6 +36,11 @@ try{
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
     await page.screenshot({path:out+name+'.png',scale:'css'})
   }
+  // Open an existing pre-bag card to exercise the four original molds.
+  const legacy=await page.request.post(new URL('/practice',url).href,{
+    headers:{origin:new URL(url).origin},data:{op:'read',invite:new URL(url).hash.slice(1)}
+  })
+  assert.ok(legacy.ok())
   await page.goto(url)
   await tap('skip')
   await page.waitForSelector('#action')
