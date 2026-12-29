@@ -1,0 +1,188 @@
+{
+  "course": "Olmos Basin Golf Course",
+  "location": "San Antonio, Texas",
+  "source": "https://alamocitygolftrail.com/wp-content/uploads/2025/05/ob-scorecard-5-8-25.png",
+  "units": "yards",
+  "holes": [
+    {
+      "number": 1,
+      "par": 4,
+      "yards": {
+        "blue": 392
+      },
+      "handicap": {
+        "men": 7
+      }
+    },
+    {
+      "number": 2,
+      "par": 4,
+      "yards": {
+        "blue": 405
+      },
+      "handicap": {
+        "men": 3
+      }
+    },
+    {
+      "number": 3,
+      "par": 3,
+      "yards": {
+        "blue": 203
+      },
+      "handicap": {
+        "men": 9
+      }
+    },
+    {
+      "number": 4,
+      "par": 4,
+      "yards": {
+        "blue": 380
+      },
+      "handicap": {
+        "men": 1
+      }
+    },
+    {
+      "number": 5,
+      "par": 5,
+      "yards": {
+        "blue": 508
+      },
+      "handicap": {
+        "men": 11
+      }
+    },
+    {
+      "number": 6,
+      "par": 3,
+      "yards": {
+        "blue": 149
+      },
+      "handicap": {
+        "men": 17
+      }
+    },
+    {
+      "number": 7,
+      "par": 4,
+      "yards": {
+        "blue": 363
+      },
+      "handicap": {
+        "men": 5
+      }
+    },
+    {
+      "number": 8,
+      "par": 4,
+      "yards": {
+        "blue": 361
+      },
+      "handicap": {
+        "men": 13
+      }
+    },
+    {
+      "number": 9,
+      "par": 5,
+      "yards": {
+        "blue": 511
+      },
+      "handicap": {
+        "men": 15
+      }
+    },
+    {
+      "number": 10,
+      "par": 4,
+      "yards": {
+        "blue": 397
+      },
+      "handicap": {
+        "men": 4
+      }
+    },
+    {
+      "number": 11,
+      "par": 4,
+      "yards": {
+        "blue": 337
+      },
+      "handicap": {
+        "men": 12
+      }
+    },
+    {
+      "number": 12,
+      "par": 3,
+      "yards": {
+        "blue": 176
+      },
+      "handicap": {
+        "men": 10
+      }
+    },
+    {
+      "number": 13,
+      "par": 4,
+      "yards": {
+        "blue": 373
+      },
+      "handicap": {
+        "men": 8
+      }
+    },
+    {
+      "number": 14,
+      "par": 4,
+      "yards": {
+        "blue": 290
+      },
+      "handicap": {
+        "men": 18
+      }
+    },
+    {
+      "number": 15,
+      "par": 4,
+      "yards": {
+        "blue": 411
+      },
+      "handicap": {
+        "men": 2
+      }
+    },
+    {
+      "number": 16,
+      "par": 4,
+      "yards": {
+        "blue": 350
+      },
+      "handicap": {
+        "men": 14
+      }
+    },
+    {
+      "number": 17,
+      "par": 4,
+      "yards": {
+        "blue": 399
+      },
+      "handicap": {
+        "men": 6
+      }
+    },
+    {
+      "number": 18,
+      "par": 5,
+      "yards": {
+        "blue": 497
+      },
+      "handicap": {
+        "men": 16
+      }
+    }
+  ]
+}

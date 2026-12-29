@@ -3,10 +3,11 @@ import {bearing,isTerrainFlight} from './rules.mjs'
 export const MOUNT='02072c3e6f8bdd66a1167808f1b10976631b01ef8b8389291164adf601858361'
 export const PEORIA='3c3b132c23cf66eabe63f81966346355b919f3fa9b42882496f33c9b6e5679e8'
 export const COYOTE='931653a4868b76ebe10e54000d904da688da831a0ba1d22c55939a5cc200f3fd'
-export const isGolfRound=hash=>hash===MOUNT||hash===PEORIA||hash===COYOTE
-export const golfTitle=hash=>hash===COYOTE?'Coyote Creek':hash===PEORIA?'Peoria CC':'Mt. Hawley'
+export const OLMOS='8240f5232dd2242715d136ef520e39b424c21f6e52d55b96c238c5fd8d52be2a'
+export const isGolfRound=hash=>hash===OLMOS||hash===MOUNT||hash===PEORIA||hash===COYOTE
+export const golfTitle=hash=>hash===OLMOS?'Olmos Basin':hash===COYOTE?'Coyote Creek':hash===PEORIA?'Peoria CC':'Mt. Hawley'
 export const tees=['Black','White','Gold','Red']
-export const golfTees=hash=>hash===COYOTE?['Black','Blue','White','Gold','Black-Blue']:hash===PEORIA?['Gold','Blue','Chairman','Green']:tees
+export const golfTees=hash=>hash===OLMOS?['Blue']:hash===COYOTE?['Black','Blue','White','Gold','Black-Blue']:hash===PEORIA?['Gold','Blue','Chairman','Green']:tees
 export const lengths=[3,6,9,18]
 export function order({rounds,side}){
   if(!lengths.includes(rounds)||!['front','back'].includes(side))throw Error('Invalid round')

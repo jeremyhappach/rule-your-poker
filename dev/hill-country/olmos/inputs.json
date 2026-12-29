@@ -1,0 +1,38 @@
+{
+  "north.jpg": {
+    "url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-10964100,3439320,-10962900,3439800/1200x480.jpg?collection=naip&item=tx_m_2909829_sw_14_060_20241008&assets=image&bidx=1&bidx=2&bidx=3&coord_crs=epsg%3A3857&dst_crs=epsg%3A3857",
+    "sha256": "dca8119334204d22483521233231d66509f9f6fe47d76299cf21b63aad7f1535"
+  },
+  "south.jpg": {
+    "url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-10964100,3437880,-10962900,3439320/1200x1440.jpg?collection=naip&item=tx_m_2909837_nw_14_060_20241008&assets=image&bidx=1&bidx=2&bidx=3&coord_crs=epsg%3A3857&dst_crs=epsg%3A3857",
+    "sha256": "27ba25663a6d30797c4bd34afef5eea3c614ca11ae85bb70f38b8d28bd95f068"
+  },
+  "n22.jpg": {
+    "url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-10964100,3439320,-10962900,3439800/1200x480.jpg?collection=naip&item=tx_m_2909829_sw_14_060_20220607&assets=image&bidx=1&bidx=2&bidx=3&coord_crs=epsg%3A3857&dst_crs=epsg%3A3857",
+    "sha256": "532793b8ec96a1dafac2ba7ce84336fb1d2fdfafc6ce012f71bff5fdbf6cf60e"
+  },
+  "s22.jpg": {
+    "url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-10964100,3437880,-10962900,3439320/1200x1440.jpg?collection=naip&item=tx_m_2909837_nw_14_060_20220607&assets=image&bidx=1&bidx=2&bidx=3&coord_crs=epsg%3A3857&dst_crs=epsg%3A3857",
+    "sha256": "87a487dc168cde0fb08f282bdcce9c6aa97d9f883f428795c99506353d8ca18f"
+  },
+  "usgs.tif": {
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-10964100%2C3437880%2C-10962900%2C3439800&bboxSR=3857&imageSR=3857&size=1200%2C1920&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+    "sha256": "23c535ea3b83cd1507c9d6201973852f89f82e5a27cea31ccfac01063a030f1f"
+  },
+  "usgs.json": {
+    "url": "https://tnmaccess.nationalmap.gov/api/v1/products?bbox=-98.494,29.487,-98.480,29.505&datasets=Digital%20Elevation%20Model%20%28DEM%29%201%20meter&outputFormat=JSON",
+    "sha256": "5e7e6fc8346176b889ed62e93d534ec729d9749a5d6f9a759478aaf93bbcaae5"
+  },
+  "osm.xml": {
+    "url": "https://api.openstreetmap.org/api/0.6/map?bbox=-98.494,29.487,-98.480,29.505",
+    "sha256": "d1886b3cdc85a7ac964d49abc2207968539e83472e812fa3cca23a81fcae5bfa"
+  },
+  "scorecard.png": {
+    "url": "https://alamocitygolftrail.com/wp-content/uploads/2025/05/ob-scorecard-5-8-25.png",
+    "sha256": "2b55e07d724845bd3ed0d1317d3b3ba5738adc7c5b6d426fad75482945c12c50"
+  },
+  "map.png": {
+    "url": "https://alamocitygolftrail.com/wp-content/uploads/2021/11/olmos-map.png",
+    "sha256": "c6e3696f31e3876a6af65e7fb6003f7dd086588a2e94b62f974202767ca4a336"
+  }
+}

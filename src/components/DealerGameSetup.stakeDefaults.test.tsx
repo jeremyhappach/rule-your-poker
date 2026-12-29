@@ -125,6 +125,10 @@ it.each(['front','back'].flatMap(side=>[3,6,9,18].map(rounds=>({side,rounds}))))
  const button=(name:string|RegExp)=>screen.getByRole('button',{name});
  expect(screen.queryByText('Hill Country')).toBeNull();
  expect(screen.getAllByText('Coming Soon')).toHaveLength(4);
+ fireEvent.click(button(/Olmos Basin/));
+ expect(button('Blue').getAttribute('aria-pressed')).toBe('true');
+ expect(screen.queryByRole('button',{name:'White'})).toBeNull();
+ fireEvent.click(button(/Change/));
  fireEvent.click(button(/Coyote Creek/));
  fireEvent.click(button('Black-Blue'));
  expect(button('Black-Blue').getAttribute('aria-pressed')).toBe('true');

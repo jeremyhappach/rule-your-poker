@@ -1,6 +1,6 @@
-import {MOUNT,PEORIA,COYOTE,isGolfRound,configuration,lengths,order,golfTees} from '../../lib/hillCountry/rounds.mjs'
+import {MOUNT,PEORIA,COYOTE,OLMOS,isGolfRound,configuration,lengths,order,golfTees} from '../../lib/hillCountry/rounds.mjs'
 
-// Seven original field illustrations. See the local course notes for
+// Original field illustrations. See the local course notes for
 // historical scorecards and the landmarks behind each small landscape.
 const courses=[
   ['Mt. Hawley','Pond carry',71,'5489ae','ffda95','39693c'],
@@ -9,7 +9,8 @@ const courses=[
   ['Peoria CC','River bluffs',72,'65749c','ffc997','2e6454'],
   ['Coyote Creek','Stone bridges',72,'427c88','f9d79e','497337'],
   ['Kellogg','Bentgrass & sand',72,'3399cb','ffeeda','578526'],
-  ['WeaverRidge','Wooded ravines',72,'866297','ffbc7a','3d5442']
+  ['WeaverRidge','Wooded ravines',72,'866297','ffbc7a','3d5442'],
+  ['Olmos Basin','San Antonio, TX',72,'3d98b1','ffe1a1','617841']
 ]
 const motifs=[
  '<path fill="#438998" d="M0 62Q68 34 126 48T240 45V90H0Z"/><path fill="#235772" d="M0 63Q26 53 102 62T236 49V90H0Z"/><path fill="#bfdca3" d="M0 63L83 59L54 62L109 64L0 67Z"/><path fill="#739636" d="M0 61Q54 91 116 74T240 61V90H0Z"/>',
@@ -18,13 +19,14 @@ const motifs=[
  '<path fill="#93b1bb" d="M0 35Q57 25 91 36T240 32L240 62H0Z"/><path fill="#f9e7bc" d="M0 42L102 36L68 41L136 39L0 46Z"/><path fill="#427048" d="M0 48Q30 75 73 58T154 45L240 39V90H0Z"/><path fill="#75a54b" d="M240 44L240 90H50Q86 60 240 44Z"/>',
  '<path fill="#498c96" d="M0 49Q121 53 151 90H29Q65 66 0 49Z"/><path fill="#153b3b" d="M34 45Q79 31 127 48V72H113C109 42 61 42 51 66H33Z"/><path fill="#c59868" d="M31 43Q82 26 129 46V67H116C107 40 61 41 49 64H31Z"/><path fill="none" stroke="#fae0b0" stroke-width="3" d="M30 43Q80 26 130 46M49 63Q82 21 116 67"/>',
  '<path fill="#b1ce56" d="M0 89Q75 41 200 47L240 72L160 90Z"/><path fill="#fff0be" stroke="#a18e4a" stroke-width="2" d="M85 57C38 49 16 77 61 75S85 61 111 66Q119 60 85 57M151 79Q127 65 169 65T218 74Q214 88 195 76T151 79Z"/>',
- '<path fill="#293d40" d="M0 34L50 41L120 71L175 44L240 35V90H0Z"/><path fill="#486342" d="M0 39L83 52L133 90H0ZM137 90L197 41L240 49V90Z"/><path fill="#a4b951" d="M0 51Q99 65 77 90H0ZM240 41Q166 54 167 68T240 78Z"/>'
+ '<path fill="#293d40" d="M0 34L50 41L120 71L175 44L240 35V90H0Z"/><path fill="#486342" d="M0 39L83 52L133 90H0ZM137 90L197 41L240 49V90Z"/><path fill="#a4b951" d="M0 51Q99 65 77 90H0ZM240 41Q166 54 167 68T240 78Z"/>',
+ '<path fill="#87984e" d="M0 60L173 46L223 55L240 90H0Z"/><path fill="#cfb780" d="M0 65Q65 49 142 62T240 58V78Q165 80 107 65T0 89Z"/><path fill="#376e71" d="M0 70Q59 50 134 64T240 62V74Q165 79 105 63Q56 56 0 84Z"/><path stroke="#a7c8b0" d="M40 66l32-2M130 68l25 3M180 72l37-4"/><path stroke="#573c2c" stroke-width="3" d="M99 62l17-12 17 14M109 58l11 5 6-10"/><path stroke="#6f4631" stroke-width="4" d="M97 63l38 3"/><path fill="#374e2a" d="M0 54Q39 61 26 69L0 81ZM240 62l-37 10 37 6Z"/>'
 ]
 function illustration(i){
- const [,,,sky,low,hill]=courses[i],sun=[99,151,70,116,142,116,119][i]
+ const [,,,sky,low,hill]=courses[i],sun=[99,151,70,116,142,116,119,104][i]
  const tree=(x,y,h,tint)=>`<g transform="translate(${x} ${y}) scale(${h/50})"><path stroke="#503b28" stroke-width="3" d="M0 0L-1 -27"/><path fill="${tint}" d="M-3-13C-17-9-25-23-17-30Q-18-41-8-42C-2-52 11-51 13-39Q25-35 19-27C28-12 12-9-3-13"/><path fill="#f1d263" opacity=".45" d="M-17-30Q-16-40-9-40Q-1-55 10-43L1-43L-2-36L-9-35Z"/></g>`
  const backdrop=Array.from({length:26},(_,j)=>tree(j*10,45+4*Math.sin(j*.7),8+(j*19+i*7)%18,'#'+hill)).join('')
- const flag=[142,166,158,199,177,122,202][i]
+ const flag=[142,166,158,199,177,122,202,162][i]
  return `<svg aria-hidden="true" viewBox="0 0 240 90" preserveAspectRatio="xMidYMid slice">
  <defs><linearGradient id="sky${i}" x2="0" y2="1"><stop stop-color="#${sky}"/><stop offset=".5" stop-color="#${low}"/></linearGradient></defs>
  <path fill="url(#sky${i})" d="M0 0H240V90H0Z"/><circle cx="${sun}" cy="26" r="13" fill="#fff1b0"/>
@@ -34,8 +36,8 @@ function illustration(i){
  <path fill="#93af49" d="M0 54Q85 40 163 46T240 42V90H0Z"/>${motifs[i]}
  <ellipse cx="${flag}" cy="48" rx="27" ry="4.2" fill="#d0da6f"/><path stroke="#fffbe6" stroke-width="1.6" d="M${flag} 48v-27"/><path fill="#e64625" d="M${flag} 20l16 5-16 5Z"/>
  ${i===6?Array.from({length:10},(_,j)=>tree(63+10*j,68+19*Math.sin(j*.31),24+j%3*6,'#193334')).join(''):''}
- ${tree([22,11,24,23,218,9,9][i],73,[58,60,76,65,69,44,75][i],['#224d33','#984524','#255633','#254439','#1d4735','#386024','#21372a'][i])}
- ${tree([223,224,204,53,19,224,235][i],61,[44,37,28,54,41,54,30][i],'#274837')}
+ ${tree([22,11,24,23,218,9,9,32][i],73,[58,60,76,65,69,44,75,62][i],['#224d33','#984524','#255633','#254439','#1d4735','#386024','#21372a','#334e27'][i])}
+ ${tree([223,224,204,53,19,224,235,224][i],61,[44,37,28,54,41,54,30,49][i],'#274837')}
  <path fill="#142f2d" opacity=".7" d="M0 70L12 77L9 69L25 82Q37 74 72 88L240 82V90H0Z"/></svg>`
 }
 const css=`
@@ -69,16 +71,16 @@ export function coursePicker(container,initial,onChange){
   make('style','',css)
   make('div','links-heading',config?'Round settings':'Choose a course')
   for(const [i,[title,desc,par]] of courses.entries()){
-   const hash=i===0?MOUNT:i===3?PEORIA:i===4?COYOTE:null
+   const hash=i===0?MOUNT:i===3?PEORIA:i===4?COYOTE:i===7?OLMOS:null
    if(config&&config.course!==hash)continue
    const btn=make('button','links-card','')
    btn.innerHTML=illustration(i)
    const copy=make('span','','',btn)
    make('b','',title,copy)
-   make('small','',hash?'18 holes · Par '+par:desc,copy)
+   make('small','',hash===OLMOS?'San Antonio · Par 72 · Blue':hash?'18 holes · Par '+par:desc,copy)
    make('em','',!hash?'Coming Soon':config?'Change':'Play ›',btn)
    btn.disabled=!hash
-   btn.onclick=()=>{config=config?null:configuration(1,9,'front',hash);paint();onChange(config)}
+   btn.onclick=()=>{config=config?null:configuration(golfTees(hash).length===1?0:1,9,'front',hash);paint();onChange(config)}
   }
   if(!config){
    const credit=make('small','links-credit','')

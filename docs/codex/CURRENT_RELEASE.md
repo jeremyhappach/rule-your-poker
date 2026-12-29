@@ -1,3 +1,14 @@
+# P-Town Links · Olmos Basin · December 29, 2026 · device smoke pending
+
+Olmos Basin in San Antonio joins Arcade, Live and Async with the redesigned
+18 holes, Blue tees only, 6,502 yards and par 72. Front and back starts
+support all four lengths. The installed admission migration passed the same
+rollback checks as the candidate. Previous course versions and shot controls
+are unchanged. See the [hole comparisons and limitations](../../dev/hill-country/olmos/README.md).
+
+Checkpoint `links-olmos-basin-20261229`. Check 4, 8 and 17 for water,
+resume after a shot and verify a back-start 18 wraps from 18 to 1.
+
 # River City Run · Par-A-Dice tablet cards · December 29, 2026 · iPad smoke pending
 
 The Boat shows Dealer and You side by side on wide tablets and keeps both hands

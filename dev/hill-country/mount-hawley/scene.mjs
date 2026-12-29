@@ -81,7 +81,7 @@ function turf(h,density){
   g.setTransform(density,0,0,density,-left*density,-bottom*density)
   const rand=random(471)
   g.lineJoin='round'
-  g.fillStyle='#668b3f'
+  g.fillStyle=h.scene.roughTint??'#668b3f'
   g.fillRect(left,bottom,width,height)
   for(let j=0;j<2020;j++){
     const x=left+width*rand(),y=bottom+height*rand(),r=3+rand()*23
@@ -129,11 +129,22 @@ function turf(h,density){
   for(const road of h.scene.roads??[h.scene.road])pavement(road,7.1,'#73785f','#aeafa1','#c7c8ae')
   for(const path of h.scene.paths)pavement(path,2.45,'#6b6949','#bcad94','#e8d6b5')
 
+  for(const track of h.scene.railways??[]){
+    pavement(track,5,'#706c59','#918774','#ae9b84')
+    const bed=new Path2D()
+    track.forEach(([x,y],i)=>i?bed.lineTo(x,y):bed.moveTo(x,y))
+    g.save()
+    g.strokeStyle='#563f32';g.lineWidth=3.1;g.setLineDash([.32,.65]);g.stroke(bed)
+    g.setLineDash([]);g.strokeStyle='#49433d';g.lineWidth=1.8;g.stroke(bed)
+    g.strokeStyle='#897866';g.lineWidth=1.25;g.stroke(bed)
+    g.restore()
+  }
   mow(h.fairway,'#89b64f','#5c8a38',8,.36)
   for(const island of h.fairwayIslands??[])mow(island,'#89b64f','#5c8a38',8,.36)
   for(const deck of h.scene.decks??[h.scene.deck])mow(deck,'#9ec35e','#577e3c',3,.13)
   mow(h.green,'#b4d367','#759946',3.5,-.42)
-  for(const a of h.water){
+  // Extend traced banks beyond the playable bounds to the edge of the view.
+  for(const a of h.scene.waterways??h.water){
     const p=polygon(a)
     if(h.scene.hazardSurface==='wooded'){
       g.save()
@@ -221,7 +232,7 @@ function turf(h,density){
   g.putImageData(img,0,0)
   // Feather the terrain survey into unmarked grass outside the playing area.
   const grass=canvas(600,600),brush=grass.getContext('2d')
-  brush.fillStyle='#65883d'
+  brush.fillStyle=h.scene.roughTint??'#65883d'
   brush.fillRect(0,0,600,600)
   for(let i=0;i<170;i++){
     const x=rand()*600,y=rand()*600,r=8+rand()*110
