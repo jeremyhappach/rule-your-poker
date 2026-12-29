@@ -1,3 +1,4 @@
+import {puttDots} from './puttDots.mjs'
 import {dist,bearing,move,elevation,grade,rollGrade,graduated,putter,clubs,surface,inside} from '../../lib/hillCountry/rules.mjs'
 
 // Bisect the fairway at the club's listed carry. Only the shape of the
@@ -39,7 +40,7 @@ export function target(h,b,k,a){
 }
 
 // Draw in screen space so distance and perspective never shrink the guide
-// to the size of the slope arrows. Keep the actual aim endpoint.
+// to the size of the dots. Keep the actual aim endpoint.
 export function puttGuide(c,[x,y],[u,v],{pixel=1,ballR,cup,flow}){
   const mask=new Path2D()
   mask.rect(0,0,c.canvas.width,c.canvas.height)
@@ -64,7 +65,10 @@ export function puttGuide(c,[x,y],[u,v],{pixel=1,ballR,cup,flow}){
   paint()
   // The static aim image is also used without motion. When animating the
   // contour layer, restore the guide above it on every frame.
-  if(flow)return time=>{flow(time);paint()}
+  if(flow)return time=>{
+    c.save();c.clip(mask,'evenodd');flow(time);c.restore()
+    paint()
+  }
 }
 
 // Percent grade comes directly from the same height field used for roll.
@@ -134,7 +138,7 @@ export function contours(c,h,b,k,angle,center,screen,{pixel,scale,zoom}){
       const along=((p[0]-b.p[0])*(h.pin[0]-b.p[0])+(p[1]-b.p[1])*(h.pin[1]-b.p[1]))/distance2
       return [x,y-(greenHeight(h,b.p,p)-rise*along)*scale]
     }
-    return greenGrid(c,h,b,at,{step,across:Math.ceil(rows*.58),behind:Math.ceil(rows*.24),ahead:Math.ceil(rows*1.2),pixel:pixel/zoom,clip})
+    return greenGrid(c,h,b,at,{step,intervals:rows,across:Math.ceil(rows*.58),behind:Math.ceil(rows*.24),ahead:Math.ceil(rows*1.2),pixel:pixel/zoom,clip})
   }
   const reach=Math.max(4,Math.min(16,length*.067))
   const width=reach
@@ -273,7 +277,7 @@ export function greenPreview(canvas,h,b){
   c.lineJoin='round'
   c.strokeStyle='#224e32';c.lineWidth=12*pixel;c.stroke(outline)
   c.fillStyle='#458947';c.fill(outline)
-  approachGrid(c,h,screen,pixel)
+  const flow=approachGrid(c,h,screen,pixel,b)
   c.strokeStyle='#d8ef9e';c.lineWidth=2*pixel;c.stroke(outline)
   const [x,y]=screen(h.pin)
   c.save();c.translate(x,y);c.scale(pixel,pixel)
@@ -285,8 +289,9 @@ export function greenPreview(canvas,h,b){
   c.beginPath();c.moveTo(0,-24);c.lineTo(16,-19);c.lineTo(0,-14);c.closePath()
   c.fillStyle='#f04331';c.fill();c.lineWidth=1.5;c.stroke()
   c.restore()
+  return flow
 }
-export function approachGrid(c,h,screen,pixel=1){
+export function approachGrid(c,h,screen,pixel=1,ball){
   const outline=new Path2D()
   h.green.forEach((p,i)=>i?outline.lineTo(...screen(p)):outline.moveTo(...screen(p)))
   outline.closePath()
@@ -303,12 +308,14 @@ export function approachGrid(c,h,screen,pixel=1){
     ctx.arc(x,y,7*pixel,0,Math.PI*2)
     ctx.clip('evenodd')
   }
-  return greenGrid(c,h,{p:h.pin},screen,{step,across:extent,behind:extent,ahead:extent,pixel,clip})
+  const read=ball?.ground==='green'?ball:null
+  const intervals=read?Math.max(2,Math.min(16,Math.round(dist(screen(read.p),[x,y])/(25*pixel)))):0
+  return greenGrid(c,h,{p:h.pin},screen,{step,across:extent,behind:extent,ahead:extent,pixel,clip,read,intervals})
 }
 
-// Project a square lattice in course yards. Sample the effective gradient at
-// each cell center so the arrows can change direction across a shelf or ridge.
-export function greenGrid(c,h,b,screen,{step,across,behind,ahead,pixel=1,clip}){
+// Keep the full relief mesh. Only off-green approach views need arrows
+// across the entire green. Putting reads the line from ball to cup.
+export function greenGrid(c,h,b,screen,{step,across,behind,ahead,pixel=1,clip,intervals,read=b.ground==='green'?b:null}){
   const rad=bearing(b.p,h.pin)*Math.PI/180,co=Math.cos(rad),si=Math.sin(rad)
   const point=(i,j)=>[b.p[0]+step*(i*co+j*si),b.p[1]+step*(j*co-i*si)]
   const mesh=new Path2D(),markers=[],cells=[]
@@ -330,7 +337,7 @@ export function greenGrid(c,h,b,screen,{step,across,behind,ahead,pixel=1,clip}){
       const color=greenHeight(h,h.pin,p)>0?'255,190,69':'52,205,202'
       cells.push({a,b2,d,e,color,alpha:Math.min(.10,m*.026)})
       // Space arrows in the projected view so the far side stays legible.
-      if(m<.3||!inside(h.green,p)||markers.some(q=>dist(center,q.center)<52*pixel))continue
+      if(read||m<.3||!inside(h.green,p)||markers.some(q=>dist(center,q.center)<52*pixel))continue
       const at=t=>screen(p.map((v,k)=>v-grade[k]*step*t/m))
       const start=at(-.42),end=at(.42),len=dist(start,end)
       if(len<.5*pixel)continue
@@ -361,4 +368,5 @@ export function greenGrid(c,h,b,screen,{step,across,behind,ahead,pixel=1,clip}){
     c.lineWidth=1.8*pixel;c.strokeStyle='#fffde1';c.stroke(arrows)
   }
   c.restore()
+  if(read)return puttDots(c,h,read.p,screen,intervals,pixel,clip)
 }

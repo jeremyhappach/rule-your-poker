@@ -73,10 +73,10 @@ const tapView=async(id,expected)=>{
   await page.waitForFunction(label=>document.getElementById('hvMap').getAttribute('aria-label')===label,expected)
 }
 // Sample the actual aim canvas in both halves of this 30-foot putt, including
-// the distant rows of the grid. A few isolated slope arrows cannot pass.
+// the distant rows of the grid. A few isolated dots cannot pass.
 async function checkGuide(){
+  assert.equal(await page.evaluate(()=>window.arrows),0,'no approach arrows over the putt')
   const still=await pixels()
-  assert(await page.evaluate(()=>window.arrows>0),'downhill arrows painted')
   const bands=await q('Map').evaluate(async canvas=>{
     await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
     const {width:w,height:h}=canvas
@@ -97,7 +97,8 @@ async function checkGuide(){
       return [visible/rows,edge/rows]
     })
   })
-  assert(still===await pixels(),'putting cues must stay still')
+  await page.waitForTimeout(120)
+  assert(still!==await pixels(),'moving dots on the sloping green in '+await view())
   for(const [bright,dark] of bands)assert(bright>.5&&dark>.85,await view()+' guide '+JSON.stringify(bands))
 }
 const touch=await page.context().newCDPSession(page)
@@ -226,6 +227,14 @@ try{
     assert.equal(await q('Club').inputValue(),'5')
     await checkGuide()
     await capture('putt-straight-'+width)
+    await q('Breaks').tap()
+    const preview=()=>q('Contours').evaluate(c=>c.toDataURL())
+    const read=await preview()
+    await page.waitForTimeout(150)
+    assert(read!==await preview(),'the Breaks view also shows moving dots')
+    assert.match(await q('GreenKey').innerText(),/Still dots mean flat/)
+    await capture('putt-read-'+width)
+    await q('Breaks').tap()
     await q('R').evaluate(button=>{for(let i=0;i<12;i++)button.click()})
     await checkGuide()
     await capture('putt-break-'+width)

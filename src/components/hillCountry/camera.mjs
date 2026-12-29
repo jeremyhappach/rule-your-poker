@@ -98,7 +98,7 @@ function putting(canvas,h,b,atlas,scene){
     }
   }
   g.restore()
-  // Bake the mesh and arrows into the planning plate. Playback uses the
+  // Bake the mesh and level dots into the planning plate. Playback uses the
   // unchanged artwork and the same terrain projection for the rolling ball.
   const green=new Path2D()
   h.green.forEach((p,i)=>i?green.lineTo(...position(p)):green.moveTo(...position(p)))
@@ -117,7 +117,7 @@ function putting(canvas,h,b,atlas,scene){
   overlay.width=canvas.width;overlay.height=canvas.height
   const lines=overlay.getContext('2d')
   lines.setTransform(g.getTransform())
-  greenGrid(lines,h,b,position,{step,across,behind:Math.ceil(rows*.24),ahead:Math.ceil(rows*1.22),clip})
+  const dots=greenGrid(lines,h,b,position,{step,intervals:rows,across,behind:Math.ceil(rows*.24),ahead:Math.ceil(rows*1.22),clip})
   const stem=clamp(cupR*.105,1.6,5)
   ellipse(g,x,cupY,cupR*1.28,cupR*.51,'#ffe07b5c')
   ellipse(g,x,cupY,cupR*1.05,cupR*.42,'#fff4b0')
@@ -146,7 +146,7 @@ function putting(canvas,h,b,atlas,scene){
       ellipse(c,x,cupY,cupR,cupR*.36,'#152012')
       ball(x,ballY,ballR)
       return puttGuide(c,[x,ballY],[u,v],{
-        ballR,cup:[x,cupY,cupR,cupR*.36]
+        ballR,cup:[x,cupY,cupR,cupR*.36],flow:dots?time=>dots(time,c):undefined
       })
     },
     frame(e,t){

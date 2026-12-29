@@ -1,3 +1,15 @@
+# P-Town Links · Putting dots · December 29, 2026 · device smoke pending
+
+Player View, Map, Zoom and Breaks now read each row of dots along the
+ball-to-cup line. Faster sideways dots indicate more break. On straight
+sections, dots move downhill or stay still on level ground. Off-green
+approach arrows and the existing shot physics are unchanged.
+
+The four preview examples matched in the local camera at three points
+in time each. On device, check single and double breaks, a straight
+downhill finish and a flat putt. Switch views and confirm the aim stays
+visible. Checkpoint `links-putting-dots-20261229`.
+
 # P-Town Links · Gentler putting · December 29, 2026 · device smoke pending
 
 New rounds and practice use 30% less sideways break on the green. Uphill

@@ -136,12 +136,12 @@ try{
      const pixels=()=>el('Map').evaluate(c=>c.toDataURL())
      const still=await pixels()
      await page.waitForTimeout(180)
-     assert.equal(still===await pixels(),true,'Keep the view still at address on '+spot)
+     assert.equal(still!==await pixels(),spot==='Tiered green','Only the putting dots move at address')
      await el('Zoom').tap()
      await capture(slug+'-zoom')
      const zoomed=await pixels()
      await page.waitForTimeout(200)
-     assert.equal(zoomed!==await pixels(),spot!=='Tiered green','Only off-green terrain moves in zoom on '+spot)
+     assert(zoomed!==await pixels(),'Slopes move in zoom on '+spot)
      await el('Zoom').tap()
    }
    if(['Flat fairway','Tiered green','10 ft'].includes(spot)){

@@ -640,6 +640,7 @@ function round(v){
   say('Distance',rangeText(h,ball))
   const green=ball.ground==='green'
   show(q('Read'),green)
+  say('GreenKey',green?'Faster dots show more slope · Still dots mean flat':'Arrows point downhill · Longer means steeper')
   if(!green)say('Elevation',pinElevation(h,ball.p))
   if(green){
     const {hill,rise}=puttRead(h,ball.p)
