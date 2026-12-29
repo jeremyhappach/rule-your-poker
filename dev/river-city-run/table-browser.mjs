@@ -22,6 +22,9 @@ function deal(bet,ranks){
 }
 const bet=arrive('the-boat')
 const playing=deal(bet,'10 10 7 9')
+let hits=deal(bet,'10 10 2 9 2 2 2 2')
+for(let i=1;i<=4;i++)hits=recoverRun(applyIntent(hits,{type:'hit'},190000+i*500),190450+i*500)
+assert.equal(hits.casino.hands[0].cards.length,6)
 let long=deal(bet,'2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2')
 for(let i=1;i<=8;i++)long=recoverRun(applyIntent(long,{type:'hit'},190000+i*500),190450+i*500)
 const stood=applyIntent(long,{type:'stand'},194500)
@@ -43,19 +46,25 @@ const server=await createServer({
 })
 
 // Run inside the game document after each rotation and phase change.
-async function measure(root){
+async function measure(root,tablet){
   await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
   const rect=el=>el.getBoundingClientRect()
   const box=selector=>rect(root.querySelector(selector))
   const overlap=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1
   const cards=[...root.querySelectorAll('.card')]
   const problems=[]
-  let rankClearance=Infinity
+  let rankClearance=Infinity,openingGap=Infinity
+  const table=root.querySelector('.felt')
   const felt=box('.felt')
   for(const card of cards){
     const b=rect(card)
     if(Math.abs(b.width*1.4-b.height)>.1||b.left<felt.left||b.right>felt.right||b.top<felt.top||b.bottom>felt.bottom)
       problems.push('card bounds')
+    if(tablet&&root.dataset.course==='the-boat'){
+      if(overlap(b,box('.shoe')))problems.push('card over shoe')
+      for(const x of [b.left+3,b.right-3])
+        if(!document.elementsFromPoint(x,b.bottom-3).includes(table))problems.push('card outside curved felt')
+    }
     for(const other of root.querySelectorAll('.dealer-tray,.hand-label,#dealerTotal,.table-rule,#singleWager,.outcome,.table-controls'))
       if(other.offsetWidth&&overlap(b,rect(other)))problems.push('card over '+(other.id||other.className))
     if(card.closest('#dealerCards')&&overlap(b,box('.player-hand .cards')))problems.push('hands overlap')
@@ -63,7 +72,9 @@ async function measure(root){
     if(corner&&card.nextElementSibling){
       const rank=document.createRange()
       rank.selectNodeContents(corner.firstChild)
-      rankClearance=Math.min(rankClearance,rect(card.nextElementSibling).left-rect(rank).right)
+      const next=rect(card.nextElementSibling)
+      rankClearance=Math.min(rankClearance,next.left-Math.max(rect(rank).right,rect(corner.querySelector('small')).right))
+      if(card.parentElement.childElementCount===2)openingGap=Math.min(openingGap,next.left-b.right)
     }
   }
   for(const button of root.querySelectorAll('button,input')){
@@ -74,9 +85,9 @@ async function measure(root){
     if(button.closest('#playControls')&&Math.min(b.width,b.height)<43)problems.push('small target')
   }
   if(root.scrollHeight>root.clientHeight||root.scrollWidth>root.clientWidth)problems.push('overflow')
-  const face=root.querySelector('.card:not(.back)')
-  return {problems,rankClearance,card:face&&rect(face).width,rank:face&&parseFloat(getComputedStyle(face).fontSize),
-    suit:face&&parseFloat(getComputedStyle(face.querySelector('small')).fontSize),felt:felt.height,
+  const minFont=selector=>Math.min(...[...root.querySelectorAll(selector)].map(el=>parseFloat(getComputedStyle(el).fontSize)))
+  return {problems,rankClearance,openingGap,count:cards.length,card:cards.length&&Math.min(...cards.map(c=>rect(c).width)),
+    rank:minFont('.corner'),suit:minFont('.corner small'),felt:felt.height,
     game:document.querySelector('#game').clientWidth,back:!!root.querySelector('.card.back')}
 }
 
@@ -97,9 +108,12 @@ async function check(standalone){
       return url.startsWith(origin)?route.continue():route.abort()
     })
     const frame=page.frameLocator('iframe')
-    const sizes=standalone?[[390,844],[430,932],[844,390],[568,320],[768,1024],[1024,768],[820,1180],[1180,820]]
-      :[[390,710],[375,548],[667,320],[844,340],[768,918],[1024,650],[820,1070],[1180,710]]
-    for(const state of [bet,playing,reveal,payout,settled,war]){
+    // The third value is the minimum tablet card width in CSS pixels.
+    const sizes=standalone?[[390,844],[430,932],[844,390],[568,320],[768,1024,155],[1024,768,168],
+      [820,1180,170],[1180,820,185],[1024,1366,210],[1366,1024,195]]
+      :[[390,710],[375,548],[667,320],[844,340],[768,918,135],[1024,650,130],
+        [820,1070,165],[1180,710,150],[744,1010,150],[1133,640,125],[1024,600,122],[1024,550,105]]
+    for(const state of [bet,playing,hits,reveal,payout,settled,war]){
       const load=view?.id!==state.id
       view=projectRun(state,state.updatedAt,++revision)
       if(load)await page.goto(origin+'dev/river-city-run/index.html?run='+state.id)
@@ -107,30 +121,40 @@ async function check(standalone){
       assert.equal(await page.evaluate(()=>matchMedia('(display-mode: standalone)').matches),standalone)
       const felt=frame.locator('.felt[data-phase="'+state.casino.phase+'"]')
       await felt.waitFor()
+      if(state===hits)await felt.locator('#playerHands .card:nth-child(6)').waitFor()
       await felt.evaluate(el=>Promise.all([...el.querySelectorAll('.card')].flatMap(c=>c.getAnimations().map(a=>a.finished))))
       const results=[]
-      for(const [index,[width,height]] of sizes.entries()){
+      const expected=state===bet||state===settled?0:view.casino.dealer.length+view.casino.hands[0].cards.length
+      for(const [index,[width,height,minCard]] of sizes.entries()){
         await page.setViewportSize({width,height})
-        const m=await frame.locator('#casino').evaluate(measure)
+        const m=await frame.locator('#casino').evaluate(measure,!!minCard)
         const label=[view.config.id,view.casino.phase,width,height].join(' ')
+        assert.equal(m.count,expected,label+' visible cards')
         if(state===war){
           assert.equal(m.game,Math.min(540,width),label)
           assert.ok(Math.abs(m.card-Math.max(36,Math.min(48,.13*(m.game-38),.12*(m.felt-16))))<.02,label)
           continue
         }
         assert.deepEqual(m.problems,[],label+' '+m.problems.join(', '))
-        if(width>=768&&height>=650){
-          if(state===bet)feltHeights.set(width,m.felt)
-          else assert.equal(m.felt,feltHeights.get(width),label+' table moved')
+        if(minCard){
+          if(state===bet)feltHeights.set(index,m.felt)
+          else assert.equal(m.felt,feltHeights.get(index),label+' table moved')
         }
         if(m.card){
-          assert.equal(m.back,state===playing,label)
+          assert.equal(m.back,state===playing||state===hits,label)
           if(width===390||width===430){
             // Compare the established phone portrait sizes separately from the new fan.
             assert.equal(m.card,width===390?45.5:48,label)
             assert.equal(m.felt,460,label)
           }else assert.ok(m.rankClearance>=-.5,label+' rank clearance '+m.rankClearance)
-          if(width>=768&&height>=650)assert.ok(m.card>=64&&m.rank>=24&&m.suit>=15,label)
+          if(minCard){
+            assert.ok(m.card>=minCard,label+' card width '+m.card)
+            if(state===playing){
+              assert.ok(Number.isFinite(m.openingGap)&&m.openingGap>=0,label+' opening hand overlaps')
+              assert.ok(m.rank>=48&&m.suit>=36,label+' small opening corners')
+            }
+            assert.ok(m.rank>=24&&m.suit>=15,label+' rank '+m.rank+' suit '+m.suit)
+          }
           results.push(Math.round(m.card))
         }
         if(state===playing){

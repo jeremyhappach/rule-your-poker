@@ -1,3 +1,17 @@
+# River City Run · Par-A-Dice tablet cards · December 29, 2026 · iPad smoke pending
+
+The Boat shows Dealer and You side by side on wide tablets and keeps both hands
+stacked in portrait. Opening cards are separated. Longer hands overlap just
+enough to fit the available width. The dealer's hidden card still turns over
+only on reveal. The other courses, scoring and deal timing are unchanged.
+
+The [touch test](../../dev/river-city-run/table-browser.mjs) passed 154 Edge
+browser and standalone layout checks. At 1180 × 820 the cards grew from 94 to
+189 CSS pixels wide. At 820 × 1180 they grew from 109 to 172. On iPad, deal
+at Par-A-Dice, rotate, hit and finish a hand. Check the exposed ranks and
+suits, totals and buttons through payout. Checkpoint
+`river-city-run-tablet-cards-20261229`.
+
 # River City Run · Main Street to Duck’s · December 29, 2026 · device smoke pending
 
 [Route, references, timing and checks](RIVER_MAIN_DUCKS.md) cover the third
