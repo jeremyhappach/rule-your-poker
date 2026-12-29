@@ -43,6 +43,9 @@ export async function stick(rpc,actor,body){
  return {id:s.id,version:s.rules.version,seq:revision,side,turn:s.turn,visit:s.visit,paused,table,stake,matchId,deadline,delivery,watched,
   board:s.board??rack(s.seed,tableFor(s.rules.version)),waiting,submit:s.phase==='submit',shots:s.open?.length??0,
   latest:mode==='live'?last.at(-1):s.open?.at(-1),
+   // The submitting player can recover their own stroke if the reply was lost.
+   // Never push it into the other player's ordered review a second time.
+   finalShot:mode==='async'&&complete&&s.phase==='complete'&&last.at(-1)?.actor===actor?last.at(-1):undefined,
   replay:mode==='async'&&last[0]?.actor!==actor?last:[],
   result:complete?((outcome?.winner??s.winner)===actor?'You won':'Opponent won'):null,
   reason:outcome?.reason??s.reason}

@@ -4,11 +4,18 @@ import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import {MemoryRouter,Route,Routes} from 'react-router-dom';
 import {rack,version} from '@/lib/stick/engine.mjs';
 import Stick from './Stick';
+import {celebrateCanonicalWinner} from '@/lib/canonicalShell/winnerCelebration';
+import {platformAudio} from '@/lib/audio/platformAudio';
 
 const request=vi.hoisted(()=>vi.fn());
 const draw=vi.hoisted(()=>vi.fn());
 const frame=()=>draw.mock.lastCall?.[1];
 vi.mock('@/lib/arcade/client',()=>({arcadeRequest:request}));
+vi.mock('@/lib/audio/platformAudio',()=>({platformAudio:{present:vi.fn()}}));
+vi.mock('@/lib/canonicalShell/winnerCelebration',()=>({celebrateCanonicalWinner:vi.fn()}));
+vi.mock('@/lib/delayed/preparedTransition',()=>({prepareAsyncTransition:async()=>({asyncPrepared:{
+ home:{lineup:[{id:'rack',game:'shootin-stick',terminal:true,revision:11}]}
+}})}));
 vi.mock('@/integrations/supabase/client',()=>({supabase:{}}));
 vi.mock('./table.mjs',()=>({colors:[],draw,edge:92}));
 vi.mock('@/lib/canonicalShell/FullscreenGameShell',()=>({
@@ -18,7 +25,7 @@ vi.mock('@/lib/canonicalShell/FullscreenGameShell',()=>({
 const board={...rack('00112233'),groups:['SOLIDS','STRIPES'],breaking:false,hand:null};
 const turn={version,id:'rack',matchId:'match',side:0,turn:0,visit:3,seq:8,board,stake:5,
  replay:[{actor:'other',label:'Wrong pocket or route'}],watched:1,shots:0};
-const closed={...turn,seq:9,submit:true,shots:2,latest:{actor:'me',label:'Call missed'}};
+const closed={...turn,seq:9,submit:true,shots:2,latest:{actor:'me',key:'miss',before:board,board,input:{action:'accept'},label:'Call missed'}};
 const sent={...turn,seq:10,visit:4,turn:1,waiting:true,replay:[],watched:0};
 const button=(name:string)=>screen.getByRole('button',{name}) as HTMLButtonElement;
 const tap=(name:string)=>fireEvent.click(button(name));
@@ -32,7 +39,7 @@ async function mount(lobbyPath?:string,onReviewed?:()=>void){
  </Routes></MemoryRouter>);
  await tick();
 }
-beforeEach(()=>{vi.useFakeTimers();request.mockReset();draw.mockClear()});
+beforeEach(()=>{vi.useFakeTimers();vi.clearAllMocks();request.mockReset();sessionStorage.clear()});
 afterEach(()=>{cleanup();vi.useRealTimers()});
 
 it('keeps a visible aim through camera changes and clears it on an earned shot',async()=>{
@@ -133,28 +140,38 @@ it('submits a restored closed visit once and starts the five seconds only after 
  expect(ops()).toEqual(['state','submit']);
 });
 
-it('allows immediate return after a rack-ending submission and leaves final review alone',async()=>{
- const terminal={...sent,turn:0,waiting:false,result:'You won'};
+const terminal={...sent,seq:11,turn:0,waiting:false,result:'You won'};
+it('accepts both terminal revisions, then opens the exact stake review on OK',async()=>{
  request.mockResolvedValueOnce(closed).mockResolvedValueOnce(terminal);
  await mount('/delayed/match');
- expect(screen.getByText('You won')).toBeTruthy();
- tap('Back to Lobby');await tick(5100);
+ expect(screen.getByText('YOU WIN!')).toBeTruthy();
+ expect(screen.queryByText('Reconnect')).toBeNull();
+ expect(celebrateCanonicalWinner).toHaveBeenCalledOnce();
+ expect(platformAudio.present).toHaveBeenCalledOnce();
+ tap('OK');await tick(5100);
  expect(screen.getByText('Match lineup')).toBeTruthy();
- cleanup();
+ expect(ops()).toEqual(['state','submit']);
+});
+
+it('waits for five visible seconds before completing a lost rack, even after a refresh',async()=>{
  const reviewed=vi.fn();
- request.mockResolvedValueOnce(terminal);
- await mount(undefined,reviewed);await tick(5100);
+ request.mockResolvedValue({...terminal,result:'Opponent won'});
+ await mount(undefined,reviewed);
+ expect(screen.getByText('YOU LOST')).toBeTruthy();
+ expect(celebrateCanonicalWinner).not.toHaveBeenCalled();
+ expect(platformAudio.present).toHaveBeenCalledOnce();
+ fireEvent.focus(window);await tick(4999);
+ expect(reviewed).not.toHaveBeenCalled();
+ await tick(1);
  expect(reviewed).toHaveBeenCalledOnce();
  expect(screen.queryByText('Back to Lobby')).toBeNull();
- expect(ops()).toEqual(['state','submit','state']);
+ expect(ops()).toEqual(['state','state']);
 });
 
 it.each([true,false])('reconciles a lost submission response without replaying a shot (committed %s)',async committed=>{
  request.mockResolvedValueOnce(closed).mockRejectedValueOnce(Error('Offline'))
   .mockResolvedValueOnce(committed?sent:closed).mockResolvedValueOnce(sent);
- await mount();await tick(5500);
- expect(screen.queryByText('Back to Lobby')).toBeNull();
- tap('Reconnect');await tick();
+ await mount();await tick();
  expect(button('Back to Lobby')).toBeTruthy();
  expect(ops()).toEqual(committed?['state','submit','state']:['state','submit','state','submit']);
  if(!committed)expect(request.mock.calls[3][0]).toEqual(request.mock.calls[1][0]);
@@ -166,9 +183,37 @@ it('does not submit a paused visit or navigate away from a later turn',async()=>
  await mount();await tick(5500);
  expect(ops()).toEqual(['state']);
  fireEvent.focus(window);await tick();
- tap('Reconnect');await tick(5500);
+ await tick(5500);
  expect(button('Explore').getAttribute('aria-pressed')).toBe('true');
  tap('Shoot');
  expect(button('Call shot')).toBeTruthy();
  expect(ops()).toEqual(['state','state','submit','state']);
+});
+
+it('recovers a committed finish when the submission reply is lost without paying or sending again',async()=>{
+ request.mockResolvedValueOnce(closed).mockRejectedValueOnce(Error('Lost')).mockResolvedValue(terminal);
+ await mount();await tick();
+ expect(screen.getByText('YOU WIN!')).toBeTruthy();
+ expect(ops()).toEqual(['state','submit','state']);
+});
+
+it('keeps the replay position on a failed save and skips through the original cursor in order',async()=>{
+ const shots=[1,2,3].map(n=>({...closed.latest,key:'key'+n,actor:'other',label:'Shot '+n}));
+ const v={...terminal,board:{...board,balls:Array(16).fill(null)},replay:shots,watched:0};
+ request.mockResolvedValueOnce(v).mockRejectedValueOnce(Error('Lost')).mockResolvedValueOnce(v).mockRejectedValueOnce(Error('Lost'));
+ const reviewed=vi.fn();
+ await mount(undefined,reviewed);await tick(1100);
+ expect(screen.queryByText('YOU WIN!')).toBeNull();
+ expect(frame().balls).toEqual(board.balls);
+ request.mockResolvedValueOnce(v).mockResolvedValueOnce({...v,watched:1})
+  .mockResolvedValueOnce({...v,watched:2}).mockResolvedValueOnce({...v,watched:3});
+ tap('Reconnect');await tick();
+ tap('Pause');await tick(4000);
+ expect(reviewed).not.toHaveBeenCalled();
+ tap('Skip replay');await tick(100);
+ expect(request.mock.calls.map(([b])=>b.input?.watched).filter(Boolean)).toEqual([1,1,1,2,3]);
+ expect(screen.getByText('YOU WIN!')).toBeTruthy();
+ expect(reviewed).not.toHaveBeenCalled();
+ tap('OK');await tick(5500);
+ expect(reviewed).toHaveBeenCalledOnce();
 });

@@ -1,4 +1,5 @@
 import {LinksScorecard} from '@/components/hillCountry/LinksScorecard';
+import {stickStake} from '@/lib/stick/stake';
 import {AsyncScorecard} from '@/components/frolf/AsyncScorecard';
 import {BRADLEY} from '@/lib/frolf/identity.mjs';
 import {holeNumber} from '@/lib/hillCountry/rounds.mjs';
@@ -310,19 +311,39 @@ export function ChildResults({childId,matchId,userId}:Identity){
  const finalSaved=useRef<string|null>(null),[confirmed,setConfirmed]=useState(false),[finalRetry,setFinalRetry]=useState(0);
  const automaticEnding=state?.orderedReviews===true&&replayFrom===null;
  const manualDismiss=home?.policyVersion===SEALED_POLICY&&!automaticEnding;
- const stickPlaying=child?.game==='shootin-stick'&&child.terminal&&stickReviewed!==childId;
+ const stick=child?.game==='shootin-stick'&&child.terminal;
+ // Only this viewer's exact, prepared rack can arrive from a completed
+ // presentation. Lobby entry must still run the unseen visit first.
+ const fromTable=!!prepared&&prepared.reviews?.terminal&&prepared.reviews.revision===child?.revision&&
+  location.state?.stickPresented===child?.revision&&initialChild?.reviewId===final?.id&&!!final;
+ const stickPlaying=stick&&stickReviewed!==childId&&!fromTable;
  const overlayPlaying=overlay&&!stickPlaying&&!reviewingFiveAlive&&(!wordsReview||wordsAdjusted);
  const reduced=useReduced(),play=usePlayback(reduced?1200:6000,overlayPlaying?'overlay:'+childId:'waiting',overlayPlaying),busy=useRef(false);
+ const [stickSaved,setStickSaved]=useState<string>();
+ const saveStick=stick&&overlayPlaying&&!!final&&!final.seen&&stickSaved!==final.id;
+ // A shot cursor is not a result receipt. Save only after the stake screen
+ // has painted, even if the viewer exits via Match home instead of OK.
+ useEffect(()=>{
+  if(!saveStick||!play.active||!final)return;
+  let live=true;
+  const frame=requestAnimationFrame(()=>{
+   if(document.hidden||!navigator.onLine)return;
+   void delayedRpc('delayed_review_ack',{p_event:final.id}).then(()=>{
+    if(live){finalSaved.current=final.id;setStickSaved(final.id);setError('')}
+   }).catch(()=>{if(live){setConfirmed(false);setError('Unable to confirm viewing. Please try again.')}});
+  });
+  return ()=>{live=false;cancelAnimationFrame(frame)};
+ },[saveStick,play.active,final?.id,finalRetry]);
  const completeContinuation=useCallback(async()=>{
   if(child?.terminal){await load(true);return;}
   const ticket=generation.current,path=postRoundPath(matchId,childId,child!.round!);
   const prepared=await prepareAsyncTransition(path,userId);
   if(ticket===generation.current)navigate(prepared.asyncDestination??path,{replace:true,state:prepared});
  },[child?.terminal,child?.round,load,navigate,matchId,childId,userId]);
- useEffect(()=>{if(stickPlaying||wordsReview&&!wordsAdjusted||reviewingFiveAlive||historyOpen||!overlay||(manualDismiss?!confirmed:!confirmed&&!play.done)||busy.current||!home||document.hidden||!navigator.onLine)return;busy.current=true;const ticket=generation.current;void (final&&!final.seen&&finalSaved.current!==final.id?delayedRpc('delayed_review_ack',{p_event:final.id}).then(()=>{finalSaved.current=final.id;}):Promise.resolve())
+ useEffect(()=>{if(stickPlaying||saveStick||wordsReview&&!wordsAdjusted||reviewingFiveAlive||historyOpen||!overlay||(manualDismiss?!confirmed:!confirmed&&!play.done)||busy.current||!home||document.hidden||!navigator.onLine)return;busy.current=true;const ticket=generation.current;void (final&&!final.seen&&finalSaved.current!==final.id?delayedRpc('delayed_review_ack',{p_event:final.id}).then(()=>{finalSaved.current=final.id;}):Promise.resolve())
   .then(()=>delayedRpc<Home>('delayed_home',{p_match:matchId}))
   .then(async fresh=>{if(ticket!==generation.current)return;const path='/delayed/'+matchId+(mayViewFinale(fresh)?'?finale=1'+(automaticEnding?'&auto=1':''):'');const state=await prepareAsyncTransition(path,userId);if(ticket===generation.current)navigate(state?.asyncDestination??path,{replace:true,state});})
-  .catch(()=>{if(ticket!==generation.current)return;busy.current=false;setConfirmed(false);setError('Unable to confirm viewing. Please try again.');});},[stickPlaying,wordsReview,wordsAdjusted,reviewingFiveAlive,historyOpen,overlay,play.done,manualDismiss,confirmed,final,home,matchId,navigate,automaticEnding,finalRetry]);
+  .catch(()=>{if(ticket!==generation.current)return;busy.current=false;setConfirmed(false);setError('Unable to confirm viewing. Please try again.');});},[stickPlaying,saveStick,play.active,wordsReview,wordsAdjusted,reviewingFiveAlive,historyOpen,overlay,play.done,manualDismiss,confirmed,final,home,matchId,navigate,automaticEnding,finalRetry]);
  if(error&&!home)return <main className="delayed-page"><p role="alert">{error}</p><Link to={'/delayed/'+matchId}>Match home</Link></main>;
  if(!home||!state||!child)return <AsyncTurnStage matchId={matchId} title={error||'Loading saved result…'}>{error&&<button onClick={()=>void load()}>Retry</button>}</AsyncTurnStage>;
  const queue=reviewQueue(state,home),pendingReview=queue[0];
@@ -362,16 +383,17 @@ export function ChildResults({childId,matchId,userId}:Identity){
  </AsyncTurnPause>;
  if(wordsFinal&&!wordsAdjusted)return <div className="async-words-turn"><button type="button" className="async-result-ok async-review-skip" onClick={()=>setWordsAdjusted(true)}>Skip</button><PtownWordsView gameplay={false} view={wordsFinal} displayScores={Object.keys(wordsScores).length?wordsScores:wordsFinal.preAdjustmentScores??wordsFinal.scores} terminalContent={<WordsEndSequence view={wordsFinal} mode="async" active={wordsTab==='cards'} onScores={setWordsScores} onComplete={()=>setWordsAdjusted(true)}/>} now={wordsFinal.serverAt} pending={false} connected error="" activeTab={wordsTab} setActiveTab={setWordsTab} panel={<p>Remaining tiles and final score adjustments</p>} navigation={<Link to={'/delayed/'+matchId}>Match home</Link>} sessionEnded={false} onIntent={async()=>false} onReconnect={noop}/></div>;
  return <div className="arcade-run" data-shell-presentation-mode="fullscreen"><FullscreenGameShell gameplay={false} title="Game result" description="" activeTab="cards" setActiveTab={noop} navigation={<>{child.game==='chess'&&<ChessHistoryButton mode="async" matchId={matchId} onOpenChange={setHistoryOpen}/>}<Link aria-label="Match home" to={'/delayed/'+matchId}><AsyncSessionName realMoney={home.realMoney}>{home.players.map(p=>p.name).join(' vs. ')}</AsyncSessionName></Link></>} panel={<p>Saved game result</p>} announcement={false}><div className="async-winner-overlay" data-winner={won||undefined}>
-  {!confirmed&&won&&!reduced&&play.elapsed<3000&&<Confetti identity={'child:'+childId+(final?.seen?':replay:'+playId:'')} userId={userId} winner={winner!}/>}<strong>Game Complete</strong>{(child.game==='chess'||child.game==='tri-towers')&&(final?.receipt.reason??child.result?.reason)==='timeout_forfeit'&&<p>{home.players.find(p=>p.id!==winner)?.name??'Player'} timed out</p>}
+  {!stick&&!confirmed&&won&&!reduced&&play.elapsed<3000&&<Confetti identity={'child:'+childId+(final?.seen?':replay:'+playId:'')} userId={userId} winner={winner!}/>}<strong>Game Complete</strong>{(child.game==='chess'||child.game==='tri-towers')&&(final?.receipt.reason??child.result?.reason)==='timeout_forfeit'&&<p>{home.players.find(p=>p.id!==winner)?.name??'Player'} timed out</p>}
   {isLinksRound(child)&&<LinksScorecard {...{home,child,userId}}/>}
   {child.game==='hill-country'&&<p>{home.players.map(p=>p.name+' '+(child.scores?.[p.id]||'—')).join(' · ')}{final?.receipt.reason==='timeout_forfeit'?' · Forfeit':''}</p>}
-  <strong>{child.game==='tri-towers'&&(final?.receipt.reason??child.result?.reason)==='void'?'Game voided · $0':
+  <strong>{stick&&winner?stickStake(won,child.stake,home.realMoney):
+    child.game==='tri-towers'&&(final?.receipt.reason??child.result?.reason)==='void'?'Game voided · $0':
     child.game==='hill-country'?(winner?(home.players.find(p=>p.id===winner)?.name??'Winner')+' won '+(home.realMoney?'$'+child.stake:child.stake+' play chips'):'Tie · No chips moved'):child.game==='backgammon'&&winner?
     (home.players.find(p=>p.id===winner)?.name??'Winner')+' won · '+backgammonOutcome(child.stake,
       final?.receipt.organizerDelta??child.result?.delta,final?.receipt.reason??child.result?.reason):
     winner?(home.players.find(p=>p.id===winner)?.name??'Winner')+(child.game==='five-alive'?' won the $':' banked the $')+child.stake+' stake':'Tie · $0'}</strong>
   {error&&<p role="alert">{error}{automaticEnding&&<button onClick={()=>{setError('');setFinalRetry(n=>n+1);}}>Retry</button>}</p>}
-  {<button className="async-result-ok" disabled={confirmed} onClick={()=>{setError('');setConfirmed(true);}}>{confirmed?'Working…':'OK'}</button>}
+  {<button className="async-result-ok" disabled={confirmed} onClick={()=>{if(saveStick&&error)setFinalRetry(n=>n+1);setError('');setConfirmed(true);}}>{confirmed?'Working…':'OK'}</button>}
  </div></FullscreenGameShell></div>;
 }
 

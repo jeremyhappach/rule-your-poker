@@ -49,7 +49,7 @@ it.each(['shootin-stick','darts','hill-country'])('retains %s until the board, t
  expect(active).toHaveBeenCalledWith(true);
  expect(state.emit).not.toHaveBeenCalled();
  act(()=>{state.present();});
- expect(state.emit).toHaveBeenCalledTimes(1);
+ expect(state.emit).toHaveBeenCalledTimes(stick?0:1);
  act(()=>{state.snapshot({revision:9,table:{...table,finished:true}});});
  expect(complete).not.toHaveBeenCalled();
  expect(screen.getByText(stick?'Pool':darts?'Board':'Hole')).toBeTruthy();
@@ -58,7 +58,7 @@ it.each(['shootin-stick','darts','hill-country'])('retains %s until the board, t
  expect(complete).toHaveBeenCalledWith(game+'|winseq|session|deal|1|result|round');
  act(()=>{state.snapshot({revision:8,table});});
  expect(complete).toHaveBeenCalledTimes(1);
- expect(state.celebrate).toHaveBeenCalledTimes(1);
+ expect(state.celebrate).toHaveBeenCalledTimes(stick?0:1);
  ui.rerender(renderTable(true));
  expect(screen.queryByText(stick?'Pool':darts?'Board':'Hole')).toBeNull();
 });

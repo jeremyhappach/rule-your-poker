@@ -7,17 +7,20 @@ import {supabase} from '@/integrations/supabase/client';
 import {arcadeRequest} from '@/lib/arcade/client';
 import {describe,free,guide,simulate,tableFor,version,validCall,pockets,pocketNames,rails,W,H} from '@/lib/stick/engine.mjs';
 import {colors,draw,edge} from './table.mjs';
+import {RackOutcome} from './RackOutcome';
+import {shotSound} from './shotSound';
+import {stickStake} from '@/lib/stick/stake';
 import {maxZoom,useTableView} from './tableView';
 import './stick.css';
 
 type Point=[number,number];
 type Board={balls:(Point|null)[];groups:string[]|null;hand:string|null;breaking:boolean;choice?:string};
 type Call={ball:number;pocket:number;route:(string|number)[]};
-type Shot={actor:string;key:string;seq:number;label:string;before:Board;board:Board;input:{action:string;angle:number;spin:Point;place?:Point;call?:Call}};
+type Shot={actor:string;key:string;seq:number;label:string;won?:number|null;before:Board;board:Board;input:{action:string;angle:number;spin:Point;place?:Point;call?:Call}};
 type View={id:string;version:string;seq:number;turn:number;side:number;visit:number;shots:number;mode:string;paused:boolean;waiting:boolean;submit:boolean;
- board:Board;replay:Shot[];watched:number;delivery?:Shot;latest?:Shot;matchId?:string;stake:number;result?:string;reason?:string;
+ board:Board;replay:Shot[];watched:number;delivery?:Shot;latest?:Shot;finalShot?:Shot;matchId?:string;stake:number;result?:string;reason?:string;
  table?:{finished:boolean;deadline?:number;pauseVersion:number;players:{name:string}[]}};
-type Props={id?:string;mode:'practice'|'live'|'async';userId:string;matchId?:string;onView?:(view:View)=>void;onPresented?:()=>void;onBackToLobby?:()=>void};
+type Props={id?:string;mode:'practice'|'live'|'async';userId:string;matchId?:string;onView?:(view:View)=>void;onPresented?:(seq:number)=>void|Promise<void>;onBackToLobby?:()=>void};
 type Menu='practice'|'english'|'call'|'routeStart'|'route'|'place'|null;
 const zero:Point=[0,0],up=-Math.PI/2;
 const empty:Call={ball:0,pocket:-1,route:[]};
@@ -40,6 +43,11 @@ export function StickBoard(props:Props){
  const [shooter,setShooter]=useState(''),[invalidPlace,setInvalidPlace]=useState(false);
  const [busy,setBusy]=useState(true),[playing,setPlaying]=useState(false),[message,setMessage]=useState('Opening table…'),[error,setError]=useState('');
  const [submitted,setSubmitted]=useState(false);
+ const [outcome,setOutcome]=useState<View>();
+ const [presented,setPresented]=useState(false);
+ const [reviewing,setReviewing]=useState(false);
+ const [paused,setPaused]=useState(false),[speed,setSpeed]=useState(1);
+ const playback=useRef({paused:false,speed:1,skip:false});
  const lobbyTimer=useRef<number>();
  function backToLobby(){
   if(lobbyTimer.current===undefined)return;
@@ -61,7 +69,7 @@ export function StickBoard(props:Props){
  const valid=!!view&&!!board&&(called||validCall(board,view.side,call));
  const balls=board?.balls.slice();
  if(balls&&placement&&!playing)balls[0]=placement;
- const available=!!view&&!busy&&!view.waiting&&!view.result&&!view.paused&&!error;
+ const available=!!view&&!busy&&!reviewing&&!view.waiting&&!view.result&&!view.paused&&!error;
  const ready=available&&!playing&&!view.submit&&!board?.choice;
  const exploring=ready&&explore,shooting=ready&&!explore;
  // A visible guide can follow the camera without granting shot input.
@@ -95,47 +103,81 @@ export function StickBoard(props:Props){
   if(!layer)return;
   let active=true,running=false,dirty=false,current:View|undefined,frame=0,deadlineTimer:number|undefined,seen='',lastSeq=-1;
   let closing:{seq:number;visit:number;requestId:string;label:string}|undefined,finished=false;
-  setSubmitted(false);
+  setSubmitted(false);setPresented(false);setOutcome(undefined);setReviewing(false);
+  let recovering=false,hidden=document.hidden;
+  const controls=playback.current={paused:false,speed:1,skip:false};
+  setPaused(false);setSpeed(1);
   const request=(op:string,input?:unknown,key?:string)=>arcadeRequest<View>({game:'shootin-stick',stickVersion:version,mode,id:current?.id??id,op,
    ...(op==='state'?{}:{requestId:key??crypto.randomUUID(),seq:current?.seq,input})});
-  // A reconnect can observe the handoff even if its reply never arrived.
-  // Never dismiss a newer visit, a spectator's board or an unsubmitted turn.
+  function result(v:View){
+   setOutcome(old=>old??v);
+   if(mode==='live'&&!v.table?.finished&&v.table?.deadline&&deadlineTimer===undefined){
+    deadlineTimer=window.setTimeout(wake,Math.max(0,v.table.deadline-Date.now()));
+   }
+  }
+  // A pass increments the revision once. A rack also records the outcome
+  // under the same lock, incrementing it again. Neither can close another visit.
   function acceptHandoff(v:View){
-   if(!closing||v.id!==id||v.matchId!==matchId||v.seq!==closing.seq+1||v.visit!==closing.visit+1||
-    v.submit||(!v.waiting&&!v.result))return false;
+   if(!closing||v.id!==id||v.matchId!==matchId||v.visit!==closing.visit+1||v.submit||
+    (v.result?v.seq!==closing.seq+2||v.turn!==v.side:v.seq!==closing.seq+1||!v.waiting))return false;
    finished=true;
    callbacks.current.onView?.(v);
-   setView(v);setMessage(closing.label);setSubmitted(true);
+   setView(v);setMessage(closing.label);
+   if(v.result)result(v);else setSubmitted(true);
    return true;
   }
+  let previousTime:number|undefined;
   const animate=(ms:number,paint:(t:number)=>void)=>new Promise<void>(done=>{
-   const start=performance.now();
+   let elapsed=0;
+   previousTime=performance.now();
    const tick=(now:number)=>{
     if(!active)return;
-    const progress=clamp((now-start)/ms);
+    if(hidden||document.hidden||controls.paused){
+     previousTime=undefined;frame=requestAnimationFrame(tick);return;
+    }
+    elapsed+=Math.max(0,now-(previousTime??now))*controls.speed;
+    previousTime=now;
+    const progress=controls.skip?1:clamp(elapsed/ms);
     paint(progress);
     if(progress===1)done();else frame=requestAnimationFrame(tick);
    };
    frame=requestAnimationFrame(tick);
   });
   async function show(shot:Shot,caption:string){
-   if(!active||shot.key===seen)return;
+   if(!active||shot.key===seen||controls.skip)return;
    const {before,input}=shot;
    const geometry=tableFor(current!.version);
    setPlaying(true);setShooter(shot.actor);setStill(before);
    const b=before.balls.slice();
    if(input.place)b[0]=input.place;
    if(input.action==='shot'){
-    const {film}=simulate(b,input,true,geometry);
+    const {film,events}=simulate(b,input,true,geometry);
     setMessage(caption+(input.call?describe(input.call):practice?'Practice shot':'Break'));
     await animate(shot.actor===userId?140:input.call?1500:800,t=>draw(canvas.current,{table:geometry,balls:b,angle:input.angle,spin:input.spin,call:input.call,aim:true,power:1-t}));
-    await animate(Math.max(350,(film.length-1)*1000/60),t=>draw(canvas.current,{table:geometry,balls:film[Math.floor(t*(film.length-1))],call:input.call}));
+    if(!active)return;
+    let event=0;
+    if(!controls.skip&&!practice)shotSound(userId,shot.key,-1,'strike');
+    if(!controls.skip)await animate(Math.max(350,(film.length-1)*1000/60),t=>{
+     const index=Math.floor(t*(film.length-1));
+     draw(canvas.current,{table:geometry,balls:film[index],call:input.call});
+     while(!practice&&!controls.skip&&event<events.length&&events[event].at(-1)<=index*10){
+      const kind=events[event][0];
+      if(kind==='hit'||kind==='pot')shotSound(userId,shot.key,event,kind);
+      event++;
+     }
+    });
    }
    if(!active)return;
-   setStill(shot.board);setMessage(caption+shot.label);
+   setStill(shot.board);setMessage(caption+(shot.won!=null?'Final shot':shot.label));
    draw(canvas.current,{table:geometry,balls:shot.board.balls});
-   if(shot.actor!==userId)await animate(850,noop);
+   if(shot.actor!==userId&&!controls.skip)await animate(850,noop);
    seen=shot.key;
+  }
+  async function ownFinish(shot:Shot){
+   const key=['stick-finish',mode,userId,matchId,id,shot.key].join(':');
+   try{if(sessionStorage.getItem(key))return}catch{/* Storage is optional. */}
+   await show(shot,'');
+   if(active)try{sessionStorage.setItem(key,'1')}catch{/* In-memory dedupe remains active. */}
   }
   async function run(op:string,input?:unknown){
    if(!active||finished)return;
@@ -155,14 +197,20 @@ export function StickBoard(props:Props){
     if(changed||v.paused){reset();setBusy(true)}
     callbacks.current.onView?.(v);
     setView(v);
-    if(mode==='async'){
+    if(mode==='async'&&v.watched<v.replay.length){
+     setReviewing(true);
      for(let i=v.watched;i<v.replay.length&&active;i++){
       await show(v.replay[i],'Replay '+(i+1)+'/'+v.replay.length+' · ');
       if(!active)return;
       const ack=await request('watch',{watched:i+1});
-      if(ack.seq!==v.seq){dirty=true;return}
+      if(ack.id!==v.id||ack.matchId!==v.matchId||ack.visit!==v.visit||ack.seq!==v.seq){dirty=true;return}
+      if(ack.watched<i+1)throw Error('Unable to save replay progress.');
+      i=ack.watched-1;
      }
+     if(!active)return;
     }
+    setReviewing(false);setPaused(false);setSpeed(1);
+    controls.skip=false;controls.paused=false;controls.speed=1;
     // The server closes the entire visit. Submit it even if playback stalls
     // in a background tab. The five seconds only govern the local exit.
     let submission:Promise<View|Error>|undefined;
@@ -171,7 +219,11 @@ export function StickBoard(props:Props){
      closing??={seq:v.seq,visit:v.visit,requestId:crypto.randomUUID(),label:v.delivery?.label??v.latest?.label??'Turn complete'};
      submission=request('submit',undefined,closing.requestId).catch(e=>e instanceof Error?e:Error('Reconnect to check your turn.'));
     }
-    if(changed&&v.delivery)await show(v.delivery,'');
+    const final=v.finalShot??(v.submit||mode==='live'&&v.result&&v.reason==='normal'?v.latest:undefined);
+    if(final?.actor===userId&&(v.result||v.submit&&!v.delivery))await ownFinish(final);
+    else if(changed&&v.delivery){
+     if(v.submit)await ownFinish(v.delivery);else await show(v.delivery,'');
+    }
     else if(mode==='live'&&changed&&v.latest&&v.latest.actor!==userId)await show(v.latest,'');
     if(!active)return;
     setStill(undefined);setPlaying(false);
@@ -179,7 +231,7 @@ export function StickBoard(props:Props){
      const pos=v.board.balls[0];
      setAngle(v.board.breaking||!pos?up:Math.atan2(1000-pos[1],500-pos[0]));
      const previous=v.delivery??v.latest??v.replay.at(-1);
-     setMessage(previous?(previous.actor===userId?'':'Opponent · ')+previous.label:
+     setMessage(previous?.won!=null?'Final shot':previous?(previous.actor===userId?'':'Opponent · ')+previous.label:
       (v.board.breaking?'Drag to aim · pull back to break':'Drag to aim · pull back to shoot'));
     }
     if(submission){
@@ -189,21 +241,23 @@ export function StickBoard(props:Props){
      if(!acceptHandoff(next))throw Error('Reconnect to check your turn.');
      return;
     }
-    if(v.result){
-     callbacks.current.onPresented?.();
-     if(mode==='live'&&!v.table?.finished&&v.table?.deadline&&deadlineTimer===undefined){
-      deadlineTimer=window.setTimeout(wake,Math.max(0,v.table.deadline-Date.now()));
-     }
-    }
+    if(v.result)result(v);
    }catch(e){
-    if(active){cancel();overhead();setPlaying(false);setStill(undefined);setError(e instanceof Error?e.message:'Reopen the table to continue.')}
+    if(!active)return;
+    cancel();overhead();
+    // A lost reply may follow a successful write. Read through once before
+    // offering a retry. Never replace an interrupted replay with the end board.
+    if(!recovering&&navigator.onLine&&!document.hidden){
+     recovering=true;dirty=true;return;
+    }
+    setError(e instanceof Error?e.message:'Reopen the table to continue.');
    }finally{
     running=false;
-    if(active){setBusy(false);if(dirty){dirty=false;wake()}}
+    if(active){setBusy(false);if(dirty){dirty=false;wake()}else recovering=false}
    }
   }
   const wake=()=>void run('state');
-  const visible=()=>{if(!document.hidden)wake()};
+  const visible=()=>{hidden=document.hidden;previousTime=undefined;if(!hidden)wake()};
   dispatch.current=run;
   const channel=mode==='live'?supabase.channel('stick-'+id+'-'+userId)
     .on('postgres_changes',{event:'*',schema:'public',table:'hill_match_signal',filter:'user_id=eq.'+userId},wake)
@@ -318,7 +372,7 @@ export function StickBoard(props:Props){
  const previous=view?.delivery??view?.latest??view?.replay.at(-1);
  const exploreHint=previous?.label?(previous.actor===userId?'':'Opponent · ')+previous.label:'Drag to pan · Pinch to zoom';
  const contact=shooting&&balls?.[0]&&!menu?guide(balls,angle,table).first:0;
- return <><span ref={anchor}/>{layer&&createPortal(<div className="stick" data-mode={mode}>
+ return <><span ref={anchor}/>{layer&&createPortal(<div className="stick" data-mode={mode} data-ended={!!outcome||undefined}>
   {!practice&&view&&<div className="stick-players">{[view.side,1-view.side].map((n,i)=><div key={n} data-active={playing?i===(shooter===userId?0:1):!view.result&&n===view.turn}>
    <span>{i?'Opponent':!view.waiting&&!view.result&&!playing&&!view.submit?'Your turn':'You'}</span><b>{board?.groups?.[n]??'OPEN TABLE'}</b></div>)}</div>}
   <div className="stick-play">
@@ -367,13 +421,17 @@ export function StickBoard(props:Props){
     </div>
     <div className="stick-return">{exploring&&<button aria-label="Return" title="Return to full table" onClick={overhead}><Maximize2 aria-hidden="true"/></button>}</div>
    </>}
-   <div className="stick-status" role="status">{exploring?exploreHint:error||status}</div>
+   <div className="stick-status" role="status">{exploring?exploreHint:error||(!playing&&view?.result&&!presented?'':status)}</div>
   </div>
   <div className="stick-bar">
    {exploring?<><button aria-label="Zoom out" disabled={camera.zoom<=1} onClick={()=>camera.step(1/1.5)}>−</button>
     <span className="stick-zoom">{zoomLabel}</span>
     <button aria-label="Zoom in" disabled={camera.zoom>=maxZoom} onClick={()=>camera.step(1.5)}>+</button></>:
-    error?<button onClick={()=>dispatch.current('state')}>Reconnect</button>:submitted?<button className="stick-gold" onClick={backToLobby}>Back to Lobby</button>:
+    error?<button onClick={()=>dispatch.current('state')}>Reconnect</button>:
+    reviewing?<><button onClick={()=>{playback.current.paused=!paused;setPaused(!paused)}}>{paused?'Resume':'Pause'}</button>
+     <button aria-label="Replay speed" onClick={()=>{playback.current.speed=speed===1?2:1;setSpeed(playback.current.speed)}}>{speed}×</button>
+     <button className="stick-gold" onClick={()=>{playback.current.skip=true;playback.current.paused=false;setPaused(false)}}>Skip replay</button></>:
+    submitted?<button className="stick-gold" onClick={backToLobby}>Back to Lobby</button>:
     available&&board?.choice?<><button onClick={()=>action('accept')}>{board.choice==='illegal'?'Accept table':'Spot 8'}</button><button onClick={()=>action('rerack')}>Rerack</button>
      {board.choice==='illegal'&&<button onClick={()=>action('return')}>They break</button>}</>:
     shooting&&<>{editBalls?<><button onClick={()=>{setCall(empty);setOff(false);setMenu(null);setMessage('Call a ball and pocket')}}>Clear call</button>
@@ -389,16 +447,35 @@ export function StickBoard(props:Props){
   </div>
   </div>
   </div>
+  {outcome&&!presented&&<RackOutcome key={outcome.id} won={outcome.result==='You won'} userId={userId}
+   identity={[mode,matchId,outcome.id,outcome.seq].join(':')} timeout={outcome.reason==='timeout_forfeit'}
+   onDone={async()=>{await callbacks.current.onPresented?.(outcome.seq);setPresented(true)}}/>}
+  {mode==='live'&&outcome&&presented&&<div className="stick-ending" role="status">
+   <strong className="stick-stake">{stickStake(outcome.result==='You won',outcome.stake,true)}</strong>
+  </div>}
  </div>,layer)}</>;
 }
 
 export default function Stick({userId,childId,matchId,onReviewed,lobbyPath='/delayed'}:{userId:string;childId?:string;matchId?:string;onReviewed?:()=>void;lobbyPath?:string}){
  const [stake,setStake]=useState<number>();
  const navigate=useNavigate();
+ const mounted=useRef(false);
+ useEffect(()=>{mounted.current=true;return ()=>{mounted.current=false}},[childId,matchId,userId]);
+ async function finish(seq:number){
+  if(onReviewed){onReviewed();return}
+  if(!childId||!matchId)return;
+  const path='/delayed/'+matchId+'?review='+childId;
+  const {prepareAsyncTransition}=await import('@/lib/delayed/preparedTransition');
+  const prepared=await prepareAsyncTransition(path,userId);
+  if(!mounted.current)return;
+  const child=prepared.asyncPrepared.home.lineup.find(c=>c.id===childId);
+  if(child?.game!=='shootin-stick'||!child.terminal||child.revision!==seq)throw Error('Result unavailable');
+  navigate(path,{replace:true,state:{...prepared,stickPresented:seq}});
+ }
  return <main className="arcade-run" data-shell-presentation-mode="fullscreen">
   <FullscreenGameShell className="stick-shell" title="Shootin’ Stick" description={matchId?(stake?'$'+stake:'8-ball'):'Practice'}
    activeTab="cards" setActiveTab={noop} panel={null} navigation={<Link to={matchId?'/delayed/'+matchId:'/arcade'}>{matchId?'Match home':'Arcade'}</Link>}>
-   <StickBoard id={childId} mode={matchId?'async':'practice'} {...{matchId,userId}} onView={v=>setStake(v.stake)} onPresented={onReviewed}
+   <StickBoard id={childId} mode={matchId?'async':'practice'} {...{matchId,userId}} onView={v=>setStake(v.stake)} onPresented={finish}
     onBackToLobby={matchId&&!onReviewed?()=>navigate(lobbyPath,{replace:true}):undefined}/>
   </FullscreenGameShell>
  </main>;

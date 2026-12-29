@@ -57,11 +57,11 @@ export function LinksTable(props:Props){
   callbacks.current.onTerminalActive(true);
   if(!presented||view?.paused)return;
   const {sessionId,roundId}=v.identity,resultId=v.financial.resultId;
-  if(!announced.current){
+  if(!stick&&!announced.current){
    announced.current=true;
    const winner=v.players.find(p=>p.id===v.winner);
    announcements.emit({id:'links:'+resultId,type:'match_win',scope:{dealerGameId:sessionId,roundId},
-    payload:{text:(winner?winner.name+' wins the ':'Tied ')+(stick||darts?'game':view.prior?'round':'hole')},ttlMs:3000});
+    payload:{text:(winner?winner.name+' wins the ':'Tied ')+(darts?'game':view.prior?'round':'hole')},ttlMs:3000});
    celebrateCanonicalWinner(resultId,v.players.find(p=>p.userId===userId)?.id??'',v.winner?[v.winner]:[],seen.current,false);
   }
   if(!ready||!v.finished)return;

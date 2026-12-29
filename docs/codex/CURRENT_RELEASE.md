@@ -1,3 +1,25 @@
+# Shootin’ Stick · Final shots and replay · December 29, 2026 · Preview only
+
+Production is on hold for Jeremy’s preview approval. A normal Async pass
+advances the child revision once. A finish advances twice for submission and
+outcome. The old client rejected the second increment and offered Reconnect.
+The saved rack contained all 26 strokes across 21 visits, including all three
+strokes in the last visit. No historical data or settlement rules changed.
+
+The candidate finishes playback before showing the viewer’s outcome. OK or
+five visible seconds opens the stake result. Async acknowledges that screen
+separately from the shot cursor and match finale. Live retains the shell’s
+financial and terminal gates. Practice stays unscored.
+
+Use `node dev/stick/preview/build.mjs`, then `node dev/stick/preview/serve.mjs`
+and open [the preview room](http://127.0.0.1:15508/). Its six fixtures replace
+network access and use tab-local storage. The [browser checks](../../dev/stick/preview/check.mjs)
+cover both modes, an interrupted submission, replay and a playable handoff.
+The local rollback proof and [two-connection tests](../../dev/stick/races.mjs)
+passed on a disposable clone, including six persisted shots, duplicate watches,
+duplicate results and one balanced payout per finish. Physical iPhone PWA
+and iPad acceptance remain pending.
+
 # P-Town Links | Four Peoria courses | December 29, 2026 | Device smoke pending
 
 Historic Donovan (2014), Madison and Kellogg use Blue. WeaverRidge uses

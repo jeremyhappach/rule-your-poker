@@ -69,3 +69,23 @@
 .stick-options{display:flex}
 .stick-options button{flex:1;padding:.2rem}
 .stick-pockets button{text-transform:capitalize}
+.stick-ending{position:absolute;inset:0;z-index:2;display:grid;place-items:center;overflow:auto;text-align:center;
+ background:radial-gradient(ellipse at center,#00141398,#02100ee8);color:#ffdf91}
+.stick-ending[data-win=false]{background:radial-gradient(ellipse at center,#150b11a8,#0f0c11ed);color:#ffae98}
+.stick[data-ended] .stick-frame{margin-right:0}
+.stick[data-ended] .stick-controls{display:none}
+.stick-stake{font:700 clamp(1.2rem,7cqi,2.5rem) Georgia;padding:1rem}
+.stick-verdict{display:grid;justify-items:center;gap:clamp(.5rem,3cqb,1.4rem);padding-block:.5rem;width:100%;filter:drop-shadow(0 .35rem .65rem #0009)}
+.stick-emblem{display:flex;align-items:center;gap:1rem}
+.stick-emblem:before,.stick-emblem:after{content:"";width:min(19cqi,8rem);height:1px;background:linear-gradient(to right,transparent,currentColor)}
+.stick-emblem:after{transform:scaleX(-1)}
+.stick-emblem svg,.stick-emblem b{width:clamp(2rem,13cqmin,5.2rem);aspect-ratio:1;height:auto}
+.stick-emblem b{display:grid;place-items:center;font:bold clamp(1.1rem,6cqmin,2.25rem) Georgia;border-radius:50%;background:radial-gradient(circle at 40% 30%,#373535,#080809 65%);border:1px solid currentColor}
+.stick-verdict h2{font:italic 900 min(16cqi,21cqb,7rem)/1 Georgia,serif;letter-spacing:-.045em;text-shadow:0 .045em #724221,0 .09em .18em #000}
+.stick-verdict span{color:#fff4dc;font-size:.9rem}
+.stick-verdict button.stick-gold{position:relative;overflow:hidden;width:min(44cqi,11rem);min-height:3rem;font-size:1.06rem;border-radius:2rem}
+.stick-verdict button i{position:absolute;inset:auto 0 0;height:.25rem;background:#744612;transform-origin:left}
+@media(prefers-reduced-motion:no-preference){
+ .stick-verdict{animation:stick-arrive .42s cubic-bezier(.18,.84,.32,1.14) both}
+ @keyframes stick-arrive{from{opacity:0;transform:translateY(.8rem) scale(.85)}to{opacity:1;transform:none}}
+}

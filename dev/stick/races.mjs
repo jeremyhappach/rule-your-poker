@@ -4,6 +4,7 @@ import {randomUUID as id} from 'node:crypto'
 import {pathToFileURL} from 'node:url'
 import {stick} from '../../server/arcade/stick.mjs'
 import {casesFor} from './proof.mjs'
+import {visit} from './preview/positions.mjs'
 const {default:pg}=await import(pathToFileURL(process.env.PTOWN_LOCAL_PG))
 const database=process.env.LINKS_TEST_DB
 assert.match(database,/^links_table_20261221_[0-9]+$/)
@@ -73,6 +74,44 @@ async function handoff(){
  assert.equal((await sql('select count(*) from public.game_results where game_id=$1',[gid])).count,'0')
  return {d,gid,first,second,review,see}
 }
+async function reviewVisit(kind){
+ const {gid,d,first}=await start('async',false),second=first===a?b:a
+ const seq=visit(kind)
+ await fixture('async',d,seq[0].before)
+ const read=actor=>play(right,actor,'async',d,{op:'state'})
+ let v=await read(first)
+ for(const shot of seq){
+  assert.deepEqual(v.board,shot.before)
+  v=await play(left,first,'async',d,{op:'play',input:shot.input,seq:v.seq,requestId:id()})
+  assert.deepEqual(v.board,shot.board)
+  assert.equal((await read(second)).replay.length,0)
+ }
+ assert.equal(v.submit,true)
+ await play(left,first,'async',d,{op:'submit',seq:v.seq,requestId:id()})
+ const review=await read(second)
+ assert.equal(review.replay.length,seq.length)
+ for(const [index,shot] of seq.entries()){
+  const saved=review.replay[index]
+  for(const key of ['before','board','input','label','events','won'])assert.deepEqual(saved[key],shot[key])
+  const ack={op:'watch',seq:review.seq,requestId:id(),input:{watched:index+1}}
+  await Promise.all([left,right].map(client=>play(client,second,'async',d,ack)))
+  assert.equal((await read(second)).watched,index+1)
+ }
+ const ended=kind!=='run'
+ assert.equal(review.result,!ended?null:kind==='win'?'Opponent won':'You won')
+ const counts=await sql('select (select count(*)::int from public.game_results where game_id=$1) results,(select count(*)::int from public.gameplay_transfer_batches where game_id=$1) batches',[gid])
+ assert.deepEqual(counts,{results:Number(ended),batches:Number(ended)})
+ if(ended){
+  await sql("select set_config('request.jwt.claim.sub',$1,false)",[second])
+  const {card}=await sql("select public.delayed_home($1)#>'{lineup,0}' card",[gid])
+  assert.equal(card.revision,review.seq)
+  assert.equal(card.viewed,false)
+  for(let i=0;i<2;i++)await sql('select public.delayed_review_ack($1)',[card.reviewId])
+  const {seen}=await sql("select public.delayed_home($1)#>'{lineup,0,viewed}' seen",[gid])
+  assert.equal(seen,true)
+ }
+ console.log('PASS persisted review',kind,seq.length,'shots, duplicate watch and result safety')
+}
 try{
  await Promise.all(clients.map(c=>c.connect()))
  await sql('update private.links_admission set stick_enabled=true')
@@ -90,6 +129,7 @@ try{
    assert.equal((await see(second)).watched,watched)
   }
   console.log('PASS three shots, one handoff, private saves and persistent review cursor')
+  for(const kind of ['run','win','scratch','wrong'])await reviewVisit(kind)
   for(const [mode,paid] of [['live',true],['async',true],['async',false]])for(const expiry of [false,true]){
    const {gid,d,first}=await start(mode,paid)
    if(expiry){
@@ -103,6 +143,19 @@ try{
      const request={requestId:id(),seq:v.seq,op:cmd.submit?'submit':'play',input:cmd.input}
      const pair=await Promise.all([left,right].map(c=>play(c,first,mode,d,request)))
      v=pair[0];assert.equal(v.seq,pair[1].seq)
+     if(cmd.submit){
+      assert.equal(v.seq,request.seq+2)
+      assert.equal(v.finalShot.seq,request.seq)
+      const restored=await play(right,first,mode,d,{op:'state'})
+      assert.deepEqual(restored.finalShot,v.finalShot)
+      assert.deepEqual(restored.replay,[])
+      const other=await play(right,first===a?b:a,mode,d,{op:'state'})
+      assert.equal(other.finalShot,undefined)
+      assert.deepEqual(other.replay,[v.finalShot])
+      const duplicate=await play(right,first,mode,d,request)
+      assert.equal(duplicate.seq,v.seq)
+      assert.equal(duplicate.result,v.result)
+     }
     }
     assert.equal(v.result,'You won')
    }
