@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID as uuid} from 'node:crypto'
 import {apply,create,recover,view} from '../../server/hillCountry/game.mjs'
-import {hawley,mount,reference} from '../../server/hillCountry/import.mjs'
+import {hawley,mount,reference,resolveHole} from '../../server/hillCountry/import.mjs'
 import {hillArcade} from '../../server/hillCountry/arcade.mjs'
 import {hillMatch} from '../../server/hillCountry/matches.mjs'
 import {bearing,flight,rest,surface} from '../../src/lib/hillCountry/rules.mjs'
@@ -120,7 +120,10 @@ test('Live respects the reserved turn through its boundary and cannot charge aga
 
 for(const mode of ['arcade','live'])test(mode+' service sends one atomic write and rehydrates duplicate from receipt',async()=>{
   const {s,actor,cmd}=setup(mode)
+  s.h.round.flight={version:'terrain/4',seed:uuid()}
+  cmd.spin=[.45,-.6]
   s.h=reference(s.h,1)
+  const trace=flight(resolveHole(s.h),s.cards[0].ball,cmd).trace
   let writes=0,row={state:s,now:start+3000,revision:1}
   const rpc=async(name,{p_action,p_state,p_revision})=>{
     if(p_action!=='read'){
@@ -134,6 +137,7 @@ for(const mode of ['arcade','live'])test(mode+' service sends one atomic write a
   const send=()=>mode==='live'?hillMatch(rpc,actor,cmd):hillArcade(rpc,actor,cmd)
   const v=await send()
   assert.equal(v.me.shots.length,1)
+  assert.deepEqual(v.me.shots[0].trace,trace)
   assert.deepEqual((await send()).me,v.me)
   assert.equal(writes,1)
 })

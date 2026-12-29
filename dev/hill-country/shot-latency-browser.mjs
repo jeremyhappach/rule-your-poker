@@ -35,7 +35,9 @@ async function scenario(mode,kind,finishDelay,fault,score){
  page.setDefaultTimeout(12000)
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
- const id=randomUUID(),user=randomUUID(),peer=randomUUID(),now=Date.now(),s=create(id,user,mode,mount,1,0,now,6,configuration(1,18))
+ const id=randomUUID(),user=randomUUID(),peer=randomUUID(),now=Date.now(),s=create(id,user,mode,mount,1,0,now,6,{
+   ...configuration(1,18),flight:{version:'terrain/4',seed:randomUUID()}
+ })
  if(mode!=='arcade')apply(s,peer,{op:'accept',key:randomUUID(),id,join:s.invite},now)
  const putt=kind==='putt'
  const blockLegacyArt=!fault&&finishDelay===125
@@ -121,10 +123,32 @@ async function scenario(mode,kind,finishDelay,fault,score){
    await plan.tap()
    assert(await canvas.evaluate(hasSky),'Return from Map must restore Player View')
  }else await page.locator('#hvTall,#hvGreen,#hvWide').evaluateAll(xs=>Promise.all(xs.map(x=>x.decode())))
+ const spin=page.locator('#hvSpin')
+ if(putt)assert(await spin.isHidden())
+ else{
+   await spin.tap()
+   const pad=page.locator('#hvSpinPad'),rect=await pad.boundingBox()
+   await page.touchscreen.tap(rect.x+.75*rect.width,rect.y+.25*rect.height)
+   assert.match(await page.locator('#hvSpinRead').textContent(),/Topspin · Right/)
+   if(mode==='arcade'&&process.env.HILL_CAPTURES)await page.screenshot({path:process.env.HILL_CAPTURES+'/spin.png'})
+   await page.locator('#hvSpinCenter').tap()
+   assert.equal(await page.locator('#hvSpinRead').textContent(),'Neutral')
+   await page.touchscreen.tap(rect.x+.25*rect.width,rect.y+.75*rect.height)
+   await page.locator('#hvSpinDone').tap()
+ }
  await tap.tap()
  await page.waitForTimeout(score?130:putt?320:960)
  await tap.tap()
- if(!putt){await page.waitForTimeout(1050);await tap.tap()}
+ if(!putt){
+   await page.waitForTimeout(1110);await tap.tap()
+   const needle=page.locator('#hvNeedle'),position=await needle.getAttribute('style')
+   await page.waitForTimeout(675)
+   assert(await needle.isVisible()&&await tap.isDisabled())
+   assert.equal(await needle.getAttribute('style'),position)
+   assert.equal(commands.length,1)
+   assert(commands[0].spin.every(n=>n<0))
+   if(mode==='arcade'&&process.env.HILL_CAPTURES)await page.screenshot({path:process.env.HILL_CAPTURES+'/lock.png'})
+ }
  if(blockLegacyArt){
    await page.waitForFunction(()=>performance.getEntriesByName('links.meter-to-frame').length)
    assert(await page.locator('#hvFilm').evaluate(hasSky),'Shot playback must start in Player View')
@@ -160,7 +184,11 @@ async function scenario(mode,kind,finishDelay,fault,score){
    .filter(m=>m.name.startsWith('links.')).map(m=>[m.name,Math.round(m.duration)])))
  console.log(mode,kind,fault??'normal',finishDelay,'ms',times,calls)
  if(fault!=='reopen'){
-   assert(times['links.meter-to-frame']<100)
+   if(putt)assert(times['links.meter-to-frame']<100)
+   else{
+     assert(times['links.meter-to-frame']>=990&&times['links.meter-to-frame']<1250)
+     assert.equal(await spin.getAttribute('aria-label'),'Spin, Neutral')
+   }
    assert(times['links.submit-to-confirmation']>=finishDelay)
    if(finishDelay>2000)assert(times['links.meter-to-contact']<1000)
  }

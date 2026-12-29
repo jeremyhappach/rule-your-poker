@@ -17,9 +17,19 @@ const longBag=[0,1,8,9,10,11,12,2,13,3,14,15,4,16,17]
 export const putter=k=>k>=5&&k<=7
 export const graduated=h=>h?.shotModel==='contact/1'
 export const windElevation='terrain/3'
-export const isTerrainFlight=version=>version==='terrain/2'||version===windElevation
+export const spinFlight='terrain/4'
+export const isTerrainFlight=version=>version==='terrain/2'||version===windElevation||version===spinFlight
 const flightVersion=h=>h?.round?.flight?.version??h?.practiceFlight
 const terrainFlight=h=>isTerrainFlight(flightVersion(h))
+export const canSpin=(h,k)=>flightVersion(h)===spinFlight&&!putter(k)
+// Horizontal is right of aim, vertical is forward roll. One contact point
+// within the ball, so a diagonal cannot combine two full-strength effects.
+export function checkSpin(h,k,spin){
+  if(spin===undefined)return
+  check(canSpin(h,k)&&Array.isArray(spin)&&spin.length===2&&
+    spin.every(Number.isFinite)&&Math.hypot(...spin)<=1+1e-9,'Invalid spin')
+}
+
 export const tealCenter=12
 export const lies = {
   tee:['Tee',100,100,9], fairway:['Fairway',95,100,8],
@@ -199,7 +209,7 @@ export function puttResistance(b,ground){
 function trajectory(h,b,k,aim,length,bend=0,duff=false){
   const origin=elevation(h,b.p)
   const high=length*(duff?.055:.074+clubs[k][4]*.00435)
-  const enhanced=flightVersion(h)===windElevation
+  const enhanced=flightVersion(h)===windElevation||flightVersion(h)===spinFlight
   // The wind vector points downwind in the hole's coordinate system.
   // Scale yards per MPH by the actual carry after power and lie.
   // Below a full 7 iron, halving carry quarters displacement at equal loft.
@@ -261,17 +271,22 @@ export function swingMotion(h,k,powerTap,duff=false){
 }
 // The visible path is determined before drawing the next lie. A foreground
 // animation can use it without access to the server's private draw.
-export function flight(h,b,{club:k,aim,powerTap,accuracyTap}) {
+export function flight(h,b,{club:k,aim,powerTap,accuracyTap,spin}) {
+  checkSpin(h,k,spin)
   check(legal(b,h).includes(k)&&Number.isFinite(aim)&&Math.abs(aim)<=360)
   const {bend,length,duff}=contact(b,k,h.meterMs,powerTap,accuracyTap,h)
-  const dir=aim+bend, putt=putter(k), trace=[], start=b.p
+  // Keep a duff a duff. Sidespin curves through the existing wind and
+  // terrain samples, so obstacles see exactly the path shown in playback.
+  const [side,top]=duff||!spin?[0,0]:spin
+  const curve=bend+side*2.5
+  const dir=aim+curve, putt=putter(k), trace=[], start=b.p
   const motion=swingMotion(h,k,powerTap,duff),contactMs=motion.contactMs??0
   let p=start,land=start,holed=false,hitTree=false,t=contactMs,ground=b.ground
   const mark=(z=0)=>trace.push([t,...round(p),Math.round(z*100)/100])
   if(contactMs)trace.push([0,...start,0])
   mark()
   if(!putt) {
-    const path=terrainFlight(h)?trajectory(h,b,k,aim,length,bend,duff):null
+    const path=terrainFlight(h)?trajectory(h,b,k,aim,length,curve,duff):null
     const end=path?null:project(h,b,k,dir,length)
     const high=length*(graduated(h)?(duff?.055:.074+clubs[k][4]*.00435):[.115,.14,.19,.22,.29][k])
     const flight=Math.round(550+length*5.5*(path?.landing??1))
@@ -288,17 +303,22 @@ export function flight(h,b,{club:k,aim,powerTap,accuracyTap}) {
     land=p;ground=surface(h,p)
   }
   // Step the roll, measuring closest approach on each segment so a putt cannot tunnel through the cup.
-  const roll=putt?length/3:clubs[k][3]*(length/clubs[k][1])*(hitTree?.05:1)
+  const modern=canSpin(h,k)
+  const roll=putt?length/3:clubs[k][3]*(length/clubs[k][1])*(hitTree?.05:1+top*.8)
   const n=Math.max(16,Math.ceil(roll*4))
-  const unit=move([0,0],dir,1)
+  const unit=move([0,0],dir+(hitTree?0:side*12),1)
   const offGreen=putt&&!!h.round&&b.ground!=='green'
-  for(let i=1;i<=n&&ground!=='water'&&ground!=='out'&&(ground!=='sand'||offGreen&&b.ground==='sand');i++) {
+  // Sand absorbs the bounce and most remaining momentum, even when
+  // crossing the lip mid-roll. Old rounds stop at first sand contact.
+  let sandDrag=1
+  for(let i=1;i<=n&&ground!=='water'&&ground!=='out'&&(ground!=='sand'||modern||offGreen&&b.ground==='sand');i++) {
+    if(modern&&ground==='sand')sandDrag=.045
     const f=i/n,green=ground==='green'
     const scale=offGreen?puttResistance(b,ground):ground==='rough'?.25:1
-    const step=roll*(2-2*f+1/n)*scale/n
+    const step=roll*(2-2*f+1/n)*scale*sandDrag/n
     const slope=rollGrade(h,p,green)
     const q=p.map((a,j)=>a+step*(unit[j]-slope[j]*.10*f*3))
-    const z=putt||f>.35?0:Math.sin(f/.35*Math.PI)*Math.min(1.2,roll*.12)
+    const z=putt||sandDrag<1||f>.35?0:Math.sin(f/.35*Math.PI)*Math.min(1.2,roll*.12)
     const segment=dist(p,q)
     const closest=point(p,q,Math.max(0,Math.min(1,((h.pin[0]-p[0])*(q[0]-p[0])+(h.pin[1]-p[1])*(q[1]-p[1]))/(segment**2||1))))
     t+=Math.max(1,Math.round((putt?1050+Math.min(1200,length*16):720)/n))
@@ -316,7 +336,7 @@ export function flight(h,b,{club:k,aim,powerTap,accuracyTap}) {
   }
   if(ground==='out')end=start
   if(penalty){t+=400;mark();t+=400;p=end;mark()}
-  return {before:b,end,club:k,aim,powerTap,...motion,...(accuracyTap===undefined?{}:{accuracyTap}),duff,hitTree,holed,penalty,
+  return {before:b,end,club:k,aim,powerTap,...(spin?{spin}:{}),...motion,...(accuracyTap===undefined?{}:{accuracyTap}),duff,hitTree,holed,penalty,
     hazard:penalty?ground:null,land:round(land),trace,ms:t+350}
 }
 export function strike(h,b,input,random){

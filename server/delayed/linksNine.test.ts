@@ -74,7 +74,7 @@ it.each(['front','back'].flatMap(side=>[3,6,9,18].map(length=>configuration(2,le
  expect(await read()).toMatchObject({hasHoleReview:false,totals:{[peer]:4}});
 });
 
-it.each(['terrain/2','terrain/3'])('offers a new draw for Run It Back without forwarding the %s wind seed',version=>{
+it.each(['terrain/2','terrain/3','terrain/4'])('offers a new draw for Run It Back without forwarding the %s wind seed',version=>{
  const rules=configuration(2,6,'back');
  const game='hill-country';
  const config={...rules,flight:{version,seed:randomUUID()}};
@@ -147,6 +147,7 @@ it.each([
 const variants=[{...discConfig(18,'front'),putt:'fixed/2',woods:'park/2',loft:'angle/1'},discConfig(18,'front'),discConfig(3,'back'),{course:MOUNT_HAWLEY,pin:0,tee:1,rounds:9,version:hawley.rules},
  {...configuration(1,18,'back'),flight:{version:'terrain/2',seed:'83fb1da3-32ce-44be-b863-f9ac29269fff'}},
  {...configuration(1,18,'back'),flight:{version:'terrain/3',seed:'83fb1da3-32ce-44be-b863-f9ac29269fff'}},
+ {...configuration(1,18,'back'),flight:{version:'terrain/4',seed:'83fb1da3-32ce-44be-b863-f9ac29269fff'}},
  ...['front','back'].flatMap(side=>[3,6,9,18].map(length=>configuration(2,length,side)))];
 it.each(variants)('scores each sealed attempt once, hiding the missed swing for %j',{timeout:30000},async config=>{
  const sequence=config.course===MOUNT_HAWLEY?[1,2,3,4,5,6,7,8,9]:order(config);

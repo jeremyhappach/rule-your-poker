@@ -6,7 +6,7 @@ import {randomUUID} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {mount} from '../../../server/hillCountry/import.mjs'
 import {configuration,roundCard} from '../../../src/lib/hillCountry/rounds.mjs'
-import {dist,rest,strike} from '../../../src/lib/hillCountry/rules.mjs'
+import {bearing,dist,rest,strike,surface} from '../../../src/lib/hillCountry/rules.mjs'
 import {foregroundShot} from '../../../src/components/hillCountry/tracking.mjs'
 
 const browser=await chromium.launch({channel:'msedge',headless:true})
@@ -310,10 +310,17 @@ try{
   number=2
   await page.evaluate(()=>window.wake())
   const ok=page.getByRole('button',{name:'OK',exact:true})
+  const checkCard=async()=>assert(await page.locator('.links-paper').evaluate(s=>{
+    const card=s.getBoundingClientRect(),parent=s.parentElement.getBoundingClientRect()
+    const button=s.parentElement.querySelector('.card-ok').getBoundingClientRect()
+    return Math.abs(card.top+card.bottom-parent.top-parent.bottom)<6&&
+      button.top>card.bottom&&button.bottom<=parent.bottom
+  }))
   await ok.waitFor()
   await page.waitForFunction(()=>document.querySelector('.links-paper').getAnimations({subtree:true}).length===0||
     document.querySelector('.links-paper').getAnimations({subtree:true}).every(a=>a.playState==='finished'))
   assert(await page.locator('.links-paper').evaluate(s=>s.getBoundingClientRect().bottom<=s.parentElement.getBoundingClientRect().bottom))
+  await checkCard()
   await capture('hole-complete')
   await ok.tap()
   await q('Tap').waitFor()
@@ -324,6 +331,7 @@ try{
   await page.setViewportSize({width:390,height:844})
   const start=Date.now()
   await page.waitForTimeout(1800)
+  await checkCard()
   await capture('hole-complete-portrait')
   await page.evaluate(()=>window.wake())
   await page.waitForTimeout(2400)
@@ -460,6 +468,40 @@ try{
       assert(new Set(samples.slice(-8).map(String)).size>1,'terrain moves through the end of the roll')
       if(process.env.HILL_CAPTURES)await q('Film').screenshot({path:join(process.env.HILL_CAPTURES,'roll-'+width+'-'+feet+'.png')})
     }
+  }
+  await page.setViewportSize({width:390,height:844})
+  const course=roundCard(mount,1,1,{...settings,flight:{...settings.flight,version:'terrain/4'}})
+  const lie=rest(course,[5,120],()=>0)
+  for(const [ground,powerTap,delta] of [['sand',1005,-7],['green',1110,-7],['fairway',975,-10],['rough',1140,-6]]){
+    const aim=bearing(lie.p,course.pin)+delta
+    const hit=foregroundShot(strike(course,lie,{club:1,aim,powerTap,accuracyTap:2256,spin:[.3,-.5]},()=>0),true)
+    assert.equal(surface(course,hit.land),ground)
+    assert.equal(hit.after.ground,ground)
+    const times=await page.evaluate(async ({course,lie,hit})=>{
+      const {surveyScene}=await import('/scene.mjs')
+      const {playerCamera}=await import('/src/components/hillCountry/camera.mjs')
+      const canvas=document.querySelector('#hvFilm')
+      const camera=playerCamera(canvas,course,lie,{},true,await surveyScene())
+      window.paintShot=t=>{
+        camera.frame(hit,t)
+        return canvas.toDataURL().slice(-2400)
+      }
+      return [hit.trace.find(([t,,,z])=>t>hit.contactMs&&!z)[0],hit.trace.at(-1)[0]]
+    },{course,lie,hit})
+    const landing=await page.evaluate(t=>window.paintShot(t),times[0])
+    if(process.env.HILL_CAPTURES)await q('Film').screenshot({path:join(process.env.HILL_CAPTURES,'touchdown-'+ground+'.png')})
+    assert.notEqual(landing,await page.evaluate(t=>window.paintShot(t),times[1]))
+  }
+  for(const feet of [2,10]){
+    const ball=rest(h,[h.pin[0],h.pin[1]-feet/3],()=>0)
+    const putt=strike(h,ball,{club:5,aim:0,powerTap:Math.round(h.meterMs*feet/30)},()=>0)
+    await page.evaluate(async ({h,ball,putt})=>{
+      const {surveyScene}=await import('/scene.mjs')
+      const {playerCamera}=await import('/src/components/hillCountry/camera.mjs')
+      const camera=playerCamera(document.querySelector('#hvFilm'),h,ball,{},true,await surveyScene())
+      camera.frame(putt,putt.trace.at(-1)[0]-190)
+    },{h,ball,putt})
+    if(process.env.HILL_CAPTURES)await q('Film').screenshot({path:join(process.env.HILL_CAPTURES,'overhead-'+feet+'.png')})
   }
   assert.deepEqual(errors,[])
   console.log('PASS flight, landing, bounce and rollout frames, all three putters into rough')

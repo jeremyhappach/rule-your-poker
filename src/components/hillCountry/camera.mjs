@@ -1,6 +1,7 @@
 import {dist,bearing,inside,putter} from '../../lib/hillCountry/rules.mjs'
 
 import {landingMark,target,greenGrid,greenHeight,puttGuide,closeApproach,approachGrid} from './contours.mjs'
+import {finishView} from './finishView.mjs'
 import {trackShot,mix,ease} from './tracking.mjs'
 import {landscape} from './landscape.mjs'
 import {golfer,putterHead} from './swing.mjs'
@@ -128,6 +129,7 @@ function putting(canvas,h,b,atlas,scene){
     const size=(cupY-top)*.19
     g.fillStyle='#c83d26';g.beginPath();g.moveTo(x,top);g.lineTo(x+size,top+size*.29);g.lineTo(x,top+size*.59);g.fill()
   }
+  const finish=finishView(c,w,H,h)
   let exitDistance,patch
   function ball(u,v,r){
     ellipse(c,u-r*.55,v+r*.68,1.45*r,.39*r,'#17220fc4')
@@ -148,7 +150,7 @@ function putting(canvas,h,b,atlas,scene){
       })
     },
     frame(e,t){
-      const {p,close,drop}=trackShot(e,t)
+      const state=trackShot(e,t),{p,close,drop}=state
       const [u,v]=position(p)
       // Ease into the course's ground view before crossing the fringe.
       // The preview and confirmed shot share the same trace coordinates.
@@ -175,11 +177,12 @@ function putting(canvas,h,b,atlas,scene){
         patch.draw(c,p,px,py,zoom)
         c.restore()
       }
-      const r=ballR*clamp(1-(ballY-v)/reach*.58,.28,1)*zoom
+      const size=ballR*clamp(1-(ballY-v)/reach*.58,.28,1)*zoom
+      const mark=finish(e,t,state,px,py,size)
       if(drop<1){
-        const radius=r*(1-drop)
-        ellipse(c,px,py+drop*r,radius+1,radius+1,'#152820')
-        ball(px,py+drop*r,radius)
+        const radius=mark.r*(1-drop),y=mark.y+drop*mark.r
+        ellipse(c,mark.x,y,radius+.5,radius+.5,'#152820')
+        ball(mark.x,y,radius)
       }
     }
   }
@@ -349,7 +352,7 @@ export function playerCamera(canvas,h,b,assets,animated=false,scene){
 }
 
 function shotView({c,w,H,reset,h,b,animated,x,y,size,screen,turfMask,scene,dots}){
-  let patch
+  const finish=finishView(c,w,H,h)
   return {aim(k,a){
     reset()
     const p=target(h,b,k,a),[u,v]=screen(p)
@@ -371,23 +374,11 @@ function shotView({c,w,H,reset,h,b,animated,x,y,size,screen,turfMask,scene,dots}
     return flow
   },frame(e,t){
     const dt=t-(e.contactMs??0)
-    const {p,height,close,approach,drop,landing,flight,i}=trackShot(e,t)
+    const state=trackShot(e,t),{p,height,close,approach,drop,i}=state
     const [sx,sy]=screen(p)
     let u=mix(sx,w*.5,close),v=mix(sy,H*.61,close)
-    const full=h.round&&!e.duff&&!e.hitTree&&!e.whiff&&!putter(e.club)
-    const groundZoom=1+.58*approach+(full ? .76*ease((flight-.78)/.22) : 0)
-    if(approach>0){
-      patch??=landingPlate(h,landing,bearing(b.p,landing),w,H,dist(b.p,landing),scene?.map)
-      if(full&&flight>=1){
-        // Let the ball move across the turf after landing. Ease back into
-        // tracking on long rolls, keeping the same projected ground point.
-        const [dx,dy]=patch.project(p)
-        u+=w*.29*Math.tanh(dx*groundZoom/(w*.29))
-        v+=H*.31*Math.tanh(dy*groundZoom/(H*.31))
-      }
-    }
-    const clearance=Math.max(1,Math.min(v-H*.09,H*(full ? .46 : .33)))
-    const lift=clearance*Math.tanh(height*mix(H*.011,Math.min(w,H)/34,close)*(full?1.65:1)/clearance)
+    const clearance=Math.max(1,Math.min(v-H*.09,H*.46))
+    let lift=clearance*Math.tanh(height*mix(H*.011,Math.min(w,H)/34,close)*1.65/clearance)
     // Keep one projected ball throughout the move from the tee to the landing patch.
     const zoom=1+close*1.8
     if(approach<1){
@@ -397,14 +388,10 @@ function shotView({c,w,H,reset,h,b,animated,x,y,size,screen,turfMask,scene,dots}
       if(animated)golfer(c,x,y,size,e,t)
       c.restore()
     }
-    if(approach>0){
-      c.save();c.globalAlpha=approach
-      patch.draw(c,p,u,v,groundZoom);c.restore()
-    }
+    const mark=finish(e,t,state,u,v,4.5+close*2,lift)
+    u=mark.x;v=mark.y;lift=mark.lift
     if((e.whiff&&!e.contactMs)||drop>=1)return
-    // Draw the marker once, above both views. The trail fades into the
-    // shadow at touchdown, leaving the bounce and roll unobstructed.
-    const r=(4.5+close*2)*(1-drop),cy=v-lift+r*drop
+    const r=mark.r*(1-drop),cy=v-lift+r*drop
     if(dt>0&&lift>1&&i>0){
       const q=e.trace[Math.max(0,i-3)]
       const [ax,ay]=screen(q.slice(1,3))
@@ -415,8 +402,8 @@ function shotView({c,w,H,reset,h,b,animated,x,y,size,screen,turfMask,scene,dots}
       c.save();c.globalAlpha=clamp(lift/12,0,1);path(c,tx,ty,u,cy,r*.82,glow);c.restore()
     }
     ellipse(c,u,v,r*1.22,r*.53,'#10211dcc')
-    ellipse(c,u,cy,r+1.5,r+1.5,'#122629')
-    ellipse(c,u,cy,r,r,'#fff')
-    c.lineWidth=1;c.strokeStyle='#fffadd';c.stroke()
+    ellipse(c,u,cy,r+.6,r+.6,'#122629')
+    if(scene)scene.ball(c,u,cy,r)
+    else ellipse(c,u,cy,r,r,'#fff')
   }}
 }

@@ -1,5 +1,7 @@
 import {dist,bearing,clubs,putter} from '../../lib/hillCountry/rules.mjs'
 
+import {finishView} from './finishView.mjs'
+import {trackShot} from './tracking.mjs'
 import {landscape} from './landscape.mjs'
 import {contours,landingMark,target,puttGuide,closeApproach,approachGrid} from './contours.mjs'
 
@@ -94,6 +96,7 @@ export function map(canvas,h,ball,overview=false,club,focus=null,scene,plan) {
   g.strokeStyle='#fff8df';g.lineWidth=d*1.6;g.beginPath();g.moveTo(x,y);g.lineTo(x,y-25*d);g.stroke()
   g.fillStyle='#d93425';g.beginPath();g.moveTo(x,y-26*d);g.lineTo(x+17*d,y-21*d);g.lineTo(x,y-16*d);g.fill()
   function reset(){c.drawImage(surface,0,0)}
+  const finish=finishView(c,w,H,h)
   function ballAt(p,z=0){
     const [u,v]=trans(p),lift=Math.min(z*scale*.62,H*.23)
     c.beginPath();c.ellipse(u+3*d,v+3*d,5*d,3*d,0,0,pi*2);c.fillStyle='#091b1ba0';c.fill()
@@ -143,17 +146,14 @@ export function map(canvas,h,ball,overview=false,club,focus=null,scene,plan) {
     },
     frame(e,t){
       reset()
-      const pts=[],trace=e.trace
-      let p=trace[0]
-      for(const q of trace){
-        if(q[0]>t){
-          const f=(t-p[0])/(q[0]-p[0])
-          p=q.map((u,j)=>p[j]+f*(u-p[j]));pts.push(p.slice(1));break
-        }
-        p=q;pts.push(p.slice(1))
+      const state=trackShot(e,t),[u,v]=trans(state.p)
+      const pts=e.trace.slice(0,state.i+1).map(q=>q.slice(1))
+      line([...pts,state.p],!!e.penalty&&t>e.trace.at(-2)[0])
+      const mark=finish(e,t,state,u,v,(green?6:4.5)*d,Math.min(state.height*scale*.62,H*.23))
+      if(state.drop<1){
+        c.beginPath();c.arc(mark.x,mark.y-mark.lift,mark.r*(1-state.drop),0,pi*2)
+        c.fillStyle='#fff';c.fill();c.strokeStyle='#344635';c.lineWidth=d;c.stroke()
       }
-      line(pts,!!e.penalty&&t>trace.at(-2)[0])
-      if(!e.holed||t<trace.at(-1)[0])ballAt(p.slice(1),p[3])
     }
   }
 }

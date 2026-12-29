@@ -3,7 +3,7 @@
 import {createHmac,timingSafeEqual} from 'node:crypto'
 import {apply,create,recover,uid,view} from './game.mjs'
 import {hill,validate} from './import.mjs'
-import {check,rest,windElevation} from '../../src/lib/hillCountry/rules.mjs'
+import {check,rest,spinFlight} from '../../src/lib/hillCountry/rules.mjs'
 
 const lies={fairway:[0,244],rough:[24,247],sand:[22,366],pitch:[0,316],
   flat:[0,104],sloped:[0,135],tiered:[0,375],downhill:[0,385],good:[22,366],settled:[22,366]}
@@ -12,7 +12,7 @@ export function practiceCard(id,user,spot,now){
   const s=create(id,user,'arcade',hill,0,0,now)
   const h=s.h
   h.practice=spot
-  h.practiceFlight=windElevation
+  h.practiceFlight=spinFlight
   let p
   if(['1','3','10','30','100','200'].includes(spot)){
     if(+spot>=100){
@@ -36,7 +36,7 @@ export function practiceCard(id,user,spot,now){
 export function exercise(user,body,signingKey,now){
   const {id,op,card}=body
   const fields={
-    practice:['key','spot'],preview:['key','package','tee','pin'],read:['card'],begin:['key','card','club','aim','seq'],
+    practice:['key','spot'],preview:['key','package','tee','pin'],read:['card'],begin:['key','card','club','aim','spin','seq'],
     finish:['key','card','attempt','powerTap','accuracyTap','missed']
   }
   check(uid(user)&&uid(id)&&typeof op==='string'&&Object.hasOwn(fields,op))
@@ -49,7 +49,7 @@ export function exercise(user,body,signingKey,now){
     const course=validate(body.package)
     s=create(id,user,'arcade',course,body.tee,body.pin,now)
     s.h.practice='preview'
-    s.h.practiceFlight=windElevation
+    s.h.practiceFlight=spinFlight
   }else if(op==='practice'){
     check(uid(body.key))
     s=practiceCard(id,user,body.spot,now)

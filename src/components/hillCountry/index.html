@@ -47,6 +47,7 @@
      <button type="button" id="hvNext" class="cursor-interaction" aria-label="Next club">›</button>
     </div>
     <div class="shot-actions">
+     <button type="button" id="hvSpin" class="cursor-interaction" aria-haspopup="dialog" aria-controls="hvSpinSheet" aria-expanded="false" hidden><span class="spin-ball"><i></i></span>Spin</button>
      <button class="cursor-interaction gold" id="hvTap" type="button">Swing</button>
     </div>
    </div>
@@ -54,6 +55,19 @@
     <span>Shot Distance <strong id="hvTravel"></strong></span>
     <span>Distance Remaining <strong id="hvRemaining"></strong></span>
     <button id="hvOK" class="cursor-interaction gold" type="button">OK</button>
+   </div>
+  </div>
+  <div id="hvSpinSheet" role="dialog" aria-label="Ball spin" hidden>
+   <div class="spin-sheet">
+    <div class="bag-top"><strong>Ball spin</strong><button type="button" id="hvSpinDone" class="cursor-interaction">Done</button></div>
+    <div class="spin-axis">
+     <span>Topspin</span><span>Left</span>
+     <button type="button" class="spin-ball cursor-interaction" id="hvSpinPad" aria-label="Spin position" aria-describedby="hvSpinRead hvSpinHint"><i></i></button>
+     <span>Right</span><span>Backspin</span>
+    </div>
+    <output id="hvSpinRead">Neutral</output>
+    <small id="hvSpinHint">Drag the dot or use the arrow keys</small>
+    <button type="button" class="cursor-interaction" id="hvSpinCenter">Center</button>
    </div>
   </div>
   <div id="hvChooser" hidden role="dialog" aria-label="Club bag">

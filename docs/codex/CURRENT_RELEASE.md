@@ -1,3 +1,25 @@
+# P-Town Links · Spin, landing and putting · December 29, 2026 · device smoke pending
+
+New rounds use `terrain/4` after [activation](../../supabase/hill-country/activate-spin.sql).
+Tap Spin before a non-putt, move the dot and tap Done. Up adds roll, down
+checks it, and left or right curves the shot and steers the bounce. Sand
+absorbs the bounce and most roll. Each shot starts neutral. Existing rounds
+and offers keep their flight version. Replays use the recorded path.
+
+The local accuracy lock remains visible for one second while the server saves
+the shot. Power-only putts stay immediate. The camera follows touchdown and
+runout, shows measured green contours and looks down on the last part of a
+putt near the cup. Between holes the paper is centered with OK below it.
+The five-second advance, turn deadlines and settlement rules are unchanged.
+
+The hosted rollback proof passed before and after migration with zero test
+profiles left behind. Repeat with `node dev/hill-country/shot-integrity-proof.mjs --atomic --spin`
+to generate the SQL. [Shot tests](../../dev/hill-country/spin.test.mjs)
+cover surface, version, replay, reservation and camera behavior.
+On device, compare opposite spins from the same lie, watch a bunker landing,
+make and miss short putts, then check OK and automatic advance after rotation.
+Checkpoint `links-spin-camera-20261229`.
+
 # P-Town Links · Coyote Creek · December 28, 2026 · device smoke pending
 
 [Coyote Creek v1](../../dev/hill-country/coyote/README.md) uses the 6,667-yard rated card, five choices and 90 openings. Check a Black-Blue invitation from acceptance to resume, a Back 18 wrap, the two targets on the shared green and the drop on 17. Compare the Arcade, Live and Async cards.

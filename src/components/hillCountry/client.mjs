@@ -1,5 +1,6 @@
 import {olderCard,shotJournal} from './shotRecovery.mjs'
-import {band,clubs,dist,flight,legal,lies,bearing,recommend,putter,powerOnly,swingDuration,tealCenter,meterPercent} from '../../lib/hillCountry/rules.mjs'
+import {spinControl} from './spin.mjs'
+import {canSpin,band,clubs,dist,flight,legal,lies,bearing,recommend,putter,powerOnly,swingDuration,tealCenter,meterPercent} from '../../lib/hillCountry/rules.mjs'
 import {playerCamera} from './camera.mjs'
 import {coursePicker} from './selection.mjs'
 import {paper} from './card.mjs'
@@ -32,6 +33,7 @@ let pendingWake=false,peers=[]
 const say=(k,text)=>q(k).textContent=text
 const show=(el,visible)=>el.hidden=!visible
 const btn=q('Tap'),panel=$('panel'),bag=q('Club')
+const spin=spinControl(q,syncToolbar)
 const modes={arcade:'Arcade',live:'Live',async:'Async'}
 const uuid=()=> '10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(+c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>+c/4).toString(16))
 const saved=host?.storage??localStorage
@@ -190,10 +192,11 @@ function syncToolbar(){
   host.tools.toggleAttribute('data-menu',menu)
   q('Back').hidden=menu
   if(host.asyncBoard)q('Back').setAttribute('aria-label','Match home')
-  q('Plan').hidden=screen!=='round'||!q('Chooser').hidden
+  const choosing=!q('Chooser').hidden||!q('SpinSheet').hidden
+  q('Plan').hidden=screen!=='round'||choosing
   if(exit){
     exit.hidden=game?.mode!=='arcade'||game.phase!=='play'
-    exit.disabled=exit.hidden||busy||!!shot||!!game?.me?.attempt||screen!=='round'||!q('Chooser').hidden
+    exit.disabled=exit.hidden||busy||!!shot||!!game?.me?.attempt||screen!=='round'||choosing
   }
 }
 function panelView(title){
@@ -476,7 +479,7 @@ function render(v,played=false){
       render(game)
     }
     betweenHoles={advance,timer:setTimeout(advance,5000)}
-    add('button','OK','gold card-ok',slip.querySelector('header')).onclick=advance
+    add('button','OK','gold card-ok',panel).onclick=advance
     // Prepare the approved next hole under the card, after the pencil
     // animation. No extra request, command or change to the Live clock.
     Promise.allSettled(slip.getAnimations({subtree:true}).map(a=>a.finished)).then(()=>{
@@ -612,6 +615,7 @@ function rangeText(h,b){
   return b.ground==='green'?(yards*3).toFixed(1)+' FT':Math.round(yards)+' YD'
 }
 function round(v){
+  spin.reset()
   setPreview(false)
   setup=null
   dismiss();resetZoom();screen='round';show(panel,false);show(q('Replay'),false);show(q('Game'),true)
@@ -674,6 +678,7 @@ function draw(){
   if(disposed||screen!=='round')return
   const {h,display:b}=game
   const single=powerOnly(h,k)
+  show(q('Spin'),canSpin(h,k)&&!btn.disabled&&!shot&&!setup)
   show(q('Wind'),!putter(k))
   show(q('Elevation'),!putter(k))
   if(h.round){
@@ -725,7 +730,7 @@ function setPreview(open){
   q('Breaks').setAttribute('aria-pressed',String(open))
 }
 q('Breaks').onclick=()=>{
-  if(screen!=='round'||!game.h.green?.length)return
+  if(screen!=='round'||shot||!game.h.green?.length)return
   setPreview(q('Preview').hidden)
   drawAim()
 }
@@ -765,7 +770,7 @@ function drawAim(){
   animateFlow(performance.now())
 }
 function setControls(lock){
-  for(const el of [bag,q('Pick'),q('Prev'),q('Next'),q('Plan'),q('L'),q('R'),q('Zoom')])el.disabled=lock
+  for(const el of [bag,q('Pick'),q('Prev'),q('Next'),q('Spin'),q('Plan'),q('L'),q('R'),q('Zoom')])el.disabled=lock
   btn.disabled=lock
   if(lock&&exit)exit.disabled=true
 }
@@ -817,6 +822,7 @@ const {reset:resetZoom,step:zoomStep,restore:restoreZoom}=courseGestures(scene,q
   zoomed:()=>camera==='landing',toggle:toggleZoom,angle:()=>angle,aim,signal:lifecycle.signal
 })
 function closeBag(){
+  spin.close()
   show(q('Chooser'),false);q('Pick').setAttribute('aria-expanded','false');syncToolbar()
   q('Game').inert=false
 }
@@ -946,7 +952,7 @@ function owns(current){
 async function startMeter(current){
   try{
     let receipt
-    try{receipt=await send({op:'begin',key:current.key,club:k,aim:angle,seq:game.me.shots.length})}
+    try{receipt=await send({op:'begin',key:current.key,club:k,aim:angle,...current.spinInput,seq:game.me.shots.length})}
     catch(error){
       if(!owns(current))return
       receipt=await request({op:'read',id:current.id})
@@ -963,11 +969,19 @@ async function restoreMeter(current){
   shot=null
   await act(()=>open(current.id))
 }
+// Only local playback waits for the accuracy lock. Submission and the
+// server clock run independently, even with an immediate confirmation.
+function afterAccuracy(current,start){
+  if(!owns(current))return
+  if(performance.now()<current.holdUntil){
+    animation=requestAnimationFrame(()=>afterAccuracy(current,start))
+  }else start()
+}
 const atomic=hosted&&!host?.practice
 async function finishMeter(current,fields){
   const ledger=strokes(current.id)
   if(atomic){
-    const input={club:current.club,aim:current.aim,...fields,
+    const input={club:current.club,aim:current.aim,...current.spinInput,...fields,
       ...(game.mode==='live'?{attempt:current.reservation}:{})}
     let entry
     try{entry=ledger.stageStroke(game,current.key,input)}
@@ -984,7 +998,7 @@ async function finishMeter(current,fields){
       flight(game.h,before,input)
     event.seq=entry.seq
     current.preview=foregroundShot(event,!!game.h.round)
-    playback([current.preview],0,false,'Your shot',current)
+    afterAccuracy(current,()=>playback([current.preview],0,false,'Your shot',current))
     const v=await delivery
     if(!owns(current)||!v)return
     const saved=v.me?.shots?.[entry.seq-1]
@@ -1004,8 +1018,9 @@ async function finishMeter(current,fields){
     current.serverAt=Math.max(v.now,now())
     // Never substitute the predicted lie or score for the saved one. The
     // same film continues at its current sample, including a delayed cup.
+    current.preview=foregroundShot(saved,!!game.h.round)
     if(film?.delivery===current){
-      film.events[0]=foregroundShot(saved,!!game.h.round)
+      film.events[0]=current.preview
       film.total=film.events[0].ms
       if(film.waiting){
         film.waiting=false
@@ -1023,7 +1038,7 @@ async function finishMeter(current,fields){
   if(!receipt||!owns(current))return
   try{
     const result=await reconcile(ledger,receipt,entry,()=>owns(current))
-    if(owns(current))render(result)
+    afterAccuracy(current,()=>render(result))
   }catch(error){if(owns(current))fail(error)}
 }
 function tap(e,where='Button'){
@@ -1051,14 +1066,14 @@ function tap(e,where='Button'){
     scene.classList.add('swinging')
     sound?.unlock?.()
     setControls(true);btn.disabled=false
-    shot={at,key,club:k,aim:angle,frames:[],id:game.id,hole:game.h.number,ticket:++ticket}
+    shot={at,key,club:k,aim:angle,spinInput:spin.selection(),frames:[],id:game.id,hole:game.h.number,ticket:++ticket}
     localSwing={id:game.id,hole:game.h.number,key,seq:game.me.shots.length+1}
     tapReport=Date.now()<reportUntil?{...localSwing,lines:[]}:null
     noteTap(0,where,'Started')
     if(!atomic)shot.begin=startMeter(shot)
     else if(game.mode==='live'){
       shot.reservation=uuid()
-      shot.begin=send({op:'begin',key:shot.reservation,club:k,aim:angle,seq:game.me.shots.length}).catch(()=>null)
+      shot.begin=send({op:'begin',key:shot.reservation,club:k,aim:angle,...shot.spinInput,seq:game.me.shots.length}).catch(()=>null)
     }
     tick();return
   }
@@ -1086,6 +1101,7 @@ function tap(e,where='Button'){
     if(stop>swingDuration(game.h,k))return noteTap(t,where,'Accuracy window closed')
     noteTap(t,where,'Accuracy frame '+Math.round(stop)+' ms')
   }
+  if(!single)current.holdUntil=performance.now()+1000
   current.locked=at
   current.done=true;btn.disabled=true;cancelAnimationFrame(animation)
   move(meterPercent(game.h,k,T,stop)/100,current.powerTap/T)
@@ -1096,6 +1112,7 @@ function tap(e,where='Button'){
 // one is still down. A compatibility click must never advance a second step.
 const controls=btn.closest('.controls'),meter=controls.querySelector('.meter')
 q('Game').addEventListener('pointerdown',e=>{
+  if(q('Spin').contains(e.target))return
   const where=btn.contains(e.target)?'Button':meter.contains(e.target)?'Meter':controls.contains(e.target)?'Controls':null
   if(!where){
     if(shot&&!shot.done)noteTap(e.timeStamp-shot.at,'Outside controls','Ignored')

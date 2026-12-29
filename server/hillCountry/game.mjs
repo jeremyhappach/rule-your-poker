@@ -2,7 +2,7 @@ import {isDisc} from '../../src/lib/frolf/identity.mjs'
 import {version as discVersion} from '../../src/lib/frolf/course.mjs'
 import {beginDisc,throwDisc} from '../frolf/competition.mjs'
 import {randomInt,randomBytes,createHash,createHmac} from 'node:crypto'
-import {check,legal,rest,strike,dist,version,powerOnly,swingDuration} from '../../src/lib/hillCountry/rules.mjs'
+import {check,checkSpin,legal,rest,strike,dist,version,powerOnly,swingDuration} from '../../src/lib/hillCountry/rules.mjs'
 import {freeze} from './import.mjs'
 const hour=3600000
 export const uid=s=>typeof s==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(s)
@@ -88,7 +88,7 @@ function stroke(s,i,r,now){
     check(s.turn===i&&uid(r.attempt)&&r.attempt!==r.key,'Wait for your turn')
     // A Live start reserves the turn across the 35s boundary. A stroke may
     // also win the race with its start while the original turn is still open.
-    if(a)check(a.key===r.attempt&&a.club===r.club&&a.aim===r.aim&&now<a.due,'Attempt changed')
+    if(a)check(a.key===r.attempt&&a.club===r.club&&a.aim===r.aim&&JSON.stringify(a.spin)===JSON.stringify(r.spin)&&now<a.due,'Attempt changed')
     else check(now<s.turnDue,'Turn expired')
   }else check(!a&&r.attempt===undefined,'Attempt changed')
   // Check the actual tap limits in strike. Anchor elapsed time to the
@@ -138,7 +138,9 @@ export function apply(s,user,r,now){
   const disc=isDisc(s.h.hash)
   check(s.h.rules===(disc?discVersion:version)&&uid(user)&&uid(r.key)&&r.id===s.id)
   check(Object.keys(r).every(k=>['key','id','op','join','club','aim','seq','attempt','powerTap','accuracyTap','missed','offset'].includes(k)||
+    k==='spin'&&!disc&&(r.op==='stroke'||r.op==='begin')||
     k==='hole'&&(r.op==='stroke'||s.mode==='live'&&s.h.frontNine||s.h.round&&s.mode!=='async')))
+  if(!disc&&Object.hasOwn(r,'spin'))checkSpin(s.h,r.club,r.spin)
   const hash=digest(JSON.stringify([user,r]))
   if(s.receipts[r.key]){check(s.receipts[r.key]===hash,'Duplicate request changed');return false}
   if((s.h.frontNine&&s.mode==='live'||s.h.round&&s.mode!=='async')&&['begin','finish'].includes(r.op))check(r.hole===s.h.number,'Hole changed')
@@ -170,7 +172,7 @@ export function apply(s,user,r,now){
     if(disc)c.attempt=beginDisc(s.h,c,r,now)
     else{
       check(legal(c.ball,s.h).includes(r.club)&&Number.isFinite(r.aim)&&Math.abs(r.aim)<=360)
-      c.attempt={key:r.key,at:now,club:r.club,aim:r.aim,due:now+swingDuration(s.h,r.club)+clockTolerance}
+      c.attempt={key:r.key,at:now,club:r.club,aim:r.aim,...(r.spin?{spin:r.spin}:{}),due:now+swingDuration(s.h,r.club)+clockTolerance}
     }
     const a=c.attempt
     // Keep the meter cutoff (including clock tolerance) for miss validation.
