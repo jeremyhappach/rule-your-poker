@@ -2,6 +2,7 @@
 import {afterEach,it,expect,vi} from 'vitest';
 import {cleanup,render} from '@testing-library/react';
 import {PlayingCard} from './PlayingCard';
+import {CardSlot} from './arcade/ChuckyTableParts';
 import {CanonicalCardBack} from './canonicalShell/CanonicalCardBack';
 const preferences=vi.hoisted(()=>({mode:'two_color'}));
 vi.mock('@/hooks/useVisualPreferences',()=>({useVisualPreferences:()=>({getCardBackColors:()=>({color:'#174b38',darkColor:'#123'}),getCardBackId:()=>'',getEffectiveDeckColorMode:()=>preferences.mode}),FOUR_COLOR_SUITS:{'♥':{bg:'#be123c'}}}));
@@ -47,5 +48,26 @@ it('keeps an explicit Arcade classic face white in four-color mode and hides unr
   expect(container.querySelector('[data-arcade-classic-face]')).toBeNull();
   rerender(<PlayingCard card={{rank:'?',suit:'?'} as any} frontStyle="arcade-classic"/>);
   expect(container.querySelector('[data-canonical-card-back]')).not.toBeNull();
+ }finally{canvas.mockRestore();}
+});
+
+it('enlarges only Chucky suits, retaining red and black even with four-color preferences',()=>{
+ preferences.mode='four_color';
+ const canvas=vi.spyOn(HTMLCanvasElement.prototype,'getContext').mockReturnValue(null);
+ try{
+  const {container,rerender}=render(<CardSlot/>);
+  expect(container.querySelector('[data-canonical-card-back]')).not.toBeNull();
+  expect(container.querySelector('[data-arcade-classic-face]')).toBeNull();
+  for(const suit of ['♥','♦','♠','♣'] as const){
+   const card={rank:'Q' as const,suit};
+   rerender(<><CardSlot card={card}/><PlayingCard card={card} frontStyle="arcade-classic"/></>);
+   const [chucky,standard]=container.querySelectorAll('[data-arcade-classic-face="Q"]');
+   expect(chucky.getAttribute('fill')).toBe('♥♦'.includes(suit)?'#c21f2d':'#111315');
+   const icon=chucky.querySelector('[data-arcade-classic-suit]');
+   expect(icon?.getAttribute('data-arcade-classic-suit')).toBe(suit);
+   expect(icon?.getAttribute('height')).toBe('58');
+   expect(standard.querySelector('[data-arcade-classic-suit]')?.getAttribute('height')).toBe('35');
+   expect(chucky.querySelector('text')?.getAttribute('transform')).not.toBe(standard.querySelector('text')?.getAttribute('transform'));
+  }
  }finally{canvas.mockRestore();}
 });

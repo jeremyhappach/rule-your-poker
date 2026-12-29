@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { useVisualPreferences, FOUR_COLOR_SUITS } from "@/hooks/useVisualPreferences";
 import { useDeviceSize } from "@/hooks/useDeviceSize";
 import { CanonicalCardBack } from "@/components/canonicalShell/CanonicalCardBack";
-import { ArcadeClassicFace } from './arcade/ArcadeClassicFace';
+import { ArcadeClassicFace, type ClassicLayout } from './arcade/ArcadeClassicFace';
 import { CartoonCardFace } from './CartoonCardFace';
 import { MegatouchCardFace } from './canonicalShell/MegatouchCardFace';
 import {
@@ -32,6 +32,7 @@ export type CardSize = 'sm' | 'md' | 'lg' | 'xl';
 interface PlayingCardProps {
   alwaysShowMegatouchSuit?: boolean;
   frontStyle?: 'canonical' | 'cartoon' | 'megatouch' | 'arcade-classic';
+  classicLayout?: ClassicLayout;
   cartoonLayout?: 'standard' | 'tableau' | 'royal';
   card?: CardType;
   jokerFace?: JokerFace;
@@ -160,6 +161,7 @@ const CARD_ASPECT_FALLBACK = 1.4; // height = width * aspect
 
 export const PlayingCard = ({
   frontStyle = 'canonical',
+  classicLayout,
   cartoonLayout = 'standard',
   card,
   jokerFace,
@@ -288,7 +290,7 @@ export const PlayingCard = ({
 
   let illustratedFace: React.ReactNode = null;
   if (frontStyle === 'arcade-classic') {
-    illustratedFace = <ArcadeClassicFace rank={card.rank} suit={normalizedSuit!}/>;
+    illustratedFace = <ArcadeClassicFace rank={card.rank} suit={normalizedSuit!} layout={classicLayout}/>;
   } else if (frontStyle === 'megatouch') {
     illustratedFace = <span className="absolute inset-0" style={{color:isFourColor?'white':undefined}}>
       <MegatouchCardFace rank={card.rank} suit={normalizedSuit!} tier={tier} showSuit={alwaysShowMegatouchSuit||!isFourColor}/>

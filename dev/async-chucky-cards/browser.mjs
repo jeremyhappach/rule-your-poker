@@ -47,7 +47,7 @@ async function measure(page){
   const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};};
   return {
    tableDisplay:getComputedStyle(document.querySelector('.cs-table')).display,
-   timer:document.querySelector('[role=timer]')?.getAttribute('aria-label'),
+   timer:document.querySelector('meter[aria-label="Decision time remaining"]')?.value,
    cards:[...document.querySelectorAll('.cs-community .cs-card,.cs-player .cs-card')].map(e=>{
     const face=e.querySelector('[data-arcade-classic-face]');
     return {label:e.getAttribute('aria-label'),slot:rect(e),face:face?rect(face):null};
@@ -72,6 +72,8 @@ async function visibleCards(page,phase){
     const face=slot.locator('[data-arcade-classic-face]');
     await expect(face).toHaveAttribute('data-arcade-classic-face',card.rank);
     await expect(face.locator('[data-arcade-classic-suit]')).toHaveAttribute('data-arcade-classic-suit',card.suit);
+    await expect(face.locator('[data-arcade-classic-suit]')).toHaveAttribute('height','58');
+    await expect(face).toHaveAttribute('fill','♥♦'.includes(card.suit)?'#c21f2d':'#111315');
     await expect(face).toBeVisible({timeout:1000});
     const painted=await face.boundingBox();
     assert.ok(painted&&painted.width>=20&&painted.height>=28,'Actual face SVG must have visible dimensions');
@@ -130,10 +132,12 @@ try{
      assert.equal(actions,mode==='fresh'?1:0,'Reconnect must not restart the turn');
      if(diagnostic)await page.addStyleTag({content:readFileSync('src/components/arcade/chuckyShowdown.css','utf8')});
     }
-    const before=await page.getByRole('timer').getAttribute('aria-label');
-    await expect.poll(async()=>await page.getByRole('timer').getAttribute('aria-label'),{timeout:2500}).not.toBe(before);
+    const clock=page.getByRole('meter',{name:'Decision time remaining'});
+    const before=await clock.evaluate(e=>e.value);
+    await expect.poll(()=>clock.evaluate(e=>e.value),{timeout:2500}).toBeLessThan(before);
     const evidence=await measure(page);
-    const remaining=Number(evidence.timer?.match(/^\d+/)?.[0]);
+    const duration=phase==='choose'?current.board.config.selectMs:current.board.config.foldMs;
+    const remaining=Math.ceil(evidence.timer*duration/1000);
     assert.ok(remaining>0&&Math.abs(remaining-Math.ceil((current.board.due-Date.now())/1000))<=1,
      'Rendered timer must seek the existing deadline, including after reconnect');
     await expect(page.getByRole('region',{name:'Scoring',exact:true}).locator('dd')).toHaveText(['0','0']);

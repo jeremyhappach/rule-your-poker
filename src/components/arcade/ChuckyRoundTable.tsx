@@ -120,7 +120,7 @@ export function ChuckyRoundTable({v,game,userId,competitive=false,onPresentation
     const card=faces[i],winning=highlight&&group!=='player'&&card&&s.best?.some(c=>faceKey(c)===faceKey(card));
     const flipping=live&&(group==='chucky'&&s.phase==='showdown'||group==='community'&&(s.phase==='board_reveal'||s.phase==='fold')&&i>=2);
     return <div className="cs-slot" key={s.roundId+':'+group+i} data-winning={winning||undefined} data-dim={highlight&&!winning||undefined}>
-      <CardSlot card={card} flip={flipping} classicFace/></div>;
+      <CardSlot card={card} flip={flipping}/></div>;
   });
   const banked=s.phase==='round_over',risk=banked?s.beforeRisk-(motion?value:0):value;
   const completed=banked?s.score-risk:s.score;

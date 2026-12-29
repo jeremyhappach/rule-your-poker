@@ -1,3 +1,16 @@
+# Chucky Showdown · Larger suits · December 29, 2026 · device smoke pending
+
+Arcade, Async and Live use larger red and black suit symbols on the same
+cards. Crib Lab and 357 Drop keep the standard classic face. Dealing,
+hidden cards, winning highlights, evaluation and scoring are unchanged.
+
+TypeScript, the Vite production build, 199 focused tests and 12 Async
+decision and reconnect checks passed. Local browser checks covered four
+viewport sizes, all 52 faces in Arcade and competitive play, and a flush
+with five highlighted diamonds. On a phone, compare hearts with diamonds
+in each row, including a seven-card Chucky reveal. Compact landscape still
+uses the existing small slots. Checkpoint `chucky-suits-20261229`.
+
 # P-Town Links · Putting dots · December 29, 2026 · device smoke pending
 
 Player View, Map, Zoom and Breaks now read each row of dots along the
