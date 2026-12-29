@@ -1,12 +1,16 @@
-# Shootin’ Stick · Final shots and replay · December 29, 2026 · Preview only
+# Shootin’ Stick · Final shots and replay · December 29, 2026 · Production smoke pending
 
-Production is on hold for Jeremy’s preview approval. A normal Async pass
+Jeremy approved the previews and production release of `cd8b9e36f` on
+December 29. Typechecking, 349 focused tests and all eight hosted preview
+scenarios passed. No database migration is required.
+
+A normal Async pass
 advances the child revision once. A finish advances twice for submission and
 outcome. The old client rejected the second increment and offered Reconnect.
 The saved rack contained all 26 strokes across 21 visits, including all three
 strokes in the last visit. No historical data or settlement rules changed.
 
-The candidate finishes playback before showing the viewer’s outcome. OK or
+Playback finishes before showing the viewer’s outcome. OK or
 five visible seconds opens the stake result. Async acknowledges that screen
 separately from the shot cursor and match finale. Live retains the shell’s
 financial and terminal gates. Practice stays unscored.
