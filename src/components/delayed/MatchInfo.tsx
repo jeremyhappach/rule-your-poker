@@ -5,7 +5,7 @@ import {AsyncSessionName} from './AsyncSessionName';
 import {CurrentNet} from './CurrentNet';
 import {PushPreferences} from './PushPreferences';
 
-export function MatchInfo({home,userId,historical}:{home:Home;userId:string;historical:boolean}){
+export function MatchInfo({home,userId,historical,hideProgress}:{home:Home;userId:string;historical:boolean;hideProgress:boolean}){
  const untimed=!home.realMoney&&home.lineup.length>0&&home.lineup.every(c=>c.game==='chess');
  const links=home.lineup.some(c=>c.game==='hill-country');
  const standard=home.lineup.some(c=>c.game!=='hill-country'&&(home.realMoney||c.game!=='chess'));
@@ -20,8 +20,10 @@ export function MatchInfo({home,userId,historical}:{home:Home;userId:string;hist
      <DialogDescription>Match details and turn rules</DialogDescription>
      <dl>
       <div><dt>Money mode</dt><dd>{home.realMoney?'Real Money':'Fake Money'}</dd></div>
-      <div><dt>Match status</dt><dd>{status}</dd></div>
-      <div><dt>Progress</dt><dd>{home.completed}/{home.lineup.length} Complete</dd></div>
+      {!hideProgress&&<>
+       <div><dt>Match status</dt><dd>{status}</dd></div>
+       <div><dt>Progress</dt><dd>{home.completed}/{home.lineup.length} Complete</dd></div>
+      </>}
       <div><dt>Maximum loss per player</dt><dd>{home.realMoney?'$':''}{home.exposure.toLocaleString()}</dd></div>
      </dl>
      <p>Words passes a missed turn. Quintzee scores zero for a missed, unstarted round and continues. Other games retain their timeout rules.</p>
@@ -30,7 +32,7 @@ export function MatchInfo({home,userId,historical}:{home:Home;userId:string;hist
     </DialogContent>
    </Dialog>
   </div>
-  {home.acceptedAt&&<CurrentNet home={home} userId={userId}/>}
+  {home.acceptedAt&&<CurrentNet home={home} userId={userId} hideUnsettled={hideProgress}/>}
   {!historical&&<p className="async-match-timing">{untimed?'Untimed Chess':<>{standard&&<><strong>72h</strong> per turn · Last Call <strong>48h</strong></>}{links&&<>{standard?' · ':''}P-Town Links <strong>48h</strong> per hole · Last Call <strong>24h</strong></>}{!home.realMoney&&home.lineup.some(c=>c.game==='chess')?' · Chess is untimed':''}</>}</p>}
   {!historical&&<PushPreferences key={userId+home.id} userId={userId} matchId={home.id}/>}
  </section>;

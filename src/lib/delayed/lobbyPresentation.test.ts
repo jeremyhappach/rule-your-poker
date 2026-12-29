@@ -14,6 +14,12 @@ const home=(lineup:ChildSummary[],patch:Partial<Home>={}):Home=>({
  settledAt:null,held:false,lineup,net:0,completed:0,exposure:5,receipt:null,serverAt:now,...patch,
 });
 describe('viewer-specific playability versus turn ownership',()=>{
+ it('keeps true review and turn counts when only some games hide their finish',()=>{
+  const unseen={terminal:true,viewed:false};
+  const match=home([child('shootin-stick',unseen),child('chess',unseen),child('tri-towers',unseen)]);
+  expect(matchLobbyStatus(match,'a',now)).toMatchObject({hideProgress:true,takeTurn:true,own:0,other:0,turnReviews:2,finalResults:3,results:3,actionable:true,nextDeadline:Infinity});
+  expect(match.lineup.map(c=>lobbyGameGroup(c,match,'a',now))).toEqual([0,0,1]);
+ });
  it('keeps the authoritative bonus action after game and finale acknowledgments',()=>{
   const bonus=child('tri-towers',{terminal:true,viewed:true,playable:true,bonusAvailable:true,flowVersion:'delayed/sealed/1'});
   const match=home([bonus],{status:'settled',finaleViewed:true,reviewsComplete:true,receipt:{},attention:{invitation:false,turnChildIds:[bonus.id],reviewCount:0,finale:false}});

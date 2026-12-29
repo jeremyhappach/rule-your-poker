@@ -8,6 +8,7 @@ import {arcadeRequest} from '@/lib/arcade/client';
 import {describe,free,guide,simulate,tableFor,version,validCall,pockets,pocketNames,rails,W,H} from '@/lib/stick/engine.mjs';
 import {colors,draw,edge} from './table.mjs';
 import {RackOutcome} from './RackOutcome';
+import {rackDetail} from '@/lib/stick/outcome';
 import {shotSound} from './shotSound';
 import {stickStake} from '@/lib/stick/stake';
 import {maxZoom,useTableView} from './tableView';
@@ -16,7 +17,7 @@ import './stick.css';
 type Point=[number,number];
 type Board={balls:(Point|null)[];groups:string[]|null;hand:string|null;breaking:boolean;choice?:string};
 type Call={ball:number;pocket:number;route:(string|number)[]};
-type Shot={actor:string;key:string;seq:number;label:string;won?:number|null;before:Board;board:Board;input:{action:string;angle:number;spin:Point;place?:Point;call?:Call}};
+type Shot={actor:string;key:string;seq:number;label:string;won?:number|null;events?:[string,number,number,number][];before:Board;board:Board;input:{action:string;angle:number;spin:Point;place?:Point;call?:Call}};
 type View={id:string;version:string;seq:number;turn:number;side:number;visit:number;shots:number;mode:string;paused:boolean;waiting:boolean;submit:boolean;
  board:Board;replay:Shot[];watched:number;delivery?:Shot;latest?:Shot;finalShot?:Shot;matchId?:string;stake:number;result?:string;reason?:string;
  table?:{finished:boolean;deadline?:number;pauseVersion:number;players:{name:string}[]}};
@@ -168,7 +169,7 @@ export function StickBoard(props:Props){
     });
    }
    if(!active)return;
-   setStill(shot.board);setMessage(caption+(shot.won!=null?'Final shot':shot.label));
+   setStill(shot.board);setMessage(caption+(shot.won!=null?'8-ball pocketed':shot.label));
    draw(canvas.current,{table:geometry,balls:shot.board.balls});
    if(shot.actor!==userId&&!controls.skip)await animate(850,noop);
    seen=shot.key;
@@ -200,7 +201,7 @@ export function StickBoard(props:Props){
     if(mode==='async'&&v.watched<v.replay.length){
      setReviewing(true);
      for(let i=v.watched;i<v.replay.length&&active;i++){
-      await show(v.replay[i],'Replay '+(i+1)+'/'+v.replay.length+' · ');
+      await show(v.replay[i],'Shot '+(i+1)+' · ');
       if(!active)return;
       const ack=await request('watch',{watched:i+1});
       if(ack.id!==v.id||ack.matchId!==v.matchId||ack.visit!==v.visit||ack.seq!==v.seq){dirty=true;return}
@@ -231,7 +232,7 @@ export function StickBoard(props:Props){
      const pos=v.board.balls[0];
      setAngle(v.board.breaking||!pos?up:Math.atan2(1000-pos[1],500-pos[0]));
      const previous=v.delivery??v.latest??v.replay.at(-1);
-     setMessage(previous?.won!=null?'Final shot':previous?(previous.actor===userId?'':'Opponent · ')+previous.label:
+     setMessage(previous?.won!=null?'8-ball pocketed':previous?(previous.actor===userId?'':'Opponent · ')+previous.label:
       (v.board.breaking?'Drag to aim · pull back to break':'Drag to aim · pull back to shoot'));
     }
     if(submission){
@@ -448,6 +449,7 @@ export function StickBoard(props:Props){
   </div>
   </div>
   {outcome&&!presented&&<RackOutcome key={outcome.id} won={outcome.result==='You won'} userId={userId}
+   detail={outcome.reason==='normal'?rackDetail(outcome.finalShot??outcome.replay.at(-1)??outcome.latest??outcome.delivery,userId,outcome.result):undefined}
    identity={[mode,matchId,outcome.id,outcome.seq].join(':')} timeout={outcome.reason==='timeout_forfeit'}
    onDone={async()=>{await callbacks.current.onPresented?.(outcome.seq);setPresented(true)}}/>}
   {mode==='live'&&outcome&&presented&&<div className="stick-ending" role="status">

@@ -8,6 +8,9 @@ html,body,#root{height:100%;margin:0;background:#061915}
 .room small{color:#efbf72;letter-spacing:.22em;font-size:.7rem;font-weight:700}
 .room h1{font:bold italic clamp(2rem,10cqi,3.6rem)/1.02 Georgia;color:#ffe2a2;margin:.65rem 0}
 .room p,.room span{font-size:.9rem;color:#bfd3ca}
+.preview-mode{display:inline-flex;background:#031713;border:1px solid #e9cb8930;border-radius:2rem;padding:.2rem;margin-top:.85rem}
+.preview-mode a{padding:.6rem 1.65rem;border-radius:2rem;font-size:.9rem;font-weight:650}
+.preview-mode a[aria-current]{background:#efbf72;color:#1a180e}
 .cases{display:grid;gap:.5rem;margin:1.25rem 0}
 .cases a,.lineup{display:flex;align-items:center;gap:1rem;padding:.8rem 1rem;border-radius:1rem;border:1px solid #e9cb8930;background:#03221f;box-shadow:0 .3rem .6rem #0002;text-align:left}
 .cases a:hover,.cases a:focus-visible{border-color:#eec57c;background:#134138}
@@ -20,4 +23,3 @@ html,body,#root{height:100%;margin:0;background:#061915}
 .lineup span{font-weight:700;font-size:1.3rem;color:#fff}
 .lineup i{border:.55rem solid #111;background:#fff;width:3rem;height:3rem}
 .entrance .begin{display:block;width:min(100%,18rem);margin:.55rem auto;padding:.9rem 1rem;color:#1a180e;font-weight:750;border-radius:2rem;background:linear-gradient(#ffe7ae,#e5ac56);box-shadow:0 .4rem 1rem #0003}
-.entrance a:not(.begin){color:#efcc88;padding:.6rem;font-size:.86rem}

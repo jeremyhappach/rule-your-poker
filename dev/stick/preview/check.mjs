@@ -11,6 +11,7 @@ for(const version of ['shootin-stick/1','shootin-stick/2']){
  assert.equal(visit('win',version)[2].won,0)
  assert.match(visit('scratch',version)[2].label,/Scratch/)
  assert.match(visit('wrong',version)[2].label,/Missed 8 call/)
+ assert.match(visit('early',version)[0].label,/Early 8/)
 }
 async function check(scene,width,height,action='auto',extra=''){
  const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true,deviceScaleFactor:1})
@@ -35,12 +36,28 @@ async function check(scene,width,height,action='auto',extra=''){
  }
  try{
   await page.goto(url+'?scene='+scene+extra)
+  if(!extra.includes('live')&&['rival','foul','run','chess'].includes(scene)){
+   assert.equal(await page.locator('.begin').innerText(),'Take Turn')
+   assert.doesNotMatch(await page.locator('body').innerText(),/final|result|won|lost|checkmate/i)
+  }
   await page.locator('.begin').tap()
+  if(scene==='chess'){
+   await visible(page.getByText(/Opponent's Move/))
+   assert.doesNotMatch(await page.locator('body').innerText(),/Checkmate|Riley wins|banked/)
+   await visible(page.getByText(/Checkmate · Riley wins/))
+   await get('Skip').tap()
+   await visible(page.getByText('Riley banked the $5 stake'))
+   console.log('PASS Chess lobby, move, checkmate and stake')
+   return
+  }
   await visible(page.locator('.stick-frame canvas'))
   const live=extra.includes('live'),win=scene==='win'||scene==='foul'
   if(!live&&['rival','foul','run'].includes(scene)){
    const n=scene==='run'?6:3
-   const shot=i=>visible(output.filter({hasText:'Replay '+i+'/'+n+' · Call '}))
+   const shot=async i=>{
+    await visible(output.filter({hasText:'Shot '+i+' · Call '}))
+    assert.doesNotMatch(await page.locator('body').innerText(),/\d\s*(?:\/|of)\s*\d|Final shot|rack (won|lost)/i)
+   }
    await shot(1)
    assert.equal(await page.locator('.stick-ending,.async-winner-overlay').count(),0)
    await verifyBounds(get('Skip replay'))
@@ -77,6 +94,10 @@ async function check(scene,width,height,action='auto',extra=''){
   await visible(overlay)
   const shown=Date.now()
   assert.equal(await overlay.locator('h2').innerText(),win?'YOU WIN!':'YOU LOST')
+  const detail={scratch:'You scratched while pocketing the 8-ball.',wrong:'You pocketed the 8-ball in the wrong pocket.',
+   early:'You pocketed the 8-ball too early.',foul:'Your opponent scratched while pocketing the 8-ball.'}[scene]
+  assert.deepEqual(await overlay.locator('.stick-reason').allTextContents(),detail?[detail]:[])
+  if(detail)await verifyBounds(overlay.locator('.stick-reason'))
   assert.equal((await saved()).seen,false)
   await verifyBounds(overlay.locator('h2'))
   await verifyBounds(get('OK'))
@@ -113,5 +134,6 @@ try{
  await Promise.all([check('win',390,844,'ok','&lost=1'),check('scratch',1024,768),check('wrong',1440,900,'ok')])
  await Promise.all([check('rival',390,844),check('foul',820,1180,'ok'),check('run',1440,900,'review')])
  await Promise.all([check('rival',320,568,'skip'),check('win',844,390,'auto','&live=1'),check('scratch',390,844,'ok','&live=1')])
+ await Promise.all([check('early',320,568,'ok'),check('chess',390,844),check('foul',844,390,'skip'),check('wrong',844,390,'ok','&live=1')])
  assert.deepEqual(errors,[])
 }finally{await browser.close()}

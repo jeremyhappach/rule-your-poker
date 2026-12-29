@@ -1,15 +1,17 @@
 // Only mounted by the isolated preview build. All storage is tab-local.
 import {version,play,tableFor} from '../../../src/lib/stick/engine.mjs'
 import {visit} from './positions.mjs'
+import {newChess,playChess} from '../../../src/lib/chess/rules'
 
 export const me='00000000-0000-4000-8000-000000000001',other='00000000-0000-4000-8000-000000000002'
 const key='stick-preview-v1'
 export const query=new URLSearchParams(location.search)
 export const scene=query.get('scene')
-export const live=query.has('live')&&scene!=='run'
-const own=['win','scratch','wrong'].includes(scene)
+const chess=scene==='chess',game=chess?'chess':'shootin-stick'
+export const live=query.has('live')&&!chess&&scene!=='run'
+const own=['win','scratch','wrong','early'].includes(scene)
 export const reviewing=!live&&!own&&scene!=='run'
-export const strokes=visit(scene==='foul'?'scratch':scene)
+export const strokes=chess?[]:visit(scene==='foul'?'scratch':scene)
 export const last=strokes.at(-1)
 
 // Local-network HTTP pages lack randomUUID in some browsers.
@@ -24,8 +26,23 @@ const saved=JSON.parse(sessionStorage.getItem(key)||'null')
 export let state=saved?.scene===scene&&saved?.live===live?saved:null
 export function save(){sessionStorage.setItem(key,JSON.stringify(state))}
 export function reset(){state=null;sessionStorage.removeItem(key)}
+function chessFinish(id,matchId){
+ const players=[{id:me,userId:me,seat:1,name:'You',isBot:false},{id:other,userId:other,seat:2,name:'Riley',isBot:false}]
+ let board=newChess({mode:'async',identity:{sessionId:matchId,dealerGameId:id,roundId:id},players,backgroundId:''},1000)
+ for(const [from,to] of [['f2','f3'],['e7','e5'],['g2','g4'],['d8','h4']]){
+  const actor=board.players[board.turnIndex].id,at=board.turn*1000
+  board=playChess(board,actor,{type:'open'},at)
+  board=playChess(board,actor,{type:'move',from,to},at+500)
+ }
+ return {...board,viewerId:me,revision:board.turn}
+}
 export function start(){
  const id=crypto.randomUUID(),matchId=crypto.randomUUID()
+ if(chess){
+  const board=chessFinish(id,matchId)
+  state={id,matchId,live,scene,board,seq:board.revision,terminal:true,winner:board.winnerIds[0],shots:[],watched:0,seen:false,finale:false}
+  save();return
+ }
  const shots=strokes.map((shot,i)=>({...shot,actor:users[0],seq:i+2,visit:1,key:crypto.randomUUID()}))
  const first=own||live?shots.at(-1):null
  const terminal=last.won!==null&&(!own||live)
@@ -39,15 +56,16 @@ export function home(){
  const s=state,delta=s.winner===me?5:-5
  return {id:s.matchId,policyVersion:'delayed/sealed/1',status:s.terminal?'settled':'active',revision:s.seq,realMoney:true,
   players:[{id:me,name:'You'},{id:other,name:'Riley'}],reviewsComplete:s.seen,receipt:s.terminal?{}:null,finaleViewed:s.finale,
-  net:delta,serverAt:Date.now(),lineup:[{id:s.id,game:'shootin-stick',ordinal:1,stake:5,config:{version},revision:s.seq,
+  net:delta,serverAt:Date.now(),lineup:[{id:s.id,game,ordinal:1,stake:5,config:chess?s.board.rules:{version},revision:s.seq,
    terminal:s.terminal,viewed:s.seen,reviewId:s.id,reviewCount:s.seen?0:1,result:s.seen?{winner:s.winner,delta,reason:'normal'}:null}]}
 }
 async function rpc(name,args){
  if(name==='set_gameplay_sound_preference')return {data:args.p_enabled,error:null}
  const s=state
+ if(chess&&name==='chess_history')return {data:[{state:s.board}]}
  if(name==='delayed_home'||name==='delayed_history_detail')return {data:home()}
  if(name==='delayed_reviews')return {data:{events:s.terminal?[{id:s.id,kind:'child',seen:s.seen,
-  receipt:{winner:s.winner,stake:5,reason:'normal',game:'shootin-stick'}}]:[],revision:s.seq,terminal:s.terminal}}
+  receipt:{winner:s.winner,stake:5,reason:chess?s.board.reason:'normal',game}}]:[],revision:s.seq,terminal:s.terminal}}
  if(name==='delayed_review_ack'&&args.p_event===s.id&&s.terminal){
   if(s.shots.length!==s.watched)throw Error('Premature acknowledgement')
   s.seen=true;save();return {data:null}

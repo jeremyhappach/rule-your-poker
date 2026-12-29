@@ -28,8 +28,8 @@ const defeat:AudioCue={
  }
 };
 
-type Props={identity:string;userId:string;won:boolean;timeout:boolean;onDone:()=>Promise<void>};
-export function RackOutcome({identity,userId,won,timeout,onDone}:Props){
+type Props={identity:string;userId:string;won:boolean;timeout:boolean;detail?:string;onDone:()=>Promise<void>};
+export function RackOutcome({identity,userId,won,timeout,detail,onDone}:Props){
  const {elapsed,active,done}=usePlayback(5000,identity,true,true);
  const [failed,setFailed]=useState(false),[pending,setPending]=useState(false);
  const sent=useRef(false),finish=useRef(onDone);
@@ -51,10 +51,11 @@ export function RackOutcome({identity,userId,won,timeout,onDone}:Props){
   document.addEventListener('visibilitychange',advance);
   return ()=>{window.removeEventListener('online',advance);document.removeEventListener('visibilitychange',advance)};
  },[advance,failed]);
- return <div className="stick-ending" data-win={won} role="dialog" aria-labelledby="stick-outcome">
+ return <div className="stick-ending" data-win={won} role="dialog" aria-labelledby="stick-outcome" aria-describedby={detail?'stick-reason':undefined}>
   <div className="stick-verdict">
    <div className="stick-emblem" aria-hidden="true">{won?<Trophy/>:<b>8</b>}</div>
    <h2 id="stick-outcome">{won?'YOU WIN!':'YOU LOST'}</h2>
+   {detail&&<span id="stick-reason" className="stick-reason">{detail}</span>}
    {timeout&&<span>Time expired</span>}
    {failed&&<span role="alert">Result saved. Try again to open it.</span>}
    {!active&&<span role="status">Waiting for connection…</span>}

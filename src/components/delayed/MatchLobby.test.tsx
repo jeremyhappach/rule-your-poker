@@ -67,6 +67,25 @@ it('Tri-Towers uses View Results for a completed competitive bonus',async()=>{
  mock.home.policyVersion='delayed/sealed/1';mock.home.lineup=[{...mock.home.lineup[3],game:'tri-towers',flowVersion:'delayed/sealed/1',terminal:true,regularComplete:true,regularRounds:2,playable:false,round:4,completedRounds:{me:3,other:3},viewed:false,reviewCount:2}];
  mount();await flush();expect(screen.getByRole('link',{name:'View Results'})).toBeTruthy();expect(screen.queryByRole('link',{name:'Start Round 3'})).toBeNull();
 });
+it.each(['chess','shootin-stick'])('conceals the unseen %s finish while keeping the review destination',async game=>{
+ const child={...mock.home.lineup[2],game,reviewId:'receipt',reviewCount:1};
+ Object.assign(mock.home,{lineup:[child],status:'settled',completed:1,unsettled:0,receipt:{},reviewsComplete:false});
+ const ui=mount();await flush();
+ expect(screen.getByRole('link',{name:'Take Turn'}).getAttribute('href')).toBe('/delayed/match?review=unreviewed');
+ expect(screen.getByText('Your turn')).toBeTruthy();
+ expect(ui.container.querySelector('[data-unviewed],[data-reviewable],[data-completed]')).toBeNull();
+ expect(ui.container.textContent).not.toMatch(/final|results|settled|1\/1 complete/i);
+ fireEvent.click(screen.getByRole('button',{name:'Match information'}));
+ expect(screen.queryByText('Match status')).toBeNull();
+ expect(screen.queryByText('Progress')).toBeNull();
+});
+it.each(['chess','shootin-stick'])('restores the %s result and finale after review',async game=>{
+ Object.assign(mock.home,{lineup:[{...mock.home.lineup[0],game}],status:'settled',completed:1,unsettled:0,receipt:{},reviewsComplete:true});
+ mount();await flush();
+ expect(screen.queryByText('Take Turn')).toBeNull();
+ expect(screen.getByText('Balances have been settled')).toBeTruthy();
+ expect(screen.getByRole('link',{name:'View match results'})).toBeTruthy();
+});
 it.each([false,true])('omits Chess numeric scores in active/completed cards (completed=%s)',async terminal=>{
  mock.home.lineup=[{...mock.home.lineup[0],game:'chess',terminal,viewed:terminal,scores:{me:0,other:0}}];
  const ui=mount();await flush();expect(ui.container.querySelector('.delayed-scoreboard')).toBeNull();

@@ -2,6 +2,10 @@ import {useEffect,useRef,useState} from 'react';
 import {Link,useNavigate,type LinkProps} from 'react-router-dom';
 import {prepareAsyncTransition} from '@/lib/delayed/preparedTransition';
 
+export function TurnReviewLink({matchId,childId,userId,className}:{matchId:string;childId:string;userId:string;className:string}){
+ return <AsyncResultLink userId={userId} className={className} to={'/delayed/'+matchId+'?review='+childId}>Take Turn</AsyncResultLink>;
+}
+
 /** The current page remains mounted while a clicked result is prepared. */
 export function AsyncResultLink({userId,to,state,children,...props}:LinkProps&{userId:string;to:string}){
  const alive=useRef(true);useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);

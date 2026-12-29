@@ -11,8 +11,14 @@ five visible seconds opens the stake result. Async acknowledges that screen
 separately from the shot cursor and match finale. Live retains the shell’s
 financial and terminal gates. Practice stays unscored.
 
+Unseen Shootin’ Stick and Chess endings use Take Turn in the Async lobby.
+Match progress and settlement hints stay hidden during these turns. The
+Chess review waits for the last move before naming the winner. Pool replays
+show just the current shot number. Unusual 8-ball outcomes explain the
+shooter’s scratch, early 8 or missed call from the viewer’s perspective.
+
 Use `node dev/stick/preview/build.mjs`, then `node dev/stick/preview/serve.mjs`
-and open [the preview room](http://127.0.0.1:15508/). Its six fixtures replace
+and open [the preview room](http://127.0.0.1:15508/). Its eight fixtures replace
 network access and use tab-local storage. The [browser checks](../../dev/stick/preview/check.mjs)
 cover both modes, an interrupted submission, replay and a playable handoff.
 The local rollback proof and [two-connection tests](../../dev/stick/races.mjs)

@@ -25,7 +25,7 @@ const isOwnLobbyTurn=(child:ChildSummary,home:Home,userId:string,now:number)=>
  availableBonus(child,home,now)||home.status==='active'&&!home.held&&!home.removedAt&&(simultaneousCard(child)?child.playable===true:child.actor===userId)&&isAvailableTurn(child,now);
 
 export function lobbyGameGroup(child:ChildSummary,home:Home,userId:string,now:number){
- if(availableBonus(child,home,now))return 0;
+ if(availableBonus(child,home,now)||unseenTurn(child))return 0;
  if(isReviewedGame(child,userId))return 3;
  if(child.terminal)return 1;
  if(hasPendingReview(child,userId))return 0;
@@ -51,6 +51,14 @@ export type LobbyCard=Pick<Home,'id'|'revision'|'status'|'realMoney'|'held'|'inv
 
 const hasAttention=(home:Home|LobbyCard):home is LobbyCard=>!!home.attention;
 
+// An unseen ending has the same lobby presentation as a regular turn.
+// Only the server projection determines eligibility, deadlines and badge counts.
+const turnGame=(child:CardChild)=>child.game==='shootin-stick'||child.game==='chess';
+export const unseenTurn=(child:CardChild)=>turnGame(child)&&child.terminal&&child.viewed===false;
+export const concealMatchProgress=(home:Home|LobbyCard)=>
+ !home.removedAt&&(home.status==='active'||home.status==='settled')&&
+ home.lineup.some(child=>turnGame(child)&&(!child.terminal||child.viewed===false));
+
 // Older prepared returns may carry a full Home without the attention projection.
 function legacyAttention(legacy:Home,userId:string,now:number){
  return {
@@ -67,6 +75,9 @@ export function matchLobbyStatus(home:Home|LobbyCard,userId:string,now:number){
  const {reviewCount:results,invitation:accepts,finale,ownTurns}=hasAttention(home)
   ?{...home.attention,ownTurns:home.lineup.filter(child=>home.attention.turnChildIds.includes(child.id))}
   :legacyAttention(home,userId,now);
+ const hideProgress=concealMatchProgress(home);
+ const turnReviews=home.lineup.filter(unseenTurn).length;
+ const takeTurn=hideProgress&&(ownTurns.some(turnGame)||turnReviews>0);
  const finalResults=home.lineup.filter(child=>child.terminal&&child.viewed===false).length;
  // playable is viewer-specific; an opponent-owned turn deliberately has false.
  const turns=home.status==='active'&&!home.held&&!home.removedAt
@@ -76,7 +87,7 @@ export function matchLobbyStatus(home:Home|LobbyCard,userId:string,now:number){
  const otherTurns=opponent?turns.filter(child=>(simultaneousCard(child)?child.opponentPlayable===true:child.actor===opponent.id)&&opponentTurnDeadline(child)>now):[];
  const own=ownTurns.length,other=otherTurns.length;
  const invitation=home.status==='invited';
- return {home,opponent:opponent?.name??'Opponent',own,other,results,finalResults,finale,bonuses,invitation,accepts,
+ return {home,opponent:opponent?.name??'Opponent',own,other,results,finalResults,finale,bonuses,invitation,accepts,hideProgress,takeTurn,turnReviews,
   actionable:accepts||own>0||results>0||finale,nextDeadline:Math.min(...ownTurns.map(turnDeadline),...otherTurns.map(opponentTurnDeadline),accepts?Date.parse(home.invitationExpiresAt):Infinity)};
 }
 

@@ -7,7 +7,7 @@ import {golfTitle,golfTees,holeNumber} from '@/lib/hillCountry/rounds.mjs';
 import {lazy,Suspense} from 'react';
 import {useNavigationType} from 'react-router-dom';
 import {AsyncTurnPause,turnLabel} from '@/components/delayed/AsyncTurnPause';
-import {AsyncResultLink} from '@/components/delayed/AsyncResultLink';
+import {AsyncResultLink,TurnReviewLink} from '@/components/delayed/AsyncResultLink';
 import {preparedTransition} from '@/lib/delayed/preparedTransition';
 import {isLinksRound,postRoundPath,returnToLobbyPath,SEALED_POLICY,simultaneousCard,newSimultaneousCard,finalReviewAvailable,finalReviewLabel,bonusRoundAvailable} from '@/lib/delayed/sealedRounds';
 import {AdminBoardUndo} from '@/components/admin/AdminBoardUndo';
@@ -27,7 +27,7 @@ import {RealMoneyWarningDialog} from '@/components/RealMoneyWarningDialog';
 import {AsyncGameHeader} from '@/components/delayed/AsyncGameHeader';
 import {gameplayOpponent} from '@/lib/delayed/gameplayOpponent';
 import {MatchInfo} from '@/components/delayed/MatchInfo';
-import {availableBonus,isReviewedGame,orderedLobbyGames,lobbyGameGroup} from '@/lib/delayed/lobbyPresentation';
+import {availableBonus,concealMatchProgress,unseenTurn,isReviewedGame,orderedLobbyGames,lobbyGameGroup} from '@/lib/delayed/lobbyPresentation';
 import {AsyncTurnEntry} from '@/components/delayed/AsyncTurnEntry';
 import {turnEntryHint,turnDeadline,opponentTurnDeadline} from '@/lib/delayed/notifications';
 import {AsyncInvite} from '@/components/delayed/AsyncInvite';
@@ -90,15 +90,17 @@ function MatchHome({id,userId}:{id:string;userId:string}){
  if(!home)return <p role={error?'alert':'status'}>{error||'Loading match…'}</p>;
  if(home.removedAt&&!historical)return <section className="delayed-match-home"><Link to="/delayed">← All matches</Link><h2>Match deleted</h2><p>The creator removed this play-money match for both players. Its history has been retained.</p><Link to={matchRecordPath(id)}>View saved match record</Link></section>;
  const now=Math.max(home.serverAt,tick+offset.current);
+ const hideProgress=!historical&&concealMatchProgress(home);
  const cardPlayers=[...home.players].sort((a,b)=>Number(b.id===userId)-Number(a.id===userId));
  return <section className="delayed-match-home"><Link className="delayed-back" to="/delayed">← All matches</Link>
-  <MatchInfo home={home} userId={userId} historical={historical}/>
-  {mayViewFinale(home)?<AsyncResultLink userId={userId} className="delayed-primary" to={'/delayed/'+id+'?finale=1'}>{home.finaleViewed?'Replay match finale':'View match results'}</AsyncResultLink>:home.receipt&&!home.removedAt&&<p role="status">View the remaining game results below before the match finale.</p>}
+  <MatchInfo home={home} userId={userId} historical={historical} hideProgress={hideProgress}/>
+  {!hideProgress&&(mayViewFinale(home)?<AsyncResultLink userId={userId} className="delayed-primary" to={'/delayed/'+id+'?finale=1'}>{home.finaleViewed?'Replay match finale':'View match results'}</AsyncResultLink>:home.receipt&&!home.removedAt&&<p role="status">View the remaining game results below before the match finale.</p>)}
   {home.held&&<p role="status">This match is on hold while a platform incident is reviewed.</p>}
   {home.correction?.reversed&&<p role="status">The previous result was reversed and the saved game was restored. Check the game’s turn and clock below. Earlier results remain in the audit history.</p>}
   {error&&<p role="alert">{error} <button onClick={refresh}>Refresh</button></p>}
   <ul className="delayed-lineup" aria-label="Match games">{orderedLobbyGames(home,userId,home.serverAt).map(c=>{const simultaneous=newSimultaneousCard(c,home),ours=simultaneousCard(c)?c.playable===true:c.actor===userId,deadline=ours?turnDeadline(c):opponentTurnDeadline(c),remaining=deadline-now;
    const unviewedFinal=!historical&&c.terminal&&c.viewed===false&&c.reviewId&&!c.bonusAvailable&&!c.playable;
+   const turnReview=hideProgress&&unseenTurn(c)&&!c.turnPause&&hasPendingReview(c,userId);
    const reviewed=isReviewedGame(c,userId),expanded=expandedGame===c.id,panelId='completed-game-'+c.id;
    const timeoutLabel=c.result?.reason==='timeout_forfeit'?(c.game==='chess'?(home.players.find(p=>p.id!==c.result?.winner)?.name??'Player')+' timed out':'Forfeit'):'';
    const frolf=c.game==='hill-country'&&c.config.course===BRADLEY;
@@ -106,7 +108,7 @@ function MatchHome({id,userId}:{id:string;userId:string}){
    const holeReview=links&&!c.terminal&&!historical&&!home.removedAt&&!home.held&&hasPendingReview(c,userId);
    const card=frolf&&home.acceptedAt&&!historical&&!home.removedAt&&<MatchScorecard home={home} child={c} userId={userId}/>;
    const scores=links&&home.acceptedAt?<LinksLobbyScores home={home} child={c} userId={userId}/>:c.game!=='chess'&&c.game!=='five-alive'&&c.game!=='shootin-stick'&&home.acceptedAt&&c.scores&&<div className="delayed-scoreboard" aria-label="Game scores">{cardPlayers.map(p=><div key={p.id} data-player-id={p.id}><span>{p.name}{simultaneous&&(p.id===userId?' · You':' · Opponent')}{c.game!=='ptown-words'&&<small>{c.completedRounds?<>{c.completedRounds[p.id]??0} {frolf?'of '+c.config.rounds+' holes':(c.completedRounds[p.id]??0)===1?'round':'rounds'} completed</>:c.progress?.[p.id]??(c.terminal?'Complete':'')}</small>}</span><div className="async-score-value"><strong data-pending={c.scores?.[p.id]===null||undefined}>{c.scores?.[p.id]===null?'—':c.scores?.[p.id]?.toLocaleString()??'—'}</strong>{!!c.pendingResults?.[p.id]&&<em className="async-pending">{simultaneous?'Result sealed':'Pending'}</em>}</div></div>)}</div>;
-   return <li className="delayed-game-card" data-child-id={c.id} data-group={lobbyGameGroup(c,home,userId,now)} data-completed={reviewed||undefined} data-unviewed={needsChildReview(c,userId)||undefined} data-reviewable={hasPendingReview(c,userId)||undefined} key={c.id}>
+   return <li className="delayed-game-card" data-child-id={c.id} data-group={lobbyGameGroup(c,home,userId,now)} data-completed={reviewed||undefined} data-unviewed={!turnReview&&needsChildReview(c,userId)||undefined} data-reviewable={!turnReview&&hasPendingReview(c,userId)||undefined} key={c.id}>
     {reviewed?<><AsyncGameHeader game={c.game} name={c.game==='hill-country'&&c.config.course===BRADLEY?'P-Town Frolf':gameName(c.game)} disclosure={{expanded,controls:panelId,onToggle:()=>setExpandedGame(old=>old===c.id?null:c.id),summary:
      <span className={'async-completed-outcome '+(c.result&&c.result.delta>0?'delayed-win':c.result&&c.result.delta<0?'delayed-loss':'')}>
       {c.result?<>{c.result.delta>0?'W':c.result.delta<0?'L':'T'} {money(Math.abs(c.result.delta)).replace('+','')}</>:'Result unavailable'}
@@ -124,7 +126,10 @@ function MatchHome({id,userId}:{id:string;userId:string}){
       <strong>Paused</strong><time><Clock size={15}/>{turnTime(c.turnPause.expiresAt,now)}</time>
       {!home.held&&remaining>0&&<Link className="delayed-primary async-round-action" to={finalReviewAvailable(c)&&simultaneousCard(c)?'/delayed/'+id+'?review='+c.id:'/delayed/'+id+'/play/'+c.id+(simultaneousCard(c)?'?round='+c.round:'')}>Resume {turnLabel(c.game,c.turnPause.round)}</Link>}
     </div>}
-    {!c.turnPause&&!home.removedAt&&(simultaneousCard(c)?finalReviewAvailable(c)&&(hasPendingReview(c,userId)||c.playable||c.bonusAvailable):hasPendingReview(c,userId))&&<div className="async-review-actions"><AsyncResultLink userId={userId} className="delayed-primary" state={bonusRoundAvailable(c,userId)?{asyncBonusEntry:{childId:c.id,round:c.round,segment:c.segment}}:undefined} to={'/delayed/'+id+'?review='+c.id}>{unviewedFinal?'View Final Results':simultaneousCard(c)?finalReviewLabel(c,userId):c.terminal?'View Game Results':'View Round Results'}</AsyncResultLink></div>}
+    {turnReview?<div className="delayed-turn-status" data-turn="own">
+      <p><strong>Your turn</strong></p>{c.untimed&&<span>Untimed</span>}
+      <TurnReviewLink userId={userId} matchId={id} childId={c.id} className="delayed-primary async-round-action"/>
+    </div>:!c.turnPause&&!home.removedAt&&(simultaneousCard(c)?finalReviewAvailable(c)&&(hasPendingReview(c,userId)||c.playable||c.bonusAvailable):hasPendingReview(c,userId))&&<div className="async-review-actions"><AsyncResultLink userId={userId} className="delayed-primary" state={bonusRoundAvailable(c,userId)?{asyncBonusEntry:{childId:c.id,round:c.round,segment:c.segment}}:undefined} to={'/delayed/'+id+'?review='+c.id}>{unviewedFinal?'View Final Results':simultaneousCard(c)?finalReviewLabel(c,userId):c.terminal?'View Game Results':'View Round Results'}</AsyncResultLink></div>}
     {c.terminal||c.turnPause?null:
      home.status==='active'?<div className="delayed-turn-status" data-turn={!home.held&&remaining>0?(ours?'own':'opponent'):undefined}><p><strong>{home.held?'On hold':remaining<=0?'Deadline reached — awaiting server result':simultaneous?(ours?links?'Hole '+holeNumber(c.config,c.round??1)+' available':'Round '+(c.round??1)+' available':'Waiting for opponent.'):ours?'Your turn'+(now>=Date.parse(c.lastCallAt??'')?' · Last Call':''):c.game==='five-alive'?'Waiting on opponent.':"Opponent’s turn"}</strong>{!ours&&<PlayingNow matchId={id} childId={c.id} actor={simultaneous?home.players.find(p=>p.id!==userId)?.id??null:c.actor} deadline={Date.parse(c.expiresAt??'')} enabled={!historical&&!home.held&&!home.removedAt&&remaining>0} refresh={refresh}/>}</p>
       {c.untimed?<span>Untimed</span>:<time><Clock size={15}/>{turnTime(Number.isFinite(deadline)?new Date(deadline).toISOString():null,now)}</time>}
@@ -149,7 +154,7 @@ function MatchHome({id,userId}:{id:string;userId:string}){
    <p>For timed turns, Last Call is at 48 hours. Missing a 72-hour turn deadline forfeits one base stake for that game. Other games continue.</p>
   </RealMoneyWarningDialog>
   {!historical&&!home.realMoney&&home.organizer===userId&&<RemoveMatch id={id} refresh={refresh}/>}
-  {home.receipt&&home.realMoney&&<p>Balances have been settled</p>}
+  {!hideProgress&&home.receipt&&home.realMoney&&<p>Balances have been settled</p>}
   {home.status==='settled'&&home.finaleViewed&&<RunbackLink matchId={id} returnTo={'/delayed/'+id}/>}</section>;
 }
 function RemoveMatch({id,refresh}:{id:string;refresh:()=>void}){

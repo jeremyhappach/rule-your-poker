@@ -3,6 +3,12 @@ import {play,pockets,tableFor,version} from '../../../src/lib/stick/engine.mjs'
 // One initial position, then actual calls and strokes. No frame or outcome fixtures.
 export function visit(kind,rules=version){
  const table=tableFor(rules),balls=Array(16).fill(null),normal=kind==='run'
+ if(kind==='early'){
+  balls[0]=[500,500];balls[1]=[314,314];balls[8]=[165,165];balls[9]=[680,965]
+  const before={balls,groups:['SOLIDS','STRIPES'],hand:null,breaking:false}
+  const input={action:'shot',angle:-.75*Math.PI,spin:[0,0],power:.23,call:{ball:1,pocket:0,route:[1]}}
+  return [{before,input,...play(before,0,input,'df342d11',false,table)}]
+ }
  balls[0]=[500,1000];balls[9]=[655,210]
  const order=normal?[0,3,4,5,1]:[0,3,4]
  order.forEach((p,i)=>{
