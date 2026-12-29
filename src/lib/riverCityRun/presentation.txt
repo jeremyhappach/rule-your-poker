@@ -347,6 +347,58 @@
     .war #game:has(#arrival:not([hidden])) #tolerance{visibility:hidden}
     .war #tolerance{color:#ffe9bd;text-shadow:0 1px 3px #12182b}
     .war #arrival b{font-size:27px}
+    .ducks .casino:not([hidden]){display:flex;flex-direction:column;justify-content:center;gap:6px;overflow:auto;touch-action:pan-y;background:radial-gradient(ellipse at top,#21474c,#07192a 65%);container-type:inline-size}
+    .ducks .table-head,.ducks .table-controls{display:block;width:100%;text-align:center}
+    .ducks .table-head h2{font:italic 900 clamp(20px,7cqi,32px) Georgia;color:#ffda80;text-transform:none}
+    .ducks .machine{width:100%;display:flex;flex:1 0 232px;flex-direction:column;justify-content:space-evenly;max-height:430px;background:linear-gradient(145deg,#0a1d39,#102f55);box-shadow:inset 0 0 0 2px #eabd60,0 0 22px #58d3ba33;border:4px solid #081225;border-radius:14px;padding:3%;gap:6px}
+    .ducks .rates{display:grid;grid-template-rows:repeat(5,auto);grid-auto-flow:column;column-gap:5%;font:600 clamp(10px,3.12cqi,14px)/1.65 system-ui}
+    .ducks .rates div{display:flex;justify-content:space-between;gap:4px;border-bottom:1px solid #ffffff17}
+    .ducks .rates b{color:#ffdb76}
+    .ducks .rates .winning{color:#81ffcd;background:#14645f}
+    #pokerCards{display:grid;grid-template-columns:repeat(5,1fr);gap:1.4%;align-items:center}
+    #pokerCards button{padding:0;width:100%;border:0;background:transparent;opacity:1;color:#93bbd3;box-shadow:none;font:bold clamp(9px,3cqi,13px) system-ui}
+    #pokerCards .face{border-radius:6px;box-shadow:0 4px 0 #0003;background:#fff9e9;color:#102036;display:flex;justify-content:center;align-items:center;flex-direction:column;aspect-ratio:.71;margin-bottom:6px;font:bold min(7.7cqi,36px)/1 Georgia}
+    #pokerCards .face.red{color:#b22038}
+    #pokerCards .face.back{border:3px solid #fff2ca;background:repeating-linear-gradient(45deg,#104e6b 0 3px,#176d84 3px 5px);color:#ffd172}
+    #pokerCards [aria-pressed=true]{color:#ffdf74}
+    #pokerCards [aria-pressed=true] .face{box-shadow:0 0 0 3px #ffbf37;transform:translateY(-3px)}
+    #pokerStatus{font-size:clamp(12px,3.75cqi,17px);text-align:center;color:#8effcf}
+    .ducks .player-bank{font-size:14px}.ducks .player-bank:before{content:'Available points'}
+    .ducks #playerBank,.ducks #playControls button:not(#drawButton){display:none}
+    .ducks #drawButton{width:100%;grid-column:1/-1}
+    .ducks #finish.arrived .panel{padding:13px 15px}
+    .ducks .decision button{font-size:clamp(12px,3.5cqi,17px);padding:11px 4px}
+    .ducks #arrival{top:13%}
+    .ducks #game{container:mainroad / size}
+    .ducks #game:has(#arrival:not([hidden])) :is(.hud,.track,#pickup){visibility:hidden}
+    .ducks .casino:not([hidden]){justify-content:safe center}
+    @container mainroad (height < 37rem){
+      .ducks .casino #betControls:not([hidden]){grid-template-columns:1fr 1fr;gap:3px}
+      .ducks .casino #betControls :is(#dealButton,#leaveBefore){grid-column:auto;margin:0}
+      .ducks .table-head h2{margin:0;font-size:19px}
+      .ducks .machine{flex-basis:201px;gap:2px;padding:2%}
+      .ducks .rates{line-height:1.35}
+      .ducks .table-stats{justify-content:center}
+    }
+    @container mainroad (aspect-ratio > 1.2){
+      .ducks .casino:not([hidden]){display:grid;grid-template-columns:54% 1fr;grid-template-rows:auto 1fr auto;align-items:center;gap:4px 9px}
+      .ducks .machine{grid-area:1/1/-1/2;height:100%;max-height:355px}
+      .ducks .rates{font-size:clamp(9px,1.82cqi,12px);column-gap:4%}
+      .ducks #pokerCards .face{font-size:4.8cqi}
+      .ducks .player-bank{grid-area:3/2;font-size:10px;gap:4px}
+      .ducks #availableChips{font-size:16px}
+      .ducks .casino .chip-rack button{width:32px;height:32px}
+      .ducks .table-controls button{font-size:12px}
+      .ducks .table-controls .bet-row button{min-width:62px}
+      .ducks #finish.arrived .panel{max-width:50%;margin:0 0 1% auto;padding:8px}
+      .ducks #finish.arrived h1{font-size:19px}
+      .ducks #finish.arrived .tally{font-size:11px;gap:3px;margin:6px 0}
+      .ducks #finish .total{font-size:16px}
+      .ducks #finish .decision button{font-size:12px}
+    }
+    .ducks .casino #betControls:not([hidden]){display:grid;gap:5px}
+    .ducks .casino #betControls label,.ducks .casino #betControls>*{grid-column:1/-1}
+    .ducks .casino .chip-rack{display:flex;justify-content:space-evenly}
   </style>
 </head>
 <body>
@@ -376,7 +428,8 @@
 <script type="module">
 'use strict';
 // One file, no assets or dependencies. Perspective-projected 3D geometry on Canvas.
-import { obstacleZ, gatePose, gateCollision, distanceAt, scoreFor, collectPickup, freshState, jumpHeight, isDucking, act, hit, stepPlatform, step, swipeDirection, handValue, shuffledShoe, createCasino, event, makeHand, blackjackActions, startDealer, nextHand, settleDeal, startHandPayout, beginDeal, blackjackAct, advanceCasino, nextDeal, leaveCasino, RUN_SECONDS, SPEED, LANE_WIDTH, JUMP_SECONDS, DUCK_SECONDS, RECOVERY_SECONDS, DRIVE_SECONDS, STOP_SECONDS, LANDMARK_OFFSET, GANTRY_OPENING, GANTRY_TOP, layoutFor, obstacleX, FORK_REWARD, LIFT_REWARD, money, points, cardValue } from '__CORE_URL__';
+import { obstacleZ, gatePose, gateCollision, distanceAt, scoreFor, collectPickup, freshState, jumpHeight, isDucking, act, hit, stepPlatform, step, swipeDirection, handValue, shuffledShoe, createCasino, event, makeHand, blackjackActions, startDealer, nextHand, settleDeal, startHandPayout, beginDeal, blackjackAct, advanceCasino, nextDeal, leaveCasino, courseClock, SPEED, LANE_WIDTH, JUMP_SECONDS, DUCK_SECONDS, RECOVERY_SECONDS, STOP_SECONDS, LANDMARK_OFFSET, GANTRY_OPENING, GANTRY_TOP, layoutFor, obstacleX, FORK_REWARD, LIFT_REWARD, money, points, cardValue } from '__CORE_URL__';
+const {drive:DRIVE_SECONDS,end:RUN_SECONDS}=courseClock('__COURSE_ID__');
 const {COURSE,FORK,LIFT,PICKUPS}=layoutFor('__COURSE_ID__');
 let state=freshState('__COURSE_ID__');
 __SCENERY__
@@ -418,9 +471,57 @@ function renderChipMotion(c){
  const p=Math.min(1,Math.max(0,1-c.wait/.85)),e=p*p*(3-2*p),v=chipMotionView;
  v.node.style.transform='translate(-50%,-50%) translate('+v.dx*e+'px,'+v.dy*e+'px)';
 }
+let held=0,holdDeal=0;
+const pokerCards=document.getElementById('pokerCards');
+if(pokerCards){
+ const draw=document.createElement('button');
+ draw.id='drawButton';draw.className='primary';
+ draw.addEventListener('click',()=>command({type:'draw',holds:held}));
+ document.getElementById('playControls').append(draw);
+ pokerCards.addEventListener('click',e=>{
+  const button=e.target.closest('button');
+  if(!button||pending||casino?.phase!=='playing')return;
+  held^=1<<Number(button.dataset.index);render();
+ });
+}
+function renderPoker(c){
+ const el=id=>document.getElementById(id),playing=c.phase==='playing',betting=c.phase==='betting';
+ if(holdDeal!==c.deals||!playing){held=0;holdDeal=c.deals;}
+ const key=JSON.stringify([c.phase,c.deals,c.cards,c.balance,c.draftBet,held,pending]);
+ if(lastCasinoView===key)return;
+ lastCasinoView=key;
+ setText(el('dealNumber'),'Deal '+(betting?c.deals+1:c.deals)+' of 3'+(betting?'':' · '+points(c.stake)+' points bet'));
+ const paid=c.phase==='settled'||c.phase==='payout';
+ el('betControls').hidden=!betting;el('playControls').hidden=!playing;el('settledControls').hidden=c.phase!=='settled';
+ for(const button of document.querySelectorAll('.table-controls button'))button.disabled=pending;
+ el('dealButton').disabled=pending||!(c.draftBet>=.01&&c.draftBet<=c.balance&&money(c.draftBet)===c.draftBet);
+ setText(el('leaveButton'),'Leave With '+points(c.balance)+' points');
+ setText(el('leaveBefore'),'Leave With '+points(c.balance)+' points');
+ setText(el('drawButton'),held===31?'Keep All Five':'Draw');
+ setText(el('pokerStatus'),betting?'Choose your wager':playing?'Tap cards to hold, then draw':c.lastMessage+' · '+(c.lastNet>0?'+':'')+points(c.lastNet)+' points');
+ document.querySelectorAll('.rates div').forEach((row,i)=>row.classList.toggle('winning',paid&&c.category===9-i));
+ for(let i=0;i<5;i++){
+  let button=pokerCards.children[i];
+  if(!button){
+   button=document.createElement('button');button.dataset.index=i;
+   button.append(document.createElement('span'),document.createElement('span'));pokerCards.append(button);
+  }
+  const card=c.cards[i],resolved=card&&['A','2','3','4','5','6','7','8','9','10','J','Q','K'].includes(card.rank)&&['♠','♥','♣','♦'].includes(card.suit);
+  const selected=!!(held&(1<<i)),face=button.firstChild;
+  button.disabled=pending||!playing||!resolved;
+  button.setAttribute('aria-pressed',String(selected));
+  button.setAttribute('aria-label',resolved?card.rank+' '+card.suit:'Face-down card');
+  face.className='face '+(!resolved?'back':['♥','♦'].includes(card.suit)?'red':'');
+  if(resolved){face.replaceChildren(card.rank,document.createElement('span'));face.lastChild.textContent=card.suit;}
+  else setText(face,'◆');
+  setText(button.lastChild,playing?(selected?'HELD':'HOLD'):'');
+ }
+}
 function renderCasino(){
- if(!casino)return;const c=casino;document.querySelector('.felt').dataset.phase=c.phase;renderAvailableChips(c);
+ if(!casino)return;const c=casino;renderAvailableChips(c);
  while(c.soundCursor<c.events.length)tableSound(c.events[c.soundCursor++].type);
+ if(c.game==='jacks')return renderPoker(c);
+ document.querySelector('.felt').dataset.phase=c.phase;
  if(c.phase==='closed'&&state.phase==='casino'){state.finalScore=c.balance;state.phase='complete';}
  const key=JSON.stringify([c.phase,c.balance,c.deals,c.hands,c.dealer,c.active,c.notice,c.lastMessage,c.holeRevealed,c.fx,c.banner,c.draftBet,c.actionDelay>0,c.payoutIndex,pending]);if(key===lastCasinoView){renderChipMotion(c);return;}lastCasinoView=key;
  // Rebuilding card DOM for a control/phase update must not replay an old deal.
@@ -943,7 +1044,7 @@ function drawScene() {
   const distance = state.distance;
   if(street){street.begin(distance);street.roadside();}
   // Segments keep distant geometry correctly sorted behind near objects.
-  for (let worldZ = Math.floor((distance-(street?30:8))/4)*4; worldZ < Math.min(distance+205,867+LANDMARK_OFFSET); worldZ+=4) {
+  for (let worldZ = Math.floor((distance-(street?30:8))/4)*4; worldZ < Math.min(distance+205,pokerCards?DRIVE_SECONDS*SPEED+205:867+LANDMARK_OFFSET); worldZ+=4) {
     const near=worldZ-distance, far=near+4;
     plane(-4.35,4.35,near,far,-.04, Math.floor(worldZ/4)%2 ? (night?'#202b33':'#293237') : (night?'#253039':'#283136'));
     for (const x of [-1.3,1.3]) plane(x-.025,x+.025,near,near+2.4,.006,'#9a9b8277');
@@ -1018,7 +1119,7 @@ function drawScene() {
   const x=state.x, jump=jumpHeight(state), duck=isDucking(state) ? 1 : 0;
   plane(x-.66,x+.66,-1.1,1.1,state.groundHeight+.04,'#080e13aa',.5);
   const hit=state.t<state.feedbackUntil;
-  if(night){const skid=state.t<state.skidUntil&&!state.airborne;vehicleYaw=skid?Math.sin((state.t-state.skidStart)*17)*.13*(state.skidUntil-state.t)/1.1:0;if(street&&distance>2700)drawMaintenanceCart(x,jump,duck,hit);else cachedMaintenanceCart(x,jump,duck,hit);vehicleYaw=0;
+  if(night){const skid=state.t<state.skidUntil&&!state.airborne;vehicleYaw=skid?Math.sin((state.t-state.skidStart)*17)*.13*(state.skidUntil-state.t)/1.1:0;if(street&&distance>DRIVE_SECONDS*SPEED)drawMaintenanceCart(x,jump,duck,hit);else cachedMaintenanceCart(x,jump,duck,hit);vehicleYaw=0;
    if(skid)for(const side of [-1,1])for(let j=0;j<5;j++)plane(x+side*.55-.07,x+side*.55+.07,-1.1-j*.35,-1.24-j*.35,.025,'#b0d9dc88',.6);
   }
   else {
@@ -1051,6 +1152,11 @@ function render() {
   const sceneKey=[state.t,state.phase,state.resultKind,visualMode,width,height].join(':');
   if(sceneKey!==lastSceneView&&state.phase!=='casino'){drawScene();lastSceneView=sceneKey;}
   if(state.phase==='casino'){ui.casino.hidden=false;renderCasino();}
+  if(pokerCards){
+    const d=state.distance;
+    const area=d<840?'Downtown':d<2330?'West Bluff':d<2930?'Bradley University':d<3048.5?'Farmington Rd ↱':d<3550?'Bradley Park':'Duck’s';
+    setText(document.getElementById('modeLabel'),(d<3048.5?'Main St':'Farmington Rd')+' / '+area);
+  }
   const running=state.phase==='running';
   game.style.touchAction=['running','approach','arrival'].includes(state.phase)?'none':'pan-y';
   ui.pickup.hidden=state.phase==='ready'||state.phase==='casino';setText(ui.pickup,points(state.finalScore!==null?state.finalScore:scoreFor(state).total)+' points');
@@ -1061,7 +1167,7 @@ function render() {
   ui.marker1.classList.toggle('spent',state.markers<2);ui.marker2.classList.toggle('spent',state.markers<1);
   setText(ui.hitStatus,state.phase==='crashed'?'GAME OVER':state.markers===0?'Next hit ends run':state.markers+' hit'+(state.markers===1?'':'s')+' to spare');
   setText(ui.wrenchStatus,'🔧 '+state.wrenches+'/4'+(state.repairReserve?' · REPAIR READY':''));
-  ui.progress.style.transform='scaleX('+(state.distance/distanceAt(RUN_SECONDS))+')';ui.arrival.hidden=state.phase!=='arrival';
+  ui.progress.style.transform='scaleX('+(state.distance/distanceAt(RUN_SECONDS,state.courseId))+')';ui.arrival.hidden=state.phase!=='arrival';
   const decision=state.phase==='finished'&&state.resultKind==='arrival';ui.finish.hidden=!decision;ui.casino.hidden=state.phase!=='casino';
   const final=authorizedTerminal&&(state.phase==='complete'||state.phase==='crashed'&&state.resultTime>=.45);ui.official.hidden=!final;
   if(decision){
@@ -1126,9 +1232,9 @@ function frame(now){
  frameId=0;
  if(startedAt!==null&&!document.hidden){
   if(['running','approach','arrival'].includes(state.phase)){
-   const target=Math.min(186,(serverAt+(now-receivedAt)-startedAt)/1000);
+   const target=Math.min(RUN_SECONDS,(serverAt+(now-receivedAt)-startedAt)/1000);
    let dt=Math.max(0,target-state.t);while(dt>1e-9&&['running','approach','arrival'].includes(state.phase)){const sub=Math.min(dt,1/120);step(state,sub);dt-=sub;}
-   if(state.t>186-1e-8&&state.phase==='arrival')step(state,186-state.t);
+   if(state.t>RUN_SECONDS-1e-8&&state.phase==='arrival')step(state,RUN_SECONDS-state.t);
   }
   if(['finished','crashed'].includes(state.phase)){state.resultTime+=lastFrame===null?0:Math.min(.1,(now-lastFrame)/1000);if(!endRequested){endRequested=true;send({kind:'state'});}}
   if(casino?.phase==='payout'&&payoutView)casino.wait=Math.max(0,payoutView.wait-(now-payoutView.at)/1000);

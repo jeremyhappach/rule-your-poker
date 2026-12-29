@@ -4,6 +4,7 @@ import path from "path";
 import { execSync } from "child_process";
 import { componentTagger } from "lovable-tagger";
 import { assertRun21AppTestEnvironment } from "./src/lib/run21/appTestEnvironment";
+import { riverText } from "./dev/river-city-run/riverText";
 import { run21LocalServer } from "./server/run21/plugin";
 import { hillCountryImport } from "./dev/hill-country/admin";
 
@@ -99,6 +100,7 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       react(),
+      riverText(),
       run21LocalServer(loadEnv(mode, process.cwd(), '')),
       mode === "development" && hillCountryImport(loadEnv(mode, process.cwd(), 'VITE_')),
       mode === "development" && componentTagger(),

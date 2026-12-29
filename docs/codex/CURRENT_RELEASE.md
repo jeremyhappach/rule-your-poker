@@ -1,3 +1,11 @@
+# River City Run · Main Street to Duck’s · December 29, 2026 · device smoke pending
+
+[Route, references, timing and checks](RIVER_MAIN_DUCKS.md) cover the third
+Arcade course. Check the downtown climb, One World on the right, Bradley on
+the left, the automatic right onto Farmington and Duck’s on the left.
+Allow about 4:06 through arrival. Try Bank Points and Play Video Poker
+on separate runs. Check Hold, Draw and the return to this course’s leaderboard.
+
 # P-Town Links · Spin, landing and putting · December 29, 2026 · device smoke pending
 
 New rounds use `terrain/4` after [activation](../../supabase/hill-country/activate-spin.sql).

@@ -1,4 +1,5 @@
-import {freshState,step,act,scoreFor,createCasino,beginDeal,blackjackAct,advanceCasino,nextDeal,leaveCasino,money} from './core.mjs';
+import {createPoker,pokerAction} from './poker.mjs';
+import {DUCKS_ID,courseClock,freshState,step,act,scoreFor,createCasino,beginDeal,blackjackAct,advanceCasino,nextDeal,leaveCasino,money} from './core.mjs';
 
 export const GAME='river-city-run', COURSE_ID='the-boat', RULESET='river-city-run/1';
 export const INPUT_GRACE_MS=2000;
@@ -14,14 +15,14 @@ export function createRun(id,owner,at,courseId=COURSE_ID){
 }
 function advanceRoad(road,target){
  if(!Number.isFinite(target)||target<road.t-1e-8)reject('stale_input');
- target=Math.min(186,target);
+ target=Math.min(courseClock(road.courseId).end,target);
  while(road.t<target-1e-9&&['running','approach','arrival'].includes(road.phase))step(road,Math.min(1/120,target-road.t));
  if(road.t<target&&['running','approach','arrival'].includes(road.phase))step(road,target-road.t);
 }
 function finalize(run,score){run.status='completed';run.score=money(score);run.deadline=null;run.road.finalScore=run.score;}
 function clockRun(run,at){
  if(run.road.phase==='crashed'){finalize(run,scoreFor(run.road).total);return;}
- if(run.road.phase==='finished'&&!run.casino){run.decisionAt??=run.startedAt+186000;run.deadline=run.decisionAt+300000;return;}
+ if(run.road.phase==='finished'&&!run.casino){run.decisionAt??=run.startedAt+courseClock(run.config.id).end*1000;run.deadline=run.decisionAt+300000;return;}
  if(run.casino){
   const c=run.casino;
   if(c.phase==='closed'){finalize(run,c.balance);return;}
@@ -37,7 +38,12 @@ export function recoverRun(input,at){
  if(!Number.isFinite(at)||at<r.updatedAt)reject('invalid_clock');
  if(r.casino){
   let remaining=(at-r.updatedAt)/1000;
-  while(remaining>1e-9&&!['betting','settled','closed'].includes(r.casino.phase)){
+  if(r.casino.game==='jacks'){
+   if(r.casino.phase==='payout'){
+    r.casino.wait=Math.max(0,r.casino.wait-remaining);
+    if(!r.casino.wait)r.casino.phase='closed';
+   }
+  }else while(remaining>1e-9&&!['betting','settled','closed'].includes(r.casino.phase)){
    if(r.casino.phase==='playing'&&r.casino.actionDelay<=0)break;
    const dt=Math.min(remaining,1/120);advanceCasino(r.casino,dt);remaining-=dt;
   }
@@ -67,12 +73,13 @@ export function applyIntent(input,intent,at,shoeFactory){
  if(intent.type==='bank'||intent.type==='inside'){
   if(r.road.phase!=='finished'||r.casino)reject('arrival_required');
   if(intent.type==='bank')finalize(r,scoreFor(r.road).total);
-  else{r.casino=createCasino(scoreFor(r.road).total);r.road.phase='casino';clockRun(r,at);}
+  else{r.casino=(r.config.id===DUCKS_ID?createPoker:createCasino)(scoreFor(r.road).total);r.road.phase='casino';clockRun(r,at);}
   return r;
  }
  const c=r.casino;if(!c)reject('casino_required');
  let accepted=false;
- if(intent.type==='deal'){
+ if(r.config.id===DUCKS_ID)accepted=pokerAction(c,intent,shoeFactory);
+ else if(intent.type==='deal'){
   if(typeof shoeFactory!=='function')reject('server_shoe_required');
   accepted=beginDeal(c,intent.wager,shoeFactory());
  }else if(['hit','stand','double'].includes(intent.type))accepted=blackjackAct(c,intent.type);
@@ -86,7 +93,7 @@ export function projectRun(input,at,revision=0){
  if(r.casino){
   delete r.casino.shoe;
   // Even the hidden rank is absent from the wire, not merely covered by a back.
-  if(!r.casino.holeRevealed&&r.casino.dealer.length>1)r.casino.dealer[1]={hidden:true};
+  if(r.casino.game!=='jacks'&&!r.casino.holeRevealed&&r.casino.dealer.length>1)r.casino.dealer[1]={hidden:true};
  }
  return {...r,serverAt:at,revision};
 }

@@ -7,7 +7,7 @@ for(const host of [origin,'https://ptown-poker.vercel.app']){const r=await fetch
 const auth=await login();let browser;const passed=[],errors=[],boards=[];
 const pass=s=>{passed.push(s);console.log('PASS '+s);};
 try{const actor=auth.clients[0];const api=async(body,token=actor.token)=>{const r=await fetch(origin+'/api/arcade',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({game:'river-city-run',...body})});return {status:r.status,body:await r.json()};};
-for(const courseId of ['the-boat','war-drive'])for(const window of ['30','all']){const r=await api({op:'leaderboard',courseId,window});assert.equal(r.status,200);assert.equal(r.body.courseId,courseId);assert.equal(r.body.admission,true);boards.push({window,courseId:r.body.courseId,count:r.body.rows.length});}
+for(const courseId of ['the-boat','war-drive','main-ducks'])for(const window of ['30','all']){const r=await api({op:'leaderboard',courseId,window});assert.equal(r.status,200);assert.equal(r.body.courseId,courseId);assert.equal(r.body.admission,true);boards.push({window,courseId:r.body.courseId,count:r.body.rows.length});}
 assert.equal((await api({op:'leaderboard',courseId:'future-course',window:'all'})).status,409);assert.equal((await api({op:'leaderboard',courseId:'the-boat',window:'all'},null)).status,401);pass('both production aliases, authenticated course-scoped boards, open admission, invalid course and unauthenticated denial');
 browser=await chromium.launch({channel:'msedge',headless:true});const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});await context.addInitScript(s=>localStorage.setItem('sb-xvhmbuppghwmwpwrkzao-auth-token',JSON.stringify(s)),actor.session);
 const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(20000);await page.goto(origin+'/arcade',{waitUntil:'domcontentloaded'});
@@ -28,5 +28,16 @@ await page.locator('.war-banner img').evaluate(async el=>{await el.decode();});
 assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
 await page.screenshot({path:'dev/river-city-run/evidence/production-war.png'});
 assert.deepEqual(errors,[]);pass('War Drive selection, artwork, both ranking windows and portrait layout');
+await page.getByRole('button',{name:/Courses/}).click();
+await page.getByRole('button',{name:'Select Main Street to Duck’s'}).click();
+await page.getByRole('heading',{name:'Main Street to Duck’s',exact:true}).waitFor();
+for(const label of ['All Time','Last 30 Days']){
+ await page.getByRole('button',{name:label,exact:true}).click();
+ await page.waitForFunction(()=>[...document.querySelectorAll('button')].some(b=>/^(Play|Resume)$/.test(b.textContent.trim())&&!b.disabled));
+}
+await page.locator('.ducks-banner img').evaluate(async el=>{await el.decode();});
+assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+await page.screenshot({path:'dev/river-city-run/evidence/production-ducks.png'});
+assert.deepEqual(errors,[]);pass('Main Street to Duck’s, artwork, both ranking windows and portrait layout');
 fs.writeFileSync('dev/river-city-run/evidence/production.json',JSON.stringify({sha,manifests,boards,passed,errors,gameplayWrites:0},null,2));
 }finally{await browser?.close();await auth.close();}

@@ -1,8 +1,8 @@
 import {GAME,COURSE_ID,RULESET,createRun,recoverRun,applyIntent,projectRun} from '../../src/lib/riverCityRun/authority.mjs';
-import {WAR_ID} from '../../src/lib/riverCityRun/core.mjs';
+import {WAR_ID,DUCKS_ID} from '../../src/lib/riverCityRun/core.mjs';
 import {shuffledShoe} from './shuffle.mjs';
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
-const known=id=>id===COURSE_ID||id===WAR_ID;
+const known=id=>id===COURSE_ID||id===WAR_ID||id===DUCKS_ID;
 const valid=r=>{
  if(r.game!==GAME||r.ruleset!==RULESET||!known(r.config?.id)||r.config.version!==RULESET||
    (r.state&&(r.state.config?.id!==r.config.id||(r.state.road?.courseId??COURSE_ID)!==r.config.id)))throw Error('arcade:wrong_game');
@@ -29,8 +29,8 @@ export async function riverOperation(rpc,actor,body,attempt=0){
  valid(row);
  if(body.op!=='action')return view(await synchronizeRiver(rpc,row,actor));
  const intent=body.intent;
- if(!intent||!['input','abandon','bank','inside','deal','hit','stand','double','again','leave'].includes(intent.type))throw Error('arcade:invalid_action');
- const normalized=intent.type==='input'?{type:'input',at:intent.at,direction:intent.direction,sequence:intent.sequence}:intent.type==='deal'?{type:'deal',wager:intent.wager}:{type:intent.type};
+ if(!intent||!['input','abandon','bank','inside','draw','deal','hit','stand','double','again','leave'].includes(intent.type))throw Error('arcade:invalid_action');
+ const normalized=intent.type==='input'?{type:'input',at:intent.at,direction:intent.direction,sequence:intent.sequence}:intent.type==='deal'?{type:'deal',wager:intent.wager}:intent.type==='draw'?{type:'draw',holds:intent.holds}:{type:intent.type};
  const fingerprint=JSON.stringify({runId:row.id,revision:body.revision,intent:normalized});
  if(row.receipt){if(row.receipt.run_id!==row.id||row.receipt.fingerprint!==fingerprint)throw Error('arcade:request_conflict');return view(await synchronizeRiver(rpc,row,actor));}
  if(intent.type==='input'){

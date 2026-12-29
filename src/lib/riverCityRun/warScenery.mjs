@@ -1,6 +1,12 @@
 // War Drive presentation only. Survey stations are ten meters apart, in local
 // east/north/up meters. Lateral setbacks are scaled to the three playable lanes.
-export function createWarScene({route,buildings,junctions,diamonds},art,draw){
+export function createWarScene(survey,art,draw){
+ return streetScene(survey,art,draw,null);
+}
+export function createMainScene(survey,art,draw,driveEnd){
+ return streetScene(survey,art,draw,driveEnd);
+}
+function streetScene({route,buildings,junctions,diamonds,sites,mainContinuation},art,draw,driveEnd){
  const {box,plane,polygon,worldText,glow,sprite}=draw;
  const signs=Object.fromEntries(Object.entries(art).map(([name,url])=>{
   const asset=new Image();asset.src=url;return [name,asset];
@@ -11,6 +17,7 @@ export function createWarScene({route,buildings,junctions,diamonds},art,draw){
   const a=route[i],b=route[i+1];
   return [a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u];
  };
+ let local=false;
  let eye,fx,fy,cos,sin,distance;
  const cache=new Map();
  function begin(s){
@@ -18,18 +25,25 @@ export function createWarScene({route,buildings,junctions,diamonds},art,draw){
   const a=model(s-10),b=model(s+10),len=Math.hypot(b[0]-a[0],b[1]-a[1]);
   fx=(b[0]-a[0])/len;fy=(b[1]-a[1])/len;
   // Once controls close, pan toward the south-facing view from the road.
-  const u=Math.min(1,Math.max(0,(s-2700)/22.5)),angle=u*u*(3-2*u)*Math.PI/2;
+  const u=Math.min(1,Math.max(0,(s-(driveEnd??2700))/22.5)),angle=u*u*(3-2*u)*Math.PI/2;
   cos=Math.cos(angle);sin=Math.sin(angle);
  }
  function project(x,y,z){
-  if(Math.abs(z)<3&&distance<=2700)return [x,y,z];
+  if(local)return [x,y,z];
+  if(Math.abs(z)<3&&distance<=(driveEnd??2700))return [x,y,z];
   let q=cache.get(z);
   if(!q){
    const p=model(distance+z),dx=p[0]-eye[0],dy=p[1]-eye[1];
-   q=[dx*fy-dy*fx,p[2]-eye[2],dx*fx+dy*fy];cache.set(z,q);
+   q=[dx*fy-dy*fx,p[2]-eye[2],dx*fx+dy*fy,1,0];
+   // Rotate each road slice about its own tangent on the Farmington turn.
+   if(sites){
+    const a=model(distance+z-6),b=model(distance+z+6),u=b[0]-a[0],v=b[1]-a[1],len=Math.hypot(u,v);
+    q[3]=(u*fx+v*fy)/len;q[4]=(v*fx-u*fy)/len;
+   }
+   cache.set(z,q);
   }
-  const right=x+q[0];
-  return [right*cos+q[2]*sin,y+q[1],q[2]*cos-right*sin];
+  const right=x*q[3]+q[0],ahead=q[2]+x*q[4];
+  return [right*cos+ahead*sin,y+q[1],ahead*cos-right*sin];
  }
  function sky(c,w,h,horizon){
   const g=c.createLinearGradient(0,0,0,horizon+26);
@@ -99,7 +113,7 @@ export function createWarScene({route,buildings,junctions,diamonds},art,draw){
   }
   box(0,6.5,z,6.4,1.32,.24,cream);
   box(0,6.57,z-.14,6.25,1.18,.1,['#116048','#298273','#123739']);
-  worldText(name,0,6.91,z-.28,.79,'#fffde2','Arial');
+  worldText(name,0,6.91,z-.28,sites?Math.min(.82,9/name.length):.79,'#fffde2','Arial');
  }
  // Facades use the measured center station and side. Compress the parking
  // setbacks for the cart's field of view, retaining room for the foreground.
@@ -261,5 +275,105 @@ export function createWarScene({route,buildings,junctions,diamonds},art,draw){
    block(b,z);
   }
  }
- return {begin,project,sky,roadside,car};
+ // The west leg is scenery only. Draw its independently surveyed coordinates
+ // in camera space so it continues straight as the cart turns north.
+ function westLeg(){
+  const surface=route[305][2]-eye[2]-.05;
+  const point=([x,y],offset)=>[(x-eye[0])*fy-(y+offset-eye[1])*fx,surface,(x-eye[0])*fx+(y+offset-eye[1])*fy];
+  local=true;
+  for(let i=1;i<mainContinuation.length;i++){
+   const a=mainContinuation[i-1],b=mainContinuation[i];
+   for(const [r,w,color] of [[-5.7,5.7,'#a89684'],[-4.4,4.4,'#313843'],[-.13,.13,'#d7b268']])
+    polygon([point(a,r),point(b,r),point(b,w),point(a,w)],color,-.05+r*.001);
+  }
+  local=false;
+ }
+ function mainStreet(){
+  const d=distance;
+  for(let at=Math.floor((d-25)/5)*5;at<d+185;at+=5){
+   const z=at-d;
+   for(const side of [-1,1]){
+    const park=at>3048&&side>0,woods=at>3270&&side<0&&at<3570;
+    const green=park||woods||at>2412&&at<3030||at>855&&at<1420;
+    const inTurn=Math.abs(at-3049)<24;
+    plane(side*4.32,side*(inTurn?13:65),z,z+5,-.11,green?'#44523f':'#534e50',-.3);
+    plane(side*4.36,side*5.7,z,z+5,-.03,park||woods?'#797251':'#ac9b89',-.1);
+    if(inTurn||at<0||junctions.some(([m,,dir])=>(!dir||dir===side)&&Math.abs(m-at)<10))continue;
+    if((park||woods)&&at%15===0){
+     const h=9+at/15%4;
+     sprite(signs.trees,side*(park&&at>3400?34:19),0,z,h*1.82,h);
+     if(woods||at<3370)tree(side*(8+at%4),z,at/5);
+    }else if(green&&at%30===0&&Math.abs(at-2412)>45&&at<3570)tree(side*7.2,z,at/5+side);
+    if(at%45===0&&!park&&!woods&&at<3030&&z<92&&Math.abs(at-2412)>36){
+     box(side*5.48,0,z,.12,5.8,.12,steel);
+     box(side*5.48,5.65,z,.42,.7,.42,cream);glow(side*5.48,6,z,1.35,.68);
+    }
+   }
+  }
+  for(const [at,name,side,,light] of junctions){
+   const z=at-d;if(z< -20||z>150)continue;
+   const span=light?6.5:3.3;
+   if(name==='Farmington Rd'){
+    // Main continues west at the signal. The playable strip follows the right arm.
+    westLeg();
+    if(z>10)signal(z-6,'Farmington Rd ↱');
+    continue;
+   }
+   plane(side>0?4.32:-39,side<0?-4.32:39,z-span,z+span,.013,'#424650',.035);
+   if(light){
+    for(const end of [-1,1]){
+     for(let i=-7;i<=7;i++)plane(i*.56-.17,i*.56+.17,z+end*span-.85,z+end*span+.85,.02,'#f3e7cd',.05);
+     plane(end*6,end*38,z-.11,z+.11,.017,'#e8b967',.04);
+    }
+    if(z+span>4)signal(z+span+1,name);
+   }else if(z<75){
+    const x=(side||1)*5.65;
+    box(x,0,z+4,.08,3.15,.08,steel);
+    box(x,2.74,z+4,3.2,.71,.13,['#15644d','#24866d','#0e3e34']);
+    worldText(name,x,2.94,z+3.88,.4,'#fff');
+   }
+  }
+  for(const [at,r,len,depth,id,levels] of buildings){
+   const z=at-d;if(z< -20||z>145)continue;
+   const side=Math.sign(r),w=Math.min(17,depth*.45),l=Math.min(42,len*.84);
+   const x=side*(Math.max(6.4,(Math.abs(r)-depth*.5)*.6)+w/2);
+   const h=levels?Math.min(35,levels*3.15):at<840?8+id%9:4+id%4;
+   const brick=['#aa7255','#936457','#76585b','#b69478','#835957','#886b64'][id%6];
+   box(x,0,z,w,h,l,[brick,'#5d5259','#684b4c']);
+   box(x,h,z,w+.17,.31,l+.15,['#513e42','#b39981','#846d63']);
+   if(z>82||Math.abs(r)>47)continue;
+   const edge=x-side*(w/2+.04);
+   for(let y=1;y<h-1;y+=3.22){
+    const glass=(id+Math.floor(y))%3===0?cream:['#374455','#636076','#44495a'];
+    box(x,y,z-l/2-.05,w*.72,1.43,.12,glass);
+    for(const k of [-1,0,1])box(edge,y,z+k*l*.285,.14,1.52,l*.18,glass);
+   }
+   if(at>1430&&at<2400&&Math.abs(r)<31)box(edge,2.85,z,1.3,.43,l*.8,['#623e46','#c2734a','#7a4244']);
+  }
+  // Face the illustrated frontages toward the camera. Ground the signs at
+  // their mapped station, with setbacks scaled for the three-lane view.
+  for(const [at,r,,name] of sites){
+   const z=at-d;if(z< -22||z>146)continue;
+   const side=Math.sign(r);
+   if(name==="Duck's"){
+    for(const dz of [-11,-5,4,10])sprite(signs.trees,-27,0,z+dz,21,13);
+    plane(-31,-5.72,z-13,z+12,.006,'#504b49',.04);
+    sprite(signs[name],-16,0,z,16,8);
+   }else if(name==='One World'){
+    sprite(signs[name],11.9,0,z,12,9.6);
+   }else if(name==='Harper Hall'){
+    sprite(signs[name],-16.4,0,z,21,18);
+    sprite(signs.gateway,-11.4,0,z-38,11.6,5.8);
+   }else{
+    const courthouse=name==='Courthouse',w=courthouse?24:11,h=courthouse?17:10;
+    const x=side*(6.4+w/2);
+    box(x,0,z,w,h,10,['#ad8669','#efc99a','#734f46']);
+    for(let y=1;y<h-1;y+=2.8)box(x,y,z-5.12,w*.91,1.6,.16,['#35414a','#81716c','#444455']);
+    const neon=courthouse?'#f8dfab':'#ffe48e';
+    box(x,3.22,z-5.5,w,2.25,1.58,courthouse?steel:['#842e2d','#fa9567','#7a3840']);
+    worldText(courthouse?'PEORIA COUNTY':name.toUpperCase(),x,3.85,z-6.4,1.55,neon,'Georgia');
+   }
+  }
+ }
+ return {begin,project,sky,roadside:sites?mainStreet:roadside,car};
 }

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="600" viewBox="0 0 700 600">
+<defs>
+<pattern id="brick" width="84" height="75" patternUnits="userSpaceOnUse"><path fill="#a36a53" d="M0 0h84v75H0z"/><path fill="#453847" d="M10 8h63v39H10z"/><path fill="#ffc682" d="M14 11h14v32H14zM53 11h16v32H53z"/><path fill="#e4c195" d="M0 49h84v5H0zM0 0h5v75H0z"/></pattern></defs>
+<path fill="url(#brick)" d="M9 40h680v552H9z"/><path fill="#cfa380" d="M0 31h699v13H0zM0 547h700v50H0z"/>
+<path fill="#874d42" d="M10 34h240v552H10z"/>
+<path fill="#f0ab71" d="M26 110h208v337H26z"/><circle cx="146" cy="235" r="79" fill="#df494b"/><path fill="#633653" d="M26 385 99 229l83 98 52-47v167H26z"/><path fill="#287174" d="M26 447v-53l48-43 65 44 95-68v120z"/>
+<path fill="#921d34" d="M5 486h686v81H5z"/><text x="348" y="546" text-anchor="middle" font-size="54" font-weight="bold" font-family="Georgia" fill="#fff5dd">Bradley University</text>
+</svg>

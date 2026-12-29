@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="300" viewBox="0 0 600 300">
+<defs><pattern id="brick" width="30" height="14" patternUnits="userSpaceOnUse"><path fill="#d0ad85" d="M0 0h30v14H0z"/><path stroke="#876849" d="M0 1h30M0 8h30M1 0v7M14 7v7"/></pattern><g id="pillar"><path fill="url(#brick)" d="M2 85h94v210H2z"/><path fill="#f3e1bb" stroke="#926d4a" stroke-width="4" d="M-2 88V12H100v76zM-8 105V89H105v16zM-9 294v-25h116v25z"/><g fill="#a62732" font-family="Georgia" font-weight="bold" text-anchor="middle"><text x="49" y="64" font-size="61">B</text><text x="49" y="81" font-size="12">EST. 1897</text></g></g></defs>
+<path fill="#b8a494" d="M2 299 227 195h146l225 104z"/>
+<use href="#pillar" x="16"/><use href="#pillar" x="487"/>
+<path fill="url(#brick)" d="M140 139h60v121h-60zM400 139h60v121h-60z"/><path fill="#523d2e" d="M145 151h50v61h-50zM405 151h50v61h-50z"/>
+</svg>

@@ -110,7 +110,70 @@ const boatLayout={COURSE,FORK,LIFT,PICKUPS};
 const warLayout={COURSE:warObstacles,PICKUPS:warPickups,
  FORK:{...FORK,reveal:40.7,truck:42.7,start:44.4*SPEED,end:47.2*SPEED,gapEnd:48.1*SPEED,pickup:45.85*SPEED},
  LIFT:{...LIFT,ramp:92*SPEED,start:93.2*SPEED,end:96.6*SPEED,gapEnd:98.3*SPEED,pickup:95.5*SPEED}};
+// The new route starts at Adams. Braking covers the last 22.5 m of 3,618 m.
+const DUCKS_ID='main-ducks';
+const standardClock={drive:DRIVE_SECONDS,arrival:ARRIVAL_SECONDS,end:RUN_SECONDS};
+const ducksClock={drive:239.7,arrival:242.7,end:245.7};
+function courseClock(id){return id===DUCKS_ID?ducksClock:standardClock;}
+
+// Distance-based crossings follow the survey. The remaining challenges are
+// arcade obstacles, grouped by block so sight lines stay open at both turns.
+const ducksLayout={
+ FORK:{...FORK,reveal:64.3,truck:66,start:68*SPEED,end:70.8*SPEED,gapEnd:71.7*SPEED,pickup:69.45*SPEED},
+ LIFT:{...LIFT,ramp:136*SPEED,start:137.2*SPEED,end:140.6*SPEED,gapEnd:142.3*SPEED,pickup:139.5*SPEED},
+ COURSE:Object.freeze([
+   ...[
+    // Downtown grid, then the climb past Glendale and Glen Oak
+    [5,0,'hurdle',5],[14,1,'beam',2],[22,0,'gap',8],[32,-1,'hurdle',6],
+    [37,0,'beam',3],[43,1,'gap',9],[52,0,'beam',3],[61,-1,'gap',11],
+    // West Bluff shops and Sheridan
+    [78,1,'beam',3],[84,0,'gap',12],[91,-1,'beam',3.2],[94,0,'hurdle',8],
+    [101,1,'gap',12],[110.6,0,'beam',3.5],[117,-1,'gap',12.5],[124,1,'hurdle',9],
+    [127,0,'beam',3.6],[132,-1,'gap',13],[145.3,0,'beam',3.6],[149,1,'hurdle',10],
+    [155,-1,'gap',13.5],
+    // Leave University clear, then the campus frontage
+    [165.8,0,'beam',3.8],[171,1,'gap',14],[178,-1,'hurdle',10],[181,0,'beam',4],
+    [187,-1,'gap',14],[194.4,1,'beam',4.3],[198,0,'hurdle',9],
+    // Turn north, descend beside the park, then follow the bend west
+    [208,-1,'beam',4.1],[211.3,0,'gap',14.5],[216.6,1,'beam',4.3],
+    [224.5,0,'gap',15],[228,1,'beam',4.5],[235,-1,'gap',15.5]
+   ].flatMap(([at,lane,kind,len],i)=>lanes.map(x=>x===lane
+     ?roadblock('main'+i,kind,at,x,len,{mandatory:true})
+     :roadblock('main'+i+'-guard'+x,'truck',at,x,9))),
+   ...[[2.8,0],[11.4,0],[25,1],[34.4,0],[40,1],[49.8,-1],[59,0],[74,0],[81,1],
+       [88,-1],[96,1],[104,0],[113.5,-1],[122.5,0],[130,-1],[144,0],[152,0],
+       [168,1],[176.3,0],[184,-1],[196.3,0],[213.6,1],[226.3,1],[237.5,0]]
+    .flatMap(([at,open],i)=>lanes.filter(x=>x!==open).map(x=>roadblock('swerve'+i+':'+x,i%3?'barrier':'boulder',at,x,4))),
+   ...[[140.8,1,-1],[282.3,-1,1],[422,1,-1],[705.6,1,-1],[847.3,-1,1],[1604.8,1,-1],[2864.8,-1,1]]
+    .map(([m,lane,cross],i)=>roadblock('grid'+i,'traffic',m/SPEED,lane,2,{cross})),
+   ...[[17,1],[39,-1],[55,1],[76,-1],[98,0],[115.2,1],[146.8,-1],[173,1],[189,0],[206,1],[222,-1],[233,1]]
+    .map(([at,lane],i)=>roadblock('car'+i,'traffic',at,lane,5,{speed:4+i%3})),
+   ...[[7,-1],[30,1],[63.5,0],[83,-1],[109,1],[135,0],[154,1],[185.5,0],[215,-1],[230,0]]
+    .map(([at,lane],i)=>roadblock('slick'+i,'slick',at,lane,10)),
+   ...[[19,-1],[54,-1],[86.5,1],[118.8,0],[151,-1],[183,1],[219,0]]
+    .map(([at,lane],i)=>roadblock('arm'+i,'gate',at,lane,7,{offset:0})),
+   roadblock('fork-truck','truck',66,0,5),roadblock('fork-beam','beam',68,-1,.8),
+   roadblock('loading-divider','divider',139,0,110),
+   roadblock('ground-low','beam',138.1,-1,3.8),roadblock('ground-gap','gap',140.25,-1,12),
+   roadblock('upper-low','beam',138.6,1,3.8,{base:2.2}),
+   ...[120.8,174.8,231.5].flatMap((at,i)=>[
+    roadblock('split'+i,'divider',at,0,26),roadblock('low'+i,'beam',at,-1,4),
+    roadblock('leap'+i,'gap',at,1,12+i)])
+ ].sort((a,b)=>a.at-b.at)),
+ PICKUPS:Object.freeze([
+   ...[[7,0],[24,-1],[45,0],[63,1],[80,0],[98,-1],[113,1],[134,0],[152,0],[170,0],[193,-1],[210,1],[222,0],[237.5,0]]
+    .map(([at,lane],i)=>({id:'repair'+i,kind:'wrench',at,lane,choice:'route'+at})),
+   ...[[5,0,250,1],[12,1,200],[22,0,350,1],[34.4,0,250],[45,1,450],[56.5,-1,400],
+       [73,0,350],[80,1,400],[94,0,550,1.4],[98,1,500],[110.6,0,250],
+       [120.8,1,1200,1.6],[120.8,-1,350],[132,-1,500,1.2],[139.5,-1,600],[149,1,650,1],
+       [158,0,500],[163,0,300],[174.8,1,1400,1.8],[174.8,-1,400],[193,1,500],
+       [201,0,500],[205,0,350],[211.3,0,750,1.5],[220,1,450],
+       [231.5,1,1600,1.8],[231.5,-1,500],[235,-1,750,1.5],[238.6,0,450]]
+    .map(([at,lane,value,minHeight=0],i)=>({id:'points'+i,kind:'bag',at,lane,value,minHeight,choice:at===139.5?'loading':'route'+at}))
+ ])
+};
 function layoutFor(id='the-boat'){
+ if(id===DUCKS_ID)return ducksLayout;
  if(id===WAR_ID)return warLayout;
  if(id==='the-boat')return boatLayout;
  throw Error('arcade:invalid_course');
@@ -125,7 +188,8 @@ function obstacleZ(o,t){return o.at*SPEED+(o.speed||0)*(t-o.at);}
 function gatePose(o,t){const a=(1-Math.cos((t-o.at+o.offset)*Math.PI*2/3))*.5*Math.PI/2;const x=o.lane*LANE_WIDTH-1.24;return {a,x,z:o.at*SPEED,tx:x+2.48*Math.cos(a),tz:o.at*SPEED+2.48*Math.sin(a)};}
 function gateCollision(o,s){const g=gatePose(o,s.t),dx=g.tx-g.x,dz=g.tz-g.z;const u=Math.max(0,Math.min(1,((s.x-g.x)*dx+(s.distance-g.z)*dz)/(dx*dx+dz*dz)));return Math.hypot(s.x-g.x-u*dx,s.distance-g.z-u*dz)<.62;}
 
-function distanceAt(t) {
+function distanceAt(t,id) {
+  const {drive:DRIVE_SECONDS}=courseClock(id);
   if(t<=DRIVE_SECONDS) return t*SPEED;
   const u=Math.min(1,(t-DRIVE_SECONDS)/STOP_SECONDS);
   return DRIVE_SECONDS*SPEED+SPEED*STOP_SECONDS*(u-u*u*u+.5*u*u*u*u);
@@ -151,7 +215,7 @@ function collectPickup(s,p) {
 
 function freshState(courseId='the-boat') {
   const {COURSE}=layoutFor(courseId);
-  return { ...(courseId===WAR_ID?{courseId}:{}), skidUntil:-1,skidStart:-1,skidEvents:[], phase: 'ready', t: 0, distance:0, hitCount:0, markers:2, wrenches:0, routeChoices:{}, liftEntry:'pending',liftExit:'pending',liftOn:false,liftJump:-10, repairReserve:false, money:0, collectLabel:'', collectUntil:-1, finalScore:null, recoveryUntil:-1, hitEvents:[], collected:[], resultKind:null, resultTime:0, lane: 0, x: 0, moveFrom: 0, moveStart: -10,
+  return { ...(courseId!=='the-boat'?{courseId}:{}), skidUntil:-1,skidStart:-1,skidEvents:[], phase: 'ready', t: 0, distance:0, hitCount:0, markers:2, wrenches:0, routeChoices:{}, liftEntry:'pending',liftExit:'pending',liftOn:false,liftJump:-10, repairReserve:false, money:0, collectLabel:'', collectUntil:-1, finalScore:null, recoveryUntil:-1, hitEvents:[], collected:[], resultKind:null, resultTime:0, lane: 0, x: 0, moveFrom: 0, moveStart: -10,
     jumpStart: -10, duckStart: -10, feedbackUntil: -1, actionUntil: -1, actionLabel: '',
     outcomes: COURSE.map(() => 'pending'), inputs: [], airborne: false, groundHeight: 0, jumpBase: 0,
     platformEntry: 'pending', platformExit: 'pending', entryJumpStart: -10, exitJumpStart: -10,
@@ -251,7 +315,8 @@ function stepPlatform(s) {
 function step(s, dt) {
   if(s.phase==='crashed' || s.phase==='finished') { s.resultTime+=dt; return; }
   if(!['running','approach','arrival'].includes(s.phase)) return;
-  s.t=Math.min(RUN_SECONDS,s.t+dt); s.distance=distanceAt(s.t);
+  const {drive:DRIVE_SECONDS,arrival:ARRIVAL_SECONDS,end:RUN_SECONDS}=courseClock(s.courseId);
+  s.t=Math.min(RUN_SECONDS,s.t+dt); s.distance=distanceAt(s.t,s.courseId);
   const p=Math.min(1,(s.t-s.moveStart)/.23), eased=p*p*(3-2*p);
   s.x=s.moveFrom+(s.lane*LANE_WIDTH-s.moveFrom)*eased;
   if(s.phase==='running') {
@@ -363,4 +428,4 @@ function advanceCasino(c,dt){
 function nextDeal(c){if(c.phase!=='settled'||c.deals>=3||c.balance<=0)return false;c.phase='betting';c.draftBet=0;c.hands=[];c.dealer=[];c.notice='';c.banner='';c.fx=null;c.fixtureName='';c.lastMessage='Place your chips.';return true;}
 function leaveCasino(c){if(!['betting','settled'].includes(c.phase))return false;c.phase='closed';c.reason='leave';return true;}
 
-export { WAR_ID, layoutFor, obstacleX, obstacleZ, gatePose, gateCollision, distanceAt, scoreFor, collectPickup, freshState, jumpHeight, isDucking, act, hit, stepPlatform, step, swipeDirection, handValue, shuffledShoe, createCasino, event, makeHand, blackjackActions, startDealer, nextHand, settleDeal, startHandPayout, beginDeal, blackjackAct, advanceCasino, nextDeal, leaveCasino, RUN_SECONDS, SPEED, LANE_WIDTH, JUMP_SECONDS, DUCK_SECONDS, RECOVERY_SECONDS, DRIVE_SECONDS, STOP_SECONDS, ARRIVAL_SECONDS, LANDMARK_OFFSET, GANTRY_OPENING, GANTRY_TOP, CHALLENGES, CHICANES, GATES, COURSE, FORK, FORK_REWARD, LIFT, LIFT_REWARD, PICKUPS, money, points, cardValue };
+export { DUCKS_ID, courseClock, WAR_ID, layoutFor, obstacleX, obstacleZ, gatePose, gateCollision, distanceAt, scoreFor, collectPickup, freshState, jumpHeight, isDucking, act, hit, stepPlatform, step, swipeDirection, handValue, shuffledShoe, createCasino, event, makeHand, blackjackActions, startDealer, nextHand, settleDeal, startHandPayout, beginDeal, blackjackAct, advanceCasino, nextDeal, leaveCasino, RUN_SECONDS, SPEED, LANE_WIDTH, JUMP_SECONDS, DUCK_SECONDS, RECOVERY_SECONDS, DRIVE_SECONDS, STOP_SECONDS, ARRIVAL_SECONDS, LANDMARK_OFFSET, GANTRY_OPENING, GANTRY_TOP, CHALLENGES, CHICANES, GATES, COURSE, FORK, FORK_REWARD, LIFT, LIFT_REWARD, PICKUPS, money, points, cardValue };

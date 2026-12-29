@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="400" viewBox="0 0 800 400">
+<defs>
+ <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#172f45"/><stop offset=".45" stop-color="#994d42"/><stop offset="1" stop-color="#ffc054"/></linearGradient>
+ <pattern id="wall" width="13" height="5" patternUnits="userSpaceOnUse"><path fill="#252831" d="M0 0h13v5H0z"/><path stroke="#3f3b3e" stroke-width="3" d="M1 0v5"/></pattern>
+ <pattern id="roof" width="26" height="4" patternUnits="userSpaceOnUse"><path fill="#ebd8b0" d="M0 0h26v4H0z"/><path stroke="#9a9283" stroke-width="3" d="M1 0v4"/></pattern>
+ <pattern id="rail" width="12" height="16" patternUnits="userSpaceOnUse"><path fill="#af5029" d="M0 0h12v16H0z"/><path stroke="#ffac55" stroke-width="3" d="M0 1h12"/><path stroke="#4d2824" stroke-width="2" d="M0 15h12"/></pattern>
+ <g id="pane"><rect width="101" height="103" fill="url(#glass)" stroke="#0e1722" stroke-width="11"/><path stroke="#1f252b" stroke-width="6" d="M0 33h101M50 0v103"/><path stroke="#ffe09e" stroke-width="4" d="M-7 113h115"/></g>
+</defs>
+<path fill="#101b24" d="M0 386h800v14H0z"/><path fill="url(#wall)" d="M19 134h762v253H19z"/>
+<path fill="url(#roof)" stroke="#161e27" stroke-width="8" d="M7 132 406 10l384 122v14H7z"/>
+<path fill="none" stroke="#fff2c7" stroke-width="6" d="M8 129 406 7l385 122"/>
+<path fill="none" stroke="#ffc264" stroke-width="5" stroke-dasharray="2 18" stroke-linecap="round" d="M22 154q83 38 166 0t166 0t166 0t166 0l84 2"/>
+<g transform="translate(216 80)"><rect fill="#fff4d7" width="104" height="61"/><path stroke="#b7373e" stroke-width="5" d="M0 3h104M0 12h104M0 21h104M0 30h104M0 39h104M0 48h104M0 57h104"/><path fill="#23416a" d="M0 0h45v33H0z"/><path stroke="#fff5dc" stroke-dasharray="2 6" stroke-width="3" d="M5 6h37M5 15h37M5 24h37"/></g>
+<use href="#pane" x="64" y="220"/><use href="#pane" x="445" y="220"/><use href="#pane" x="610" y="220"/>
+<path fill="#1e2530" stroke="#f4deb3" stroke-width="7" d="M224 387V206h169v181z"/><path fill="url(#glass)" stroke="#070d1b" stroke-width="8" d="M245 221h60v93h-60zM315 221h58v93h-58z"/>
+<path fill="#0d1524" d="M202 203h213l-25-21H228z"/><circle cx="365" cy="334" r="6" fill="#fff1ac"/>
+<path fill="#17365d" stroke="#11213c" stroke-width="4" d="M531 194l-23 103h46zM692 187l-23 110h46z"/>
+<path fill="url(#rail)" stroke="#46201d" stroke-width="5" d="M414 298h370v92H414z"/><path stroke="#efaa5c" stroke-width="7" d="M415 298h370"/>
+<circle cx="426" cy="100" r="91" fill="#0b1721" stroke="#fff4d3" stroke-width="6"/>
+<g fill="#fff6d6" text-anchor="middle" font-family="Georgia,serif" font-weight="bold">
+<path d="M394 51q16-5 27 1l-7-21 18 14 16-14-7 23 20-3-31 14z"/>
+<text x="425" y="128" font-size="87" font-style="italic" stroke="#101921" stroke-width="12" paint-order="stroke">Duck’s</text>
+<text x="426" y="161" font-size="14" letter-spacing="3">ON FARMINGTON</text></g>
+<rect x="603" y="124" width="120" height="86" fill="#ffedc8" stroke="#292431" stroke-width="7"/><text x="663" y="158" font-family="Georgia" font-weight="bold" font-style="italic" text-anchor="middle" font-size="28" fill="#282636">Duck’s</text><text x="663" y="190" font-family="Arial" font-weight="bold" text-anchor="middle" font-size="17" fill="#382820">OPEN AT 6AM</text>
+</svg>

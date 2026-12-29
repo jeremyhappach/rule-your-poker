@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="480" viewBox="0 0 600 480">
+<defs>
+<pattern id="brick" width="29" height="18" patternUnits="userSpaceOnUse"><path fill="#9c503c" d="M0 0h29v18H0z"/><path stroke="#c17b52" fill="none" d="M0 0h29M0 9h29M1 0v9M15 9v9"/></pattern>
+<linearGradient id="pane" x2="0" y2="1"><stop stop-color="#233341"/><stop offset=".6" stop-color="#806058"/><stop offset="1" stop-color="#ffc972"/></linearGradient>
+<g id="window"><rect width="82" height="142" fill="url(#pane)" stroke="#251f24" stroke-width="9"/><path stroke="#221f25" stroke-width="5" d="M0 52h82M42 0v142"/><path stroke="#d5af7b" stroke-width="10" d="M-12 147H93"/></g></defs>
+<path fill="url(#brick)" d="M27 25 258 0l317 42v434H27z"/><path fill="#714132" d="M258 0 577 42v435H258z" opacity=".4"/>
+<path stroke="#4a3433" stroke-width="14" fill="none" d="M21 31 258 7l322 42"/>
+<use href="#window" x="63" y="61"/><use href="#window" x="183" y="53"/><use href="#window" x="319" y="60"/><use href="#window" x="449" y="73"/>
+<path fill="#22212a" d="M20 260h564v220H20z"/><path fill="url(#pane)" stroke="#090e19" stroke-width="10" d="M42 333h126v116H42zM206 308h110v162H206zM346 330h219v123H346z"/>
+<path fill="#14141d" stroke="#493936" stroke-width="3" d="M3 270 245 186l352 84v66L245 306 3 335z"/>
+<path stroke="#ffda8f" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 19" fill="none" d="M15 337 245 309l336 30"/>
+<g fill="#fff2cb" font-family="Georgia" text-anchor="middle" font-weight="bold"><text x="299" y="283" font-size="68">One World</text><text x="473" y="316" font-size="25">Coffee</text><text x="99" y="316" font-size="24">Lunch</text></g>
+<path stroke="#16141b" stroke-width="9" d="M105 334v113M387 337v114M513 339v109"/><path stroke="#ffefb6" stroke-width="6" d="M296 402v32"/>
+</svg>

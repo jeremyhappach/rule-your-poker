@@ -11,7 +11,7 @@ import presentation from '@/lib/riverCityRun/presentation.txt?raw';
 import coreUrl from '@/lib/riverCityRun/core.mjs?url';
 import './riverCityRun.css';
 
-import survey from '@/lib/riverCityRun/warSurvey.json';
+import survey from '@/lib/riverCityRun/warSurvey.json?raw';
 import scenery from '@/lib/riverCityRun/warScenery.mjs?url';
 import crusens from '@/lib/riverCityRun/crusens.svg?inline';
 import marquee from '@/lib/riverCityRun/crusensMarquee.svg?inline';
@@ -20,18 +20,41 @@ import alwan from '@/lib/riverCityRun/alwan.svg?inline';
 import leonardos from '@/lib/riverCityRun/leonardos.svg?inline';
 import leonardosSign from '@/lib/riverCityRun/leonardosSign.svg?inline';
 import walgreens from '@/lib/riverCityRun/walgreens.svg?inline';
+import mainSurvey from '@/lib/riverCityRun/mainSurvey.json?raw';
+import ducks from '@/lib/riverCityRun/ducks.svg?inline';
+import oneWorld from '@/lib/riverCityRun/oneWorld.svg?inline';
+import gateway from '@/lib/riverCityRun/goldin.svg?inline';
+import harper from '@/lib/riverCityRun/harper.svg?inline';
+import {payouts} from '@/lib/riverCityRun/poker.mjs';
 import trees from '@/lib/riverCityRun/warTrees.svg?inline';
 
 const warArt={Crusens:crusens,"Emo's":emos,"Alwan & Sons":alwan,LaGondola:leonardos,Walgreens:walgreens,marquee,leonardosSign,trees};
-const courses={'the-boat':'The Boat','war-drive':'War Drive to Crusens'} as const;
+const mainArt={"Duck's":ducks,"One World":oneWorld,"Harper Hall":harper,gateway,trees};
+const courses={'the-boat':'The Boat','war-drive':'War Drive to Crusens','main-ducks':'Main Street to Duck’s'} as const;
 type Course=keyof typeof courses;
 const initialCourse=new URLSearchParams(location.search).get('course');
 function gameDocument(course:Course){
- const war=course==='war-drive';
+ const war=course==='war-drive',main=course==='main-ducks';
  const html=presentation.replace('__CORE_URL__',new URL(coreUrl,location.origin).href)
   .replace(/__COURSE_ID__/g,course)
-  .replace('__SCENERY__',()=>war?`import {createWarScene} from '${new URL(scenery,location.origin).href}';
-const street=createWarScene(${JSON.stringify(survey)},${JSON.stringify(warArt)},{box,plane,polygon,worldText,glow,sprite});`:'const street=null;');
+  .replace('__SCENERY__',()=>war||main?`import {${main?'createMainScene':'createWarScene'} as makeScene} from '${new URL(scenery,location.origin).href}';
+const street=makeScene(${main?mainSurvey:survey},${JSON.stringify(main?mainArt:warArt)},{box,plane,polygon,worldText,glow,sprite},DRIVE_SECONDS*SPEED);`:'const street=null;');
+ if(main){
+  const paytable=payouts.slice(1).reverse().map(([name,rate])=>`<div><span>${name}</span><b>${rate}×</b></div>`).join('');
+  return html.replace('<body>','<body class="war ducks">')
+   .replace(/<div class="felt">[\s\S]*?<div class="player-bank">/,`<div class="machine">
+    <div class="rates">${paytable}</div><div id="pokerCards"></div><strong id="pokerStatus" role="status"></strong>
+   </div><div class="player-bank">`)
+   .replace(/<details class="rules">[\s\S]*?<\/details>/,'')
+   .replace(/Par-A-Dice/g,'Duck’s').replace('PAR-A-DICE','DUCK’S')
+   .replace('East Peoria · Illinois River','2016 W Farmington Rd').replace('The Boat / Peoria','Main Street / Peoria')
+   .replace('3 minute drive','4 minute drive').replace('One bridge.','Main Street.').replace('across the river','up Main Street')
+   .replace('Three-lane bridge','Main Street to Duck’s').replace('Go inside and play?','Made it to Duck’s!')
+   .replace('Go Inside','Play Video Poker').replace('Bank &amp; Leave','Bank Points')
+   .replace('The night isn’t over.','Jacks or Better').replace('Duck’s blackjack','Duck’s video poker')
+   .replace('Up to 3 blackjack deals · risk any or all of your points','Jacks or Better · Up to 3 deals · Points only')
+   .replace('The casino stays closed.','Video poker stays closed.');
+ }
  if(!war)return html;
  return html.replace('<body>','<body class="war">')
   .replace(/<div class="dealer-portrait"[\s\S]*?<div class="dealer-hand">/,'<div class="machine-brand">◆ CRUSENS ◆</div><div class="dealer-hand">')
@@ -46,11 +69,14 @@ type Row={runId:string;name:string;score:number;rank:number;completedAt:string};
 type Board={courseId:string;rows:Row[];personalBest:number|null;self:Row|null;activeRun:string|null;admission:boolean};
 type View={id:string;config:{id:Course};revision:number;status:string;serverAt:number;deadline:number|null;score:number;road:{phase:string};casino?:unknown};
 const points=(n:number)=>n.toLocaleString(undefined,{maximumFractionDigits:2});
+function DucksBanner(){
+ return <span className="war-banner ducks-banner"><span><small>PEORIA &nbsp; / &nbsp; 4 MIN DRIVE</small><b>MAIN ST.</b>TO DUCK’S</span><img src={ducks} alt="Duck’s on Farmington Road"/></span>;
+}
 function WarBanner(){
  return <span className="war-banner"><span><small>PEORIA &nbsp; / &nbsp; US 150 WEST</small><b>WAR DRIVE</b>TO CRUSENS</span><img src={crusens} alt="Crusens War Drive"/></span>;
 }
 export function RiverCityRunPage({userId,request=requestDefault,lobbyPath='/arcade',restricted=false}:{userId:string;request?:<T>(body:object)=>Promise<T>;lobbyPath?:string;restricted?:boolean}){
- const [course,setCourse]=useState<Course>(initialCourse==='war-drive'?'war-drive':'the-boat');
+ const [course,setCourse]=useState<Course>(initialCourse==='main-ducks'?'main-ducks':initialCourse==='war-drive'?'war-drive':'the-boat');
  const title=courses[course],war=course==='war-drive';
  const [screen,setScreen]=useState<'courses'|'board'|'game'>(initialCourse===course?'board':'courses'),[period,setPeriod]=useState<'30'|'all'>('30'),[board,setBoard]=useState<Board|null>(null),[view,setView]=useState<View|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[confirm,setConfirm]=useState(false);
  const iframe=useRef<HTMLIFrameElement>(null),current=useRef<View|null>(null),queue=useRef(Promise.resolve()),alive=useRef(true),serial=useRef(0),generation=useRef(0),audioStops=useRef(new Set<()=>void>());
@@ -92,8 +118,10 @@ export function RiverCityRunPage({userId,request=requestDefault,lobbyPath='/arca
   {error&&<div role="alert" className="river-error">{error}<button onClick={()=>void refresh()}>Reconnect</button></div>}
   {screen==='courses'&&<section className="river-courses"><p className="eyebrow">P-Town Originals</p><h1>River City Run</h1><h2>Select a Course</h2><button className="river-course-tile" onClick={()=>choose('the-boat')} aria-label="Select The Boat"><img src="/river-city-run/the-boat.png" width="1466" height="564" alt="The Boat"/></button><p>Cross the river to Par-A-Dice for blackjack.</p>
    <button className="river-course-tile war-tile" onClick={()=>choose('war-drive')} aria-label="Select War Drive to Crusens"><WarBanner/></button>
-   <p>Head west past Emo’s and try video blackjack at Crusens.</p></section>}
-  {screen==='board'&&<section className="river-board">{war?<WarBanner/>:<img className="river-landmark" src="/river-city-run/the-boat-waterfront.png" alt="Illuminated Par-A-Dice waterfront and white riverboat, with Peoria across the river"/>}<div className="river-board-content"><p className="eyebrow">River City Run · Leaderboard</p><h1>{title}</h1><div className="river-board-actions"><ArcadeInfo game="river-city-run" name={title} triggerLabel="Rules"/><button className="river-primary" disabled={busy||board?.courseId!==course||!board?.admission} onClick={launch}>{board?.activeRun?'Resume':view?.config.id===course&&view.status==='completed'?'Play Again':'Play'}</button></div>
+   <p>Head west past Emo’s and try video blackjack at Crusens.</p>
+   <button className="river-course-tile war-tile" onClick={()=>choose('main-ducks')} aria-label="Select Main Street to Duck’s"><DucksBanner/></button>
+   <p>Climb Main past Bradley, turn onto Farmington and play video poker at Duck’s.</p></section>}
+  {screen==='board'&&<section className="river-board">{course==='main-ducks'?<DucksBanner/>:war?<WarBanner/>:<img className="river-landmark" src="/river-city-run/the-boat-waterfront.png" alt="Illuminated Par-A-Dice waterfront and white riverboat, with Peoria across the river"/>}<div className="river-board-content"><p className="eyebrow">River City Run · Leaderboard</p><h1>{title}</h1><div className="river-board-actions"><ArcadeInfo game="river-city-run" name={title} triggerLabel="Rules"/><button className="river-primary" disabled={busy||board?.courseId!==course||!board?.admission} onClick={launch}>{board?.activeRun?'Resume':view?.config.id===course&&view.status==='completed'?'Play Again':'Play'}</button></div>
    {view?.config.id===course&&view.status==='completed'&&<p className="river-completed">Final score <strong>{points(view.score)} points</strong></p>}
    <section className="river-rankings" aria-label={title+' leaderboard'}><div className="river-periods">{(['30','all'] as const).map(p=><button key={p} aria-pressed={period===p} onClick={()=>setPeriod(p)}>{p==='30'?'Last 30 Days':'All Time'}</button>)}</div>{!board||board.courseId!==course?<p>Loading scores…</p>:<><table className="arcade-score-table"><thead><tr><th>Rank</th><th>Player</th><th>Achieved</th><th>Points</th></tr></thead><tbody>{board.rows.map(row=><tr key={row.runId}><td>{row.rank}</td><td>{row.name}</td><td><AchievementTime completedAt={row.completedAt}/></td><td>{points(row.score)}</td></tr>)}</tbody></table>{!board.rows.length&&<p>No completed runs in this period.</p>}<p>Personal best: {board.personalBest===null?'No completed run':points(board.personalBest)+' points'}</p></>}</section>
   </div></section>}
