@@ -116,14 +116,18 @@ if(process.argv.includes('--atomic')){
   exception when sqlstate 'PT001' then null;end;`)
 }
 console.log("begin; set local lock_timeout='1500ms'; set local statement_timeout='30s';")
-const spin=process.argv.includes('--spin')
+const putting=process.argv.includes('--putting')
+const spin=putting||process.argv.includes('--spin')
 if(spin||process.argv.includes('--wind')){
   assert(!disc&&process.argv.includes('--atomic'))
-  if(process.argv.includes('--candidate'))console.log(readFileSync(spin?
+  if(process.argv.includes('--candidate'))console.log(readFileSync(putting?
+    'supabase/migrations/20261229033651_links_putting_break.sql':spin?
     'supabase/migrations/20261229005715_links_spin.sql':'supabase/migrations/20261227230518_links_wind_elevation.sql','utf8'))
   console.log(`do $pin$ begin
     if exists(select from information_schema.columns where table_schema='private' and table_name='links_admission' and column_name='ball_spin')
     then update private.links_admission set ball_spin=false where singleton; end if;
+    if exists(select from information_schema.columns where table_schema='private' and table_name='links_admission' and column_name='putting_break')
+    then update private.links_admission set putting_break=false where singleton; end if;
   end $pin$;`)
   console.log(`
     update private.links_admission set wind_elevation=false,terrain_flight=true where singleton;
@@ -141,7 +145,7 @@ if(spin||process.argv.includes('--wind')){
         or has_function_privilege('authenticated','private.links_saved_flight(jsonb)','execute')
       then raise exception 'Links admission or recovery changed'; end if;
       foreach invalid in array array[
-        jsonb_set(current_flight,'{flight,version}','"terrain/5"'),
+        jsonb_set(current_flight,'{flight,version}','"terrain/6"'),
         current_flight #- '{flight,seed}',current_flight #- '{flight,version}',
         jsonb_set(current_flight,'{flight,mph}','20')
       ] loop
@@ -167,7 +171,20 @@ if(spin||process.argv.includes('--wind')){
       then raise exception 'spin admission changed existing flights'; end if;
     end $spin$;
   `)
-  sql=sql.replaceAll("'terrain/2'",spin?"'terrain/4'":"'terrain/3'")
+  if(putting)console.log(`
+    do $putting$
+    declare saved jsonb:=private.links_new_flight(); fresh jsonb;
+    begin
+      update private.links_admission set putting_break=true where singleton;
+      fresh:=private.links_new_flight();
+      if fresh#>>'{flight,version}' is distinct from 'terrain/5'
+        or saved#>>'{flight,version}' is distinct from 'terrain/4'
+        or private.links_saved_flight(saved) is distinct from saved
+        or private.links_saved_flight(fresh) is distinct from fresh
+      then raise exception 'putting admission changed existing flights'; end if;
+    end $putting$;
+  `)
+  sql=sql.replaceAll("'terrain/2'",putting?"'terrain/5'":spin?"'terrain/4'":"'terrain/3'")
 }
 console.log(sql)
 console.log("rollback; select 'PASS' as shot_integrity, count(*) as leaked_users from public.profiles where username like 'Links proof %';")

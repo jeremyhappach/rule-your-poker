@@ -1,3 +1,18 @@
+# P-Town Links · Gentler putting · December 29, 2026 · device smoke pending
+
+New rounds and practice use 30% less sideways break on the green. Uphill
+and downhill pace, cup capture, spin and non-putt rollout are unchanged.
+Saved rounds keep their original physics. The lighter grid shows stationary
+downhill arrows, with longer arrows on steeper ground.
+
+Across 571 straight 10-foot trials on all four courses, median sideways
+travel dropped from 19.1 to 13.6 inches. Both hosted rollback checks passed.
+After verifying the production bundle supports `terrain/5`, enable new
+rounds with [activate-putting-break.sql](../../supabase/hill-country/activate-putting-break.sql).
+On device, try a 10–20 foot sidehill putt in a fresh round, compare the
+arrows in Player View and Breaks, then check a saved round resumes.
+Checkpoint `links-putting-break-20261229`.
+
 # River City Run · Downtown and Washington School · December 29, 2026 · device smoke pending
 
 [Main Street to Duck’s](RIVER_MAIN_DUCKS.md) adds six illustrated downtown

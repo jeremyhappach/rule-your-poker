@@ -24,8 +24,10 @@ await page.addInitScript(()=>{
   const marker=document.createElement('canvas').getContext('2d')
   marker.strokeStyle='#eeffddbc'
   window.grids=0
+  window.arrows=0
   CanvasRenderingContext2D.prototype.stroke=function(...args){
     if(args[0] instanceof Path2D&&this.strokeStyle===marker.strokeStyle)window.grids++
+    if(args[0] instanceof Path2D&&this.strokeStyle==='#fffde1')window.arrows++
     return stroke.apply(this,args)
   }
 })
@@ -71,8 +73,10 @@ const tapView=async(id,expected)=>{
   await page.waitForFunction(label=>document.getElementById('hvMap').getAttribute('aria-label')===label,expected)
 }
 // Sample the actual aim canvas in both halves of this 30-foot putt, including
-// the distant rows of the grid. A few isolated slope dots cannot pass.
+// the distant rows of the grid. A few isolated slope arrows cannot pass.
 async function checkGuide(){
+  const still=await pixels()
+  assert(await page.evaluate(()=>window.arrows>0),'downhill arrows painted')
   const bands=await q('Map').evaluate(async canvas=>{
     await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
     const {width:w,height:h}=canvas
@@ -93,6 +97,7 @@ async function checkGuide(){
       return [visible/rows,edge/rows]
     })
   })
+  assert(still===await pixels(),'putting cues must stay still')
   for(const [bright,dark] of bands)assert(bright>.5&&dark>.85,await view()+' guide '+JSON.stringify(bands))
 }
 const touch=await page.context().newCDPSession(page)
@@ -196,6 +201,7 @@ try{
   }
   number=1
   approachYards=20
+  settings.flight.version='terrain/5'
   puttFeet=30
   for(const [width,height] of [[390,844],[844,390]]){
     await page.setViewportSize({width,height})
@@ -235,6 +241,7 @@ try{
     console.log('PASS straight and angled putt contrast through the grid, zoom and map',width,height)
   }
   puttFeet=0
+  settings.flight.version='terrain/3'
   await page.setViewportSize({width:390,height:844})
   await page.goto('http://links.test/')
   await q('Tap').waitFor()

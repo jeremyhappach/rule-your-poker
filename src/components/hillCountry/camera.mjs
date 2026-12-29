@@ -98,7 +98,7 @@ function putting(canvas,h,b,atlas,scene){
     }
   }
   g.restore()
-  // Bake only the still mesh into the planning plate. Playback uses the
+  // Bake the mesh and arrows into the planning plate. Playback uses the
   // unchanged artwork and the same terrain projection for the rolling ball.
   const green=new Path2D()
   h.green.forEach((p,i)=>i?green.lineTo(...position(p)):green.moveTo(...position(p)))
@@ -117,7 +117,7 @@ function putting(canvas,h,b,atlas,scene){
   overlay.width=canvas.width;overlay.height=canvas.height
   const lines=overlay.getContext('2d')
   lines.setTransform(g.getTransform())
-  const dots=greenGrid(lines,h,b,position,{step,across,behind:Math.ceil(rows*.24),ahead:Math.ceil(rows*1.22),clip})
+  greenGrid(lines,h,b,position,{step,across,behind:Math.ceil(rows*.24),ahead:Math.ceil(rows*1.22),clip})
   const stem=clamp(cupR*.105,1.6,5)
   ellipse(g,x,cupY,cupR*1.28,cupR*.51,'#ffe07b5c')
   ellipse(g,x,cupY,cupR*1.05,cupR*.42,'#fff4b0')
@@ -146,7 +146,7 @@ function putting(canvas,h,b,atlas,scene){
       ellipse(c,x,cupY,cupR,cupR*.36,'#152012')
       ball(x,ballY,ballR)
       return puttGuide(c,[x,ballY],[u,v],{
-        ballR,cup:[x,cupY,cupR,cupR*.36],flow:dots?time=>dots(time,c):undefined
+        ballR,cup:[x,cupY,cupR,cupR*.36]
       })
     },
     frame(e,t){
@@ -267,8 +267,8 @@ export function playerCamera(canvas,h,b,assets,animated=false,scene){
   const {g,c,w,H,reset}=layer(canvas)
   if(scene){
     const {x,y,size,screen}=scene.view(g,w,H,h,b)
-    const dots=!animated&&closeApproach(h,b)?approachGrid(g,h,screen):null
-    return shotView({c,w,H,reset,h,b,animated,x,y,size,screen,scene,dots})
+    if(!animated&&closeApproach(h,b))approachGrid(g,h,screen)
+    return shotView({c,w,H,reset,h,b,animated,x,y,size,screen,scene})
   }
   const wide=w/H>1.12,tee=b.ground==='tee',src=wide?assets.wide:assets.tee
   const remain=dist(b.p,h.pin),close=clamp(1-remain/300,0,1)
@@ -351,27 +351,21 @@ export function playerCamera(canvas,h,b,assets,animated=false,scene){
   return shotView({c,w,H,reset,h,b,animated,x,y,size,screen,turfMask})
 }
 
-function shotView({c,w,H,reset,h,b,animated,x,y,size,screen,turfMask,scene,dots}){
+function shotView({c,w,H,reset,h,b,animated,x,y,size,screen,turfMask,scene}){
   const finish=finishView(c,w,H,h)
   return {aim(k,a){
     reset()
     const p=target(h,b,k,a),[u,v]=screen(p)
     c.save()
     if(turfMask)c.clip(turfMask,'evenodd')
-    let flow=dots?time=>dots(time,c):undefined
-    if(putter(k))flow=puttGuide(c,[x,y-6],[u,v],{ballR:3,flow})
+    if(putter(k))puttGuide(c,[x,y-6],[u,v],{ballR:3})
     else guide(c,x,y-6,u,v,clamp(H/184,2,3.4))
     landingMark(c,u,v,Math.min(w,H)*.042,.36)
     c.restore()
-    function address(){
+    if(scene){
       golfer(c,x,y,size,{club:k,contactMs:675},0)
       scene.ball(c,x,y-3,Math.max(3.4,size*6))
     }
-    if(scene){
-      address()
-      if(flow)return time=>{flow(time);address()}
-    }
-    return flow
   },frame(e,t){
     const dt=t-(e.contactMs??0)
     const state=trackShot(e,t),{p,height,close,approach,drop,i}=state

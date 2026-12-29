@@ -39,7 +39,7 @@ export function target(h,b,k,a){
 }
 
 // Draw in screen space so distance and perspective never shrink the guide
-// to the size of the moving slope dots. Keep the actual aim endpoint.
+// to the size of the slope arrows. Keep the actual aim endpoint.
 export function puttGuide(c,[x,y],[u,v],{pixel=1,ballR,cup,flow}){
   const mask=new Path2D()
   mask.rect(0,0,c.canvas.width,c.canvas.height)
@@ -273,7 +273,7 @@ export function greenPreview(canvas,h,b){
   c.lineJoin='round'
   c.strokeStyle='#224e32';c.lineWidth=12*pixel;c.stroke(outline)
   c.fillStyle='#458947';c.fill(outline)
-  const flow=approachGrid(c,h,screen,pixel)
+  approachGrid(c,h,screen,pixel)
   c.strokeStyle='#d8ef9e';c.lineWidth=2*pixel;c.stroke(outline)
   const [x,y]=screen(h.pin)
   c.save();c.translate(x,y);c.scale(pixel,pixel)
@@ -285,7 +285,6 @@ export function greenPreview(canvas,h,b){
   c.beginPath();c.moveTo(0,-24);c.lineTo(16,-19);c.lineTo(0,-14);c.closePath()
   c.fillStyle='#f04331';c.fill();c.lineWidth=1.5;c.stroke()
   c.restore()
-  return flow
 }
 export function approachGrid(c,h,screen,pixel=1){
   const outline=new Path2D()
@@ -308,7 +307,7 @@ export function approachGrid(c,h,screen,pixel=1){
 }
 
 // Project a square lattice in course yards. Sample the effective gradient at
-// each cell center so the dots can change direction across a shelf or ridge.
+// each cell center so the arrows can change direction across a shelf or ridge.
 export function greenGrid(c,h,b,screen,{step,across,behind,ahead,pixel=1,clip}){
   const rad=bearing(b.p,h.pin)*Math.PI/180,co=Math.cos(rad),si=Math.sin(rad)
   const point=(i,j)=>[b.p[0]+step*(i*co+j*si),b.p[1]+step*(j*co-i*si)]
@@ -329,41 +328,37 @@ export function greenGrid(c,h,b,screen,{step,across,behind,ahead,pixel=1,clip}){
       if(m<.05)continue
       // A light wash keeps the original turf visible under the lines.
       const color=greenHeight(h,h.pin,p)>0?'255,190,69':'52,205,202'
-      cells.push({a,b2,d,e,color,alpha:Math.min(.14,m*.036)})
-      if((i+j)%2!==0||!inside(h.green,p))continue
-      const size=Math.min(dist(a,b2),dist(a,d))
-      if(size<8*pixel)continue
+      cells.push({a,b2,d,e,color,alpha:Math.min(.10,m*.026)})
+      // Space arrows in the projected view so the far side stays legible.
+      if(m<.3||!inside(h.green,p)||markers.some(q=>dist(center,q.center)<52*pixel))continue
       const at=t=>screen(p.map((v,k)=>v-grade[k]*step*t/m))
       const start=at(-.42),end=at(.42),len=dist(start,end)
-      if(len<4*pixel)continue
-      markers.push({start,dx:end[0]-start[0],dy:end[1]-start[1],len,
-        speed:(7+Math.min(6,m)*9)*pixel/1000,phase:((i*7+j*3)%11+11)/11,r:Math.min(2.25*pixel,size*.105)})
+      if(len<.5*pixel)continue
+      markers.push({center,dx:(end[0]-start[0])/len,dy:(end[1]-start[1])/len,m})
     }
     lower=upper
   }
-  function begin(c){c.save();clip(c);c.lineJoin='round';c.lineCap='round'}
-  begin(c)
+  c.save();clip(c);c.lineJoin='round';c.lineCap='round'
   for(const {a,b2,d,e,color,alpha} of cells){
     c.beginPath();c.moveTo(...a);c.lineTo(...b2);c.lineTo(...e);c.lineTo(...d);c.closePath()
     c.fillStyle='rgba('+color+','+alpha+')';c.fill()
   }
-  c.lineWidth=2*pixel;c.strokeStyle='#0c321d62';c.stroke(mesh)
-  c.lineWidth=.95*pixel;c.strokeStyle='#eeffddbc';c.stroke(mesh)
-  c.restore()
-  if(!markers.length)return
-  const canvasContext=c
-  return (time,c=canvasContext)=>{
-    begin(c)
-    for(const {start,dx,dy,len,speed,phase,r} of markers){
-      const t=(time*speed/len+phase)%1
-      const x=start[0]+dx*t,y=start[1]+dy*t
-      c.globalAlpha=Math.min(1,.3+Math.min(t,1-t)*5)
-      c.beginPath();c.moveTo(x-dx*r*2.5/len,y-dy*r*2.5/len);c.lineTo(x,y)
-      c.strokeStyle='#eaffdaa8';c.lineWidth=r;c.stroke()
-      c.beginPath();c.arc(x,y,r,0,2*Math.PI)
-      c.strokeStyle='#10392eee';c.lineWidth=2*pixel;c.stroke()
-      c.fillStyle='#fffde1';c.fill()
+  c.globalAlpha=.53
+  c.lineWidth=1.5*pixel;c.strokeStyle='#0c321d62';c.stroke(mesh)
+  c.lineWidth=.9*pixel;c.strokeStyle='#eeffddbc';c.stroke(mesh)
+  if(markers.length){
+    const arrows=new Path2D()
+    for(const {center:[x,y],dx,dy,m} of markers){
+      const half=(4.5+Math.min(6,m)*1.4)*pixel,head=Math.min(half*.8,5*pixel)
+      const tipX=x+half*dx,tipY=y+half*dy
+      arrows.moveTo(x-half*dx,y-half*dy);arrows.lineTo(tipX,tipY)
+      arrows.moveTo(tipX-head*(dx+.72*dy),tipY-head*(dy-.72*dx))
+      arrows.lineTo(tipX,tipY)
+      arrows.lineTo(tipX-head*(dx-.72*dy),tipY-head*(dy+.72*dx))
     }
-    c.restore()
+    c.globalAlpha=1
+    c.lineWidth=3.6*pixel;c.strokeStyle='#173e2ec9';c.stroke(arrows)
+    c.lineWidth=1.8*pixel;c.strokeStyle='#fffde1';c.stroke(arrows)
   }
+  c.restore()
 }

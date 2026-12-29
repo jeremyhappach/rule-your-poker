@@ -18,10 +18,12 @@ export const putter=k=>k>=5&&k<=7
 export const graduated=h=>h?.shotModel==='contact/1'
 export const windElevation='terrain/3'
 export const spinFlight='terrain/4'
-export const isTerrainFlight=version=>version==='terrain/2'||version===windElevation||version===spinFlight
+export const puttingFlight='terrain/5'
+const spinEnabled=version=>version===spinFlight||version===puttingFlight
+export const isTerrainFlight=version=>version==='terrain/2'||version===windElevation||spinEnabled(version)
 const flightVersion=h=>h?.round?.flight?.version??h?.practiceFlight
 const terrainFlight=h=>isTerrainFlight(flightVersion(h))
-export const canSpin=(h,k)=>flightVersion(h)===spinFlight&&!putter(k)
+export const canSpin=(h,k)=>spinEnabled(flightVersion(h))&&!putter(k)
 // Horizontal is right of aim, vertical is forward roll. One contact point
 // within the ball, so a diagonal cannot combine two full-strength effects.
 export function checkSpin(h,k,spin){
@@ -209,7 +211,7 @@ export function puttResistance(b,ground){
 function trajectory(h,b,k,aim,length,bend=0,duff=false){
   const origin=elevation(h,b.p)
   const high=length*(duff?.055:.074+clubs[k][4]*.00435)
-  const enhanced=flightVersion(h)===windElevation||flightVersion(h)===spinFlight
+  const enhanced=flightVersion(h)===windElevation||spinEnabled(flightVersion(h))
   // The wind vector points downwind in the hole's coordinate system.
   // Scale yards per MPH by the actual carry after power and lie.
   // Below a full 7 iron, halving carry quarters displacement at equal loft.
@@ -316,7 +318,12 @@ export function flight(h,b,{club:k,aim,powerTap,accuracyTap,spin}) {
     const f=i/n,green=ground==='green'
     const scale=offGreen?puttResistance(b,ground):ground==='rough'?.25:1
     const step=roll*(2-2*f+1/n)*scale*sandDrag/n
-    const slope=rollGrade(h,p,green)
+    let slope=rollGrade(h,p,green)
+    if(green&&putt&&flightVersion(h)===puttingFlight){
+      // Soften only cross-slope break. Keep the full grade along the putt.
+      const along=unit[0]*slope[0]+unit[1]*slope[1]
+      slope=slope.map((g,j)=>g-.30*(g-unit[j]*along))
+    }
     const q=p.map((a,j)=>a+step*(unit[j]-slope[j]*.10*f*3))
     const z=putt||sandDrag<1||f>.35?0:Math.sin(f/.35*Math.PI)*Math.min(1.2,roll*.12)
     const segment=dist(p,q)

@@ -136,12 +136,12 @@ try{
      const pixels=()=>el('Map').evaluate(c=>c.toDataURL())
      const still=await pixels()
      await page.waitForTimeout(180)
-     assert.equal(still!==await pixels(),spot==='Tiered green','Only putting shows flow at address')
+     assert.equal(still===await pixels(),true,'Keep the view still at address on '+spot)
      await el('Zoom').tap()
      await capture(slug+'-zoom')
      const zoomed=await pixels()
      await page.waitForTimeout(200)
-     assert.equal(zoomed!==await pixels(),true,'Zoomed slopes did not move on '+spot)
+     assert.equal(zoomed!==await pixels(),spot!=='Tiered green','Only off-green terrain moves in zoom on '+spot)
      await el('Zoom').tap()
    }
    if(['Flat fairway','Tiered green','10 ft'].includes(spot)){
@@ -212,6 +212,15 @@ try{
    await el('Chooser').waitFor()
    await el('Close').tap()
    assert.deepEqual(actions,[])
+   if(kind==='meter'){
+     await el('Breaks').tap()
+     assert(await el('Preview').isVisible())
+     const grid=await el('Contours').evaluate(c=>c.toDataURL())
+     await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+     assert(grid===await el('Contours').evaluate(c=>c.toDataURL()),'Breaks preview should stay still')
+     await el('Breaks').tap()
+     assert(await el('Preview').isHidden())
+   }
    if(kind==='missed power'){
      // Exercise both sides of the temporary diagnostics cutoff on any test date.
      await page.evaluate(()=>{
@@ -241,9 +250,7 @@ try{
      if(kind==='meter'){
        await capture('locked-power')
        await el('Breaks').tap()
-       assert(await el('Preview').isVisible())
-       await el('Breaks').tap()
-       assert(await el('Preview').isHidden())
+       assert(await el('Preview').isHidden(),'Breaks must not cover the active swing')
      }
      await until(1900)
      assert.deepEqual(await el('Lock').boundingBox(),lock)
