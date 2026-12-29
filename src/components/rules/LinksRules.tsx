@@ -4,7 +4,7 @@ export default function LinksRules(){
     <p>Play 3, 6, 9 or 18 holes at Mt. Hawley or Peoria CC. A Back start tees off on 10 and wraps to 1 after 18. One stake covers a multiplayer round. The lowest total wins. A tie leaves both balances unchanged.</p>
     <p>Both players get the same tee, pin and wind on each hole. In new rounds the breeze can shift between holes. Each hole closes at eight strokes.</p>
     <h3>Making a shot</h3>
-    <p>Swipe left or right to aim, or use the arrows. Swipe up for more club or down for less. Tap the club to open your bag.</p>
+    <p>Swipe left or right to aim, or use the arrows. Off the green, swipe up for more club or down for less. Tap the club to open your bag. On the green, use the bag or the arrows beside the putter to change its range.</p>
     <p>Tap Explore below the magnifier and drag to look around. Exit Explore restores your shot view, aim and club. Pinch to zoom in either mode. Map shows the hole. Double-tap the course or tap the magnifier for a closer look. The Live clock keeps running.</p>
     <p>Tap Swing to start. Tap again to set power as the marker moves out or while it’s still in the right half on its way back. When the button says Accuracy, tap a third time to stop the marker in teal.</p>
     <p>Center contact gives the best power for your lie. Left of center hooks the ball and right of center slices it. Outside teal you duff the shot. Missing the return pass costs a stroke and leaves the ball in place.</p>

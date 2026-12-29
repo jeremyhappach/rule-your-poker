@@ -1,3 +1,10 @@
+# P-Town Links · Putter selection · December 28, 2026 · device smoke pending
+
+On the green, swiping up or down keeps the selected putter. Check a short
+putt on Peoria CC 1. Aim sideways and try an upward drag that ends diagonally.
+The 30 ft putter should stay selected. Use the club arrows or bag to switch
+to 100 or 200 ft. Verify that club swipes still work off the green.
+
 # P-Town Links · Country Club of Peoria · December 28, 2026 · device smoke pending
 
 [Peoria v1 evidence and verification](../../dev/hill-country/peoria/README.md) cover the approved 6,232-yard Gold order, four tees, measured terrain and 72 course openings. The candidate admission migration passed a hosted rollback proof. After deployment, verify the Back 18 wrap on device, resume and abandon in Arcade, the Live and Async cards, and elevation on 3 and 16.

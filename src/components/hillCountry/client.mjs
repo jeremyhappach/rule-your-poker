@@ -851,6 +851,8 @@ q('Chooser').onkeydown=e=>{if(e.key==='Escape'){closeBag();q('Pick').focus()}}
 bag.onchange=()=>{k=Number(bag.value);say('Pick',bag.selectedOptions[0].textContent);resetZoom();draw()}
 function swipeClub(direction){
   if(setup||shot||busy||btn.disabled||screen!=='round')return
+  // Keep vertical gestures separate from aim, but leave putter changes to the bag and arrows.
+  if(game.display.ground==='green')return
   // Bag order groups woods, irons and putters. Compare their printed
   // distances in one unit and stop at either end instead of wrapping.
   const yards=i=>clubs[i][1]/(putter(i)?3:1)
