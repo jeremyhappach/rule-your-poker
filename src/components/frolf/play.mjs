@@ -369,12 +369,6 @@ function fresh(){
   previewPower=1
   setMode('plan')
   plan()
-  if(modern(field)&&!locked&&!offered&&!host?.liveBoard)queueMicrotask(()=>{
-    if(!registry.signal.aborted&&canPlan()&&!offered){
-      offered=true
-      buildBag()
-    }
-  })
 }
 
 // The preview is local to this viewer and tee. Mark it on entry so closing
@@ -382,8 +376,19 @@ function fresh(){
 function previewTee(){
   const v=card.v
   if(visitedTee||card.done||card.shots.length||card.attempt||card.review||
-     v?.other?.shots?.length||v?.events?.length||v?.table?.settlement||v?.table?.finished||
-     v&&v.phase!=='play')return false
+     v?.table?.settlement||v?.table?.finished||v&&v.phase!=='play')return false
+  // Offer the bag before recording the first tee as seen. The dialog can
+  // rebuild as preferences arrive, but only its first close starts the tour.
+  if(card.index===0&&modern(field)&&!locked&&!offered&&!host?.liveBoard){
+    offered=true
+    fresh()
+    dialog.addEventListener('close',()=>{
+      if(!leaving&&canPlan())previewTee()
+    },{once:true,signal:registry.signal})
+    buildBag()
+    return true
+  }
+  if(v?.other?.shots?.length||v?.events?.length)return false
   visitedTee=true
   const key=['frolf-tees',host?.userId,v?.mode??'practice'].join(':')
   const teeId=[card.id,field.course,card.index,field.number].join('/')

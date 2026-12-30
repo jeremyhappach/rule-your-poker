@@ -196,8 +196,8 @@ header{gap:5px}
 .paper tr:first-child{background:#26594a;color:#fff8e8;font-weight:800}
 .paper .today{background:#f9d36f;color:#17352c}
 .paper b{display:inline-block;min-width:21px;font:normal 750 18px/22px ui-rounded,'Trebuchet MS',system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#243644}
-.paper b:has(svg){font-size:0;vertical-align:middle}
-.paper b svg{display:block;width:14px;height:21px;margin:auto;stroke:currentColor;stroke-width:2.45;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.paper b:has(svg){display:inline-grid;place-items:center;font-size:0;line-height:0;width:22px;height:22px;vertical-align:middle}
+.paper b svg{display:block;width:14px;height:19px;margin:auto;stroke:currentColor;stroke-width:2.45;stroke-linecap:round;stroke-linejoin:round;fill:none}
 @keyframes pencil-in{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @media(prefers-reduced-motion:no-preference){.paper .pencil path{stroke-dasharray:1;animation:pencil-in .46s ease-in-out both}}
 .paper tr:last-child td{height:31px}

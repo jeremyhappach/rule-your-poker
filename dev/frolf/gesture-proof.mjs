@@ -18,7 +18,7 @@ let now=Date.now(),game,prior=[],revision=0
 function open(mode,index){
   game=create(index&&mode==='arcade'?game.id:randomUUID(),user,mode,bradley,0,0,now,index,
     {rounds:mode==='arcade'?18:1,side:'front',putt:'fixed/2',woods,loft:ADJUSTABLE_LOFT,
-      ...(bags?{discFlight:'bag/1',difficulty:mode==='live'?'hard':'easy'}:{})})
+      ...(bags?{discFlight:'bag/2',difficulty:mode==='live'?'hard':'easy'}:{})})
   if(mode!=='arcade')apply(game,randomUUID(),{id:game.id,key:randomUUID(),op:'accept',join:game.invite},now)
 }
 function command(cmd){
@@ -113,7 +113,7 @@ async function ready(n){
   assert.equal(await at('skip').isVisible(),false)
   assert.ok(await at('action').isVisible(),await at('result').textContent())
   assert.equal(Number(await page.locator('.hole').innerText()),n)
-  for(const id of ['game','discChoice','flightChoice','handChoice','zoom','switch'])await at(id).waitFor()
+  for(const id of ['game','discChoice',bags?'angleChoice':'flightChoice','handChoice','zoom','switch'])await at(id).waitFor()
   await page.waitForFunction(()=>window.drawn)
   assert.deepEqual(errors,[])
 }
@@ -230,6 +230,7 @@ try{
     assert.equal(await at('title').innerText(),n===18?'Round complete':'Scorecard')
     const score=page.locator('.paper .today b')
     assert.equal(await score.innerText(),String(game.cards[0].score))
+    assert.deepEqual(await score.evaluate(el=>[el.offsetWidth,el.offsetHeight,el.closest('td').offsetHeight]),[22,22,31])
     assert.deepEqual(await score.evaluate(el=>{const s=getComputedStyle(el);return [s.fontStyle,s.transform,getComputedStyle(el.querySelector('path')).animationName]}),['normal','none','pencil-in'])
     if(n===9){
       await score.evaluate(el=>Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished)))
@@ -245,16 +246,21 @@ try{
   for(const mode of ['async','live']){
     open(mode,3)
     await page.goto(url)
+    if(bags&&mode==='async'){
+      await page.getByText('Use bag').waitFor()
+      assert.equal(await at('tour').isVisible(),false)
+      await page.getByLabel(/^Preview Gazelle/).tap()
+      await page.getByLabel('Add Gazelle').tap()
+      await page.getByText('Replace Cheetah').tap()
+      await page.getByText('Use bag').tap()
+    }
     await ready(4)
     if(bags){
-      if(mode==='live')await tap('buildBag')
-      await page.getByText('Use bag').waitFor()
-      if(mode==='async'){
-        await page.getByLabel(/^Preview Gazelle/).tap()
-        await page.getByLabel('Add Gazelle').tap()
-        await page.getByText('Replace Cheetah').tap()
+      assert.equal(await page.locator('dialog.builder').isVisible(),false)
+      if(mode==='live'){
+        await tap('buildBag')
+        await page.getByText('Use bag').tap()
       }
-      await page.getByText('Use bag').tap()
       await tap('discChoice')
       await page.locator('[data-disc=gazelle]').tap()
       assert.equal(await at('discChoice').locator('.disc-stamp').getAttribute('data-mold'),'gazelle')

@@ -156,10 +156,10 @@ try{
  await page.getByText('Play Bradley Park Lower').tap()
  const run=lobby+'/run/'+(await (await created).json()).id
  await page.waitForURL(run,{timeout:3500})
- await at('skip').tap()
  if(memory){
   const tiles=page.locator('.bag-inspect')
   await tiles.first().waitFor()
+  assert.equal(await at('tour').isVisible(),false)
   const molds=await tiles.locator('.disc-stamp').evaluateAll(faces=>faces.map(f=>f.dataset.mold))
   assert.equal(new Set(molds).size,9)
   for(const [width,height] of [[1280,850],[820,1180],[667,375],[320,568],[390,844]]){
@@ -189,6 +189,10 @@ try{
   await page.getByLabel('Add Gazelle').tap()
   await page.getByText('Replace Cheetah').tap()
   await page.getByText('Use bag').tap()
+ }
+ await at('skip').tap()
+ if(memory){
+  assert.equal(await page.locator('dialog.builder').isVisible(),false)
   await page.getByText(/Default not synced.*Retry save/).waitFor()
   assert.equal(await at('action').isEnabled(),true)
   offline=false
@@ -284,13 +288,14 @@ try{
  await bradley.waitFor()
  await bradley.tap()
  await page.getByText('Play Bradley Park Lower').tap()
- await at('skip').tap()
  if(memory){
   await page.getByText('Use bag').waitFor()
+  assert.equal(await at('tour').isVisible(),false)
   await page.getByText(/X-Clone · Gazelle · Roc/).waitFor()
   assert.deepEqual(preference.discs,['xclone','gazelle','roc','putter'])
   await page.getByText('Use bag').tap()
  }
+ await at('skip').tap()
  await checkHeader()
  confirm(true)
  await abandon.tap()

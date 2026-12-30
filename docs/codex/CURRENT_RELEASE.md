@@ -1,3 +1,15 @@
+# Frolf opening sequence and scorecards · December 29, 2026 · Production smoke pending
+
+On the first playable tee in Arcade, Async and practice, Build your bag
+opens before the flyover. Use bag applies the selection to the tour.
+Closing the chooser keeps the current bag. Reduced motion still skips
+the tour. Live keeps manual bag selection during timed play.
+
+Penciled scores sit in a centered square so birdie circles stay round.
+Local checks covered both scorecard layouts at phone, tablet and desktop
+sizes. For production smoke, start a new round, choose an approach disc,
+watch the flyover and check the first score after finishing the hole.
+
 # Tri-Towers, Bowling, Links and Frolf · December 29, 2026 · Production smoke pending
 
 Tri-Towers reserves the same space for Take Score before and after a draw.
