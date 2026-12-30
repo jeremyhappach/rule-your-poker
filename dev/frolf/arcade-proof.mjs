@@ -158,6 +158,34 @@ try{
  await page.waitForURL(run,{timeout:3500})
  await at('skip').tap()
  if(memory){
+  const tiles=page.locator('.bag-inspect')
+  await tiles.first().waitFor()
+  const molds=await tiles.locator('.disc-stamp').evaluateAll(faces=>faces.map(f=>f.dataset.mold))
+  assert.equal(new Set(molds).size,9)
+  for(const [width,height] of [[1280,850],[820,1180],[667,375],[320,568],[390,844]]){
+   await page.setViewportSize({width,height})
+   const fit=await at('sheet').evaluate(sheet=>[sheet,...sheet.querySelectorAll('.bag-inspect,.bag-detail,.bag-bottom')]
+     .every(el=>el.scrollWidth<=el.clientWidth+1))
+   assert.ok(fit,'Bag width at '+width)
+   await page.screenshot({path:'test-results/frolf/stamp-bag-'+width+'.png'})
+  }
+  for(const [i,id] of molds.entries()){
+   await tiles.nth(i).tap()
+   assert.equal(await page.locator('.bag-head .disc-stamp').getAttribute('data-mold'),id)
+   assert.equal(await page.locator('.bag-graph polyline').count(),2)
+  }
+  await page.getByLabel(/^Preview Roc/).tap()
+  await page.getByLabel('Compare flight with').selectOption('stingray')
+  await page.getByText('Side view',{exact:true}).tap()
+  assert.equal(await page.locator('.bag-graph polyline').count(),4)
+  await page.locator('.bag-rail').getByText('Replay').tap()
+  await page.getByText('Overhead',{exact:true}).tap()
+  await page.getByLabel('Compare flight with').selectOption('')
+  await page.getByLabel(/^Preview Panther/).tap()
+  await page.getByLabel('Add Panther').tap()
+  await page.getByLabel(/^Preview Roc/).tap()
+  await page.getByLabel('Add Roc').tap()
+  await page.getByLabel(/^Preview Gazelle/).tap()
   await page.getByLabel('Add Gazelle').tap()
   await page.getByText('Replace Cheetah').tap()
   await page.getByText('Use bag').tap()
@@ -167,6 +195,13 @@ try{
   await at('bagNotice').tap()
   await at('bagNotice').waitFor({state:'hidden'})
   assert.deepEqual(preference.discs,['xclone','gazelle','roc','putter'])
+  await at('discChoice').tap()
+  const choices=page.locator('.picker [data-disc]')
+  assert.deepEqual(await choices.locator('.disc-stamp').evaluateAll(faces=>faces.map(f=>f.dataset.mold)),preference.discs)
+  assert.equal(await choices.locator('.disc-path').count(),4)
+  await page.screenshot({path:'test-results/frolf/stamp-picker.png'})
+  await page.locator('[data-disc=gazelle]').tap()
+  assert.equal(await at('discChoice').locator('.disc-stamp').getAttribute('data-mold'),'gazelle')
  }
  await at('action').waitFor()
  assert.match(await at('distance').innerText(),/274/)

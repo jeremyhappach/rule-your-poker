@@ -11,6 +11,10 @@ Arcade and Async open the chooser on the first playable tee. The default
 bag is per account. A failed write retains the choice locally and offers
 a retry. The first accepted meter start fixes the bag for that round.
 
+The nine disc stamps are shared by the bag grid, selected disc preview
+and throw controls. Tap a disc to inspect its full flight, then use Add to
+bag to change the selection. A check marks each disc already in the bag.
+
 ## Flight tuning
 
 These are game settings derived from the linked flight descriptions.
@@ -49,7 +53,9 @@ The combined rollback proof in `dev/frolf/bag-proof.mjs` passed before and
 after migration. Local browser checks exercised the Links wedge and moving
 Breaks, each disc in Timber Hollow, restored bag selection with simulated
 account requests, and Easy Async and Hard Live throws with local match state.
-On real devices, check the close approach camera at different zoom levels,
+Local Edge checks also opened all nine stamped previews, compared two paths,
+switched views, replayed a flight and checked the throw selector. On real
+devices, check the close approach camera at different zoom levels,
 first-tee selection, actual signed-in restore on another device, offline retry,
 and bag retention through a multiplayer hole change. Jeremy owns acceptance.
 

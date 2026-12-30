@@ -1,5 +1,6 @@
 import {discs,profile} from '../../lib/frolf/discs.mjs'
 import {simulate} from '../../lib/frolf/flight.mjs'
+import {discStamp} from './discStamp.mjs'
 
 // Use exactly the same release, contact, skip and ground solver as the game.
 // A level test field keeps different molds comparable on one fixed scale.
@@ -75,15 +76,29 @@ export function thumbnail(d){
   return icon
 }
 
-// Show a complete path on every row before selection. Inspecting or
-// comparing a disc never edits the player's bag.
+// Inspecting or comparing a disc never edits the player's bag.
 export function builder(sheet,ids,status,difficulty,confirm,edit){
   sheet.replaceChildren()
   const draft=[...ids]
-  let focus=discs.find(d=>d.id===ids[0]),side=false,compare='',animation,replace
+  let focus=discs.find(d=>d.id===ids[0]),side=false,compare='',animation,replace=false
   const layout=node(sheet,'div',null,'bag-layout')
   const detail=node(layout,'div',null,'bag-detail')
   const list=node(layout,'div',null,'bag-list')
+  const tiles=discs.map(d=>{
+    const tile=node(list,'button',null,'bag-inspect')
+    tile.append(discStamp(d))
+    node(tile,'b',d.name)
+    node(tile,'small',d.demand)
+    const check=node(tile,'span','✓')
+    check.setAttribute('aria-hidden','true')
+    tile.onclick=()=>{
+      if(compare===d.id)compare=focus.id
+      focus=d
+      replace=false
+      draw()
+    }
+    return {tile,d,check}
+  })
   const bottom=node(sheet,'div',null,'bag-bottom')
   const summary=node(bottom,'div')
   const accept=node(bottom,'button','Use bag','primary')
@@ -92,16 +107,41 @@ export function builder(sheet,ids,status,difficulty,confirm,edit){
     cancelAnimationFrame(animation)
     detail.replaceChildren()
     detail.dataset.side=String(side)
-    const header=node(detail,'div',null,'bag-head')
-    node(header,'b',focus.name).style.color=focus.color
-    node(header,'small',focus.demand)
-    const graph=node(detail,'div',null,'bag-graph')
+    const head=node(detail,'div',null,'bag-head')
+    head.append(discStamp(focus))
+    const info=node(head,'div',null,'bag-info')
+    const role=focus.driver?'Driver':focus.id==='putter'?'Putter':'Approach'
+    node(info,'small',role+' · '+focus.demand)
+    node(info,'b',focus.name)
+    node(info,'div',focus.description)
+    const {carry,total}=fullFlight(focus.id)
+    node(info,'small',carry+' ft carry · '+total+' ft total')
+    if(replace){
+      const slots=node(info,'div',null,'bag-slots')
+      for(let i=0;i<2;i++){
+        const label=discs.find(m=>m.id===draft[i]).name
+        node(slots,'button','Replace '+label).onclick=()=>{
+          draft[i]=focus.id
+          replace=false
+          draw()
+        }
+      }
+    }else{
+      const has=draft.includes(focus.id)
+      const choose=node(info,'button',has?'✓ In bag':'+ Add to bag','bag-add')
+      choose.setAttribute('aria-label',(has?'In bag · ':'Add ')+focus.name)
+      choose.disabled=has
+      choose.onclick=()=>{
+        edit()
+        if(focus.driver)replace=true
+        else draft[2]=focus.id
+        draw()
+      }
+    }
+    const graph=node(head,'div',null,'bag-graph')
     const second=discs.find(d=>d.id===compare&&d!==focus)
     const move=chart(graph,second?[second,focus]:[focus],side)
     const rail=node(detail,'div',null,'bag-rail')
-    const {carry,total}=fullFlight(focus.id)
-    node(rail,'strong',carry+' ft carry · '+total+' ft total')
-    node(rail,'div',focus.description)
     const menu=node(rail,'select')
     menu.setAttribute('aria-label','Compare flight with')
     menu.add(new Option('Compare with…',''))
@@ -109,9 +149,8 @@ export function builder(sheet,ids,status,difficulty,confirm,edit){
     menu.value=second?.id??''
     if(second)menu.style.color=second.color
     menu.onchange=()=>{compare=menu.value;draw()}
-    const controls=node(rail,'div',null,'bag-tabs')
-    node(controls,'button',side?'Overhead':'Side view').onclick=()=>{side=!side;draw()}
-    node(controls,'button','Replay').onclick=()=>{
+    node(rail,'button',side?'Overhead':'Side view').onclick=()=>{side=!side;draw()}
+    node(rail,'button','Replay').onclick=()=>{
       cancelAnimationFrame(animation)
       const start=performance.now()
       function frame(t){
@@ -122,57 +161,16 @@ export function builder(sheet,ids,status,difficulty,confirm,edit){
       }
       animation=requestAnimationFrame(frame)
     }
-    node(rail,'small','Flat backhand · Calm · Full power')
-    node(rail,'small',side?'Height ×5 · ○ Landing':'Sideways ×2 · ○ Landing')
-  }
-  function paint(){
-    const offset=list.scrollTop
-    list.replaceChildren()
-    for(const d of discs){
-      if(d.id==='cheetah')node(list,'h3','Drivers · Choose two')
-      if(d.id==='roc')node(list,'h3','Approaches · Choose one')
-      if(d.id==='putter')node(list,'h3','Putter · Included')
-      const row=node(list,'div',null,'bag-row')
-      row.dataset.focus=String(d===focus)
-      const inspect=node(row,'button',null,'bag-inspect')
-      inspect.setAttribute('aria-label','Preview '+d.name+' · '+d.demand)
-      inspect.append(thumbnail(d))
-      const text=node(inspect,'div')
-      node(text,'b',d.name).style.color=d.color
-      node(text,'small',d.demand,'demand')
-      node(text,'div',d.description)
-      inspect.onclick=()=>{
-        if(compare===d.id)compare=focus.id
-        focus=d;replace=null;draw();paint()
-      }
-      const has=draft.includes(d.id)
-      const choose=node(row,'button',has?'✓':'+','bag-add')
-      choose.setAttribute('aria-pressed',String(has))
-      choose.setAttribute('aria-label',(has?'In bag · ':'Add ')+d.name)
-      choose.disabled=has
-      choose.onclick=()=>{
-        edit()
-        focus=d
-        if(d.driver)replace=d
-        else{draft[2]=d.id;replace=null}
-        draw();paint()
-      }
-      if(replace===d){
-        const buttons=node(list,'div',null,'bag-tabs')
-        for(let i=0;i<2;i++){
-          const label=discs.find(m=>m.id===draft[i]).name
-          node(buttons,'button','Replace '+label).onclick=()=>{draft[i]=d.id;replace=null;paint()}
-        }
-        buttons.dataset.replace=d.id
-      }
+    node(detail,'small','Flat backhand · Calm · Full power · '+(side?'Height ×5':'Sideways ×2')+' · ○ Landing')
+    for(const {tile,d,check} of tiles){
+      check.hidden=!draft.includes(d.id)
+      tile.setAttribute('aria-pressed',String(d===focus))
+      tile.setAttribute('aria-label','Preview '+d.name+' · '+d.demand+(check.hidden?'':' · In bag'))
     }
-    list.scrollTop=offset
-    list.querySelector('[data-replace]')?.scrollIntoView({block:'nearest'})
     summary.replaceChildren()
     node(summary,'b',draft.map(id=>discs.find(d=>d.id===id).name).join(' · '))
     node(summary,'small',difficulty[0].toUpperCase()+difficulty.slice(1)+(status?' · '+status:''))
-    accept.disabled=!!replace
+    accept.disabled=replace
   }
   draw()
-  paint()
 }

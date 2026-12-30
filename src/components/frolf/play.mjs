@@ -3,6 +3,7 @@ import {fieldFor,withRoundRules} from '../../lib/frolf/field.mjs'
 import {ADJUSTABLE_LOFT,FIXED_PUTT,FULL_PUTT_FEET} from '../../lib/frolf/identity.mjs'
 import {discFor,modern,starterBag} from '../../lib/frolf/discs.mjs'
 import {preferences} from './bags.mjs'
+import {discStamp} from './discStamp.mjs'
 import {builder,thumbnail} from './flightPreview.mjs'
 import {bag as originalBag,dist,bearing,feet,clamp,windOptions,tee,version} from '../../lib/frolf/course.mjs'
 import {isPutt,simulate,lowLoft,highLoft} from '../../lib/frolf/flight.mjs'
@@ -181,6 +182,10 @@ function plan(){
   $('buildBag').hidden=!modern(field)||locked
   const d=bag.find(b=>b.id===disc)
   $('discChoice').style.setProperty('--disc',d.color)
+  if(modern(field)){
+    const face=$('discChoice').querySelector('.puck,.disc-stamp')
+    if(face.dataset.mold!==d.id)face.replaceWith(discStamp(d))
+  }
   $('discChoice').querySelector('b').textContent=d.name.replace(' driver','').replace('Lightning #1 Helix','#1 Helix')
   $('flightChoice').querySelector('b').textContent=angleName(angle)
   showBank($('flightChoice').querySelector('svg'),angle)
@@ -404,7 +409,7 @@ function pick(title,key,choices,current,select){
   dialog.classList.add('picker')
   const sheet=$('sheet')
   sheet.replaceChildren()
-  for(const {value,name,icon,color,ratings} of choices){
+  for(const {value,name,icon,color,ratings,path} of choices){
     const option=document.createElement('button')
     option.dataset[key]=value
     option.setAttribute('aria-pressed',String(value===current))
@@ -418,6 +423,7 @@ function pick(title,key,choices,current,select){
       text.append(detail)
     }
     option.append(text)
+    if(path)option.append(path)
     option.onclick=()=>{
       dialog.close()
       select(value)
@@ -428,7 +434,8 @@ function pick(title,key,choices,current,select){
   dialog.showModal()
 }
 button('discChoice',()=>pick('Choose a disc','disc',bag.map(d=>({
-  value:d.id,name:d.name,color:d.color,icon:d.demand?thumbnail(d):$('discChoice').querySelector('.puck').cloneNode(true),
+  value:d.id,name:d.name,color:d.color,icon:d.demand?discStamp(d):$('discChoice').querySelector('.puck').cloneNode(true),
+  path:d.demand?thumbnail(d):null,
   ratings:d.demand?d.demand+' · '+d.description:'Speed '+d.speed+' · Glide '+d.glide+' · Turn '+d.turn+' · Fade '+d.fade
 })),disc,value=>{disc=value}))
 button('flightChoice',()=>pick('Choose a flight','angle',[-18,0,18].map(value=>{

@@ -250,12 +250,14 @@ try{
       if(mode==='live')await tap('buildBag')
       await page.getByText('Use bag').waitFor()
       if(mode==='async'){
+        await page.getByLabel(/^Preview Gazelle/).tap()
         await page.getByLabel('Add Gazelle').tap()
         await page.getByText('Replace Cheetah').tap()
       }
       await page.getByText('Use bag').tap()
       await tap('discChoice')
       await page.locator('[data-disc=gazelle]').tap()
+      assert.equal(await at('discChoice').locator('.disc-stamp').getAttribute('data-mold'),'gazelle')
     }
     await gestures()
     await throwDisc()
