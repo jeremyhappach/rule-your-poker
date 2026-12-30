@@ -1,3 +1,17 @@
+# Links full-power putts · December 29, 2026 · Production smoke pending
+
+On Olmos Basin 3, two consecutive putts from 28.6 feet counted as missed
+swings. A tap on the last frame could reach Stop while it was still enabled
+but fall just outside the meter duration. The shared Links control now locks
+that tap at the putter's existing maximum. Letting the meter expire on the
+green still costs one stroke and shows **PUTT TIMED OUT**. Saved scores,
+server validation, flight and scoring rules are unchanged.
+
+The [browser checks](../../dev/hill-country/shot-latency-browser.mjs) cover
+the 30-foot putter at full power in Arcade, Async and Live, plus an untapped
+Arcade putt. On a phone, tap Stop as the meter fills. Confirm the ball rolls
+and the stroke counts once. Check the timeout message in practice.
+
 # Frolf opening sequence and scorecards · December 29, 2026 · Production smoke pending
 
 On the first playable tee in Arcade, Async and practice, Build your bag

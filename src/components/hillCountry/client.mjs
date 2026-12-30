@@ -1082,9 +1082,12 @@ function tap(e,where='Button'){
   if(t<=0)return noteTap(t,where,'Same or earlier timestamp')
   const current=shot
   const single=powerOnly(game.h,k)
-  const stop=single?t:meterFrame(current.frames,t)
+  // Stop is still enabled for the painted endpoint. Select that frame's
+  // full power until tick retires it, without extending the saved meter.
+  if(single&&(current.interrupted||document.hidden))return
+  const stop=single?Math.min(t,T):meterFrame(current.frames,t)
   if(!current.powerTap){
-    const power=powerOffset(game.h,k,t<=T||single?t:stop)
+    const power=powerOffset(game.h,k,t<=T?t:stop)
     if(power===undefined)return noteTap(t,where,stop===undefined?'No frame yet':'Power window closed')
     current.powerTap=power
     current.lockedAt=t
@@ -1200,6 +1203,7 @@ function animate(){
     f.index=i
     show(q('Score'),false)
     say('Shot',e.seq+' · '+strokeLabel(e))
+    if(e.whiff||e.duff)say('Duff',e.whiff&&e.before.ground==='green'?'PUTT TIMED OUT':'DUFFED IT')
     const canvas=q('Film')
     f.map=f.delivery&&prepared?.before===e.before&&prepared.width===canvas.clientWidth&&prepared.height===canvas.clientHeight
       ?prepared.camera:filmCamera(e)
@@ -1247,7 +1251,7 @@ function animate(){
     if(f.scoreEnd&&t>=cup+175)f.resultUntil=f.scoreEnd
   }
   f.interrupted=false
-  show(q('Duff'),!!(e.duff||e.whiff&&e.before.ground!=='green')&&impact>=0&&impact<1250&&!f.cup)
+  show(q('Duff'),!!(e.duff||e.whiff)&&impact>=0&&impact<1250&&!f.cup)
   say('FilmLabel',t>e.ms-530?f.delivery&&!f.delivery.confirmed?'Saving shot…':outcome(e):lies[e.before.id][0])
   q('Elapsed').style.width=100*(contact?at:f.elapsed)/f.total+'%'
   if(f.review&&f.elapsed-f.checkpoint>1400)checkpoint()
