@@ -4,12 +4,13 @@ import assert from 'node:assert/strict'
 import {randomUUID as uuid} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {chromium,devices} from '@playwright/test'
-import {bradley} from '../../server/frolf/competition.mjs'
+import {bradley,discField} from '../../server/frolf/competition.mjs'
 import {apply,create,due,recover,view} from '../../server/hillCountry/game.mjs'
 import {hillArcade} from '../../server/hillCountry/arcade.mjs'
 import {linksStep} from '../../server/hillCountry/async.mjs'
 import {throwPair} from './competition.mjs'
-import {CLASSIC_WOODS,discConfig} from '../../src/lib/frolf/identity.mjs'
+import {CLASSIC_WOODS,OPEN_FAIRWAYS,discConfig} from '../../src/lib/frolf/identity.mjs'
+import {timingFor} from '../../src/lib/frolf/throws.mjs'
 
 const user=uuid(),errors=[]
 const browser=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader']})
@@ -19,11 +20,13 @@ const tap=id=>at(id).tap()
 const text=s=>page.getByText(s,{exact:true})
 page.on('pageerror',e=>{console.error(e.message);errors.push(e.message)})
 page.setDefaultTimeout(12000)
-let game,board,revision,now,scenario,commands,offline,beginReply
+let game,board,revision,now,scenario,commands,offline,beginReply,config,prior
 const card=()=>board?.card??game.cards[0]
-const config={...discConfig(9),putt:'fixed/2',woods:'park/2',loft:'angle/1'}
 function open(mode,fault){
   scenario=fault;commands=[];now=Date.now();revision=0;offline=false
+  const edge=fault==='putt-edge'
+  prior=edge?[3,3,3,3]:[]
+  config={...discConfig(edge?18:9),putt:'fixed/2',woods:'park/2',loft:'angle/1'}
   const single={rounds:1,side:'front',putt:'fixed/2',loft:'angle/1'}
   if(fault==='loft')single.woods='park/2'
   if(fault==='legacy')delete single.loft
@@ -31,11 +34,17 @@ function open(mode,fault){
     single.woods=CLASSIC_WOODS
     delete single.loft
     config.woods=CLASSIC_WOODS
-  }else config.woods='park/2'
-  game=create(uuid(),user,mode,bradley,0,0,now,fault==='loft'||fault==='classic'&&mode==='arcade'?1:mode==='arcade'?5:0,
-    mode==='arcade'?single:config)
+  }
+  if(edge)Object.assign(config,{woods:OPEN_FAIRWAYS,discFlight:'bag/2'})
+  const index=edge?4:fault==='loft'||fault==='classic'&&mode==='arcade'?1:mode==='arcade'?5:0
+  game=create(uuid(),user,mode,bradley,0,0,now,index,mode==='arcade'&&!edge?single:config)
   if(mode==='live')apply(game,uuid(),{id:game.id,key:uuid(),op:'accept',join:game.invite},now)
-  board=mode==='async'?linksStep(null,config,game.id,user,{type:'start'},now,now+86400000):null
+  board=mode==='async'?linksStep(null,config,game.id,user,{type:'start'},now,now+86400000,prior.length+1):null
+  if(edge){
+    game.history=prior.map(score=>({cards:[{score}]}))
+    Object.assign(card(),{ball:{p:[-11.2382,110.9135]},bag:['xclone','cheetah','panther','anchor'],
+      score:2,shots:[{seq:1,score:1},{seq:2,score:2}]})
+  }
 }
 async function rpc(_,p){
   if(p.p_action==='commit'){
@@ -62,6 +71,7 @@ async function send(cmd){
     if(scenario==='retry'){scenario='back';throw Error('undelivered')}
     const attempt=card().attempt
     if(scenario==='stale')now=attempt.inputDue-70
+    else if(cmd.missed)now=attempt.inputDue
     else if(scenario==='putt'&&cmd.accuracyTap===undefined)now=attempt.at+2357
     else now=attempt.at+Math.ceil(cmd.accuracyTap??cmd.powerTap)
   }
@@ -72,16 +82,16 @@ async function send(cmd){
       const {revision:rev,segment,...intent}=args
       assert.equal(rev,revision)
       assert.equal(segment,1)
-      board=linksStep(board,config,id,user,{type:op,...intent},now,now+86400000)
+      board=linksStep(board,config,id,user,{type:op,...intent},now,now+86400000,prior.length+1)
       revision++
     }
-    result={id,now,mode:'async',phase:'play',h:board.h,me:board.card,revision,prior:[]}
+    result={id,now,mode:'async',phase:'play',h:board.h,me:board.card,revision,prior}
   }else{
     if(op!=='read'){
       assert.ok(apply(game,user,cmd,now))
       revision++
     }
-    result={...view(game,user),now,revision,prior:[],table:{id,hostUserId:user}}
+    result={...view(game,user),now,revision,prior,table:{id,hostUserId:user}}
   }
   if(op==='finish'){
     now=card().ready
@@ -280,6 +290,53 @@ async function landing(mode){
   assert.ok(!card().shots[0].whiff)
   assert.equal(card().attempt,null)
 }
+async function puttEndpoint(mode,release){
+  open(mode,'putt-edge')
+  const {passMs}=timingFor(discField(game.h),'anchor')
+  const before=card().ball
+  await page.goto(url)
+  await text('Start putt').waitFor()
+  await at('action').evaluate(btn=>btn.click())
+  await text('Release putt').waitFor()
+  // Two paints straddle the pass duration. The first used to round to
+  // 100% and the second used to send a miss before accepting a tap.
+  await page.clock.fastForward(passMs-4)
+  assert.equal(await at('percent').innerText(),'99%')
+  await page.clock.fastForward(16)
+  assert.equal(await at('percent').innerText(),'100%')
+  assert.equal(await at('needle').evaluate(el=>el.style.left),'100%')
+  assert.ok(await at('action').isEnabled())
+  if(!release)await page.clock.fastForward(16)
+  await at('action').evaluate(btn=>{
+    const tap=new PointerEvent('pointerdown',{button:0,pointerType:'touch',bubbles:true,cancelable:true})
+    Object.defineProperty(tap,'timeStamp',{value:performance.now()})
+    btn.dispatchEvent(tap)
+    btn.dispatchEvent(tap)
+  })
+  if(release){
+    await at('result').getByText(/100% power/).waitFor()
+    await page.clock.fastForward(16)
+    await page.clock.fastForward(600)
+    await at('flight').waitFor()
+  }else await at('result').getByText(/Putt timed out/).waitFor()
+  assert.deepEqual(commands.map(cmd=>cmd.op),['read','begin','finish'])
+  const [,begin,finish]=commands
+  assert.equal(begin.club.disc,'anchor')
+  assert.equal(finish.attempt,begin.key)
+  assert.equal(finish.accuracyTap,undefined)
+  assert.equal(card().score,3)
+  assert.equal(card().shots.length,3)
+  if(release){
+    assert.equal(finish.powerTap,passMs)
+    assert.ok(card().shots.at(-1).putting)
+    assert.notDeepEqual(card().ball,before)
+  }else{
+    assert.equal(finish.missed,true)
+    assert.equal(finish.powerTap,undefined)
+    assert.deepEqual(card().ball,before)
+  }
+  console.log('PASS Bradley 5',mode,release?'full-power putt':'timeout and late tap')
+}
 try{
   await page.clock.install()
   await page.route('**/*',async route=>{
@@ -448,5 +505,9 @@ try{
   assert.equal(commands.filter(c=>c.op==='finish').length,4)
   assert.equal(card().shots.length,4)
   console.log('PASS putts without target, timer/tap race, manual Next shot, hole-out and automatic card')
+  for(const mode of ['arcade','async','live']){
+    await puttEndpoint(mode,true)
+    await puttEndpoint(mode,false)
+  }
   assert.deepEqual(errors,[])
 }finally{await browser.close()}

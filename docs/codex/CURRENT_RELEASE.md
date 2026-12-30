@@ -1,3 +1,19 @@
+# Frolf full-power putts · December 30, 2026 · Production smoke pending
+
+On Bradley Park 5, the Anchor putter on Medium could show 100% just
+before the meter expired. The next frame could skip the full-power
+release entirely. The shared Frolf meter now displays 100% when the
+putter reaches its actual maximum and accepts a tap on that frame.
+An untapped putt still times out. The game identifies a timed-out putt
+when the server confirms the matching missed attempt.
+
+The [browser regression](../../dev/frolf/recovery-browser.mjs) covers the
+36-foot putt, duplicate taps and genuine timeouts in Arcade, Async and
+Live. All nine putter and difficulty combinations reached full power in
+local Arcade checks. Disc physics, deadlines, scoring and saved rounds
+are unchanged. On a phone, tap Release putt at 100% and confirm the disc
+flies and the score advances once.
+
 # Links full-power putts · December 29, 2026 · Production smoke pending
 
 On Olmos Basin 3, two consecutive putts from 28.6 feet counted as missed

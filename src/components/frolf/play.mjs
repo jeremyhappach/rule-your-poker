@@ -554,7 +554,7 @@ function waitForTurn(title,detail){
   setMode('waiting')
   message(title,detail)
 }
-function ready(){
+function ready(puttTimedOut=false){
   const v=card.v
   if(v.paused){
     const owner=host.liveBoard&&v.table.hostUserId===host.userId
@@ -575,7 +575,8 @@ function ready(){
       return
     }
     if(card.done||!v.mine||v.notBefore>v.now){
-      waitForTurn(card.done?'In the basket':'Opponent’s turn','You '+card.score+' · Opponent '+v.other.score)
+      const status=card.done?(card.shots.at(-1)?.pickup?'Hole complete':'In the basket'):'Opponent’s turn'
+      waitForTurn(status,(puttTimedOut?'Putt timed out · ':'')+'You '+card.score+' · Opponent '+v.other.score)
       if(card.done&&card.data)paper($('result'),card)
       return
     }
@@ -585,9 +586,9 @@ function ready(){
     if(!shot?.whiff)return settled(shot)
     return waitForTurn('Hole complete',card.score+' strokes')
   }
-  if(v.me.ready>v.now)return waitForTurn('Throw recorded',card.score+' strokes')
+  if(v.me.ready>v.now)return waitForTurn(puttTimedOut?'Putt timed out':'Throw recorded',card.score+' strokes')
   fresh()
-  if(card.shots.at(-1)?.whiff)$('hint').textContent='Missed release · +1 stroke'
+  if(card.shots.at(-1)?.whiff)$('hint').textContent=puttTimedOut?'Putt timed out · +1 stroke':'Missed release · +1 stroke'
 }
 async function acknowledge(skipped){
   if(leaving)return
@@ -684,7 +685,11 @@ function present(data,cmd){
   }
   if(cmd.op==='sync'&&old&&old.v.revision===v.revision&&old.v.paused===v.paused&&
      ['plan','result','tour'].includes(mode)&&!old.attempt&&!card.attempt&&old.shots.length===card.shots.length)return
-  ready()
+  // A saved miss has no disc. Only name a putt when this card confirms
+  // the exact attempt, before fresh() can suggest a different disc.
+  const puttTimedOut=old?.attempt&&old.attempt.key===card.lastAttempt&&
+    card.shots.at(-1)?.whiff&&isPutt(old.lie,old.attempt.club.disc,field)
+  ready(puttTimedOut)
   if(cmd.op==='begin'&&mode==='plan'&&card.shots.length===cmd.seq)
     $('hint').textContent='Throw didn’t start · Try again'
 }
@@ -733,21 +738,24 @@ async function finishMeter(input){
 }
 function meterFrameAt(now){
   if(!meter)return
-  const t=now-meter.start
-  const limit=meter.putt?meter.passMs:meter.endMs
-  if(t>limit){
+  const elapsed=now-meter.start
+  // A frame can skip over the exact end of the power pass. Paint and
+  // accept the endpoint once before an unreleased putt becomes a miss.
+  if(meter.putt?meter.frames.at(-1)===meter.passMs:elapsed>meter.endMs){
     if(host){void finishMeter();return}
     meter=null
     setMode('plan');plan()
     $('hint').textContent='No release · Try again'
     return
   }
+  const t=meter.putt?Math.min(elapsed,meter.passMs):elapsed
   meter.frames.push(t)
-  $('needle').style.left=position(t,meter.passMs)+'%'
+  const percent=position(t,meter.passMs)
+  $('needle').style.left=percent+'%'
   if(!meter.powerMs){
-    $('fill').style.width=position(t,meter.passMs)+'%'
-    const power=position(t,meter.passMs)/100
-    $('percent').textContent=rating()?mapped(Math.round(power*100)/100):pct(power)
+    $('fill').style.width=percent+'%'
+    // Only advertise 100% when a release will select the full pass.
+    $('percent').textContent=meter.putt?Math.floor(percent)+'%':rating()?mapped(Math.round(percent)/100):pct(percent/100)
   }
   raf=requestAnimationFrame(meterFrameAt)
 }
@@ -761,6 +769,7 @@ function tap(stamp){
     return
   }
   if(!meter||mode!=='meter')return
+  if(meter.putt&&(meter.interrupted||document.hidden))return
   const t=meterFrame(meter.frames,stamp-meter.start)
   if(!(t>0))return
   if(!meter.powerMs){
