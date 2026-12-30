@@ -33,7 +33,7 @@ export function renderer(canvas,overlay,field){
     drawBasket(body,chains?ms-chains.ms:-1,target)
     const color=bag.find(d=>d.id===shot.disc).color
     const [x,y,z,bank]=sample(shot.trace,ms),pos=[x,y,z]
-    if(field.passage&&view==='play'&&ms>shot.contactMs)followPassage(cam,field.passage,shot,pos)
+    if(field.passage&&view==='play'&&ms>shot.contactMs)followPassage(cam,field.passage,shot,pos,field)
     if(!planning&&ms>=shot.contactMs)discMesh(body,pos,bank,shot.aim,color,ms)
     render(cam,body,pos)
     ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,w,h)

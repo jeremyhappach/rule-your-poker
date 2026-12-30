@@ -1,5 +1,6 @@
 import {add,sub,dot,norm,mul,cross,up,mesh,lerp,tau,display} from './mesh.mjs'
 import {classicMesh,followPassage} from './historic.mjs'
+import {clearTerrain,terrainTop} from './terrainCamera.mjs'
 import {timberField} from '../../lib/frolf/field.mjs'
 import {discFor,releaseBank} from '../../lib/frolf/discs.mjs'
 import {unit,clamp,dist,feet} from '../../lib/frolf/course.mjs'
@@ -11,6 +12,12 @@ export function sample(trace,ms){
   const i=trace.findIndex(p=>p[0]>ms)
   const a=trace[i<0?trace.length-1:Math.max(0,i-1)],b=trace[i]??a
   return lerp(a,b,clamp((ms-a[0])/(b[0]-a[0]||1),0,1)).slice(1)
+}
+// Between recorded frames a straight interpolation can cut a convex lip.
+// Keep the displayed disc above the surface without editing the saved shot.
+export function visibleDisc(field,frame){
+  const [x,y,z]=frame
+  return [x,y,Math.max(z,terrainTop(field,x,y)+.015)]
 }
 // Locate the camera along the simulated arc, including the path after a
 // deflection or skip. Travel is measured in world space, not replay time.
@@ -55,22 +62,31 @@ export function camera(shot,ms,w,h,map,scout,field=timberField,tour,hudBottom=0)
     const x=track[0]+side,y=track[1]-mix(15,7,glide)
     const lift=mix(14,5,glide)+Math.sin(glide*Math.PI)*clamp(length*.21,13,25)
     const high=[x,y,height(x,y)+lift]
-    const start=add(base,add(mul(dir,-4.65),[0,0,1.63]))
     const look=mix(10,0,glide)+10*Math.sin(glide*Math.PI)
     const focus=[track[0],track[1]+look,height(track[0],track[1]+look)+1]
-    eye=lerp(high,start,drop)
-    forward=norm(lerp(norm(sub(focus,high)),norm(add(dir,[0,0,-.093])),drop))
+    const start=drop?camera(shot,0,w,h,false,null,field,null,hudBottom):null
+    const anchor=start?lerp(focus,trace[0].slice(1,4),drop):focus
+    const preferred=start?lerp(high,start.eye,drop):high
+    eye=clearTerrain(field,anchor,preferred)
+    forward=norm(sub(focus,high))
+    if(start){
+      f=mix(f,start.lens[1]*h/2,drop)
+      forward=norm(lerp(forward,start.forward,drop))
+    }
+    if(eye!==preferred){
+      const turn=sub(norm(sub(anchor,eye)),norm(sub(anchor,preferred)))
+      forward=norm(add(forward,turn))
+    }
   }else if(scout){
     const p=sample(trace,ms)
-    const focus=scout.stop==='basket'?add(target,[0,0,1]):p.slice(0,3)
+    const focus=scout.stop==='basket'?add(target,[0,0,1]):visibleDisc(field,p)
     const ground=height(...focus)
     // Look down the intended line from the side so the trunk, disc and
     // ground are visible together. Orbit and zoom never change shot aim.
     const look=[...unit(aim+scout.yaw),0]
     const range=clamp(dist(before,pin)*.35,6,17)/scout.zoom
     const center=[focus[0],focus[1],Math.max(ground+.65,focus[2]-.11*range)]
-    eye=add(add(center,mul(look,-range)),[0,0,.63*range])
-    eye[2]=Math.max(eye[2],height(...eye)+1.5)
+    eye=clearTerrain(field,focus,add(add(center,mul(look,-range)),[0,0,.63*range]),1.5)
     forward=norm(sub(center,eye))
   }else if(map){
     const mid=lerp(base,target,.5)
@@ -79,37 +95,69 @@ export function camera(shot,ms,w,h,map,scout,field=timberField,tour,hudBottom=0)
     const inset=Math.min(.33*h,96)
     ortho=Math.max((dist(pin,before)+14)*f/(h-inset*1.72),Math.abs(mid[0])*2*f/w+38*f/w,52)
     eye=[mid[0],mid[1]+.18*inset*ortho/f,100]
+    eye[2]=Math.max(eye[2],terrainTop(field,eye[0],eye[1])+1.5)
   }else{
     const fly=ms-contactMs
-    const now=sample(trace,ms).slice(0,3)
+    const now=visibleDisc(field,sample(trace,ms))
     const lift=ease(fly/(putting?800:880))
     const duration=trace.at(-1)[0]-contactMs
     const land=ease((fly-duration*.5)/Math.max(1,duration*.5))
     const distance=putting?3.65:4.65
-    const start=add(base,add(mul(dir,-distance),[0,0,putting?1.48:1.63]))
+    const normal=add(base,add(mul(dir,-distance),[0,0,putting?1.48:1.63]))
+    const release=trace[0].slice(1,4)
+    const start=lift<1?clearTerrain(field,release,normal):normal
     const back=putting?mix(3.9,2.6,land):mix(9,5.8,land)
     const follow=add(add(now,mul(dir,-back)),add(mul(right,putting?.54:1.52),[0,0,putting?.64:mix(2.15,2.58,land)]))
-    follow[2]=Math.max(follow[2],height(...follow)+1.55)
     // Keep the entire handoff in view, even on a long drive. Follow the
     // recorded position immediately and blend the camera offset independently.
-    const travel=mul(sub(now,trace[0].slice(1,4)),ease(fly/450))
-    eye=lerp(add(start,travel),follow,lift)
+    const travel=mul(sub(now,release),ease(fly/450))
+    const preferred=lerp(add(start,travel),follow,lift)
+    eye=lift?clearTerrain(field,now,preferred,mix(1.4,1.55,lift)):start
     let pitch=putting?-.155:-.093
-    if(!putting&&lift<1&&(shot.style==='tomahawk'||shot.loft>0||target[2]>base[2])){
-      // Frame the highest visible ray above the release, including steep
-      // approaches. Widen only if tilting up would push the hand off screen.
-      const low=Math.atan2(trace[0][3]-start[2],distance)
-      let high=low
-      for(const [,x,y,z] of trace){
-        const depth=(x-start[0])*dir[0]+(y-start[1])*dir[1]
-        if(depth>0)high=Math.max(high,Math.atan2(z-start[2],depth))
-      }
+    if(lift<1){
+      const range=dist(start,base),toPin=sub(target,start),depth=dot(toPin,dir)
+      const aligned=depth>0&&Math.abs(dot(toPin,right))<depth*w/(2*f)
       const top=Math.min(h*.4,hudBottom+h*.04)
-      const fit=Math.min(f,(h*.74-top)/2/Math.tan((high-low)/2))
-      pitch=Math.max(pitch,Math.tan(high-Math.atan2(h*.5-top,fit)))
-      f=mix(fit,f,lift)
+      const pinAngle=aligned?Math.atan2(toPin[2]+2.04,depth):0
+      // Gradually include the lie and the basket as the normal pose becomes
+      // obstructed or the uphill basket reaches the top of the playable area.
+      const adjust=Math.max(ease((distance-range)/.5),
+        aligned?ease((pinAngle-Math.atan2(h*.5-top,f)+.14)/.14):0)
+      const lofted=!putting&&(shot.style==='tomahawk'||shot.loft>0||target[2]>base[2])
+      if(adjust||lofted){
+        const releaseAngle=Math.atan2(release[2]-start[2],range)
+        let high=releaseAngle
+        for(const [,x,y,z] of trace){
+          const d=(x-start[0])*dir[0]+(y-start[1])*dir[1]
+          if(d>0)high=Math.max(high,Math.atan2(z-start[2],d))
+        }
+        // Keep the existing high-arc framing on unobstructed throws.
+        let fit=f,tilt=Math.atan(pitch)
+        if(lofted){
+          fit=Math.min(f,(h*.74-top)/2/Math.tan((high-releaseAngle)/2))
+          tilt=Math.max(tilt,high-Math.atan2(h*.5-top,fit))
+        }
+        if(adjust){
+          const low=Math.atan2(base[2]-start[2],range)
+          high=Math.max(high,Math.atan2(base[2]+2-start[2],range),aligned?pinAngle:-Infinity)
+          const margin=Math.min(h*.4,h*.5-top)
+          const wide=Math.min(f,margin/Math.tan((high-low)/2))
+          tilt=mix(tilt,(low+high)/2,adjust)
+          fit=mix(fit,wide,adjust)
+        }
+        pitch=Math.tan(tilt)
+        f=mix(fit,f,lift)
+      }
     }
-    forward=norm(lerp(add(dir,[0,0,pitch]),norm(sub(now,eye)),lift))
+    const track=norm(sub(now,eye))
+    forward=norm(lerp(add(dir,[0,0,pitch]),track,lift))
+    if(lift>0&&lift<1){
+      // A nearby bank can force a much steeper pitch before the ordinary
+      // chase has caught up. Keep the release inside the narrower lens edge.
+      const gap=Math.acos(clamp(dot(track,forward),-1,1))
+      const limit=Math.atan2(Math.min(w,h)*.39,f)
+      if(gap>limit)forward=norm(lerp(track,forward,limit/gap))
+    }
   }
   const r=map&&!scout?[1,0,0]:norm(cross(forward,up)),topAxis=cross(r,forward)
   return {eye,forward,right:r,topAxis,cutaway:tour?12:scout?Math.max(0,.77*dist(eye,scout.stop==='basket'?target:sample(trace,ms))):0,lens:[2*f/w,2*f/h],ortho,
@@ -200,10 +248,10 @@ export function createView(canvas,overlay,field=timberField,signal){
     const phase=ms/contactMs
     const hand=!scout&&phase<1.9&&player(body,before,aim,style,putting,phase,height)
     const col=discFor(field,disc).color
-    const frame=sample(trace,ms),pos=ms<contactMs?hand:frame.slice(0,3)
+    const frame=sample(trace,ms),pos=ms<contactMs?hand:visibleDisc(field,frame)
     const bank=ms<contactMs?releaseBank(style,angle):frame[3]
     discMesh(body,pos,bank,frame[4]??aim,col,ms,frame[5],frame[6])
-    if(field.passage&&!tour&&!map&&!scout&&ms>contactMs)followPassage(cam,field.passage,shot,pos)
+    if(field.passage&&!tour&&!map&&!scout&&ms>contactMs)followPassage(cam,field.passage,shot,pos,field)
     for(const [x,y,r,h] of field.rocks??[])body.oval([x,y,height(x,y)],r,r,h,'#867c6f',12,6)
     render(cam,body,pos)
     c.setTransform(ratio,0,0,ratio,0,0)

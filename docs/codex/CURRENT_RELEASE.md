@@ -1,3 +1,16 @@
+# Frolf camera clearance · December 30, 2026 · Owner smoke pending
+
+The shared camera now checks the survey and rendered ground at the eye
+and along the sightline, including release blends, landings, Explore,
+flyovers and opponent replays. Steep lies bring it closer and adjust
+elevation and pitch. Saved traces, physics and course elevations are unchanged.
+Links uses a separate projected view and passed the steep bank regression.
+
+On the downhill test lie 72.4 ft from the basket, the camera went from
+3.73 ft underground to 4.2 ft above the surface. On a phone, aim across
+a steep bank, orbit in Explore, then check release through landing and
+opponent playback. See [terrain tests](../../dev/frolf/terrainCamera.test.mjs).
+
 # Frolf adds Tomahawk and Roller · December 30, 2026 · Owner smoke pending
 
 New rounds on `bag/3` offer four releases from **Throw**. **Compare flights**

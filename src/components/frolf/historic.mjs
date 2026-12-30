@@ -1,5 +1,6 @@
 import {add,mul,mesh,rgb,tau,cross,norm,sub,up} from './mesh.mjs'
 import {woods} from './woods.mjs'
+import {clearTerrain} from './terrainCamera.mjs'
 import {seed,clamp} from '../../lib/frolf/course.mjs'
 
 // The finish and roof shape are illustrative. In particular the gable
@@ -137,7 +138,7 @@ export function classicMesh(field){
 
 // Keep the chase camera on the same side of the wall as the disc. The
 // standard offset would fly through the roof and lose the disc at the crest.
-export function followPassage(cam,passage,shot,pos){
+export function followPassage(cam,passage,shot,pos,field){
   const {x,front,back,ceiling,outer}=passage
   const t=clamp(Math.min((cam.eye[1]-front+16)/12,(back+10-cam.eye[1])/10),0,1)
   if(!t)return
@@ -153,6 +154,7 @@ export function followPassage(cam,passage,shot,pos){
     cam.eye[2]+=(ceiling-.7-cam.eye[2])*blend
   }else return
   // Keep the existing projection and the WebGL camera in agreement.
+  cam.eye.splice(0,3,...clearTerrain(field,pos,cam.eye))
   const forward=norm(sub(pos,cam.eye)),right=norm(cross(forward,up))
   cam.forward.splice(0,3,...forward)
   cam.right.splice(0,3,...right)

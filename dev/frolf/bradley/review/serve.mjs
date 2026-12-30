@@ -22,7 +22,7 @@ files.set('/course.json',new URL('../ledgestone-2025.json',import.meta.url))
 for(const [folder,names] of Object.entries({
   'lib/frolf':'course.mjs historic.mjs discs.mjs specialty.mjs flight.mjs field.mjs rounds.mjs identity.mjs',
   'lib/hillCountry':'rules.mjs rounds.mjs',
-  'components/frolf':'view.mjs historic.mjs mesh.mjs player.mjs woods.mjs',
+  'components/frolf':'view.mjs historic.mjs mesh.mjs player.mjs woods.mjs terrainCamera.mjs',
   'components/hillCountry':'tracking.mjs'
 })){
   const path='src/'+folder+'/'

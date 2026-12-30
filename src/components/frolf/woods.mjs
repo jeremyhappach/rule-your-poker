@@ -39,6 +39,16 @@ function prepareSurface(field){
   }
 }
 
+// Both the terrain triangles and camera use these exact cell boundaries.
+export function terrainAxes(length){
+  const axis=(a,b,min,max)=>{
+    const out=[]
+    for(let n=a;n<=b;) {out.push(n);n+=n<min||n>=max?2:.55}
+    return out
+  }
+  return {xs:axis(-74,74,-14,14),ys:axis(-46,length+61,-8,length+13)}
+}
+
 export function woods(field=timberField){
   const {trees,height,rough,pin}=field
   const length=pin[1]
@@ -73,12 +83,7 @@ export function woods(field=timberField){
     const color=apron?green:lerp(center,green,Math.max(0,.25-Math.abs(x)*.018))
     return mul(color,light)
   }
-  const stepAxis=(a,b,min,max)=>{
-    const out=[]
-    for(let n=a;n<=b;) {out.push(n);n+=n<min||n>=max?2:.55}
-    return out
-  }
-  const xs=stepAxis(-74,74,-14,14),ys=stepAxis(-46,length+61,-8,length+13)
+  const {xs,ys}=terrainAxes(length)
   let last
   for(const y of ys){
     const row=xs.map(x=>({p:pos(x,y),c:turf(x,y)}))

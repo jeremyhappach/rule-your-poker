@@ -64,6 +64,26 @@ test('camera and scenery register to the north-up NAIP and stay fixed as the cam
   assert.deepEqual(h.scene,original)
 })
 
+test('steep banks behind a Links lie cannot displace the projected ball or pin',()=>{
+  const h=preview(1),p=[0,180],survey=h.terrain.survey
+  const bytes=Buffer.from(survey.yards1024,'base64')
+  for(const [w,H] of [[390,580],[1448,659]]){
+    const b={p,ground:'fairway'},original=lens(h,b,w,H)
+    for(const rise of [-8,8]){
+      const bank=Buffer.from(bytes)
+      for(let y=173;y<=178;y++)for(let x=-4;x<=4;x++){
+        const i=2*((y-survey.y)*survey.width+x-survey.x)
+        bank.writeInt16LE(Math.round((elevation(h,p)+rise)*1024),i)
+      }
+      const slope={...h,terrain:{...h.terrain,survey:{...survey,yards1024:bank.toString('base64')}}}
+      const cam=lens(slope,b,w,H)
+      assert.ok(Math.abs(elevation(slope,[0,175])-cam.z0-rise)<.001)
+      assert.deepEqual(cam.screen(p),[original.x,original.y])
+      assert.deepEqual(cam.screen(h.pin),original.screen(h.pin))
+    }
+  }
+})
+
 test('context elevations extend beyond the hole without changing playable slopes or lies',()=>{
   const h=preview(1)
   for(let x=-55;x<=55;x+=5)for(let y=-19;y<=355;y+=2){

@@ -19,7 +19,7 @@ function allow(path,names){
   for(const file of names.split(' '))files.set('/'+path+file,new URL(path+file,base))
 }
 allow('src/lib/frolf/','course.mjs specialty.mjs flight.mjs throws.mjs field.mjs rounds.mjs identity.mjs discs.mjs historic.mjs')
-allow('src/components/frolf/','play.css comparison.mjs range.mjs rangeView.mjs private.mjs play.mjs projection.mjs sound.mjs view.mjs player.mjs mesh.mjs woods.mjs scorecard.mjs bags.mjs discStamp.mjs tilt.mjs flightPreview.mjs historic.mjs')
+allow('src/components/frolf/','play.css comparison.mjs range.mjs rangeView.mjs private.mjs play.mjs projection.mjs sound.mjs view.mjs player.mjs mesh.mjs woods.mjs terrainCamera.mjs scorecard.mjs bags.mjs discStamp.mjs tilt.mjs flightPreview.mjs historic.mjs')
 allow('src/components/hillCountry/','tracking.mjs gestures.mjs contours.mjs impact.mjs puttDots.mjs')
 allow('src/lib/hillCountry/','rules.mjs rounds.mjs')
 for(const clip of ['birdie','par','bogey','double-bogey']){
