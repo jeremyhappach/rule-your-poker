@@ -1,3 +1,10 @@
+## Queued · Darts pinch zoom and full-board return · December 29, 2026
+
+Jeremy requested pinch-to-zoom during Darts aiming and a visible button to
+restore the whole dartboard in the same message approving the six gameplay
+polish items. Keep the selected aim when changing the view. Verify on touch
+screens that a pinch does not throw a dart and the button restores the board.
+
 ## Implemented, iPad smoke pending · Kid accounts cannot save solo Links swings · December 27, 2026
 
 Jeremy’s December 27 iPad follow-up after publication of `2802cd2f9` reported
