@@ -1,4 +1,29 @@
-# Links approaches and Frolf bags · December 29, 2026 · Production smoke pending
+# Tri-Towers, Bowling, Links and Frolf · December 29, 2026 · Production smoke pending
+
+Tri-Towers reserves the same space for Take Score before and after a draw.
+Bowling has single-step controls on both sides of Start and Aim.
+
+For new Links rounds, `terrain/7` gives putts a longer power pass, more
+precision near the start and less acceleration on downhill greens. Short
+approaches take a higher, slightly slower path to the same landing point
+unless an obstacle intervenes. Saved rounds retain their original version.
+
+For new Frolf rounds, `bag/2` adds a separate putter column. Choose Anchor
+(straight, forgiving, 155 ft), Classic (soft fade, intermediate, 199 ft)
+or Glide (right turn, precise timing, 224 ft). Inside 42 feet all three
+use the existing close putt. Tap the disc image between Disc and Hand to
+drag across and up or down. Preview spends no stroke. Lock tilt keeps the
+image in setup. The meter and Explore show flat backhand distances in calm
+air on level, unobstructed ground. The actual line reports contact separately.
+
+The database rollback checks in `dev/frolf/tilt-proof.mjs` passed before
+and after migration `20261230033058`. Enable new admissions with
+`supabase/hill-country/activate-touch-shots.sql` after the deployment is ready.
+Local browser checks covered 390 × 844, 820 × 1180 and 1440 × 900. Check
+a new round on a real device, including a diagonal tilt, a tree line and
+the saved bag on reentry. Bradley Park course data is unchanged.
+
+# Previous release · Links approaches and Frolf bags · December 29, 2026
 
 New Links rounds on `terrain/6` include club 18, the 50-yard Approach Wedge.
 The Breaks panel and approach cameras use the green's downhill grade, the

@@ -15,8 +15,10 @@ main:has(#results:not([hidden])) #banner{top:42%;bottom:auto}
 .card strong{color:var(--gold)}
 .card span{display:inline-block;min-width:1.05em}
 .split{outline:1px solid #ff865d;border-radius:50%}
-#aim label{display:grid;grid-template-columns:3.2rem 1fr 3.6rem;align-items:center;font-size:.94rem;color:var(--paper);font-weight:650}
+#aim .line-adjust{display:grid;grid-template-columns:2.8rem 44px minmax(0,1fr) 44px 3.25rem;gap:.15rem;align-items:center;font-size:.94rem;color:var(--paper);font-weight:650}
 #aim output{text-align:right;color:var(--gold);font-size:.85rem}
-#aim input{width:100%;height:44px;cursor:grab;touch-action:none;margin:0;background:transparent;appearance:none;-webkit-appearance:none}
+#aim button{width:44px;height:44px;background:#143846;color:var(--ice);border:1px solid #497583;border-radius:.65rem;font-size:1.35rem;line-height:1;padding:0;touch-action:manipulation}
+#aim button:disabled{opacity:.36}
+#aim input{min-width:0;width:100%;height:44px;cursor:grab;touch-action:none;margin:0;background:transparent;appearance:none;-webkit-appearance:none}
 #aim input::-webkit-slider-runnable-track{background:linear-gradient(90deg,#588898 49%,#ffe292 49% 51%,#588898 51%);height:7px;border-radius:5px}
 #aim input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;border-radius:50%;background:var(--ice);box-shadow:0 2px 5px #001019;width:26px;height:26px;margin-top:-9px;border:3px solid #dcfff2}

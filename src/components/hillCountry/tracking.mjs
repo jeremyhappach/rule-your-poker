@@ -1,4 +1,4 @@
-import {dist,putter,meterPercent} from '../../lib/hillCountry/rules.mjs'
+import {dist,putter,meterPercent,meterTime} from '../../lib/hillCountry/rules.mjs'
 
 const clamp=v=>Math.min(1,Math.max(0,v))
 export const ease=v=>clamp(v)**2*(3-2*clamp(v))
@@ -13,7 +13,7 @@ export function meterFrame(frames,elapsed){
 // Power is submitted in outward-pass milliseconds. On the early return
 // lock the visible strength, never a free 100% for tapping past the peak.
 export function powerOffset(h,k,t){
-  const T=h.meterMs
+  const T=meterTime(h,k)
   if(!Number.isFinite(t)||t<=0)return
   if(t<=T)return t
   if(putter(k))return

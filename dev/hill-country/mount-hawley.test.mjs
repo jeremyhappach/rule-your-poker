@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {randomBytes,randomUUID as id} from 'node:crypto'
 import {validate,freeze,hill} from '../../server/hillCountry/import.mjs'
 import {exercise} from '../../server/hillCountry/practice.mjs'
-import {bearing,dist,elevation,grade,inside,rest,strike,surface} from '../../src/lib/hillCountry/rules.mjs'
+import {bearing,dist,elevation,grade,inside,rest,strike,surface,meterTime} from '../../src/lib/hillCountry/rules.mjs'
 import {aerialPixel,ground,lens} from './mount-hawley/scene.mjs'
 
 const input=JSON.parse(readFileSync(new URL('./mount-hawley/hole-1.json',import.meta.url)))
@@ -124,7 +124,7 @@ test('all four tee cards complete through the shared Practice handler with recor
     // legal meter through the real reducer, including the last third.
     search:for(let n=-25;n<=25;n++){
       const aim=bearing(green.p,h.pin)+n
-      for(let powerTap=5;powerTap<=h.meterMs;powerTap+=5){
+      for(let powerTap=5;powerTap<=meterTime(h,5);powerTap+=5){
         if(strike(h,green,{club:5,aim,powerTap},()=>0).holed){
           play(5,aim,powerTap)
           break search

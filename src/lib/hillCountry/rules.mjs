@@ -21,7 +21,9 @@ export const windElevation='terrain/3'
 export const spinFlight='terrain/4'
 export const puttingFlight='terrain/5'
 export const approachFlight='terrain/6'
-const gentlePutts=version=>version===puttingFlight||version===approachFlight
+export const touchFlight='terrain/7'
+const hasApproach=version=>version===approachFlight||version===touchFlight
+const gentlePutts=version=>version===puttingFlight||hasApproach(version)
 const spinEnabled=version=>version===spinFlight||gentlePutts(version)
 export const isTerrainFlight=version=>version==='terrain/2'||version===windElevation||spinEnabled(version)
 const flightVersion=h=>h?.round?.flight?.version??h?.practiceFlight
@@ -80,7 +82,7 @@ export function rest(h,p,random,tee=false) {
 const fullBag=[...longBag,5,6,7]
 const approachBag=[...longBag,18]
 const approachFull=[...approachBag,5,6,7]
-const available=h=>flightVersion(h)===approachFlight?(h.round?approachFull:approachBag):(h?.round?fullBag:longBag)
+const available=h=>hasApproach(flightVersion(h))?(h.round?approachFull:approachBag):(h?.round?fullBag:longBag)
 export const legal = (b,h) => b.range&&b.ground!=='green'?available(h):({tee:[0,1,2,3,4],fairway:[1,2,3,4],rough:[2,3,4],sand:[4],green:[5,6,7]})[b.ground]
 // The server freezes this profile on new cards. Saved holes without it retain
 // their original linear return, widths and deadline.
@@ -172,10 +174,18 @@ export const powerOnly=(h,k)=>putter(k)&&h?.putting==='power'
 // Keep the center at 12% and 1.88 passes. Cross the final 24% at half
 // speed so equal offsets to either side have equal time and equal bend.
 export function swingDuration(h,k){
-  if(powerOnly(h,k))return h.meterMs
+  if(powerOnly(h,k))return meterTime(h,k)
   return 2*h.meterMs+(slowReturn(h,k)?Math.ceil(h.meterMs*tealCenter/100):0)
 }
+// Give putts a longer outward stroke and finer control near the start.
+// The meter, stroke animation and server resolve the same fraction of range.
+const touchPutt=(h,k)=>powerOnly(h,k)&&flightVersion(h)===touchFlight
+export const meterTime=(h,k)=>touchPutt(h,k)?Math.round(h.meterMs*1.45):h.meterMs
+function strength(h,k,t){
+  return touchPutt(h,k)?t*(.62+.38*t):t
+}
 export function meterPercent(h,k,T,t){
+  if(touchPutt(h,k))return strength(h,k,Math.min(1,t/T))*100
   if(t<=T||powerOnly(h,k))return Math.min(100,t*100/T)
   const left=200-t*100/T
   if(!slowReturn(h,k))return Math.max(0,left)
@@ -184,7 +194,7 @@ export function meterPercent(h,k,T,t){
 }
 export function contact(b,k,T,powerTap,accuracyTap,h) {
   check(Number.isFinite(powerTap)&&powerTap>0&&powerTap<=T)
-  const selected=powerTap/T
+  const selected=strength(h,k,powerTap/T)
   if(h&&powerOnly(h,k)){
     check(accuracyTap===undefined,'Putt already ends at power')
     return {bend:0,power:selected,length:clubs[k][1]*selected,duff:false,multiplier:100}
@@ -275,14 +285,14 @@ export function rollGrade(h,p,green=true){
   return graduated(h)?grade(h,p).map(g=>Math.max(-6,Math.min(6,g))*(green?1:.36)):green?h.slope:[0,0]
 }
 export function swingMotion(h,k,powerTap,duff=false){
-  return graduated(h)?{contactMs:putter(k)?360:duff?610:675,stroke:Math.round(powerTap/h.meterMs*12)}:{}
+  return graduated(h)?{contactMs:putter(k)?360:duff?610:675,stroke:Math.round(strength(h,k,powerTap/meterTime(h,k))*12)}:{}
 }
 // The visible path is determined before drawing the next lie. A foreground
 // animation can use it without access to the server's private draw.
 export function flight(h,b,{club:k,aim,powerTap,accuracyTap,spin}) {
   checkSpin(h,k,spin)
   check(legal(b,h).includes(k)&&Number.isFinite(aim)&&Math.abs(aim)<=360)
-  const {bend,length,duff}=contact(b,k,h.meterMs,powerTap,accuracyTap,h)
+  const {bend,length,duff}=contact(b,k,meterTime(h,k),powerTap,accuracyTap,h)
   // Keep a duff a duff. Sidespin curves through the existing wind and
   // terrain samples, so obstacles see exactly the path shown in playback.
   const [side,top]=duff||!spin?[0,0]:spin
@@ -297,10 +307,14 @@ export function flight(h,b,{club:k,aim,powerTap,accuracyTap,spin}) {
     const path=terrainFlight(h)?trajectory(h,b,k,aim,length,curve,duff):null
     const end=path?null:project(h,b,k,dir,length)
     const high=length*(graduated(h)?(duff?.055:.074+clubs[k][4]*.00435):[.115,.14,.19,.22,.29][k])
-    const flight=Math.round(550+length*5.5*(path?.landing??1))
+    // Add height between the already solved release and first ground contact.
+    // Fade out with distance and club loft. Trees still see the airborne arc.
+    const lift=flightVersion(h)===touchFlight&&!duff
+      ?Math.max(0,(clubs[k][4]-30)/34)*Math.max(0,1-(length/110)**2):0
+    const flight=Math.round((550+length*5.5*(path?.landing??1))*(1+.17*lift))
     for(let i=1;i<=48;i++){
       const f=i/48,at=f*(path?.landing??1)
-      const z=path?(i===48?0:Math.max(.01,path.clearance(at))):4*high*f*(1-f)
+      const z=path?(i===48?0:Math.max(.01,path.clearance(at)+4*f*(1-f)*high*.48*lift)):4*high*f*(1-f)
       p=path?path.position(at):point(start,end,f)
       t=contactMs+Math.round(f*flight)
       if(h.trees.some(tree=>dist(tree,p)<tree[2]&&z<tree[3])){
@@ -313,6 +327,9 @@ export function flight(h,b,{club:k,aim,powerTap,accuracyTap,spin}) {
   // Step the roll, measuring closest approach on each segment so a putt cannot tunnel through the cup.
   const modern=canSpin(h,k)
   const roll=putt?length/3:clubs[k][3]*(length/clubs[k][1])*(hitTree?.05:1+top*.8)
+  // A constant-deceleration roll takes time proportional to sqrt(distance).
+  const rollMs=!putt?720:touchPutt(h,k)
+    ?Math.min(5400,480+360*Math.sqrt(length)):1050+Math.min(1200,length*16)
   const n=Math.max(16,Math.ceil(roll*4))
   const unit=move([0,0],dir+(hitTree?0:side*12),1)
   const offGreen=putt&&!!h.round&&b.ground!=='green'
@@ -326,15 +343,17 @@ export function flight(h,b,{club:k,aim,powerTap,accuracyTap,spin}) {
     const step=roll*(2-2*f+1/n)*scale*sandDrag/n
     let slope=rollGrade(h,p,green)
     if(green&&putt&&gentlePutts(flightVersion(h))){
-      // Soften only cross-slope break. Keep the full grade along the putt.
+      // Retain the existing break across the line. Limit downhill acceleration
+      // and uphill drag together, with the gentlest response on soft taps.
       const along=unit[0]*slope[0]+unit[1]*slope[1]
-      slope=slope.map((g,j)=>g-.30*(g-unit[j]*along))
+      const drag=touchPutt(h,k) ? .74-.14*Math.min(1,length/90) : 0
+      slope=slope.map((g,j)=>g-.30*(g-unit[j]*along)-drag*unit[j]*along)
     }
     const q=p.map((a,j)=>a+step*(unit[j]-slope[j]*.10*f*3))
     const z=putt||sandDrag<1||f>.35?0:Math.sin(f/.35*Math.PI)*Math.min(1.2,roll*.12)
     const segment=dist(p,q)
     const closest=point(p,q,Math.max(0,Math.min(1,((h.pin[0]-p[0])*(q[0]-p[0])+(h.pin[1]-p[1])*(q[1]-p[1]))/(segment**2||1))))
-    t+=Math.max(1,Math.round((putt?1050+Math.min(1200,length*16):720)/n))
+    t+=Math.max(1,Math.round(rollMs/n))
     if(z<.04&&dist(closest,h.pin)<.115&&roll*(1-f)**2<2.1){
       holed=true;p=h.pin;mark();break
     }

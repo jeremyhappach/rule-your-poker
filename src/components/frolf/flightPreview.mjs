@@ -1,15 +1,30 @@
-import {discs,profile} from '../../lib/frolf/discs.mjs'
+import {catalog,profile,role,TILT_FLIGHT} from '../../lib/frolf/discs.mjs'
 import {simulate} from '../../lib/frolf/flight.mjs'
 import {discStamp} from './discStamp.mjs'
 
 // Use exactly the same release, contact, skip and ground solver as the game.
 // A level test field keeps different molds comparable on one fixed scale.
-const range={...profile('medium'),pin:[0,300],trees:[],height:()=>0,slope:()=>[0,0],
+const range={...profile('medium',TILT_FLIGHT),pin:[0,300],trees:[],height:()=>0,slope:()=>[0,0],
   bounds:[[-400,-400],[400,-400],[400,400],[-400,400]],rough:()=>false}
 const paths=new Map()
+function levelShot(disc,power){
+  return simulate([0,0],[0,0],{disc,style:'backhand',angle:0,aim:0,power},[],range)
+}
+// Cache only whole-percent readings for the moving meter. A locked
+// fractional power is resolved exactly, never rounded before simulation.
+const readings=new Map()
+export function referenceFeet(disc,power){
+  if(power===1)return fullFlight(disc).total
+  if(!(power>0))return 0
+  const percent=Math.round(power*100)
+  const distance=()=>Math.round(3*levelShot(disc,power).travel)
+  if(percent/100!==power)return distance()
+  if(!readings.has(disc))readings.set(disc,[])
+  return readings.get(disc)[percent]??=distance()
+}
 export function fullFlight(disc){
   if(!paths.has(disc)){
-    const shot=simulate([0,0],[0,0],{disc,style:'backhand',angle:0,aim:0,power:1},[],range)
+    const shot=levelShot(disc,1)
     const land=shot.trace.findIndex(frame=>frame[0]===shot.events[0].ms)
     const carry=Math.round(3*Math.hypot(...shot.events[0].p))
     paths.set(disc,{...shot,land,carry,total:Math.round(3*shot.travel)})
@@ -77,18 +92,26 @@ export function thumbnail(d){
 }
 
 // Inspecting or comparing a disc never edits the player's bag.
-export function builder(sheet,ids,status,difficulty,confirm,edit){
+export function builder(sheet,ids,status,field,confirm,edit){
+  const {difficulty}=field,discs=catalog(field)
   sheet.replaceChildren()
   const draft=[...ids]
   let focus=discs.find(d=>d.id===ids[0]),side=false,compare='',animation,replace=false
   const layout=node(sheet,'div',null,'bag-layout')
   const detail=node(layout,'div',null,'bag-detail')
   const list=node(layout,'div',null,'bag-list')
+  const columns={}
+  for(const name of ['Driver','Approach','Putter']){
+    const column=node(list,'div',null,'bag-column')
+    node(column,'strong',name)
+    columns[name]=column
+  }
   const tiles=discs.map(d=>{
-    const tile=node(list,'button',null,'bag-inspect')
+    const tile=node(columns[role(d)],'button',null,'bag-inspect')
     tile.append(discStamp(d))
-    node(tile,'b',d.name)
-    node(tile,'small',d.demand)
+    node(tile,'b',d.name.replace('Lightning #1 ','#1 '))
+    node(tile,'small',fullFlight(d.id).total+' ft · '+d.demand)
+    if(role(d)==='Putter')node(tile,'small',({anchor:'Straight',putter:'Soft left finish',glide:'Turns right'})[d.id])
     const check=node(tile,'span','✓')
     check.setAttribute('aria-hidden','true')
     tile.onclick=()=>{
@@ -110,8 +133,7 @@ export function builder(sheet,ids,status,difficulty,confirm,edit){
     const head=node(detail,'div',null,'bag-head')
     head.append(discStamp(focus))
     const info=node(head,'div',null,'bag-info')
-    const role=focus.driver?'Driver':focus.id==='putter'?'Putter':'Approach'
-    node(info,'small',role+' · '+focus.demand)
+    node(info,'small',role(focus)+' · '+focus.demand)
     node(info,'b',focus.name)
     node(info,'div',focus.description)
     const {carry,total}=fullFlight(focus.id)
@@ -134,7 +156,7 @@ export function builder(sheet,ids,status,difficulty,confirm,edit){
       choose.onclick=()=>{
         edit()
         if(focus.driver)replace=true
-        else draft[2]=focus.id
+        else draft[role(focus)==='Putter'?3:2]=focus.id
         draw()
       }
     }
@@ -161,7 +183,7 @@ export function builder(sheet,ids,status,difficulty,confirm,edit){
       }
       animation=requestAnimationFrame(frame)
     }
-    node(detail,'small','Flat backhand · Calm · Full power · '+(side?'Height ×5':'Sideways ×2')+' · ○ Landing')
+    node(detail,'small','Level · Calm · Backhand · 100% · '+(side?'Height ×5':'Sideways ×2')+' · ○ Landing')
     for(const {tile,d,check} of tiles){
       check.hidden=!draft.includes(d.id)
       tile.setAttribute('aria-pressed',String(d===focus))

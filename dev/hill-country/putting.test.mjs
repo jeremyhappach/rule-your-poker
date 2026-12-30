@@ -4,7 +4,7 @@ import {randomUUID} from 'node:crypto'
 import {mount,peoria,coyote,olmos} from '../../server/hillCountry/import.mjs'
 import {practiceCard} from '../../server/hillCountry/practice.mjs'
 import {configuration,roundCard} from '../../src/lib/hillCountry/rounds.mjs'
-import {flight,rest,legal,recommend,project,puttingFlight,spinFlight,approachFlight} from '../../src/lib/hillCountry/rules.mjs'
+import {flight,rest,legal,recommend,project,puttingFlight,spinFlight,approachFlight,touchFlight,meterTime,meterPercent,clubs} from '../../src/lib/hillCountry/rules.mjs'
 
 const seed='83fb1da3-32ce-44be-b863-f9ac29269fff'
 const card=(course,version)=>roundCard(course,0,1,{...configuration(0,18,'front',course.hash),flight:{version,seed}})
@@ -43,7 +43,7 @@ test('flat, uphill, downhill, cup capture and off-green rolls keep their origina
 })
 
 test('practice uses the gentler rules and all four courses preserve spinning shots',()=>{
-  assert.equal(practiceCard(randomUUID(),randomUUID(),'tiered',0).h.practiceFlight,approachFlight)
+  assert.equal(practiceCard(randomUUID(),randomUUID(),'tiered',0).h.practiceFlight,touchFlight)
   for(const course of [mount,peoria,coyote,olmos]){
     const shoot=version=>{
       const h=card(course,version)
@@ -74,4 +74,42 @@ test('50 yard wedge uses the frozen version, lie, power, wind and elevation',()=
   const [x,y]=carry(windy)
   assert.ok(x>0&&y<365)
   assert.ok(Math.hypot(...project(windy,b,18,0).map((v,i)=>v-[x,y][i]))<.001)
+})
+
+test('new putts match the visible meter, slow down, respect grade and retain full range',()=>{
+  function roll(version,k,slope,feet,late=0){
+    const h={...card(mount,version),surveyed:false,wind:[0,0],trees:[],slope:[0,slope],
+      terrain:{mounds:[],green:[0,0,0,0,90]},elevation:[[0,0],[500,0]],pin:[20,25],
+      bounds:area,green:area,fairway:area,rough:[],water:[],sand:[]}
+    const T=meterTime(h,k)
+    let t=1
+    while(t<T&&meterPercent(h,k,T,t)*clubs[k][1]/100<feet)t++
+    const shot=flight(h,rest(h,[0,0],()=>0),{club:k,aim:0,powerTap:Math.min(t+late,T)})
+    return {distance:shot.end[1]*3,ms:shot.ms}
+  }
+  for(const [k,ft] of [[5,3],[5,12],[5,30],[6,40],[6,90],[7,120]]){
+    const flat=roll(touchFlight,k,0,ft)
+    assert.ok(Math.abs(flat.distance-ft)<.2)
+    assert.ok(roll(touchFlight,k,-2,ft).distance>flat.distance)
+    assert.ok(roll(touchFlight,k,2,ft).distance<flat.distance)
+    if(ft>=30)assert.ok(flat.ms>roll(approachFlight,k,0,ft).ms)
+  }
+  assert.ok(roll(approachFlight,6,-2,40,60).distance>54)
+  assert.ok(roll(touchFlight,6,-2,40,60).distance<47)
+  assert.ok(roll(touchFlight,5,0,3,60).distance<4)
+})
+
+test('the higher approach arc preserves carry, spin and rollout across clubs',()=>{
+  const h=practiceCard(randomUUID(),randomUUID(),'pitch',0).h
+  const b=rest(h,[0,316],()=>0)
+  for(const k of [4,16,17,18]){
+    const play=practiceFlight=>flight({...h,practiceFlight,trees:[]},b,{
+      club:k,aim:2,powerTap:h.meterMs*30/clubs[k][1],accuracyTap:h.meterMs*1.88,spin:[.3,-.5]})
+    const old=play(approachFlight),now=play(touchFlight)
+    const peak=shot=>Math.max(...shot.trace.map(frame=>frame[3]))
+    assert.ok(peak(now)>peak(old)*1.15)
+    assert.ok(now.ms>old.ms)
+    assert.deepEqual(now.land,old.land)
+    assert.deepEqual(now.end,old.end)
+  }
 })

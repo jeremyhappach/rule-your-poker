@@ -19,7 +19,9 @@ owns revisions, turn submission, recovery and settlement.
 
 [Break dots](../../src/components/hillCountry/puttDots.mjs) project the green grade.
 [Disc profiles](../../src/lib/frolf/discs.mjs) and [timing](../../src/lib/frolf/throws.mjs)
-serve the [chooser](../../src/components/frolf/flightPreview.mjs) and competitive throws.
+serve the [chooser and distance reference](../../src/components/frolf/flightPreview.mjs)
+and competitive throws. The [tilt editor](../../src/components/frolf/tilt.mjs)
+previews a draft release through the shared simulator before the player locks it.
 [Bag preferences](../../src/components/frolf/bags.mjs) coordinate local fallback and
 the owner-only `public.frolf_bags` row through FrolfSurface.
 

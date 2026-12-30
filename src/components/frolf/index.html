@@ -30,6 +30,7 @@
   <symbol id="reel" viewBox="0 0 24 24"><path d="M3 8a10 10 0 1 1 0 8M3 3v6h6"/><path d="m10 8 6 4-6 4z" fill="currentColor"/></symbol>
   <symbol id="wind" viewBox="0 0 24 24"><path d="m12 2 8 19-8-4-8 4z" fill="currentColor"/></symbol>
   <symbol id="fold" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></symbol>
+  <symbol id="playIcon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 3.7Q5 1.7 7 2.9L21 11Q22.7 12 21 13L7 21.1Q5 22.3 5 20.3Z"/></symbol><symbol id="arrowDir" viewBox="0 0 24 18"><path d="m5 13 7-7 7 7"/></symbol>
   <symbol id="cross" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v6m0 8v6M2 12h6m8 0h6"/></symbol>
 </svg>
 <main>
@@ -76,10 +77,28 @@
     </div>
     <div id="scoutHint" hidden>Swipe to travel · Drag sideways to orbit · Pinch to zoom</div>
   </section>
+  <section id="tilt" hidden aria-labelledby="heading" role="dialog">
+  <div class="row space top"><h2 id="heading">Tilt disc</h2>
+  <button id="resetTilt" aria-label="Reset disc tilt"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1.7 7M4 4v6h6"/></svg>Reset</button>
+  <button id="cancel" aria-label="Cancel changes"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+  <p id="tip">Drag the disc to tilt it. Tap the arrows to fine-tune.</p>
+  <div id="pad" tabindex="0" role="group" aria-label="Tilt disc with a drag or the arrow keys" aria-describedby="tip">
+  <div id="mesh"></div><div class="crosshair" aria-hidden="true"></div>
+  <div id="pitchRing" aria-hidden="true"></div>
+  <div id="cast"></div><div id="tilted"><div id="plastic"></div></div>
+  <button class="direction vert" id="higher" aria-label="Increase loft slightly"><svg><use href="#arrowDir"/></svg>Higher</button>
+  <button class="direction vert" id="lower" aria-label="Decrease loft slightly">Lower<svg><use href="#arrowDir"/></svg></button>
+  <button class="direction side" id="hyzer" aria-label="Tilt toward hyzer"><svg><use href="#arrowDir"/></svg>Hyzer</button>
+  <button class="direction side" id="anhyzer" aria-label="Tilt toward anhyzer"><svg><use href="#arrowDir"/></svg>Anhyzer</button>
+  </div>
+  <p id="flightText"></p>
+  <div id="actions"><button id="preview" class="watch"><svg><use href="#playIcon"/></svg><span id="previewLabel">Preview</span></button><button class="primary" id="confirm"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>Lock tilt</button></div>
+  </section>
   <section id="dock">
     <button type="button" id="bagNotice" hidden aria-live="polite"></button>
     <div id="controls" hidden>
       <div id="meter" aria-label="Power and accuracy meter">
+        <div id="fullRange" hidden></div>
         <div class="bar"><div id="fill"></div><span id="sweet"></span><i id="goal"></i><i id="powerLock" hidden></i><b id="needle"></b></div>
         <div class="ticks"><span id="hint"></span><span id="percent"></span></div>
       </div>
@@ -87,6 +106,7 @@
         <button id="discChoice" aria-haspopup="dialog">
           <span><i class="puck" aria-hidden="true"></i>Disc</span><b></b>
         </button>
+        <button id="angleChoice" hidden aria-label="Edit saved disc tilt" aria-haspopup="dialog" aria-controls="tilt" aria-expanded="false"><div id="miniature" aria-hidden="true"></div></button>
         <button id="flightChoice" aria-haspopup="dialog">
           <span><svg aria-hidden="true"><use href="#flightIcon"/></svg>Flight</span><b></b>
         </button>
@@ -106,6 +126,7 @@
       </div>
       <label for="along">Flight path</label>
       <input id="along" type="range" min="0" max="1000" step="1" value="0">
+      <div id="scoutRange" hidden></div>
       <label for="power">Preview power <output id="powerValue" for="power"></output></label>
       <input id="power" type="range" min="1" max="100" value="100">
       <button id="return" class="primary">Return to throw</button>

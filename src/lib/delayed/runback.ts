@@ -2,6 +2,7 @@ import type {Home} from './client';
 import {SEALED_POLICY} from './sealedRounds';
 import {ADJUSTABLE_LOFT,isHistoricBradley,BRADLEY,discConfig,FIXED_PUTT,PARK_WOODS} from '@/lib/frolf/identity.mjs';
 import {isGolfRound,configuration,lengths,golfTees} from '@/lib/hillCountry/rounds.mjs';
+import {modern as hasDiscProfile} from '@/lib/frolf/discs.mjs';
 import {isTerrainFlight} from '@/lib/hillCountry/rules.mjs';
 import {competitionConfig,type MegaCompetitionConfig} from '@/lib/megaCardGolf/competition';
 import {MEGA_RULESET,MEGA_SEQUENTIAL_RULESET,MEGA_STAND_PAT_RULESET,type CourseConfig} from '@/lib/megaCardGolf/config';
@@ -51,7 +52,7 @@ function effectiveRules(game:string,rules:Rules,realMoney:boolean):Rules{
   if(rules.putt===FIXED_PUTT)delete result.putt;
   if(rules.woods===PARK_WOODS||isHistoricBradley(rules.woods))delete result.woods;
   if(rules.loft===ADJUSTABLE_LOFT)delete result.loft;
-  if(rules.discFlight==='bag/1')delete result.discFlight;
+  if(hasDiscProfile(rules))delete result.discFlight;
   result.difficulty??='medium';
  }
  if('version' in result)result.version=family(result.version);

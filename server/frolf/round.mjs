@@ -6,7 +6,7 @@ import {check} from '../../src/lib/hillCountry/rules.mjs'
 import {settings,windOptions,version} from '../../src/lib/frolf/course.mjs'
 import {classic,timber,selection,ledgestone,total} from '../../src/lib/frolf/rounds.mjs'
 import {fieldFor,withRoundRules} from '../../src/lib/frolf/field.mjs'
-import {discs,profile,validBag,modern} from '../../src/lib/frolf/discs.mjs'
+import {tiltDiscs,TILT_FLIGHT,profile,validBag,modern} from '../../src/lib/frolf/discs.mjs'
 import {resolveThrow} from '../../src/lib/frolf/throws.mjs'
 
 const historical=JSON.parse(readFileSync(new URL('../../src/lib/hillCountry/bradley-1998.json',import.meta.url)))
@@ -26,9 +26,9 @@ export function rules(survey){
     if(course===timber.key)check(rounds===1&&side==='front')
     const layout=course===timber.key?timber:course===classic.key?classic:ledgestone
     const round=selection(layout,rounds,side,layout===timber?1:number)
-    return {...round,...(difficulty===undefined?{}:profile(difficulty)),putt:FIXED_PUTT,loft:ADJUSTABLE_LOFT,...(layout===classic?{woods:OPEN_FAIRWAYS}:layout===ledgestone?{woods:PARK_WOODS}:{}),
+    return {...round,...(difficulty===undefined?{}:profile(difficulty,TILT_FLIGHT)),putt:FIXED_PUTT,loft:ADJUSTABLE_LOFT,...(layout===classic?{woods:OPEN_FAIRWAYS}:layout===ledgestone?{woods:PARK_WOODS}:{}),
       survey:layout===timber?null:layout===classic?CLASSIC_HASH:digest,wind:windOptions[wind],
-      bag:difficulty===undefined?settings.bag:discs,basket:settings.basket}
+      bag:difficulty===undefined?settings.bag:tiltDiscs,basket:settings.basket}
   }
   function field(config,index){
     const h=config.holes[index]
@@ -45,7 +45,7 @@ export function rules(survey){
     const h=field(config,index)
     check(!prior||prior.number===h.number&&!prior.holed)
     const {bag,...taps}=input
-    if(modern(h))check(validBag(bag)&&bag.includes(taps.disc)&&(!config.chosen||config.chosen.every((id,i)=>bag[i]===id)))
+    if(modern(h))check(validBag(bag,h)&&bag.includes(taps.disc)&&(!config.chosen||config.chosen.every((id,i)=>bag[i]===id)))
     else check(bag===undefined)
     const result=resolveThrow(prior?.after??h.tee,config.wind,taps,h)
     return {...result,input,number:h.number,ordinal:index+1,seq:(prior?.seq??0)+1,

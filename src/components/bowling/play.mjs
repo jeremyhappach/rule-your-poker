@@ -35,6 +35,8 @@ function setLine(field,value) {
   const v=Number(slider.value)
   if (field==='start') start=v
   else target=v
+  ui.el(field+'Minus').disabled=v===Number(slider.min)
+  ui.el(field+'Plus').disabled=v===Number(slider.max)
   ui.el(field+'Value').textContent=describe(v)
   ui.draw()
 }
@@ -62,9 +64,17 @@ export function mount(api) {
   const {el,canAim} = ui
   el('controls').insertAdjacentHTML('beforeend','<div id="results" hidden></div>')
   for (const [id,text,limit,value] of [['start','Start',16,start],['line','Aim',22,target]]) {
-    const row=document.createElement('label')
-    row.innerHTML=text+'<input type="range" id="'+id+'" min="-'+limit+'" max="'+limit+'" value="'+value+'"><output id="'+id+'Value">'+describe(value)+'</output>'
+    const row=document.createElement('div')
+    row.className='line-adjust'
+    row.innerHTML=`<label for="${id}">${text}</label>
+      <button type="button" id="${id}Minus" aria-label="Decrease ${text}">−</button>
+      <input type="range" id="${id}" step="1" min="-${limit}" max="${limit}" value="${value}">
+      <button type="button" id="${id}Plus" aria-label="Increase ${text}">+</button>
+      <output id="${id}Value" for="${id}">${describe(value)}</output>`
     el('aim').append(row)
+    for (const [suffix,step] of [['Minus',-1],['Plus',1]]) {
+      el(id+suffix).onclick=()=>{if(canAim()) setLine(id,Number(el(id).value)+step)}
+    }
     el(id).oninput=e=>{if (canAim()) setLine(id, Number(e.target.value))}
   }
   const scene=el('scene')

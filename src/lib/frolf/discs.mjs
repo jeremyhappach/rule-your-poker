@@ -2,6 +2,7 @@ import {bag} from './course.mjs'
 import {check} from '../hillCountry/rules.mjs'
 
 export const DISC_FLIGHT='bag/1'
+export const TILT_FLIGHT='bag/2'
 export const difficulties=['easy','medium','hard']
 export const starterBag=['xclone','cheetah','roc','putter']
 // Simulation coefficients, not manufacturer flight numbers. Launch is yards/s,
@@ -20,13 +21,23 @@ export const discs=[
   mold('panther','Panther','#92df82','Gentle right turn for controlled approaches.','Novice',false,26,4,10,6,.94),
   {...bag.find(d=>d.id==='putter'),demand:'Novice',description:'Short, straight throw with a soft finish.'}
 ]
-export const modern=field=>field?.discFlight===DISC_FLIGHT
-export const discFor=(field,id)=>(modern(field)?discs:bag).find(d=>d.id===id)
-export function validBag(ids){
-  return Array.isArray(ids)&&ids.length===4&&ids[0]!==ids[1]&&ids[3]==='putter'&&
-    [0,1,2].every(i=>discs.some(d=>d.id===ids[i]&&d.driver===(i<2)))
+export const tiltDiscs=[...discs.slice(0,-1),
+  mold('anchor','Anchor','#72e1ee','Short and straight. Forgiving timing.','Novice',false,18,2.6,0,1),
+  {...discs.at(-1),name:'Classic',demand:'Intermediate',description:'Medium range with a gentle left finish.'},
+  mold('glide','Glide','#ffad74','Longest putter. Turns right and needs precise timing.','Expert',false,24,4,13,4,.95)
+]
+export const tiltable=field=>field?.discFlight===TILT_FLIGHT
+export const modern=field=>field?.discFlight===DISC_FLIGHT||tiltable(field)
+export const catalog=field=>tiltable(field)?tiltDiscs:modern(field)?discs:bag
+export const discFor=(field,id)=>catalog(field).find(d=>d.id===id)
+export const isPutter=id=>['putter','anchor','glide'].includes(id)
+export const role=d=>d.driver?'Driver':isPutter(d.id)?'Putter':'Approach'
+export function validBag(ids,field){
+  const list=field?catalog(field):tiltDiscs
+  return Array.isArray(ids)&&ids.length===4&&ids[0]!==ids[1]&&
+    ['Driver','Driver','Approach','Putter'].every((r,i)=>list.some(d=>d.id===ids[i]&&role(d)===r))
 }
-export function profile(difficulty){
-  check(difficulties.includes(difficulty),'Invalid difficulty')
-  return {discFlight:DISC_FLIGHT,difficulty}
+export function profile(difficulty,discFlight=DISC_FLIGHT){
+  check(difficulties.includes(difficulty)&&modern({discFlight}),'Invalid flight profile')
+  return {discFlight,difficulty}
 }

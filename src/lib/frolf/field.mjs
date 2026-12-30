@@ -27,7 +27,7 @@ export function withRoundRules(field,settings){
   const custom=settings?.discFlight!==undefined
   if(custom)check(modern(settings),'Unknown flight profile')
   if(putt===undefined&&woods===undefined&&loft===undefined&&!custom)return field
-  const result={...field,...(custom?profile(settings.difficulty):{})}
+  const result={...field,...(custom?profile(settings.difficulty,settings.discFlight):{})}
   if(loft!==undefined){
     check(loft===ADJUSTABLE_LOFT,'Unknown launch model')
     result.loft=loft

@@ -38,6 +38,9 @@ const stamps={
       <path d="M24 46Q12 38 22 24 31 21 39 31L50 28 61 31Q69 21 78 24 88 38 76 46L79 57 66 69 58 78 50 80 42 78 34 69 21 57Z"/>
       <path fill="var(--plastic)" d="M24 30q7 0 10 7l-6 4zm52 0q-7 0-10 7l6 4zM28 45l18 5 1 7L38 54zm44 0-18 5-1 7 9-3zM44 61h12l-6 6zM36 61l9 8 5-2 5 2 9-8-5 11-9 3-9-3z"/>
     </g>`,
+  anchor:`<g stroke="currentColor" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" fill="none">
+    <circle cx="50" cy="24" r="8"/><path d="M50 32v47M33 41h34M20 56q30 47 60 0M20 70V55l13 3m34 0 13-3v15"/></g>`,
+  glide:`<path fill="currentColor" d="m10 43 76-21-26 55-9-19 25-28-32 23-4 14-6-17zM26 55 9 66l22-4zM41 71 20 82l26-6z"/>`,
   putter:`<g stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" fill="none">
       <path stroke-width="6" d="M24 27H76M50 17v9m0 40v15m-10 0h20M24 55h52l-6 11H30Z"/>
       <path stroke-width="3.5" d="m28 29 10 25m34-25L62 54M39 29l6 25m16-25-6 25m-5-25v25M38 56l2 9m22-9-2 9m-10-9v9"/>

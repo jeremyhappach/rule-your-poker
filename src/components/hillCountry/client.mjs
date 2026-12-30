@@ -1,6 +1,6 @@
 import {olderCard,shotJournal} from './shotRecovery.mjs'
 import {spinControl} from './spin.mjs'
-import {canSpin,band,clubs,dist,flight,legal,lies,bearing,recommend,putter,powerOnly,swingDuration,tealCenter,meterPercent} from '../../lib/hillCountry/rules.mjs'
+import {canSpin,band,clubs,dist,flight,legal,lies,bearing,recommend,putter,powerOnly,swingDuration,tealCenter,meterPercent,meterTime} from '../../lib/hillCountry/rules.mjs'
 import {playerCamera} from './camera.mjs'
 import {coursePicker} from './selection.mjs'
 import {paper} from './card.mjs'
@@ -928,10 +928,10 @@ function showTapReport(parent){
 }
 function tick(){
   if(!shot||shot.done)return
-  const t=performance.now()-shot.at,T=game.h.meterMs,single=powerOnly(game.h,k)
+  const t=performance.now()-shot.at,T=meterTime(game.h,k),single=powerOnly(game.h,k)
   if(!single)shot.frames.push(t)
   const position=meterPercent(game.h,k,T,t)/100
-  move(position,shot.powerTap?shot.powerTap/T:position)
+  move(position,shot.powerTap?meterPercent(game.h,k,T,shot.powerTap)/100:position)
   if(single)say('Tap','Stop')
   else if(shot.powerTap)say('Tap',t<T?'Power set':'Accuracy')
   else say('Tap',t<=T||powerOffset(game.h,k,t)!==undefined?'Power':'Missed power')
@@ -1045,7 +1045,7 @@ async function finishMeter(current,fields){
 function tap(e,where='Button'){
   if(setup||screen!=='round'||busy||btn.disabled||!q('Chooser').hidden)return
   const at=e.timeStamp>0&&Math.abs(e.timeStamp-performance.now())<60000?e.timeStamp:performance.now()
-  const T=game.h.meterMs
+  const T=meterTime(game.h,k)
   if(!shot){
     if(atomic){
       try{
@@ -1105,7 +1105,7 @@ function tap(e,where='Button'){
   if(!single)current.holdUntil=performance.now()+1000
   current.locked=at
   current.done=true;btn.disabled=true;cancelAnimationFrame(animation)
-  move(meterPercent(game.h,k,T,stop)/100,current.powerTap/T)
+  move(meterPercent(game.h,k,T,stop)/100,meterPercent(game.h,k,T,current.powerTap)/100)
   say('Tap',putter(k)?'Putt':'Swing')
   void finishMeter(current,{powerTap:current.powerTap,...(single?{}:{accuracyTap:stop})})
 }

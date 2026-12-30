@@ -1,10 +1,11 @@
 import {courses,paper} from './scorecard.mjs'
 import {fieldFor,withRoundRules} from '../../lib/frolf/field.mjs'
 import {ADJUSTABLE_LOFT,FIXED_PUTT,FULL_PUTT_FEET} from '../../lib/frolf/identity.mjs'
-import {discFor,modern,starterBag} from '../../lib/frolf/discs.mjs'
+import {discFor,modern,starterBag,tiltable} from '../../lib/frolf/discs.mjs'
 import {preferences} from './bags.mjs'
 import {discStamp} from './discStamp.mjs'
-import {builder,thumbnail} from './flightPreview.mjs'
+import {tiltEditor} from './tilt.mjs'
+import {builder,thumbnail,referenceFeet} from './flightPreview.mjs'
 import {bag as originalBag,dist,bearing,feet,clamp,windOptions,tee,version} from '../../lib/frolf/course.mjs'
 import {isPutt,simulate,lowLoft,highLoft} from '../../lib/frolf/flight.mjs'
 import {contactHint} from './projection.mjs'
@@ -34,11 +35,12 @@ const defaults=preferences(host?.userId,host?.defaults,(ids,status,failed)=>{
   notice.disabled=!failed
   notice.textContent=status
   notice.onclick=()=>defaults.save(ids)
-  if(locked||meter||editing)return
+  if(locked||meter||editing||tilt.active())return
   useBag(ids)
   if(dialog.open&&dialog.classList.contains('builder'))buildBag()
 })
 function useBag(ids){
+  if(!tiltable(field)&&ids[3]!=='putter')ids=[...ids.slice(0,3),'putter']
   bagIds=ids
   bag=ids.map(id=>discFor(field,id))
   if(mode==='plan'){
@@ -48,14 +50,14 @@ function useBag(ids){
 }
 function suggest(){
   const distance=dist(card.lie,pin)
-  if(distance<56)return 'putter'
+  if(distance<56)return bag[3].id
   return distance<83?bag[2].id:bag[1].id
 }
 function buildBag(){
   editing=false
   dialog.classList.add('builder')
   openSheet('Build your bag')
-  builder($('sheet'),bagIds,bagStatus,field.difficulty,ids=>{
+  builder($('sheet'),bagIds,bagStatus,field,ids=>{
     editing=false
     dialog.close()
     useBag(ids)
@@ -86,8 +88,17 @@ const putting=()=>isPutt(card.lie,disc,field)
 const adjustable=()=>field.loft===ADJUSTABLE_LOFT&&!putting()
 const selection=()=>({disc,style,angle,...(adjustable()?{loft}:{})})
 const heading=()=>bearing(card.lie,pin)
-const canPlan=()=>mode==='plan'&&!dialog.open
 const button=(id,fn)=>{$(id).onclick=fn}
+const tilt=tiltEditor($,registry.signal,{
+  button:courseButton,
+  project:draft=>simulate(card.lie,card.wind,{...selection(),...draft,aim,power:previewPower},undefined,field),
+  paint:(shot,t,guide)=>render(shot,t,map,guide),
+  finish:draft=>{
+    if(draft){angle=draft.angle;loft=draft.loft}
+    plan()
+  }
+})
+const canPlan=()=>mode==='plan'&&!dialog.open&&!tilt.active()
 window.addEventListener('pagehide',event=>{
   if(!host&&!event.persisted)registry.abort()
 },{signal:registry.signal})
@@ -159,14 +170,17 @@ function readDistance(yards){
 function projection(power){
   return simulate(card.lie,card.wind,{...selection(),aim,power},undefined,field)
 }
-const projected=shot=>pct(shot.power)+' · '+feet(shot.travel)+' ft projected'
+const rating=()=>tiltable(field)&&!putting()
+const mapped=power=>pct(power)+' → '+referenceFeet(disc,power)+' ft'
+const fullRange=()=>'Calm & level · '+mapped(.5)+' · '+mapped(1)
+const projected=shot=>rating()?mapped(shot.power):pct(shot.power)+' · '+feet(shot.travel)+' ft projected'
 function showBank(icon,value){
   icon.querySelector('use').setAttribute('href',value?'#bankIcon':'#flightIcon')
   const bank=style==='backhand'?value:-value
   icon.style.transform=bank<0?'scaleX(-1)':''
 }
 function plan(){
-  if(mode!=='plan')return
+  if(mode!=='plan'||tilt.active())return
   const putt=putting(),predicted=putt?1:previewPower
   preview=projection(predicted)
   readDistance(dist(card.lie,pin))
@@ -174,7 +188,7 @@ function plan(){
   $('rise').hidden=!rise
   $('rise').textContent=(rise>0?'↑ ':'↓ ')+Math.abs(rise)+' ft'
   $('rise').setAttribute('aria-label',Math.abs(rise)+' feet '+(rise>0?'uphill':'downhill'))
-  $('loftChoice').hidden=!adjustable()
+  $('loftChoice').hidden=tiltable(field)||!adjustable()
   if(!adjustable())showLoft(false)
   $('loftChoice').querySelector('b').textContent=loftName(loft)
   $('loft').value=loft
@@ -190,7 +204,12 @@ function plan(){
   $('flightChoice').querySelector('b').textContent=angleName(angle)
   showBank($('flightChoice').querySelector('svg'),angle)
   $('handChoice').querySelector('b').textContent=handName(style)
-  $('flightChoice').hidden=$('handChoice').hidden=putt
+  $('handChoice').hidden=putt
+  $('flightChoice').hidden=putt||tiltable(field)
+  $('angleChoice').hidden=putt||!tiltable(field)
+  if(!$('angleChoice').hidden)tilt.display({disc:d,angle,loft,aim,style,field})
+  $('fullRange').hidden=!rating()
+  if(rating())$('fullRange').textContent=fullRange()
   $('sweet').hidden=putt
   $('goal').hidden=putt||predicted===1
   $('goal').style.left=pct(predicted)
@@ -202,7 +221,7 @@ function plan(){
   $('hint').textContent=putt
     ?feet(preview.travel)===range?'Tap once for power':contactHint(preview,field)+' · '+feet(preview.travel)+' ft projected'
     :contactHint(preview,field)
-  $('percent').textContent=putt?'100% · '+range+' ft':projected(preview)
+  $('percent').textContent=putt?'100% · '+range+' ft':rating()&&predicted===1?'100% power':projected(preview)
   $('switch').setAttribute('aria-pressed',String(map))
   $('degrees').textContent=Number(wrap(aim-heading()).toFixed(1))+'°'
   refreshWind(card.wind,aim)
@@ -232,9 +251,11 @@ function setPreview(shot){
   $('tree').hidden=!hit
   $('tree').textContent=hit?'Tree · '+feet(dist(shot.before,hit.p))+' ft':''
   $('scoutDisc').textContent=label(shot.disc)
-  $('scoutCarry').textContent=feet(shot.travel)+' ft projected'
+  $('scoutCarry').textContent=rating()?contactHint(shot,field):feet(shot.travel)+' ft projected'
+  $('scoutRange').hidden=!rating()
+  if(rating())$('scoutRange').textContent=fullRange()
   $('power').value=Math.max(1,Math.round(shot.power*100))
-  $('powerValue').textContent=pct(shot.power)
+  $('powerValue').textContent=rating()?mapped(shot.power):pct(shot.power)
   if(scout.stop==='tree'&&!hit)scout.stop=null
   if(scout.stop)goTo(scout.stop)
   else paintScout()
@@ -313,6 +334,7 @@ function refreshWind(wind,a){
 }
 let landingTimer
 function setMode(next){
+  if(tilt.active())tilt.close()
   clearTimeout(landingTimer)
   if(mode==='tour')cancelAnimationFrame(raf)
   mode=next
@@ -436,8 +458,13 @@ function pick(title,key,choices,current,select){
 button('discChoice',()=>pick('Choose a disc','disc',bag.map(d=>({
   value:d.id,name:d.name,color:d.color,icon:d.demand?discStamp(d):$('discChoice').querySelector('.puck').cloneNode(true),
   path:d.demand?thumbnail(d):null,
-  ratings:d.demand?d.demand+' · '+d.description:'Speed '+d.speed+' · Glide '+d.glide+' · Turn '+d.turn+' · Fade '+d.fade
+  ratings:d.demand?(tiltable(field)?referenceFeet(d.id,1)+' ft · ':'')+d.demand+' · '+d.description:'Speed '+d.speed+' · Glide '+d.glide+' · Turn '+d.turn+' · Fade '+d.fade
 })),disc,value=>{disc=value}))
+courseButton('angleChoice',()=>{
+  if(!canPlan()||!tiltable(field)||putting())return
+  cancelAnimationFrame(raf)
+  tilt.open()
+})
 button('flightChoice',()=>pick('Choose a flight','angle',[-18,0,18].map(value=>{
   const icon=$('flightChoice').querySelector('svg').cloneNode(true)
   showBank(icon,value)
@@ -714,7 +741,8 @@ function meterFrameAt(now){
   $('needle').style.left=position(t,meter.passMs)+'%'
   if(!meter.powerMs){
     $('fill').style.width=position(t,meter.passMs)+'%'
-    $('percent').textContent=pct(position(t,meter.passMs)/100)
+    const power=position(t,meter.passMs)/100
+    $('percent').textContent=rating()?mapped(Math.round(power*100)/100):pct(power)
   }
   raf=requestAnimationFrame(meterFrameAt)
 }
@@ -745,7 +773,7 @@ function tap(stamp){
       $('powerLock').style.left=100*locked+'%'
       $('powerLock').hidden=false
       $('action').textContent='Release'
-      $('hint').textContent='Tap in teal on the way back'
+      $('hint').textContent=rating()?contactHint(preview,field)+' · Tap in teal':'Tap in teal on the way back'
       return
     }
   }else if(t<=meter.passMs||t<=meter.powerMs)return
@@ -810,7 +838,7 @@ function play(shot,kind){
   $('countLabel').textContent=demo?'Demo':kind==='live'?'Throw':'Replay'
   $('count').textContent=shot.seq??'–'
   refreshWind(shot.wind,shot.aim)
-  const name=shot.putting?'Putt':label(shot.disc)+' · '+angleName(shot.angle)+(shot.loft?' · '+loftName(shot.loft):'')
+  const name=shot.putting?'Putt':tiltable(field)?label(shot.disc):label(shot.disc)+' · '+angleName(shot.angle)+(shot.loft?' · '+loftName(shot.loft):'')
   message(name,handName(shot.style)+' · '+pct(shot.power)+' power')
   const ribbon=trackingPanel(shot)
   if(kind!=='live'&&kind!=='peer'){
@@ -1027,7 +1055,8 @@ function flights(){
   if(!card.score)add('p','Each throw will appear here for replay.')
   for(const shot of card.shots)if(!shot.whiff)row(shot,false)
   add('h3','How to play')
-  if(field.loft===ADJUSTABLE_LOFT)add('p','Tap Loft and drag up for a higher arc or down for a lower throw. Normal resets the angle. For a soft approach, raise loft and try less power in Explore.')
+  if(tiltable(field))add('p','Tap the tilted disc to shape your throw. Drag sideways for hyzer or anhyzer and up or down for height. Preview the path, then lock the tilt. Power shows the distance of a flat backhand on clear, level ground in calm air. Half power travels less than half the full distance. Explore shows how the actual line meets trees and terrain.')
+  else if(field.loft===ADJUSTABLE_LOFT)add('p','Tap Loft and drag up for a higher arc or down for a lower throw. Normal resets the angle. For a soft approach, raise loft and try less power in Explore.')
   add('p','Drag or tap the arrows to aim. Double-tap for an overhead view. Explore lets you follow the dotted line and try different powers. Projected distance includes ground travel and assumes a centered release. Tap to start, lock power, then release in teal. Inside 42 ft choose the putter, start the meter and tap once at your chosen power.')
   add('p','Right-handed throws. Hyzer banks toward the fade, anhyzer away. The wind arrow points where the air moves. Marked OB adds one stroke. Timber Hollow has no OB.')
   if(card.data||host){dialog.showModal();return}

@@ -1,16 +1,19 @@
 import {inside,check} from '../hillCountry/rules.mjs'
-import {discFor} from './discs.mjs'
+import {discFor,isPutter,tiltable} from './discs.mjs'
 import {basket,discRadius,dist,clamp,unit,rad} from './course.mjs'
 
 import {timberField,finishLie} from './field.mjs'
 import {ADJUSTABLE_LOFT,FIXED_PUTT,FULL_PUTT_FEET} from './identity.mjs'
 
-export const isPutt=(lie,disc,{pin}=timberField)=>disc==='putter'&&dist(lie,pin)<=14
+export const isPutt=(lie,disc,{pin}=timberField)=>isPutter(disc)&&dist(lie,pin)<=14
 // Degrees relative to the normal release for this disc, power and hand.
 export const lowLoft=-12,highLoft=30
+export const minLoft=field=>tiltable(field)?-90:lowLoft
+export const validAngle=(angle,field)=>tiltable(field)
+  ? Number.isInteger(angle)&&Math.abs(angle)<=18 : [-18,0,18].includes(angle)
 export function checkLoft(loft,field,putting){
   if(loft===undefined)return
-  check(field.loft===ADJUSTABLE_LOFT&&!putting&&Number.isFinite(loft)&&loft>=lowLoft&&loft<=highLoft,'Invalid loft')
+  check(field.loft===ADJUSTABLE_LOFT&&!putting&&Number.isFinite(loft)&&loft>=minLoft(field)&&loft<=highLoft,'Invalid loft')
 }
 export const puttRange=(lie,{pin,putt}=timberField)=>putt===FIXED_PUTT?FULL_PUTT_FEET/3:Math.max(3,dist(lie,pin)*1.38)
 export const aimPower=(lie,h=timberField)=>dist(lie,h.pin)/puttRange(lie,h)
@@ -50,7 +53,7 @@ export function simulate(lie,wind,{disc,style,angle,aim,power,error=0,loft},fore
   const {height,pin,rough,slope,bounds}=field
   forest??=field.trees
   const d=discFor(field,disc)
-  check(d&&['backhand','forehand'].includes(style)&&[-18,0,18].includes(angle))
+  check(d&&['backhand','forehand'].includes(style)&&validAngle(angle,field))
   check([power,error,aim].every(Number.isFinite)&&power>0&&power<=1&&Math.abs(error)<=1&&Math.abs(aim)<=360)
   const putting=isPutt(lie,disc,field),spin=style==='backhand'?1:-1
   checkLoft(loft,field,putting)
