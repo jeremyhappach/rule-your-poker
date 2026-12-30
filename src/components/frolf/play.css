@@ -125,6 +125,12 @@ p{color:var(--quiet);font-size:13px;line-height:1.5}
 .score small{display:block;font-size:11px;letter-spacing:1px;text-transform:uppercase;margin-top:3px}
 dialog{border:1px solid #557764;padding:18px;width:min(94%,440px);max-height:90%;color:inherit;background:#0f302a;border-radius:20px}
 dialog::backdrop{background:#001714a6;backdrop-filter:blur(4px)}
+dialog.sesh{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;border:none;border-radius:0;overflow:hidden;background:#041613;container-type:size}
+dialog.sesh::backdrop{background:transparent;backdrop-filter:none}
+.sesh button{position:absolute;left:50%;top:min(86.5%,calc(100% - env(safe-area-inset-bottom) - 34px));transform:translate(-50%,-50%);--size:clamp(48px,7.4cqh,72px);height:var(--size);width:min(76cqw,calc(3.82 * var(--size)));gap:calc(.27 * var(--size));border:1.5px solid #ffe69a;border-radius:100px;background:linear-gradient(#ffda7e,#f9b848);color:#132f25;box-shadow:0 3px #bc752d,0 4px #643f1a,0 8px 22px #06100baa;font:750 calc(.384 * var(--size)) "Segoe UI",system-ui,sans-serif}
+.sesh button svg{width:1em;height:1em;stroke-width:2.7}
+.sesh button:active{transform:translate(-50%,-46%) scale(.96)}
+.sesh button:focus-visible{outline-offset:5px}
 #sheet{display:grid;gap:7px}
 #sheet button{justify-content:space-between;padding:10px 12px;text-align:left;line-height:1.5}
 #sheet button span{color:var(--lime)}

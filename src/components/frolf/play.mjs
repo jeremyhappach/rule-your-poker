@@ -1,6 +1,7 @@
 import {courses,paper} from './scorecard.mjs'
 import {fieldFor,withRoundRules} from '../../lib/frolf/field.mjs'
-import {ADJUSTABLE_LOFT,FIXED_PUTT,FULL_PUTT_FEET} from '../../lib/frolf/identity.mjs'
+import {ADJUSTABLE_LOFT,BRADLEY,FIXED_PUTT,FULL_PUTT_FEET} from '../../lib/frolf/identity.mjs'
+import {classic} from '../../lib/frolf/rounds.mjs'
 import {discFor,modern,starterBag,tiltable,throwStyles,specialty,fourThrows} from '../../lib/frolf/discs.mjs'
 import {preferences} from './bags.mjs'
 import {discStamp} from './discStamp.mjs'
@@ -19,6 +20,7 @@ import {createView,flightRoute,sample} from './view.mjs'
 import {sound} from './sound.mjs'
 
 const preferredHands=new Map()
+const seenClearings=new Set()
 export function mountFrolf(root,host){
 const $=id=>root.getElementById(id)??host?.tools?.querySelector('#'+id)
 const exit=host?.exit
@@ -380,6 +382,35 @@ function fresh(){
   plan()
 }
 
+// Both adapters have already saved 11 by the time the untouched 12th tee
+// arrives. Hold only its presentation, before the normal flyover is claimed.
+let checkedClearing=false
+function bradleyClearing(){
+  const {v,config,index}=card
+  if(checkedClearing||visitedTee||!host||host.liveBoard||host.asyncBoard?.replayId||
+     !['arcade','async'].includes(v.mode)||v.phase!=='play'||card.review||card.done||
+     card.shots.length||card.attempt||v.h.hash!==BRADLEY||config.course!==classic.key||
+     v.h.number!==12||config.holes[index-1]?.number!==11||v.prior?.length!==index)return false
+  checkedClearing=true
+  const key=['frolf-sesh',host.userId,v.mode,card.id].join(':')
+  if(seenClearings.has(key))return false
+  try{if(localStorage.getItem(key))return false}catch{/* Storage may be disabled. */}
+  const {signal}=registry
+  setMode('interlude')
+  function resume(){
+    if(signal.aborted||leaving||mode!=='interlude')return
+    if(dirty)void submit({op:'read'})
+    else ready()
+  }
+  void import('./sesh.mjs').then(({showClearing})=>{
+    if(signal.aborted||leaving)return
+    showClearing(dialog,signal,resume)
+    seenClearings.add(key)
+    try{localStorage.setItem(key,'1')}catch{/* Keep the in-memory receipt. */}
+  }).catch(resume)
+  return true
+}
+
 // The preview is local to this viewer and tee. Mark it on entry so closing
 // the app during the camera move also counts as having seen this hole.
 function previewTee(){
@@ -560,7 +591,7 @@ function failure(err,cmd){
 let alarm,dirty=false,shownEvent,reviewIndex=0,offset=0,leaving=false
 function wake(){
   if(registry.signal.aborted||leaving||card?.review)return
-  if(['pending','meter','saving','film','loading'].includes(mode)){dirty=true;return}
+  if(['pending','meter','saving','film','loading','interlude'].includes(mode)){dirty=true;return}
   if(mode==='explore'||dialog.open){
     if(!host?.liveBoard){dirty=true;return}
     if(dialog.open)dialog.close()
@@ -594,7 +625,7 @@ function ready(puttTimedOut=false){
     resumeButton('Resume',()=>submit({op:'read'}))
     return
   }
-  if(previewTee())return
+  if(bradleyClearing()||previewTee())return
   if(host.liveBoard){
     if(v.table.finished||v.table.settlement||v.phase==='complete'&&card.totals.complete){
       waitForTurn('Round complete',card.totals.strokes+' strokes')

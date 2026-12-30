@@ -9,6 +9,10 @@ export const linksAssets={
     key:id+'-'+hash,path:'src/lib/hillCountry/'+id+'-v1.json',type:'application/json'
   }])),
   classic:{key:'bradley-1998-'+CLASSIC_HASH,path:'src/lib/hillCountry/bradley-1998.json',type:'application/json'},
+  seshWide:{key:'sesh-wide-4f5740f59666',path:'src/assets/arcade-throws/seshWide.webp',type:'image/webp'},
+  seshTall:{key:'sesh-tall-85beed40ce0f',path:'src/assets/arcade-throws/seshTall.webp',type:'image/webp'},
+  seshTitle:{key:'sesh-title-bb0117e9119b',path:'src/assets/arcade-throws/seshTitle.webp',type:'image/webp'},
+  seshDrift:{key:'sesh-drift-06d868fc5070',path:'src/assets/arcade-throws/seshDrift.bin',type:'application/octet-stream'},
   bradley:{key:'bradley-'+BRADLEY,path:'dev/frolf/bradley/ledgestone-2025.json',type:'application/json'},
   olmos:{key:'olmos-'+OLMOS,path:'src/lib/hillCountry/olmos-v1.json',type:'application/json'},
   coyoteGeometry:{key:'coyote-geometry-'+COYOTE,path:'src/lib/hillCountry/coyote-geometry.json',type:'application/json'},

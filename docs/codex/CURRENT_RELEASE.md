@@ -1,3 +1,17 @@
+# Frolf · Time to Sesh · December 30, 2026 · Owner smoke pending
+
+On Bradley Park Classic, Arcade and Async show the evergreen clearing
+before the first flyover of hole 12 after a saved hole 11. Continue releases
+the existing tee presentation. The browser remembers the player, mode and
+round on entry. The scene never starts a throw or changes scores, turn
+deadlines, review playback or Live tables.
+
+The [browser regression](../../dev/frolf/recovery-browser.mjs) covers front
+and back starts, rotation, reconnect, repeated Continue, reload, opponent
+review and Live exclusions. On a phone, start a three-hole back round,
+finish 11, check smoke in both orientations and tap Continue. Check for
+one flyover and the first throw on 12, then resume without seeing it again.
+
 # Frolf camera clearance · December 30, 2026 · Owner smoke pending
 
 The shared camera now checks the survey and rendered ground at the eye

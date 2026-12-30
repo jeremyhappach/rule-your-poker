@@ -11,6 +11,7 @@ import {linksStep} from '../../server/hillCountry/async.mjs'
 import {throwPair} from './competition.mjs'
 import {CLASSIC_WOODS,OPEN_FAIRWAYS,discConfig} from '../../src/lib/frolf/identity.mjs'
 import {timingFor} from '../../src/lib/frolf/throws.mjs'
+import {linksAssets} from '../../src/lib/hillCountry/assets.mjs'
 
 const user=uuid(),errors=[]
 const browser=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader']})
@@ -67,6 +68,10 @@ async function send(cmd){
   commands.push(cmd)
   if(offline)throw Error('offline')
   const {op,id,...args}=cmd
+  if(scenario==='sesh-review'){
+    return {id,now,mode:'async',phase:'complete',review:'opened',h:board.h,me:{shots:[]},
+      other:{shots:board.card.shots},offset:0}
+  }
   if(op==='finish'){
     if(scenario==='offline'){offline=true;scenario='back';throw Error('offline')}
     if(scenario==='retry'){scenario='back';throw Error('undelivered')}
@@ -116,6 +121,68 @@ if('${game.mode}'==='async')host.asyncBoard={stamp:()=>({revision,segment:1})}
 if('${game.mode}'==='live')host.liveBoard={snapshot(){},pause:v=>send({id:host.id,key:crypto.randomUUID(),op:v.paused?'resume':'pause'})}
 mountFrolf(document,{...host,request:session(host)})`
 const url='http://127.0.0.1:4257/'
+async function clearing(){
+  const panel=page.locator('dialog.sesh[open]')
+  async function tee(mode,number,woods=OPEN_FAIRWAYS,side='back',review=false){
+    open(mode,review?'sesh-review':'sesh')
+    config={...discConfig(side==='back'?3:18,side),woods,putt:'fixed/2'}
+    prior=Array(number-(side==='back'?10:1)).fill(3)
+    game=create(uuid(),user,mode,bradley,0,0,now,number-1,config)
+    if(mode==='live')apply(game,uuid(),{id:game.id,key:uuid(),op:'accept',join:game.invite},now)
+    game.history=prior.map(score=>({cards:[{score}]}))
+    if(mode==='async'){
+      const step=intent=>linksStep(board,config,game.id,user,intent,now,now+86400000,prior.length+1)
+      board=null
+      board=step({type:'start'})
+      if(review){
+        const [begin,finish]=throwPair(board.h,board.card)
+        board=step(begin)
+        now+=Math.ceil(finish.accuracyTap??finish.powerTap)
+        board=step({...finish,attempt:begin.key})
+      }
+    }
+    await page.goto(url)
+  }
+  for(const [mode,woods,side] of [['arcade',OPEN_FAIRWAYS,'back'],['async',CLASSIC_WOODS,'front']]){
+    await tee(mode,12,woods,side)
+    const next=panel.getByRole('button',{name:'Continue'})
+    await next.waitFor()
+    await page.waitForFunction(()=>document.querySelector('.sesh canvas')?.width===innerWidth)
+    await page.clock.fastForward(6000)
+    await page.keyboard.press('Escape')
+    assert.equal(await panel.isVisible(),true)
+    assert.equal(await at('skip').isVisible(),false)
+    assert.equal(await at('replays').isDisabled(),true)
+    await page.waitForFunction(()=>document.querySelector('.sesh button')?.disabled===false)
+    if(mode==='arcade'){
+      await page.screenshot({path:'test-results/frolf-sesh.png'})
+      await page.setViewportSize({width:844,height:390})
+      await page.waitForFunction(()=>document.querySelector('.sesh canvas')?.width===844)
+      await page.screenshot({path:'test-results/frolf-sesh-wide.png'})
+      await page.evaluate(()=>window.dispatchEvent(new Event('online')))
+    }
+    await next.evaluate(el=>{el.click();el.click()})
+    await tap('skip')
+    await at('explore').waitFor()
+    assert.equal(await page.locator('.hole').innerText(),'12')
+    assert.equal(card().score,0)
+    assert.equal(card().shots.length,0)
+    assert.deepEqual(commands.map(c=>c.op),mode==='arcade'?['read','read']:['read'])
+    await page.reload()
+    await at('explore').waitFor()
+    assert.equal(await panel.count(),0)
+    await page.setViewportSize({width:390,height:844})
+  }
+  for(const args of [['arcade',11],['arcade',12,'park/2'],['live',12]]){
+    await tee(...args)
+    await at('skip').waitFor()
+    assert.equal(await panel.count(),0)
+  }
+  await tee('async',12,OPEN_FAIRWAYS,'back',true)
+  await text('Skip replay').waitFor()
+  assert.equal(await panel.count(),0)
+  console.log('PASS Bradley 11 to 12 clearing, both starts, rotation, reload, duplicate Continue, Live and replay exclusions')
+}
 async function enter(mode,scenario){
   open(mode,scenario)
   await page.goto(url)
@@ -410,6 +477,10 @@ try{
     }
     if(path==='api/arcade'&&url.searchParams.get('linksAsset')?.startsWith('bradley-1998-'))
       return route.fulfill({contentType:'application/json',body:readFileSync('src/lib/hillCountry/bradley-1998.json')})
+    if(path==='api/arcade'&&url.searchParams.get('linksAsset')?.startsWith('sesh-')){
+      const asset=Object.values(linksAssets).find(a=>a.key===url.searchParams.get('linksAsset'))
+      return route.fulfill({path:asset.path,contentType:asset.type})
+    }
     if(path==='api/arcade')return route.fulfill({json:bradley.holes})
     if(path==='src/components/frolf/private.mjs')return route.fulfill({contentType:'text/javascript',body:bootstrap()})
     if(!path)return route.fulfill({contentType:'text/html',body:readFileSync('src/components/frolf/index.html')})
@@ -418,6 +489,7 @@ try{
       return route.fulfill({contentType:path.endsWith('css')?'text/css':'text/javascript',body:readFileSync(path)})
     return route.abort()
   })
+  await clearing()
   for(const mode of ['arcade','async','live']){
     for(const style of ['tomahawk','roller'])await fourThrows(mode,style)
   }
