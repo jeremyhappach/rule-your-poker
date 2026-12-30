@@ -4,7 +4,7 @@ import {version,windOptions} from '../../src/lib/frolf/course.mjs'
 import {BRADLEY,TIMBER,isHistoricBradley} from '../../src/lib/frolf/identity.mjs'
 import {fieldFor,withRoundRules} from '../../src/lib/frolf/field.mjs'
 import {checkLoft,isPutt,validAngle} from '../../src/lib/frolf/flight.mjs'
-import {discFor,modern,validBag} from '../../src/lib/frolf/discs.mjs'
+import {discFor,modern,validBag,throwStyles} from '../../src/lib/frolf/discs.mjs'
 import {resolveThrow,timingFor} from '../../src/lib/frolf/throws.mjs'
 import {rules,fields98} from './round.mjs'
 
@@ -39,9 +39,9 @@ export function beginDisc(h,c,r,now,prior){
   const {bag,...club}=r.club??{}
   const {disc,angle,style,loft}=club
   const field=discField(h)
-  check(Object.keys(club).every(k=>['disc','angle','style','loft'].includes(k))&&discFor(field,disc)&&validAngle(angle,field)&&
-    ['forehand','backhand'].includes(style)&&Number.isFinite(r.aim)&&Math.abs(r.aim)<=360)
   const putt=isPutt(c.ball.p,disc,field)
+  check(Object.keys(club).every(k=>['disc','angle','style','loft'].includes(k))&&discFor(field,disc)&&validAngle(angle,field)&&
+    throwStyles(field,putt).includes(style)&&Number.isFinite(r.aim)&&Math.abs(r.aim)<=360)
   const {passMs,endMs}=timingFor(field,disc)
   checkLoft(loft,field,putt)
   if(modern(field)){

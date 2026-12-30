@@ -15,6 +15,15 @@ resolves the shot. [PostgreSQL](../../supabase/migrations/20261227171445_shootin
 owns revisions, turn submission, recovery and settlement.
 [Proofs and activation](SHOOTIN_STICK_QUALIFICATION.md) cover all three entries.
 
+## Frolf throw styles
+
+[Disc profiles](../../src/lib/frolf/discs.mjs) gate the available releases.
+[Flight](../../src/lib/frolf/flight.mjs) owns contacts and replay sampling.
+[Specialty physics](../../src/lib/frolf/specialty.mjs) evolves the overhand
+and rolling motion. [Comparison](../../src/components/frolf/comparison.mjs)
+uses the same simulator on [test fields](../../src/components/frolf/range.mjs).
+[Player](../../src/components/frolf/player.mjs) supplies the shared disc axes.
+
 ## P-Town Links and Frolf shots
 
 [Break dots](../../src/components/hillCountry/puttDots.mjs) project the green grade.

@@ -1,5 +1,6 @@
 import {inside,check} from '../hillCountry/rules.mjs'
-import {discFor,isPutter,tiltable} from './discs.mjs'
+import {discFor,isPutter,tiltable,throwStyles,specialty,releaseHeight} from './discs.mjs'
+import {airStep,groundStep,launch,orient,rimHeight,rockContact} from './specialty.mjs'
 import {basket,discRadius,dist,clamp,unit,rad} from './course.mjs'
 
 import {timberField,finishLie} from './field.mjs'
@@ -45,35 +46,46 @@ function nearby(y,forest){
   if(!strips.has(forest))strips.set(forest,new Map())
   const rows=strips.get(forest)
   const k=Math.floor(y/4)
-  if(!rows.has(k))rows.set(k,forest.filter(tree=>Math.abs(tree[1]-4*k-2)<3.3))
+  if(!rows.has(k))rows.set(k,forest.filter(tree=>Math.abs(tree[1]-4*k-2)<(tree[2]>1?2.6+tree[2]:3.3)))
   return rows.get(k)
 }
 
 export function simulate(lie,wind,{disc,style,angle,aim,power,error=0,loft},forest,field=timberField){
   const {height,pin,rough,slope,bounds}=field
   forest??=field.trees
+  // Only courses with playable foliage supply this per-flight contact test.
+  const foliage=forest===field.trees&&field.foliage?.()
   const d=discFor(field,disc)
-  check(d&&['backhand','forehand'].includes(style)&&validAngle(angle,field))
+  const putting=isPutt(lie,disc,field)
+  check(d&&throwStyles(field,putting).includes(style)&&validAngle(angle,field))
   check([power,error,aim].every(Number.isFinite)&&power>0&&power<=1&&Math.abs(error)<=1&&Math.abs(aim)<=360)
-  const putting=isPutt(lie,disc,field),spin=style==='backhand'?1:-1
+  const spin=style==='backhand'?1:-1
   checkLoft(loft,field,putting)
   const rated=d.launch??(20+d.speed*1.32)
   const contactMs=putting?445:740,trace=[],events=[]
   const [ux,uy]=unit(aim+error*(putting?0:13))
   const cross=dot(...wind,uy,-ux),head=-dot(...wind,ux,uy)
-  let [x,y]=lie,z=height(x,y)+(putting?puttHeight:1.34)
+  const motion=specialty(style)?launch(d,style,angle,loft??0,power,aim+error*13,wind,rated):null
+  let [x,y]=lie,z=height(x,y)+(putting?puttHeight:releaseHeight(style))
   let t=0,bank=spin*angle,holed=false,grounded=false,bounced=false,rolling=false,treeHit=null
+  if(motion)bank=motion.bank
   const at=()=>contactMs+Math.round(t*1000)
   function mark(){
     const frame=[at(),round(x),round(y),round(z),round(bank)]
+    // Preserve the legacy prefix. Unwrapped angles interpolate through full
+    // revolutions without reversing the stamp or flipping at north.
+    if(motion)frame.push(round(motion.heading),round(motion.pitch),round(motion.spin))
     if(trace.at(-1)?.[0]===frame[0])trace.pop()
     trace.push(frame)
   }
-  const event=kind=>{events.push({kind,ms:at(),p:[round(x),round(y)]});mark()}
+  const event=(kind,details)=>{events.push({kind,ms:at(),p:[round(x),round(y)],...details});mark()}
   const g=7.8,dt=1/100
   const fixed=putting&&field.putt===FIXED_PUTT
   let speed,vz
-  if(fixed){
+  if(motion){
+    speed=motion.speed
+    vz=motion.vz
+  }else if(fixed){
     const launch=fixedLaunch(power,g,dt)
     speed=launch.speed
     vz=launch.vz
@@ -98,11 +110,30 @@ export function simulate(lie,wind,{disc,style,angle,aim,power,error=0,loft},fore
   let vx=ux*speed,vy=uy*speed
   const rootZ=height(...pin)
   mark()
-  for(let step=1;step<=1000;step++){
+  for(let step=1;step<=(motion?2400:1000);step++){
     t=step*dt
     const v=Math.hypot(vx,vy)||.001
     const floor=height(x,y)
-    if(grounded){
+    if(motion){
+      motion.bank=bank
+      if(grounded){
+        if(rolling&&(v<3.1||Math.abs(bank-90)>51)){
+          rolling=false
+          vx*=.48;vy*=.48
+          event('fall')
+        }
+        if(!rolling&&v<.15)break
+        ;[vx,vy]=groundStep(motion,field,x,y,vx,vy,dt,rolling)
+      }else if(!bounced){
+        ;[vx,vy,vz]=airStep(motion,t,dt,vx,vy,vz,wind,d.glide)
+      }else{
+        motion.pitch+=(Math.atan2(vz,v)/rad-motion.pitch)*dt*4
+      }
+      bank=motion.bank
+      if(!rolling)motion.omega*=Math.exp(-dt*(grounded?5:.18))
+      motion.spin+=motion.omega*dt
+      orient(motion,vx,vy)
+    }else if(grounded){
       const [gx,gy]=slope([x,y])
       const drag=(rolling?2.5:slideDrag)*(rough(x,y)?1.8:1)
       if(v<.15||v<drag*dt)break
@@ -145,7 +176,11 @@ export function simulate(lie,wind,{disc,style,angle,aim,power,error=0,loft},fore
     vz-=gravity*dt
     // Only fields supplying solid geometry participate. Resolve at the
     // first contact so a fast throw cannot skip through a thin wall.
-    const solid=field.sweep?.(x,y,z,dx,dy,dz,discRadius)
+    let solid=field.sweep?.(x,y,z,dx,dy,dz,discRadius)
+    if(field.rocks?.length){
+      const rock=rockContact(field,x,y,z,dx,dy,dz)
+      if(rock&&(!solid||rock.fraction<solid.fraction))solid=rock
+    }
     if(solid){
       const {fraction,normal:[a,b,c]}=solid
       x+=dx*fraction+a*.001;y+=dy*fraction+b*.001;z+=dz*fraction+c*.001
@@ -153,7 +188,12 @@ export function simulate(lie,wind,{disc,style,angle,aim,power,error=0,loft},fore
       vx=keep*(vx-normal*a)-.32*normal*a
       vy=keep*(vy-normal*b)-.32*normal*b
       vz=keep*(vz-normal*c)-.32*normal*c
-      bank*=.6;bounced=true
+      if(motion){
+        if(grounded){rolling=false;vz=0}
+        motion.omega*=.4
+        orient(motion,vx,vy)
+      }else bank*=.6
+      bounced=true
       // A slide down the same surface is one contact in the replay.
       if(c>0&&events.at(-1)?.kind===solid.kind)mark()
       else event(solid.kind)
@@ -165,6 +205,7 @@ export function simulate(lie,wind,{disc,style,angle,aim,power,error=0,loft},fore
       if(gap<=basket.chains+.015&&h>=basket.rim+.018&&h<=basket.top&&v<21){
         x+=f*dx;y+=f*dy;z+=f*dz
         event('chains')
+        if(motion){motion.pitch=0;motion.omega=0}
         bank=spin*26;t+=.105
         x=pin[0]+(x-pin[0])*.35;y=pin[1]+(y-pin[1])*.35;z=rootZ+1
         mark()
@@ -179,7 +220,8 @@ export function simulate(lie,wind,{disc,style,angle,aim,power,error=0,loft},fore
     let hit=false
     for(const tree of nearby(y,forest)){
       const [a,b,r,high]=tree
-      if(Math.abs(a-x)>1.2||Math.abs(b-y)>1.2||tree===treeHit)continue
+      const reach=r>1?r+.6:1.2
+      if(Math.abs(a-x)>reach||Math.abs(b-y)>reach||tree===treeHit)continue
       const R=r+discRadius
       if(near(x,y,dx,dy,tree)[0]>R||z>height(a,b)+high)continue
       const length=Math.hypot(x-a,y-b)||1
@@ -188,14 +230,63 @@ export function simulate(lie,wind,{disc,style,angle,aim,power,error=0,loft},fore
       treeHit=tree
       x=a+nx*(R+.01);y=b+ny*(R+.01)
       vx=(vx-1.52*normal*nx)*.48;vy=(vy-1.52*normal*ny)*.48
-      vz=Math.min(0,vz*.4);bank*=.6;bounced=true;hit=true;event('tree')
+      vz=Math.min(0,vz*.4)
+      if(motion){
+        rolling=false
+        motion.omega*=.38
+        orient(motion,vx,vy)
+      }else bank*=.6
+      bounced=true;hit=true;event('tree')
       break
     }
     if(hit)continue
-    if(!inside(bounds,[x+dx,y+dy])){event('edge');break}
+    if(foliage&&!grounded){
+      const contact=foliage(x,y,z,dx,dy,dz,discRadius)
+      if(contact){
+        const {fraction,part,treeId}=contact
+        x+=dx*fraction;y+=dy*fraction;z+=dz*fraction
+        // The branches absorb forward speed and tip the disc toward
+        // the ground. Continue with the same gravity and landing rules.
+        vx*=.32;vy*=.32;vz=Math.min(vz*.52,-v*.18)
+        if(motion)motion.omega*=.4
+        else bank*=.6
+        bounced=true
+        event('tree',{part,treeId})
+        continue
+      }
+    }
+    if(!inside(bounds,[x+dx,y+dy])){
+      event('edge')
+      if(!motion||grounded)break
+      // At the survey edge retain the legal endpoint, resolving the drop
+      // instead of snapping a high overhand flight down in one frame.
+      vx=vy=0;vz=Math.min(0,vz);bounced=true
+      continue
+    }
     x+=dx;y+=dy;z+=dz
     const land=height(x,y)
-    if(!grounded&&z<=land+groundHeight+(fixed?1e-9:0)){
+    if(motion&&!grounded&&z<=land+rimHeight(bank)){
+      z=land+rimHeight(bank)
+      const [gx,gy]=slope([x,y])
+      const impact=Math.abs(vz-(vx*gx+vy*gy)/100)
+      const edge=Math.abs(Math.sin(bank*rad))
+      if(!bounced&&!motion.overhead&&v>5&&edge>.69){
+        grounded=rolling=true
+        const keep=clamp(.92-.14*(1-edge)-.012*impact,.53,.91)
+        vx*=keep;vy*=keep
+        event('roll')
+      }else if(!bounced&&motion.overhead&&edge<.52&&v>6&&!rough(x,y)&&
+        impact<v*(1.12+.16*motion.stability)&&Math.abs(motion.pitch)<56){
+        vz=Math.min(2.4,impact*.26)
+        vx*=.62;vy*=.62;bounced=true
+        event('skip')
+      }else{
+        grounded=true
+        const keep=bounced?.38:clamp(.52-.22*edge-.011*impact,.16,.52)
+        vx*=keep;vy*=keep
+        event('slide')
+      }
+    }else if(!motion&&!grounded&&z<=land+groundHeight+(fixed?1e-9:0)){
       z=land+groundHeight
       if(!bounced&&!putting&&v>7&&Math.abs(bank)>45){
         grounded=rolling=true
@@ -210,10 +301,26 @@ export function simulate(lie,wind,{disc,style,angle,aim,power,error=0,loft},fore
         vx*=keep;vy*=keep;event('slide')
       }
     }
-    if(grounded)z=land+(rolling?discRadius:.018)
+    if(grounded)z=land+(motion?rimHeight(bank):rolling?discRadius:.018)
     if(step%5===0)mark()
   }
-  if(!holed){bank=0;z=height(x,y)+.018;mark()}
+  if(!holed&&motion){
+    // Settle the rim onto the local plane, retaining the face it fell on.
+    const [gx,gy]=slope([x,y]),u=Math.sin(motion.heading*rad),w=Math.cos(motion.heading*rad)
+    const rest=Math.round(bank/180)*180-Math.atan((gx*w-gy*u)/100)/rad
+    const pitch=Math.atan((gx*u+gy*w)/100)/rad
+    const floor=height(x,y)+groundHeight
+    mark()
+    for(let i=1;i<=6;i++){
+      t+=.05
+      const blend=1/(7-i)
+      bank+=(rest-bank)*blend
+      motion.pitch+=(pitch-motion.pitch)*blend
+      motion.spin+=motion.omega*.05*(1-i/6)
+      z+=(floor-z)*blend
+      mark()
+    }
+  }else if(!holed){bank=0;z=height(x,y)+.018;mark()}
   const after=holed?pin:[round(x),round(y)]
   return finishLie(field,{before:lie,after,wind,disc,style,angle,...(loft===undefined?{}:{loft}),aim,power,error,putting,holed,trace,events,contactMs,
     ms:at()+650,travel:round(dist(lie,after)),remaining:round(dist(after,pin))})

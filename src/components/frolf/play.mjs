@@ -1,9 +1,10 @@
 import {courses,paper} from './scorecard.mjs'
 import {fieldFor,withRoundRules} from '../../lib/frolf/field.mjs'
 import {ADJUSTABLE_LOFT,FIXED_PUTT,FULL_PUTT_FEET} from '../../lib/frolf/identity.mjs'
-import {discFor,modern,starterBag,tiltable} from '../../lib/frolf/discs.mjs'
+import {discFor,modern,starterBag,tiltable,throwStyles,specialty,fourThrows} from '../../lib/frolf/discs.mjs'
 import {preferences} from './bags.mjs'
 import {discStamp} from './discStamp.mjs'
+import {mountComparison} from './comparison.mjs'
 import {tiltEditor} from './tilt.mjs'
 import {builder,thumbnail,referenceFeet} from './flightPreview.mjs'
 import {bag as originalBag,dist,bearing,feet,clamp,windOptions,tee,version} from '../../lib/frolf/course.mjs'
@@ -66,11 +67,17 @@ function buildBag(){
     void defaults.save(ids)
   },()=>{editing=true})
 }
+let stopComparison
 dialog.addEventListener('close',()=>{
+  if(stopComparison){
+    stopComparison()
+    stopComparison=null
+    dialog.classList.remove('range')
+  }
   editing=false
   dialog.classList.remove('builder')
 })
-const handName=s=>s==='backhand'?'Backhand':'Forehand'
+const handName=s=>s[0].toUpperCase()+s.slice(1)
 const requestKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')
 const pct=p=>Math.round(p*100)+'%'
 const wrap=a=>((a+540)%360)-180
@@ -80,13 +87,15 @@ const handKey='frolf-hand:'+(host?.userId??'practice')
 let style=preferredHands.get(handKey)
 try{
   const saved=localStorage.getItem(handKey)
-  if(saved==='forehand'||saved==='backhand')style=saved
+  if(saved)style=saved
 }catch{/* The in-memory choice survives remounts even if storage is blocked. */}
 let card,render,mode='loading',disc,angle=0,aim,map=false,scale=1,meter,preview,raf
 let previousView,scout,previewPower,visitedTee,loft=0
 const putting=()=>isPutt(card.lie,disc,field)
 const adjustable=()=>field.loft===ADJUSTABLE_LOFT&&!putting()
-const selection=()=>({disc,style,angle,...(adjustable()?{loft}:{})})
+const selection=()=>putting()&&specialty(style)
+  ? {disc,style:'backhand',angle:0}
+  : {disc,style,angle,...(adjustable()?{loft}:{})}
 const heading=()=>bearing(card.lie,pin)
 const button=(id,fn)=>{$(id).onclick=fn}
 const tilt=tiltEditor($,registry.signal,{
@@ -172,7 +181,7 @@ function projection(power){
 }
 const rating=()=>tiltable(field)&&!putting()
 const mapped=power=>pct(power)+' → '+referenceFeet(disc,power)+' ft'
-const fullRange=()=>'Calm & level · '+mapped(.5)+' · '+mapped(1)
+const fullRange=()=>(fourThrows(field)?'Calm, level BH · ':'Calm & level · ')+mapped(.5)+' · '+mapped(1)
 const projected=shot=>rating()?mapped(shot.power):pct(shot.power)+' · '+feet(shot.travel)+' ft projected'
 function showBank(icon,value){
   icon.querySelector('use').setAttribute('href',value?'#bankIcon':'#flightIcon')
@@ -220,7 +229,7 @@ function plan(){
   const range=field.putt===FIXED_PUTT?FULL_PUTT_FEET:feet(preview.travel)
   $('hint').textContent=putt
     ?feet(preview.travel)===range?'Tap once for power':contactHint(preview,field)+' · '+feet(preview.travel)+' ft projected'
-    :contactHint(preview,field)
+    :contactHint(preview,field)+(specialty(style)?' · '+feet(preview.travel)+' ft total':'')
   $('percent').textContent=putt?'100% · '+range+' ft':rating()&&predicted===1?'100% power':projected(preview)
   $('switch').setAttribute('aria-pressed',String(map))
   $('degrees').textContent=Number(wrap(aim-heading()).toFixed(1))+'°'
@@ -251,7 +260,7 @@ function setPreview(shot){
   $('tree').hidden=!hit
   $('tree').textContent=hit?'Tree · '+feet(dist(shot.before,hit.p))+' ft':''
   $('scoutDisc').textContent=label(shot.disc)
-  $('scoutCarry').textContent=rating()?contactHint(shot,field):feet(shot.travel)+' ft projected'
+  $('scoutCarry').textContent=fourThrows(field)?feet(shot.travel)+' ft projected':rating()?contactHint(shot,field):feet(shot.travel)+' ft projected'
   $('scoutRange').hidden=!rating()
   if(rating())$('scoutRange').textContent=fullRange()
   $('power').value=Math.max(1,Math.round(shot.power*100))
@@ -458,6 +467,20 @@ function pick(title,key,choices,current,select){
     }
     sheet.append(option)
   }
+  if(key==='style'&&fourThrows(field)){
+    const compare=document.createElement('button')
+    compare.textContent='Compare flights'
+    compare.className='watch'
+    compare.onclick=()=>{
+      dialog.classList.replace('picker','range')
+      $('title').textContent='Compare flights'
+      const host=document.createElement('section')
+      sheet.replaceChildren(host)
+      stopComparison=mountComparison(host)
+      $('close').focus()
+    }
+    sheet.append(compare)
+  }
   dialog.showModal()
 }
 button('discChoice',()=>pick('Choose a disc','disc',bag.map(d=>({
@@ -475,9 +498,13 @@ button('flightChoice',()=>pick('Choose a flight','angle',[-18,0,18].map(value=>{
   showBank(icon,value)
   return {value,name:angleName(value),icon}
 }),angle,value=>{angle=value}))
-button('handChoice',()=>pick('Choose a throw','style',['backhand','forehand'].map(value=>({
-  value,name:handName(value),icon:$('handChoice').querySelector('svg').cloneNode(true)
+button('handChoice',()=>pick('Choose a throw','style',throwStyles(field).map(value=>({
+  value,name:handName(value),ratings:fourThrows(field)?{
+    backhand:'Right turn, left fade',forehand:'Left turn, right fade',
+    tomahawk:'Overhand climb and turnover',roller:'Land on edge and follow the slope'
+  }[value]:null,icon:$('handChoice').querySelector('svg').cloneNode(true)
 })),style,value=>{
+  if(value!==style&&(specialty(value)||specialty(style)))angle=loft=0
   style=value
   preferredHands.set(handKey,value)
   try{localStorage.setItem(handKey,value)}catch{/* Storage can be disabled. */}
@@ -625,8 +652,9 @@ function present(data,cmd){
   }
   card=data
   if(!render){
-    style??=card.shots.findLast(s=>s.style==='forehand'||s.style==='backhand')?.style??'backhand'
     field=withRoundRules(fieldFor(card.data),host?card.v.h.round:card.config)
+    const choices=throwStyles(field)
+    if(!choices.includes(style))style=card.shots.findLast(s=>choices.includes(s.style))?.style??'backhand'
     if(modern(field)){
       useBag(starterBag)
       if(!card.bag&&!card.config.chosen&&!card.review)void defaults.load()
@@ -800,7 +828,7 @@ $('controls').addEventListener('pointerdown',e=>{
 })
 $('action').onclick=e=>{if(e.detail===0)tap(performance.now())}
 
-const eventName={wall:'Passage wall',roof:'Passage roof',road:'Road OB +1',creek:'Creek OB +1',path:'Path OB +1',tree:'Tree kick',metal:'Rim',chains:'Chains',caught:'In the basket',edge:'Practice boundary'}
+const eventName={rock:'Rock',fall:'Falling flat',wall:'Passage wall',roof:'Passage roof',road:'Road OB +1',creek:'Creek OB +1',path:'Path OB +1',tree:'Tree kick',metal:'Rim',chains:'Chains',caught:'In the basket',edge:'Practice boundary'}
 // A compact overhead trace keeps the early turn and late fade visible
 // even when the chase camera is directly in line with the flying disc.
 function trackingPanel(shot){
@@ -870,7 +898,8 @@ function play(shot,kind){
       const cue=cues[cursor++]
       if(kind!=='demo'||cue.kind!=='caught')audio.play(cue.kind,shot.score??shot.seq,par)
     }
-    const caption=cursor===1?'In flight':eventName[cues[cursor-1]?.kind]
+    const event=cues[cursor-1]?.kind
+    const caption=cursor===1?'In flight':event==='roll'&&shot.style==='roller'?'Rolling':eventName[event]
     $('flight').hidden=!caption
     $('flight').textContent=caption??''
     render(shot,ms,fromMap,false)
@@ -1046,9 +1075,9 @@ function flights(){
     el.textContent=text;sheet.append(el);return el
   }
   function row(shot,demo){
-    const b=add('button',shot.putting?'Putt':label(shot.disc)+' · '+angleName(shot.angle))
+    const b=add('button',shot.putting?'Putt':label(shot.disc)+' · '+(specialty(shot.style)?handName(shot.style):angleName(shot.angle)))
     const info=document.createElement('span')
-    info.textContent=(shot.style==='forehand'?'FH':'BH')+' · '+feet(shot.travel)+' ft  ▶'
+    info.textContent=({forehand:'FH',backhand:'BH',tomahawk:'TH',roller:'RL'}[shot.style]??'')+' · '+feet(shot.travel)+' ft  ▶'
     b.append(info)
     b.onclick=()=>{dialog.close();play(shot,demo?'demo':'replay')}
   }
@@ -1069,6 +1098,7 @@ function flights(){
   if(!card.score)add('p','Each throw will appear here for replay.')
   for(const shot of card.shots)if(!shot.whiff)row(shot,false)
   add('h3','How to play')
+  if(fourThrows(field))add('p','Tomahawk climbs over obstacles and turns upside down. Tilt right for earlier turnover. Roller lands on its edge. Tilt right to stand it up sooner. Short grass runs fast, rough slows the roll and a side slope bends it downhill.')
   if(tiltable(field))add('p','Tap the tilted disc to shape your throw. Drag sideways for hyzer or anhyzer and up or down for height. Preview the path, then lock the tilt. Power shows the distance of a flat backhand on clear, level ground in calm air. Half power travels less than half the full distance. Explore shows how the actual line meets trees and terrain.')
   else if(field.loft===ADJUSTABLE_LOFT)add('p','Tap Loft and drag up for a higher arc or down for a lower throw. Normal resets the angle. For a soft approach, raise loft and try less power in Explore.')
   add('p','Drag or tap the arrows to aim. Double-tap for an overhead view. Explore lets you follow the dotted line and try different powers. Projected distance includes ground travel and assumes a centered release. Tap to start, lock power, then release in teal. Inside 42 ft choose the putter, start the meter and tap once at your chosen power.')
@@ -1112,6 +1142,7 @@ return ()=>{
   clearTimeout(landingTimer)
   clearTimeout(alarm)
   cancelAnimationFrame(raf)
+  stopComparison?.()
   registry.abort()
 }
 }

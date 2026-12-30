@@ -20,7 +20,7 @@ for(let i=2;i<=19;i++)add('/',source,'guide-'+String(i).padStart(2,'0')+'.jpg')
 files.set('/1998.json',new URL('src/lib/hillCountry/bradley-1998.json',root))
 files.set('/course.json',new URL('../ledgestone-2025.json',import.meta.url))
 for(const [folder,names] of Object.entries({
-  'lib/frolf':'course.mjs historic.mjs flight.mjs field.mjs rounds.mjs identity.mjs',
+  'lib/frolf':'course.mjs historic.mjs discs.mjs specialty.mjs flight.mjs field.mjs rounds.mjs identity.mjs',
   'lib/hillCountry':'rules.mjs rounds.mjs',
   'components/frolf':'view.mjs historic.mjs mesh.mjs player.mjs woods.mjs',
   'components/hillCountry':'tracking.mjs'

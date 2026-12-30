@@ -24,7 +24,7 @@ let game,board,revision,now,scenario,commands,offline,beginReply,config,prior
 const card=()=>board?.card??game.cards[0]
 function open(mode,fault){
   scenario=fault;commands=[];now=Date.now();revision=0;offline=false
-  const edge=fault==='putt-edge'
+  const edge=fault==='putt-edge',four=fault==='four'
   prior=edge?[3,3,3,3]:[]
   config={...discConfig(edge?18:9),putt:'fixed/2',woods:'park/2',loft:'angle/1'}
   const single={rounds:1,side:'front',putt:'fixed/2',loft:'angle/1'}
@@ -35,9 +35,10 @@ function open(mode,fault){
     delete single.loft
     config.woods=CLASSIC_WOODS
   }
+  if(four)Object.assign(config,{woods:OPEN_FAIRWAYS,discFlight:'bag/3'})
   if(edge)Object.assign(config,{woods:OPEN_FAIRWAYS,discFlight:'bag/2'})
-  const index=edge?4:fault==='loft'||fault==='classic'&&mode==='arcade'?1:mode==='arcade'?5:0
-  game=create(uuid(),user,mode,bradley,0,0,now,index,mode==='arcade'&&!edge?single:config)
+  const index=four?0:edge?4:fault==='loft'||fault==='classic'&&mode==='arcade'?1:mode==='arcade'?5:0
+  game=create(uuid(),user,mode,bradley,0,0,now,index,mode==='arcade'&&!edge&&!four?single:config)
   if(mode==='live')apply(game,uuid(),{id:game.id,key:uuid(),op:'accept',join:game.invite},now)
   board=mode==='async'?linksStep(null,config,game.id,user,{type:'start'},now,now+86400000,prior.length+1):null
   if(edge){
@@ -337,6 +338,60 @@ async function puttEndpoint(mode,release){
   }
   console.log('PASS Bradley 5',mode,release?'full-power putt':'timeout and late tap')
 }
+async function fourThrows(mode,style){
+  open(mode,'four')
+  await page.goto(url)
+  if(mode!=='live')await text('Use bag').tap()
+  await tap('skip')
+  await tap('discChoice')
+  await page.tap('[data-disc="cheetah"]')
+  await tap('handChoice')
+  assert.equal(await page.locator('[data-style]').count(),4)
+  if(mode==='arcade'&&style==='tomahawk'){
+    await page.screenshot({path:'test-results/frolf-picker.png'})
+    await text('Compare flights').tap()
+    await page.locator('#scene:is(select)').selectOption('tree')
+    await page.screenshot({path:'test-results/frolf-comparison.png'})
+    await tap('close')
+    await tap('handChoice')
+  }
+  await page.tap('[data-style="'+style+'"]')
+  await tap('angleChoice')
+  await tap('anhyzer')
+  await tap('higher')
+  await tap('preview')
+  await page.clock.fastForward(1350)
+  await tap('confirm')
+  assert.match((await at('handChoice').innerText()).toLowerCase(),new RegExp(style))
+  assert.ok(await at('handChoice').evaluate(b=>b.scrollWidth<=b.clientWidth))
+  await tap('explore')
+  assert.match(await at('scoutCarry').innerText(),/ft projected/)
+  await tap('return')
+  if(mode==='arcade')await page.screenshot({path:'test-results/frolf-'+style+'.png'})
+  assert.equal(commands.length,1)
+  const {passMs}=timingFor(discField(game.h),'cheetah')
+  await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now()+500)))
+  const click=()=>at('action').evaluate(b=>b.click())
+  await click()
+  await page.clock.fastForward(passMs)
+  await click()
+  await page.clock.fastForward(Math.round(passMs*.88))
+  await click()
+  await page.locator('#result .telemetry').waitFor()
+  assert.deepEqual(commands.map(c=>c.op),['read','begin','finish'])
+  const shot=card().shots.at(-1)
+  assert.equal(shot.style,style)
+  assert.equal(shot.angle,1)
+  assert.equal(shot.loft,1)
+  assert.equal(shot.trace[0].length,8)
+  await page.clock.fastForward(16)
+  await page.clock.fastForward(740)
+  await page.clock.fastForward(1500)
+  if(mode==='arcade')await page.screenshot({path:'test-results/frolf-'+style+'-flight.png'})
+  await page.clock.fastForward(shot.ms)
+  await page.clock.resume()
+  console.log('PASS',mode,style,shot.trace.length,'frames')
+}
 try{
   await page.clock.install()
   await page.route('**/*',async route=>{
@@ -363,6 +418,10 @@ try{
       return route.fulfill({contentType:path.endsWith('css')?'text/css':'text/javascript',body:readFileSync(path)})
     return route.abort()
   })
+  for(const mode of ['arcade','async','live']){
+    for(const style of ['tomahawk','roller'])await fourThrows(mode,style)
+  }
+  assert.deepEqual(errors,[])
   for(const mode of ['arcade','async','live']){
     await enter(mode,'classic')
     assert.equal((board??game).h.courseId,'bradley-1998')

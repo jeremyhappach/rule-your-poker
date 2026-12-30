@@ -129,6 +129,10 @@ dialog::backdrop{background:#001714a6;backdrop-filter:blur(4px)}
 #sheet button{justify-content:space-between;padding:10px 12px;text-align:left;line-height:1.5}
 #sheet button span{color:var(--lime)}
 #sheet select{font:inherit;border:1px solid #527066;border-radius:9px;padding:8px;color:inherit;background:var(--deep)}
+dialog.range{width:min(96%,880px);padding:14px}
+dialog.range #sheet{display:block}
+dialog.range .row{margin-bottom:12px}
+#setup #handChoice b{font-size:clamp(12px,3.55cqw,17px)}
 dialog.picker{margin:auto auto max(12px,env(safe-area-inset-bottom));padding:14px;box-shadow:0 12px 60px #001a1499}
 .picker .row{margin-bottom:12px}
 .picker h2{font-size:20px}

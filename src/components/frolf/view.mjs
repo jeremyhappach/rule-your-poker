@@ -1,7 +1,7 @@
 import {add,sub,dot,norm,mul,cross,up,mesh,lerp,tau,display} from './mesh.mjs'
 import {classicMesh,followPassage} from './historic.mjs'
 import {timberField} from '../../lib/frolf/field.mjs'
-import {discFor} from '../../lib/frolf/discs.mjs'
+import {discFor,releaseBank} from '../../lib/frolf/discs.mjs'
 import {unit,clamp,dist,feet} from '../../lib/frolf/course.mjs'
 import {woods,drawBasket,basketPoint} from './woods.mjs'
 import {discMesh,player} from './player.mjs'
@@ -95,7 +95,7 @@ export function camera(shot,ms,w,h,map,scout,field=timberField,tour,hudBottom=0)
     const travel=mul(sub(now,trace[0].slice(1,4)),ease(fly/450))
     eye=lerp(add(start,travel),follow,lift)
     let pitch=putting?-.155:-.093
-    if(!putting&&lift<1&&(shot.loft>0||target[2]>base[2])){
+    if(!putting&&lift<1&&(shot.style==='tomahawk'||shot.loft>0||target[2]>base[2])){
       // Frame the highest visible ray above the release, including steep
       // approaches. Widen only if tilting up would push the hand off screen.
       const low=Math.atan2(trace[0][3]-start[2],distance)
@@ -201,9 +201,10 @@ export function createView(canvas,overlay,field=timberField,signal){
     const hand=!scout&&phase<1.9&&player(body,before,aim,style,putting,phase,height)
     const col=discFor(field,disc).color
     const frame=sample(trace,ms),pos=ms<contactMs?hand:frame.slice(0,3)
-    const bank=ms<contactMs?(style==='forehand'?-angle:angle):frame[3]
-    discMesh(body,pos,bank,aim,col,ms)
+    const bank=ms<contactMs?releaseBank(style,angle):frame[3]
+    discMesh(body,pos,bank,frame[4]??aim,col,ms,frame[5],frame[6])
     if(field.passage&&!tour&&!map&&!scout&&ms>contactMs)followPassage(cam,field.passage,shot,pos)
+    for(const [x,y,r,h] of field.rocks??[])body.oval([x,y,height(x,y)],r,r,h,'#867c6f',12,6)
     render(cam,body,pos)
     c.setTransform(ratio,0,0,ratio,0,0)
     c.clearRect(0,0,w,h);c.lineCap='round';c.lineJoin='round'

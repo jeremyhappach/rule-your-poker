@@ -1,3 +1,13 @@
+# December 30, 2026 · Frolf four-throw rounds
+
+The database admits new four-throw rounds as `bag/3`. The same shot
+simulator resolves the server throw and every preview. For Tomahawk
+and Roller, each saved frame extends time, position and bank with heading,
+pitch and accumulated spin. Replay reads those frames, so a revised course
+or client clock cannot change an opponent's roll. Older rounds retain
+their release choices and five-value frames. Calm, level, unobstructed
+Backhand distance remains the common power scale for each mold.
+
 # December 29, 2026 · Per-player Frolf bags
 
 Freeze difficulty and flight version in the admitted round. Store each player's

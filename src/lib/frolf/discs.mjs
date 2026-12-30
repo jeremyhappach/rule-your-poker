@@ -3,6 +3,15 @@ import {check} from '../hillCountry/rules.mjs'
 
 export const DISC_FLIGHT='bag/1'
 export const TILT_FLIGHT='bag/2'
+export const FOUR_FLIGHT='bag/3'
+export const fourThrows=field=>field?.discFlight===FOUR_FLIGHT
+const hands=['backhand','forehand']
+const throws=[...hands,'tomahawk','roller']
+export const throwStyles=(field,putting=false)=>fourThrows(field)&&!putting?throws:hands
+export const specialty=style=>style==='tomahawk'||style==='roller'
+export const releaseBank=(style,angle)=>style==='tomahawk'?82+angle:style==='roller'?68+angle:style==='forehand'?-angle:angle
+export const shotPitch=(style,loft)=>Math.max(-82,Math.min(79,(style==='tomahawk'?39:4)+loft))
+export const releaseHeight=style=>style==='tomahawk'?1.95:style==='roller'?1.08:1.34
 export const difficulties=['easy','medium','hard']
 export const starterBag=['xclone','cheetah','roc','putter']
 // Simulation coefficients, not manufacturer flight numbers. Launch is yards/s,
@@ -26,7 +35,7 @@ export const tiltDiscs=[...discs.slice(0,-1),
   {...discs.at(-1),name:'Classic',demand:'Intermediate',description:'Medium range with a gentle left finish.'},
   mold('glide','Glide','#ffad74','Longest putter. Turns right and needs precise timing.','Expert',false,24,4,13,4,.95)
 ]
-export const tiltable=field=>field?.discFlight===TILT_FLIGHT
+export const tiltable=field=>field?.discFlight===TILT_FLIGHT||fourThrows(field)
 export const modern=field=>field?.discFlight===DISC_FLIGHT||tiltable(field)
 export const catalog=field=>tiltable(field)?tiltDiscs:modern(field)?discs:bag
 export const discFor=(field,id)=>catalog(field).find(d=>d.id===id)

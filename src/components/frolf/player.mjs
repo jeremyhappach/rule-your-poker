@@ -1,15 +1,23 @@
 import {add,sub,mul,norm,lerp,cross,up} from './mesh.mjs'
 import {height as defaultHeight,rad,unit,discRadius} from '../../lib/frolf/course.mjs'
 import {ease} from '../hillCountry/tracking.mjs'
+import {releaseHeight} from '../../lib/frolf/discs.mjs'
 
-export function discMesh(m,p,bank,aim,col,t){
-  const [x,y]=unit(aim),b=bank*rad
-  const normal=[y*Math.sin(b),-x*Math.sin(b),Math.cos(b)]
+export function discAxes(bank,aim,pitch=0,spin=0){
+  const [x,y]=unit(aim),b=bank*rad,a=pitch*rad
+  const forward=[x*Math.cos(a),y*Math.cos(a),Math.sin(a)]
+  const right=[y,-x,0]
+  const normal=add(mul(right,Math.sin(b)),mul(cross(right,forward),Math.cos(b)))
+  const stamp=add(mul(cross(forward,normal),Math.cos(spin)),mul(forward,Math.sin(spin)))
+  return {normal,stamp}
+}
+export function discMesh(m,p,bank,aim,col,t,pitch=0,spin=t*.022){
+  const {normal,stamp:axis}=discAxes(bank,aim,pitch,spin)
   const at=n=>add(p,mul(normal,n))
   m.tube(at(-.012),at(.003),discRadius,discRadius,col,20)
   m.tube(at(.003),at(.014),discRadius,.089,col,20)
   m.tube(at(.014),at(.015),.042,.042,'#ffffd7',12)
-  const stamp=add(at(.015),[Math.cos(t*.022)*.024,Math.sin(t*.022)*.024,0])
+  const stamp=add(at(.015),mul(axis,.024))
   m.tube(stamp,add(stamp,mul(normal,.001)),.016,.016,col,8)
 }
 
@@ -23,7 +31,8 @@ export function player(m,lie,aim,style,putt,phase,height=defaultHeight){
   const {tube,oval}=m
   const [rx,ry]=unit(aim)
   const world=([x,y,z])=>[lie[0]+x*ry+y*rx,lie[1]-x*rx+y*ry,height(...lie)+z]
-  const fore=style==='forehand',wind=ease(phase/.56),snap=ease((phase-.56)/.44),follow=ease((phase-1)/.72)
+  const overhead=style==='tomahawk',roller=style==='roller'
+  const fore=style==='forehand'||overhead,wind=ease(phase/.56),snap=ease((phase-.56)/.44),follow=ease((phase-1)/.72)
   const load=wind-snap
   const shirt='#ff6335',trim='#ffba5a',ink='#142d40',skin='#bd754a',white='#fff6dc'
   const center=-.48+load*(fore?-.035:.045)-.055*follow
@@ -83,16 +92,16 @@ export function player(m,lie,aim,style,putt,phase,height=defaultHeight){
   tube(add(head,[0,0,.071]),add(head,[0,0,.094]),.148,.148,ink,16)
   oval(add(head,[0,.141,.075]),.127,.124,.014,ink,12)
   oval(add(head,[0,0,.217]),.022,.022,.011,shirt,8)
-  const ready=putt?[-.015,-.26,1.105]:fore?[.03,-.4,1.22]:[.03,-.25,1.245]
-  const back=putt?[-.4,-.43,.86]:fore?[.02,-.95,1.28]:[-.61,-1.27,1.23]
-  const release=[0,0,putt?1.14:1.34]
-  const finish=putt?[-.25,.25,1.39]:fore?[-.91,.26,1.46]:[.29,-.3,1.52]
+  const ready=overhead?[.02,-.44,1.57]:roller?[-.09,-.25,1.13]:putt?[-.015,-.26,1.105]:fore?[.03,-.4,1.22]:[.03,-.25,1.245]
+  const back=overhead?[-.17,-.97,1.91]:roller?[-.62,-1.17,1.48]:putt?[-.4,-.43,.86]:fore?[.02,-.95,1.28]:[-.61,-1.27,1.23]
+  const release=[0,0,putt?1.14:releaseHeight(style)]
+  const finish=overhead?[-.77,.13,1.12]:roller?[.12,-.22,1.16]:putt?[-.25,.25,1.39]:fore?[-.91,.26,1.46]:[.29,-.3,1.52]
   const hand=world(lerp(lerp(lerp(ready,back,wind),release,snap),finish,follow))
   for(const sign of [-1,1]){
     const a=local(.2*sign,.086,.489)
     const grip=phase<1?mul(sub(world([-.095,0,0]),world([0,0,0])),1-ease((phase-.84)/.16)):[0,0,0]
     const wrist=sign>0?add(hand,grip):local(-.33,.07-.29*snap,-.045+.14*load+.11*follow)
-    const pole=sub(world([center+sign*.86,offset-.34,1.12]),a)
+    const pole=sub(world([center+sign*.86,offset-.34,overhead&&sign>0?1.72:1.12]),a)
     const elbow=joint(a,wrist,pole,.347),sleeve=lerp(a,elbow,.63)
     for(let i=0;i<7;i++)shadow(lerp(a,wrist,i/7),.083)
     oval(a,.104,.099,.104,shirt)

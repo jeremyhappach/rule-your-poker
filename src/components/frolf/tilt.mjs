@@ -1,6 +1,7 @@
 import {discStamp} from './discStamp.mjs'
 import {contactHint} from './projection.mjs'
 import {clamp,feet} from '../../lib/frolf/course.mjs'
+import {releaseBank,specialty,shotPitch} from '../../lib/frolf/discs.mjs'
 import {minLoft,highLoft} from '../../lib/frolf/flight.mjs'
 
 // This editor owns a draft only. Preview never starts a meter or writes a throw.
@@ -48,13 +49,23 @@ export function tiltEditor($,signal,{project,paint,finish,button}){
     pose()
   }
   function pose(){
-    const bank=angle*(style==='backhand'?1:-1)
+    const bank=releaseBank(style,angle)
+    const special=specialty(style),over=style==='tomahawk'
+    $('heading').textContent=special?(over?'Tomahawk':'Roller'):'Tilt disc'
+    $('tip').textContent=special
+      ?(over?'Bank ':'Edge ')+bank+'° · Launch '+shotPitch(style,loft)+'° · Drag to adjust'
+      :'Drag the disc to tilt it. Tap the arrows to fine-tune.'
+    for(const [id,label] of [['hyzer',special?(over?'Later':'Cut'):'Hyzer'],['anhyzer',special?(over?'Earlier':'Upright'):'Anhyzer']]){
+      $(id).lastChild.textContent=label
+      $(id).setAttribute('aria-label','Tilt toward '+label.toLowerCase())
+    }
     pad.classList.toggle('flip',style==='forehand')
-    const pitch=61-loft,rad=Math.PI/180
+    const pitch=61-(special?shotPitch(style,loft):loft),rad=Math.PI/180
     const exposure=Math.hypot(Math.sin(bank*rad),Math.cos(bank*rad)*Math.cos(pitch*rad))
     pad.style.setProperty('--exposure',Math.max(.35,exposure))
-    plastic.style.transform='translateY('+(-4+clamp((-loft-32)/58,0,1)*5)+'px) rotateZ('+bank+'deg) rotateX('+pitch+'deg)'
-    const hint=[bankName(),loft<0?'low':loft>0?'high':'level'].join(', ')
+    const rotation=special?'rotateX('+pitch+'deg) rotateY('+bank+'deg)':'rotateZ('+bank+'deg) rotateX('+pitch+'deg)'
+    plastic.style.transform='translateY('+(-4+clamp((-loft-32)/58,0,1)*5)+'px) '+rotation
+    const hint=[special?bank+' degrees':bankName(),loft<0?'low':loft>0?'high':'level'].join(', ')
     selector.setAttribute('aria-label',disc.name+' · '+hint+'. Edit saved disc tilt')
     fitSavedDisc()
     for(const [id,on] of Object.entries({higher:loft>0,lower:loft<0,hyzer:angle<0,anhyzer:angle>0}))$(id).classList.toggle('live',on)
@@ -74,7 +85,7 @@ export function tiltEditor($,signal,{project,paint,finish,button}){
     const offset=Math.round(3*(dx*Math.cos(theta)-dy*Math.sin(theta)))
     const peak=Math.round(3*Math.max(...shot.trace.map(([,x,y,z])=>z-field.height(x,y))))
     const first=contactHint(shot,field)
-    const obstructed=shot.events.some(e=>['tree','wall','edge','roof'].includes(e.kind))||shot.penalty
+    const obstructed=shot.events.some(e=>['tree','rock','wall','edge','roof'].includes(e.kind))||shot.penalty
     const end=shot.holed?'In the basket':offset?'Finishes '+Math.abs(offset)+' ft '+(offset<0?'left':'right'):'Finishes on line'
     $('flightText').textContent=loft<0?first+' · '+feet(shot.travel)+' ft total'
       :'Peaks '+peak+' ft above ground · '+(obstructed?first:end)
@@ -120,7 +131,7 @@ export function tiltEditor($,signal,{project,paint,finish,button}){
   pad.onpointermove=e=>{
     if(!drag||e.pointerId!==drag.id)return
     const dx=(e.clientX-drag.x)*18/(pad.clientWidth*.36),dy=(drag.y-e.clientY)/(pad.clientHeight*.46)
-    const a=drag.a+(style==='backhand'?dx:-dx),l=fromAxis(clamp(drag.l+dy,-1,1))
+    const a=drag.a+(style==='forehand'?-dx:dx),l=fromAxis(clamp(drag.l+dy,-1,1))
     if(a>18||a< -18){drag.x=e.clientX;drag.a=clamp(a,-18,18)}
     if(Math.abs(drag.l+dy)>1){drag.y=e.clientY;drag.l=Math.sign(drag.l+dy)}
     change(Math.abs(a)<.85?0:a,Math.abs(l)<.85?0:l)
@@ -147,7 +158,7 @@ export function tiltEditor($,signal,{project,paint,finish,button}){
   })
   el.onkeydown=e=>{
     if(e.key==='Escape')return exit(false)
-    const right=style==='backhand'
+    const right=style!=='forehand'
     const key={ArrowLeft:right?'hyzer':'anhyzer',ArrowRight:right?'anhyzer':'hyzer',ArrowUp:'higher',ArrowDown:'lower'}[e.key]
     if(key){e.preventDefault();adjust(key)}
   }

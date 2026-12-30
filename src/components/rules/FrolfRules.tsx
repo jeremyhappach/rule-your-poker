@@ -1,8 +1,10 @@
 export default function FrolfRules(){
  return <div className="space-y-3">
   <h3>How to play</h3>
-  <p>Pick the reconstructed 1998 Bradley Park Lower for a round, or practice a single hole at Bradley Park or Timber Hollow. Drag sideways to aim. Swipe up for more disc or down for less. Tap the disc, flight or hand to change your throw. Tap Explore below zoom to check trees and the landing area.</p>
+  <p>Pick the reconstructed 1998 Bradley Park Lower for a round, or practice a single hole at Bradley Park or Timber Hollow. Drag sideways to aim. Swipe up for more disc or down for less. Tap the disc, tilt or throw to change your release. Tap Explore below zoom to check trees and the landing area.</p>
   <p>Choose Easy, Medium or Hard for the round. On the first tee, open Bag to preview each flight. Pick two drivers and an approach disc, then tap Use bag. The putter is included. Your first throw locks the bag for this round.</p>
+  <p>In four-throw rounds, use Backhand for a left finish and Forehand for a right finish. A Tomahawk climbs over trees, turns upside down and cuts back. Tilt right for an earlier turn. A Roller lands on edge. Lean it closer to upright for a longer run on short grass. Rough and slopes can change the line.</p>
+  <p>Drag the disc sideways to adjust its angle and vertically to change the launch height. Preview and Explore cost no strokes. Power distances use a flat Backhand on level, open ground in calm air. Explore shows the projected result in the current conditions.</p>
   <p>When available, tap Loft and drag up or down to change the launch angle. Flight sets the sideways bank independently. For a soft approach, raise loft and try less power in Explore. Tap Normal to reset loft.</p>
   <p>The projection assumes a centered release and includes ground travel. The contact hint shows where the disc hits a tree, the ground or a boundary. The arrow by the basket distance shows the elevation change.</p>
   <p>Tap Start throw, tap again for power, then tap in teal on the way back to release. A missed release counts as a throw.</p>

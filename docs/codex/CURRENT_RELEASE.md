@@ -1,3 +1,23 @@
+# Frolf adds Tomahawk and Roller · December 30, 2026 · Owner smoke pending
+
+New rounds on `bag/3` offer four releases from **Throw**. **Compare flights**
+runs 12 interactive examples with the actual simulator. On a phone, try
+the 45 ft tree, scrub through the inversion, then compare flat grass with
+a side slope. In a round, change the disc tilt, preview, lock and throw.
+Check the full ground run and the final resting pose in an Async opponent
+replay. The meter still measures a flat Backhand on open, level ground in
+calm air. Explore shows the actual projection for the planned shot.
+
+[Migration 20261230222842](../../supabase/migrations/20261230222842_frolf_four_throws.sql)
+keeps older flights pinned. The [rollback proof](../../dev/frolf/four-proof.mjs)
+passed before and after installation. [Activation](../../supabase/hill-country/activate-four-throws.sql)
+requires the compatible production client and server. The
+[flight suite](../../dev/frolf/four.test.mjs) compares 72 conventional shots
+with the preceding release and checks saved opponent frames, collisions,
+terrain, wind and all difficulties. The [browser proof](../../dev/frolf/recovery-browser.mjs)
+exercises both releases in Arcade, Async and Live.
+Run `node dev/frolf/compare.mjs` to export and check a portable preview.
+
 # Frolf full-power putts · December 30, 2026 · Production smoke pending
 
 On Bradley Park 5, the Anchor putter on Medium could show 100% just
