@@ -1,3 +1,11 @@
+## Queued · Frolf incomplete throws should not count · December 30, 2026
+
+During Lower Bradley revision 855 audio smoke in the iPhone app, Jeremy
+reported that missing either required input should leave the shot untaken.
+In Async, check starting a throw and letting Power expire, then locking Power
+and letting Accuracy expire. Jeremy expects no stroke charged and the lie
+unchanged in either case. No specific match, hole or screenshot was supplied.
+
 ## Queued · Darts pinch zoom and full-board return · December 29, 2026
 
 Jeremy requested pinch-to-zoom during Darts aiming and a visible button to
