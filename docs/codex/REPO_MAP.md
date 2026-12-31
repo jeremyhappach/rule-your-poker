@@ -17,14 +17,20 @@ owns revisions, turn submission, recovery and settlement.
 
 ## Frolf · Lower Bradley
 
-The [855 survey](../../src/lib/hillCountry/lower-855.json) contains the
-approved play geometry, baked woodland membership and cropped 3DEP heights.
+The [910 survey](../../src/lib/hillCountry/lower-910.json) and saved
+[855 survey](../../src/lib/hillCountry/lower-855.json) contain the approved
+play geometry, baked woodland membership and cropped 3DEP heights.
+[Round selection](../../src/lib/frolf/rounds.mjs) maps the saved revision
+to its card. The [server](../../server/frolf/round.mjs) verifies the survey
+digest and caches each version separately.
 [The shared field](../../src/lib/frolf/lower/engine.mjs) supplies terrain
 and contacts for the browser and [server](../../server/frolf/competition.mjs).
 [The renderer](../../src/components/frolf/lower/scene.mjs) and
 [park groups](../../src/components/frolf/lower/park.mjs) use that frame.
 The [887 placements](../../src/components/frolf/lower/park-placements.mjs)
-replace only the group features in the viewer, including grass clearance.
+replace the viewer's group features only on 855. Revision 910 uses its own
+group positions. [Park audio](../../src/lib/hillCountry/assets.mjs) includes
+the footbag, drum, bubble and guitar loops.
 The [ensemble meshes](../../src/components/frolf/lower/park-scenes.mjs)
 and [bubble pass](../../src/components/frolf/lower/park-bubbles.mjs) share
 the play camera. Studio drafts and hole approvals stay local.

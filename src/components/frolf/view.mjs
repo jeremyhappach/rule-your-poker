@@ -3,7 +3,7 @@ import {classicMesh} from './historic.mjs'
 import {classicMesh as lowerMesh,followPassage} from './lower/scene.mjs'
 import {mountGroups} from './lower/park.mjs'
 import {withParkGroups} from './lower/park-placements.mjs'
-import {LOWER_855} from '../../lib/frolf/identity.mjs'
+import {isLower,LOWER_855} from '../../lib/frolf/identity.mjs'
 import {clearTerrain,terrainTop} from './terrainCamera.mjs'
 import {timberField} from '../../lib/frolf/field.mjs'
 import {discFor,releaseBank} from '../../lib/frolf/discs.mjs'
@@ -219,8 +219,8 @@ function beacon(c,cam,target,marker,w,h){
 }
 export function createView(canvas,overlay,field=timberField,signal,audio){
   const {height,pin}=field,target=basketPoint(field)
-  const lower=field.revision===LOWER_855
-  const scenery=lower?withParkGroups(field):null
+  const lower=isLower(field.revision)
+  const scenery=field.revision===LOWER_855?withParkGroups(field):field
   const course=lower?lowerMesh(scenery):field.inventory?classicMesh(field):woods(field)
   const groups=lower&&signal?mountGroups(canvas,scenery,audio,signal):null
   function bind(){

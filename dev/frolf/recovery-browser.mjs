@@ -9,7 +9,7 @@ import {apply,create,due,recover,view} from '../../server/hillCountry/game.mjs'
 import {hillArcade} from '../../server/hillCountry/arcade.mjs'
 import {linksStep} from '../../server/hillCountry/async.mjs'
 import {throwPair} from './competition.mjs'
-import {CLASSIC_WOODS,OPEN_FAIRWAYS,LOWER_855,discConfig} from '../../src/lib/frolf/identity.mjs'
+import {CLASSIC_WOODS,OPEN_FAIRWAYS,LOWER_855,LOWER_910,discConfig} from '../../src/lib/frolf/identity.mjs'
 import {timingFor} from '../../src/lib/frolf/throws.mjs'
 import {SHOT_MODES} from '../../src/lib/frolf/discs.mjs'
 import {referenceFeet} from '../../src/components/frolf/flightPreview.mjs'
@@ -507,10 +507,26 @@ async function puttEndpoint(mode,release){
   }
   console.log('PASS Bradley 5',mode,release?'full-power putt':'timeout and late tap')
 }
+async function savedTees(){
+  for(const [woods,feet] of [[LOWER_855,[355,374]],[LOWER_910,[270,289]]]){
+    for(const [idx,hole] of [6,11].entries()){
+      open('arcade','park')
+      config={...config,rounds:18,woods,discFlight:woods===LOWER_910?SHOT_MODES:'bag/4'}
+      game=create(uuid(),user,'arcade',bradley,0,0,now,hole-1,config)
+      prior=Array(hole-1).fill(3)
+      game.history=prior.map(score=>({cards:[{score}]}))
+      await page.goto(url)
+      await tap('skip')
+      await text('Start throw').waitFor()
+      assert.equal(await at('distance').innerText(),feet[idx]+' ft to basket')
+      if(woods===LOWER_910)await page.screenshot({path:'test-results/tee-'+hole+'.png'})
+    }
+  }
+}
 async function parkAudio(){
   for(const [hole,asset] of [[4,'lowerBubbles'],[8,'lowerGuitars']]){
     open('arcade','park')
-    config={...config,woods:LOWER_855,discFlight:SHOT_MODES}
+    config={...config,rounds:18,woods:LOWER_910,discFlight:SHOT_MODES}
     game=create(uuid(),user,'arcade',bradley,0,0,now,hole-1,config)
     prior=Array(hole-1).fill(3)
     game.history=prior.map(score=>({cards:[{score}]}))
@@ -728,6 +744,7 @@ try{
       return route.fulfill({contentType:path.endsWith('css')?'text/css':'text/javascript',body:readFileSync(path)})
     return route.abort()
   })
+  await savedTees()
   await parkAudio()
   await modeChoice('arcade',51,false)
   for(const mode of ['arcade','async','live']){

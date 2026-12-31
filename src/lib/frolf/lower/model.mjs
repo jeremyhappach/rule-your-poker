@@ -1,6 +1,6 @@
 import {dist,bearing,check} from '../../hillCountry/rules.mjs'
-import {lower} from '../rounds.mjs'
-import {LOWER_855} from '../identity.mjs'
+import {lowerLayout} from '../rounds.mjs'
+import {LOWER_855,LOWER_910} from '../identity.mjs'
 import {interior,levelMask,modeOf,terrainSample} from './grading.mjs'
 
 export const times=(p,f)=>p.map(v=>v*f)
@@ -41,11 +41,13 @@ export function terrainFor(project){
 // Stand membership is baked per hole. A cleared site or individual edit
 // cannot be repopulated when the same patch is viewed from another tee.
 export function lowerHoles(project){
-  check(project.id==='bradley-lower'&&project.version===855&&project.holes.length===18,'Unknown Lower Bradley course')
+  const revision=project.version===910?LOWER_910:LOWER_855
+  const layout=lowerLayout(revision)
+  check(project.id==='bradley-lower'&&[855,910].includes(project.version)&&project.holes.length===18,'Unknown Lower Bradley course')
   return project.holes.map(({number,feet,par},i)=>{
-    const h=lower.holes[i]
+    const h=layout.holes[i]
     check(number===h.number&&feet===h.feet&&par===h.par,'Lower Bradley scorecard mismatch')
-    return {revision:LOWER_855,number,feet,par,project}
+    return {revision,number,feet,par,project}
   })
 }
 

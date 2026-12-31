@@ -1,7 +1,7 @@
 import {courses,paper} from './scorecard.mjs'
 import {fieldFor,withRoundRules} from '../../lib/frolf/field.mjs'
 import {ADJUSTABLE_LOFT,BRADLEY,FIXED_PUTT,FULL_PUTT_FEET} from '../../lib/frolf/identity.mjs'
-import {classic,lower} from '../../lib/frolf/rounds.mjs'
+import {classic,lower,lower910} from '../../lib/frolf/rounds.mjs'
 import {tiltDefaults} from './tiltDefaults.mjs'
 import {shaped,discFor,modern,starterBag,tiltable,throwStyles,specialty,fourThrows,shotModes} from '../../lib/frolf/discs.mjs'
 import {preferences} from './bags.mjs'
@@ -431,7 +431,7 @@ function bradleyClearing(){
   const {v,config,index}=card
   if(checkedClearing||visitedTee||!host||host.liveBoard||host.asyncBoard?.replayId||
      !['arcade','async'].includes(v.mode)||v.phase!=='play'||card.review||card.done||
-     card.shots.length||card.attempt||v.h.hash!==BRADLEY||![classic.key,lower.key].includes(config.course)||
+     card.shots.length||card.attempt||v.h.hash!==BRADLEY||![classic.key,lower.key,lower910.key].includes(config.course)||
      v.h.number!==12||config.holes[index-1]?.number!==11||v.prior?.length!==index)return false
   checkedClearing=true
   const key=['frolf-sesh',host.userId,v.mode,card.id].join(':')

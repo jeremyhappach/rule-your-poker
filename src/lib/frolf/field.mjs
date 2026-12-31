@@ -3,8 +3,8 @@ import {inside,check,elevation,grade} from '../hillCountry/rules.mjs'
 import {dist,pin,trees,bounds,tee,height,slope,rough,par,clamp,courseId} from './course.mjs'
 import {historicField} from './historic.mjs'
 import {lowerField} from './lower/engine.mjs'
-import {classic,lower,ledgestone} from './rounds.mjs'
-import {LOWER_855,CLASSIC_WOODS,isHistoricBradley,OPEN_FAIRWAYS,ADJUSTABLE_LOFT,FIXED_PUTT,PARK_WOODS} from './identity.mjs'
+import {classic,ledgestone} from './rounds.mjs'
+import {isLower,CLASSIC_WOODS,isHistoricBradley,OPEN_FAIRWAYS,ADJUSTABLE_LOFT,FIXED_PUTT,PARK_WOODS} from './identity.mjs'
 
 function parkTrees({trees,pin}){
   // Work in survey yards. Leave the throwing line, pad and basket open,
@@ -24,8 +24,8 @@ function parkTrees({trees,pin}){
 // Survey objects are cached. Never stamp a match's rules on a shared hole.
 export function withRoundRules(field,settings){
   const {putt,woods,loft}=settings??{}
-  const historic=field.course===classic.key||field.course===lower.key
-  check(isHistoricBradley(woods)===historic&&(woods===LOWER_855)===(field.course===lower.key),'Bradley revision mismatch')
+  const historic=field.course===classic.key||isLower(field.revision)
+  check(isHistoricBradley(woods)===historic&&(!(isLower(woods)||isLower(field.revision))||woods===field.revision),'Bradley revision mismatch')
   const custom=settings?.discFlight!==undefined
   if(custom)check(modern(settings),'Unknown flight profile')
   if(putt===undefined&&woods===undefined&&loft===undefined&&!custom)return field
@@ -72,7 +72,7 @@ function crosses(line,p){
 }
 export function fieldFor(data){
   if(!data)return timberField
-  if(data.revision===LOWER_855)return lowerField(data)
+  if(isLower(data.revision))return lowerField(data)
   if(data.revision===CLASSIC_WOODS)return historicField(data)
   const {number,feet,par,survey,roads,trees,water,lines}=data
   const expected=ledgestone.holes[number-1]

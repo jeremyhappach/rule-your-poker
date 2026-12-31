@@ -15,7 +15,7 @@ import {courses} from './scorecard.mjs';
 import {session} from './session.mjs';
 import {BRADLEY,TIMBER,isHistoricBradley} from '@/lib/frolf/identity.mjs';
 import {linksAssetURL} from '@/lib/hillCountry/assets.mjs';
-import {lower,timber} from '@/lib/frolf/rounds.mjs';
+import {lower910,timber} from '@/lib/frolf/rounds.mjs';
 import layout from './index.html?raw';
 import css from './play.css?inline';
 
@@ -45,12 +45,12 @@ function lobby(el:HTMLElement,open:(id:string)=>void,notice=''){
   el.append(message,retry);
  };
  const start=async({course,rounds,side='front',number=1,difficulty}:{course:string;rounds:number;side:string;number?:number;difficulty:string})=>{
-  if(busy||![lower.key,timber.key].includes(course))return;
+  if(busy||![lower910.key,timber.key].includes(course))return;
   busy=true;
   el.querySelectorAll('button').forEach(b=>b.disabled=true);
   try{
    const run=await solo<Run>({op:'create',mode:'arcade',id:crypto.randomUUID(),key:crypto.randomUUID(),
-    course:course===lower.key?BRADLEY:TIMBER,rounds,side,difficulty,tee:0,pin:0,...(rounds===1?{number}:{})});
+    course:course===lower910.key?BRADLEY:TIMBER,rounds,side,difficulty,tee:0,pin:0,...(rounds===1?{number}:{})});
    if(el.isConnected)open(run.id);
   }catch(e){error(e as Error);}
  };
@@ -84,7 +84,7 @@ function lobby(el:HTMLElement,open:(id:string)=>void,notice=''){
   else{
    courses(el,{shots:[]},start);
    const link=document.createElement('a');
-   link.href=linksAssetURL('lower');link.download='bradley-lower-855.json';
+   link.href=linksAssetURL('lower910');link.download='bradley-lower-910.json';
    link.style.color='#d5f760';link.textContent='Download adapted course data · ODbL 1.0';
    el.append(link);
   }

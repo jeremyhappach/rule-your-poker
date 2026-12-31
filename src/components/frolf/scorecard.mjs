@@ -1,4 +1,4 @@
-import {classic,lower,ledgestone,timber,main} from '../../lib/frolf/rounds.mjs'
+import {classic,lower,lower910,ledgestone,timber,main} from '../../lib/frolf/rounds.mjs'
 import {discConfig} from '../../lib/frolf/identity.mjs'
 import {lengths} from '../../lib/hillCountry/rounds.mjs'
 const signed=n=>n>0?'+'+n:n===0?'E':String(n)
@@ -35,10 +35,11 @@ function mark(cell,value,kind,write){
 }
 export function paper(parent,{scores=[],config,totals,index,score,done}){
   const box=node(parent,'section',undefined,'paper')
-  const title=config.course===lower.key?lower.title:config.course===classic.key?classic.title:config.course===main.key?'Bradley Park · Main':'Bradley Park Lower · Ledgestone ’25'
+  const isLower=config.course===lower.key||config.course===lower910.key
+  const title=isLower?lower.title:config.course===classic.key?classic.title:config.course===main.key?'Bradley Park · Main':'Bradley Park Lower · Ledgestone ’25'
   node(box,'h3',title)
   const all=config.holes
-  const length=config.course===lower.key?Math.round(sum(all,'feet')):all.reduce((s,h)=>s+Math.round(h.feet),0)
+  const length=isLower?Math.round(sum(all,'feet')):all.reduce((s,h)=>s+Math.round(h.feet),0)
   node(box,'p',all.length+' holes · '+length.toLocaleString('en-US')+' ft · Par '+sum(all,'par'))
   for(let start=0;start<all.length;start+=9){
     const holes=all.slice(start,start+9)
@@ -98,7 +99,7 @@ function sunset(parent){
 }
 
 const catalog=[
-  {name:'Bradley Park Lower',detail:'18 holes · Par 54',description:'Peoria, IL · Circa 1998 · 6,560 ft',art:illustration,config:discConfig,layout:lower},
+  {name:'Bradley Park Lower',detail:'18 holes · Par 54',description:'Peoria, IL · Circa 1998 · 6,390 ft',art:illustration,config:discConfig,layout:lower910},
   {name:'McNaughten',detail:'Coming Soon',art:sunset}
 ]
 // Render the same compact chooser in Arcade's shadow root and both match editors.

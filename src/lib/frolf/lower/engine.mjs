@@ -2,8 +2,7 @@ import {isParkingOB,lookup,openGround,withTreeBeds} from './surfaces.mjs'
 import {branchGeometry,crownRadius,individualTrunkMax,knockdownChance,limbGeometry,openCrown,profiles,treeStyle} from './forest.mjs'
 import {axes,elevationAt,ft,hole,line,terrainFor,visibleTo} from './model.mjs'
 import {dist,inside,bearing} from '../../hillCountry/rules.mjs'
-import {lower} from '../rounds.mjs'
-import {LOWER_855} from '../identity.mjs'
+import {lowerLayout} from '../rounds.mjs'
 import {seed} from '../course.mjs'
 import {pergola} from './pergola.mjs'
 
@@ -174,7 +173,7 @@ function foliageTest(field){
   }
 }
 
-export function lowerField({project,number:n}){
+export function lowerField({project,number:n,revision}){
   const [start,end]=playable(project,n)
   const {local,world,angle}=axes(start,end),feet=dist(start,end),length=feet/3
   const pin=[0,length],tee=[0,0]
@@ -238,7 +237,7 @@ export function lowerField({project,number:n}){
   const field={number:n,par:hole(project,n).par,pin,tee,feet,height,slope,rough,lines,roads,water,
     hazard,bounds,inventory,bush:{columns,shrubs,guard},
     trees:[...inventory.filter(t=>!t.branches?.trunks).map(t=>t.collider),...columns],
-    course:lower.key,revision:LOWER_855,teeAim:bearing(tee,local(line(project,n)[1])),
+    course:lowerLayout(revision).key,revision,teeAim:bearing(tee,local(line(project,n)[1])),
     rocks:shapes.filter(f=>f.kind==='rock').map(f=>[...f.points[0],f.width/6,f.height/3]),
     shapes,local,world,cover,features,azimuth:Math.atan2(end[0]-start[0],end[1]-start[1])}
   if(inventory.length)field.foliage=foliageTest(field)

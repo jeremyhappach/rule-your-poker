@@ -3,8 +3,9 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {bradley,discField,freezeDisc} from '../../server/frolf/competition.mjs'
 import {resolveHole} from '../../server/hillCountry/import.mjs'
-import {LOWER_855,OPEN_FAIRWAYS} from '../../src/lib/frolf/identity.mjs'
-import {lower,selection} from '../../src/lib/frolf/rounds.mjs'
+import {LOWER_855,LOWER_910,OPEN_FAIRWAYS} from '../../src/lib/frolf/identity.mjs'
+import {SHOT_MODES} from '../../src/lib/frolf/discs.mjs'
+import {lower,lower910,selection} from '../../src/lib/frolf/rounds.mjs'
 import {fieldFor,withRoundRules} from '../../src/lib/frolf/field.mjs'
 import {simulate} from '../../src/lib/frolf/flight.mjs'
 import {lowerHoles} from '../../src/lib/frolf/lower/model.mjs'
@@ -43,6 +44,36 @@ test('all 18 Lower Bradley pins, scorecards, terrain and flight agree across adm
   }
   assert.ok(caught>0)
   assert.ok(classicMesh(discField(open(0))).vertices.every(Number.isFinite))
+})
+
+test('910 resumes its own fields and group locations while 855 keeps the original tees',()=>{
+  const project=JSON.parse(readFileSync('src/lib/hillCountry/lower-910.json'))
+  const cfg={...settings,woods:LOWER_910,discFlight:SHOT_MODES}
+  assert.throws(()=>lowerHoles({...project,version:911}))
+  assert.equal(Math.round(lower910.holes.reduce((sum,h)=>sum+h.feet,0)),6390)
+  const expected=[['hackySack',1,-13,35],['hackySack',18,-13,40],['drumCircle',18,-22,382],
+    ['bubbleBlanket',4,10,29],['guitarsAndTwirls',8,16,51]]
+  for(const [index,data] of lowerHoles(project).entries()){
+    const h=freezeDisc(bradley,0,0,index,cfg),old=open(index)
+    assert.equal(h.version,910)
+    assert.deepEqual(h.pin,[0,lower910.holes[index].feet/3])
+    assert.equal(h.pin[1]!==old.pin[1],[6,11].includes(index+1))
+    assert.throws(()=>resolveHole({...h,round:old.round}))
+    assert.throws(()=>resolveHole({...old,round:h.round}))
+    const field=discField(resolveHole(JSON.parse(JSON.stringify(h))))
+    const client=withRoundRules(fieldFor(data),h.round)
+    assert.equal(field.hazard(field.pin),null)
+    assert.equal(field.hazard(field.tee),null)
+    assert.deepEqual(play(field),play(client))
+    const groups=field.features.filter(isGroup)
+    assert.equal(groups.length,expected.length)
+    for(const [i,[kind,n,x,y]] of expected.entries()){
+      if(index!==n-1)continue
+      assert.equal(groups[i].kind,kind)
+      const g=projectGroup(groups[i],field)
+      assert.deepEqual(g.target.slice(0,2).map(v=>Math.round(v*3)),[x,y])
+    }
+  }
 })
 
 test('a saved 1998 round retains its old basket and cannot acquire revision 855 by changing its tag',()=>{

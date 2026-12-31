@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
-import {BRADLEY,LOWER_855,isHistoricBradley} from '@/lib/frolf/identity.mjs';
-import {classic,lower,ledgestone,selection} from '@/lib/frolf/rounds.mjs';
+import {BRADLEY} from '@/lib/frolf/identity.mjs';
+import {bradleyLayout,ledgestone,selection} from '@/lib/frolf/rounds.mjs';
 import {delayedRequest,type Home,type ChildSummary} from '@/lib/delayed/client';
 import {postRoundPath,SEALED_POLICY} from '@/lib/delayed/sealedRounds';
 import {AsyncResultLink} from '@/components/delayed/AsyncResultLink';
@@ -42,7 +42,7 @@ function opponentProgress(holes:Hole[],completed:number,round:number,terminal:bo
 function Comparison({data,home,userId}:Omit<Props,'child'>&{data:Card}){
  const other=home.players.find(p=>p.id!==userId)!;
  const woods=(data.config as {woods?:string}).woods;
- const layout=woods===LOWER_855?lower:isHistoricBradley(woods)?classic:ledgestone;
+ const layout=bradleyLayout(woods);
  const holes:Hole[]=selection(layout,data.config.rounds,data.config.side).holes;
  const me=player(data,holes,userId,'You'),them=player(data,holes,other.id,other.name);
  const through=Math.min(them.completed,me.completed,data.round-1);

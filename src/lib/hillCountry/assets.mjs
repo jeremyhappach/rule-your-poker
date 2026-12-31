@@ -1,5 +1,5 @@
 import {throwMedia} from '../arcade/throwMedia.mjs'
-import {BRADLEY,CLASSIC_HASH,LOWER_HASH} from '../frolf/identity.mjs'
+import {BRADLEY,CLASSIC_HASH,LOWER_HASH,LOWER_910_HASH} from '../frolf/identity.mjs'
 import {MOUNT,PEORIA,COYOTE,OLMOS,peoriaArea,areaCourse,isGolfRound} from './rounds.mjs'
 
 // Only public course files belong here. Cache keys are content revisions.
@@ -11,8 +11,9 @@ export const linksAssets={
   lowerRing:{key:'lower-ring-6a11548641ef',path:'src/assets/arcade-throws/lower-ring.wav',type:'audio/wav'},
   lowerDrums:{key:'lower-drums-4de0b246bf64',path:'src/assets/arcade-throws/lower-drums.wav',type:'audio/wav'},
   lowerGuitars:{key:'lower-guitars-1d31ef762e96',path:'src/assets/arcade-throws/lower-guitars.wav',type:'audio/wav'},
-  lowerBubbles:{key:'lower-bubbles-a14aa980b522',path:'src/assets/arcade-throws/lower-bubbles.wav',type:'audio/wav'},
+  lowerBubbles:{key:'lower-bubbles-63b72730cb37',path:'src/assets/arcade-throws/lower-bubbles.wav',type:'audio/wav'},
   lower:{key:'bradley-lower-'+LOWER_HASH,path:'src/lib/hillCountry/lower-855.json',type:'application/json'},
+  lower910:{key:'bradley-lower-'+LOWER_910_HASH,path:'src/lib/hillCountry/lower-910.json',type:'application/json'},
   classic:{key:'bradley-1998-'+CLASSIC_HASH,path:'src/lib/hillCountry/bradley-1998.json',type:'application/json'},
   seshWide:{key:'sesh-wide-4f5740f59666',path:'src/assets/arcade-throws/seshWide.webp',type:'image/webp'},
   seshTall:{key:'sesh-tall-85beed40ce0f',path:'src/assets/arcade-throws/seshTall.webp',type:'image/webp'},

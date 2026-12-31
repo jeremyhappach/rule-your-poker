@@ -1,24 +1,28 @@
-# Frolf · Shot choices and park audio · December 31, 2026 · Local hold
+# Frolf · Lower Bradley 910, shot choices and park audio · December 31, 2026 · Phone smoke pending
 
-Jeremy requested one combined publication after he sends the next course design
-file and the editor changes are ready. No migration or activation has been
-applied to production for this work.
+New Bradley rounds in Arcade, Live and Async use revision 910 once enabled.
+The 18 holes total 6,390 feet, par 54. Hole 6 is 270 ft and hole 11 is 289 ft.
+The revised park groups are part of the course data. Earlier rounds and
+replays keep their saved terrain, tees and flight rules.
 
-New `bag/6` rounds default to Putt at 50 feet or closer. Choosing Approach
-keeps the disc and restores power, accuracy and all four throw styles. The
-shared flight model validates the selection through release and recovery.
-Earlier rounds keep their rules. The meter and Explore show a single full-power
-reference separately from actual contact. Lower Bradley's bubble and guitar
-groups have independent spatial loops on the existing sound control.
+New `bag/6` rounds default to Putt at 50 feet or closer. Approach keeps
+the disc and restores power, accuracy and all four throw styles. The meter
+and Explore show one full-power distance separately from the current shot's
+projected contact. The bubble and guitar groups use independent spatial
+recordings and the existing sound control.
 
-Local checks cover mode boundaries, Live reservations, recovery, muted and
-overhead views, and the two audio placements on holes 4 and 8 of revision 887.
-A rollback-only local admission check passed. The local database predates the
-multiplayer schema. Run the [full rollback proof](../../dev/frolf/shot-modes-proof.mjs)
-with `--candidate` before installing [the migration](../../supabase/migrations/20261231195212_frolf_shot_modes.sql)
-and again without that flag after installation. Keep [activation](../../supabase/hill-country/activate-frolf-shot-modes.sql)
-on hold until the combined release has passed its checks and the compatible
-client and service are deployed. Phone smoke remains pending.
+[The migration](../../supabase/migrations/20261231201147_frolf_bradley_910.sql)
+was installed as `20261231201941` with the new switches off.
+[The rollback proof](../../dev/frolf/shot-modes-proof.mjs) passed before
+and after installation. [Activate](../../supabase/hill-country/activate-frolf-shot-modes.sql)
+only after the live build serves both surveys and all four recordings.
+Turning off `lower_bradley_910`, `frolf_shot_modes` and `four_throws` together
+restores 855 and `bag/4` for new rounds without changing saved games.
+
+On a phone, start a new round. Check the revised tees, listen at the bubbles
+on 4 and guitars on 8, and try mute. At 30 ft, switch from Putt to Approach
+with the same putter. Try Tomahawk and Roller, then reopen a saved 855 card
+and check for 355 ft on 6 and 374 ft on 11.
 
 # Bullseye · Async scores and Cricket scoreboard · December 31, 2026 · owner smoke pending
 
