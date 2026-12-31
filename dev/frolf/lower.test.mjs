@@ -11,6 +11,8 @@ import {lowerHoles} from '../../src/lib/frolf/lower/model.mjs'
 import {classicMesh} from '../../src/components/frolf/lower/scene.mjs'
 import {isGroup,listener,projectGroup,nearPass} from '../../src/components/frolf/lower/park-groups.mjs'
 import {actorsMesh,Draw,passplan} from '../../src/components/frolf/lower/park-people.mjs'
+import {sceneActors,sceneFurniture} from '../../src/components/frolf/lower/park-scenes.mjs'
+import {withParkGroups} from '../../src/components/frolf/lower/park-placements.mjs'
 import {inside} from '../../src/lib/hillCountry/rules.mjs'
 
 const survey=JSON.parse(readFileSync('src/lib/hillCountry/lower-855.json'))
@@ -53,7 +55,7 @@ test('a saved 1998 round retains its old basket and cannot acquire revision 855 
   assert.deepEqual(discField(resolveHole(legacy)).pin,legacy.pin)
 })
 
-test('both groups remain inside the same survey polygons, react and animate without changing a throw',()=>{
+test('the original 855 survey retains its two group polygons and unchanged throws',()=>{
   const field=discField(open(0)),adjacent=discField(open(1))
   const groups=field.features.filter(isGroup)
   const before=play(field)
@@ -82,4 +84,41 @@ test('both groups remain inside the same survey polygons, react and animate with
   }
   const clean={...survey,features:survey.features.filter(f=>!isGroup(f))}
   assert.deepEqual(play(withRoundRules(fieldFor(lowerHoles(clean)[0]),settings)),before)
+})
+
+test('887 replaces only the visible groups and keeps all 18 signed fields intact',()=>{
+  const expected=[
+    ['hackySack',1,-13,35,5],['hackySack',18,-19,37,5],['drumCircle',18,-29,337,7],
+    ['bubbleBlanket',4,22,28,3],['guitarsAndTwirls',8,22,50,4]
+  ]
+  for(let i=0;i<18;i++){
+    const field=discField(open(i)),before=field.features.slice()
+    const scene=withParkGroups(field),groups=scene.features.filter(isGroup)
+    assert.equal(groups.length,expected.length)
+    assert.deepEqual(scene.features.filter(f=>!isGroup(f)),before.filter(f=>!isGroup(f)))
+    assert.deepEqual(withParkGroups(scene).features,scene.features)
+    assert.deepEqual(play(scene),play(field))
+    assert.deepEqual(field.features,before)
+    for(const [index,[kind,n,x,y,count]] of expected.entries()){
+      const f=groups[index],g=projectGroup(f,scene)
+      assert.equal(f.kind,kind)
+      assert.equal(g.actors.length,count)
+      for(const actor of g.actors)assert.ok(inside(f.points,scene.world(actor.base)))
+      if(i!==n-1)continue
+      assert.deepEqual(g.target.slice(0,2).map(v=>Math.round(v*3)),[x,y])
+      assert.equal(scene.hazard(g.target),null)
+      if(!g.ensemble)continue
+      assert.equal(f.rotation,n===4?240:180)
+      assert.equal(g.ring,undefined)
+      assert.ok(sceneFurniture(g,scene.height).every(Number.isFinite))
+      const mesh=new Draw()
+      const first=sceneActors(mesh,g,1.4,scene.height,false).slice()
+      const next=sceneActors(mesh,g,1.72,scene.height,false)
+      assert.ok(first.length&&first.every(Number.isFinite)&&next.every(Number.isFinite))
+      assert.ok(first.some((v,k)=>v!==next[k]))
+      assert.ok(sceneActors(mesh,g,2,scene.height,true).length<first.length)
+      if(n===4)assert.ok(g.bubbles.length&&g.bubbles.flat().every(Number.isFinite))
+      else assert.equal(g.bubbles,undefined)
+    }
+  }
 })

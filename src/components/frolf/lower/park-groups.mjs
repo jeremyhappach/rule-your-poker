@@ -1,7 +1,17 @@
 import {inside} from '../../../lib/hillCountry/rules.mjs'
 import {edgeDistance,interior} from '../../../lib/frolf/lower/grading.mjs'
 
-export const isGroup=f=>f?.kind==='drumCircle'||f?.kind==='hackySack'
+// Offsets in yards, facing the viewer at map bottom. These casts have
+// specific roles and a shared rug, unlike the variable-sized rings.
+const casts={
+  bubbleBlanket:{width:14,people:[
+    [-1.06,-.09,.57,.971,1],[.018,.465,-.11,1.045,0],[1.05,-.12,-.63,.997,2]]},
+  guitarsAndTwirls:{width:20,people:[
+    [-.689,.48,.255,.986,3],[.689,.48,-.255,1.025,4],
+    [-2.034,.052,0,1.023,5],[2.034,.052,0,.987,6]]}
+}
+const castFor=kind=>Object.hasOwn(casts,kind)?casts[kind]:null
+export const isGroup=f=>f?.kind==='drumCircle'||f?.kind==='hackySack'||!!castFor(f?.kind)
 const rad=Math.PI/180
 // Compute the ring in the survey frame. Projecting a hole before finding
 // this center could move a shared group each time the tee bearing changes.
@@ -9,6 +19,15 @@ export function layout(f){
   const ring=f.kind==='hackySack',count=f.participants
   const center=interior(f.points)
   const room=edgeDistance(f.points,center)
+  const cast=castFor(f.kind)
+  if(cast){
+    if(room<cast.width/2-1e-6||!inside(f.points,center))return null
+    const angle=-(f.orientation+(f.rotation??0))*rad,c=Math.cos(angle),s=Math.sin(angle)
+    const places=cast.people.map(([x,y,turn,k,i])=>({
+      point:[center[0]+3*(x*c-y*s),center[1]+3*(y*c+x*s)],yaw:angle+Math.PI+turn,k,i
+    }))
+    return {center,places,angle}
+  }
   // Reserve a footprint around every actor for hands, feet, rugs and chairs.
   const radius=Math.min(ring?5.64:6.45,room-(ring?2.6:3.05))
   const minimum=Math.max(ring?3.1:3.45,(ring?1.27:1.49)*1.5/Math.sin(Math.PI/count))
@@ -23,10 +42,14 @@ export function layout(f){
 }
 
 export function projectGroup(f,field){
-  const {center,places,ring}=layout(f)
+  const {center,places,ring,angle}=layout(f)
   const ground=point=>{
     const [x,y]=field.local(point)
     return [x,y,field.height(x,y)]
+  }
+  if(angle!==undefined){
+    const actors=places.map(({point,yaw,k,i})=>({base:ground(point),yaw:yaw+field.azimuth,k,i}))
+    return {kind:f.kind,ensemble:true,actors,target:ground(center),yaw:angle+field.azimuth}
   }
   const actors=places.map(({point,yaw},j)=>{
     const i=[0,2,3,4,1,5,6,7][j],chair=!ring&&(i===2||i===7)

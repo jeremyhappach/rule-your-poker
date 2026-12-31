@@ -23,6 +23,11 @@ approved play geometry, baked woodland membership and cropped 3DEP heights.
 and contacts for the browser and [server](../../server/frolf/competition.mjs).
 [The renderer](../../src/components/frolf/lower/scene.mjs) and
 [park groups](../../src/components/frolf/lower/park.mjs) use that frame.
+The [887 placements](../../src/components/frolf/lower/park-placements.mjs)
+replace only the group features in the viewer, including grass clearance.
+The [ensemble meshes](../../src/components/frolf/lower/park-scenes.mjs)
+and [bubble pass](../../src/components/frolf/lower/park-bubbles.mjs) share
+the play camera. Studio drafts and hole approvals stay local.
 The saved woods value selects the layout for every mode and replay.
 
 ## Frolf throw styles

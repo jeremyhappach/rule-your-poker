@@ -201,7 +201,7 @@ try{
       await page.tap('[data-style="forehand"]')
     }
     assert.equal(await page.innerText('#handChoice b'),'Forehand')
-    if([1,2,4,6,9,13].includes(n)){
+    if([1,2,4,6,9,13].includes(n)||woods===LOWER_855&&[8,18].includes(n)){
       for(const [width,height] of [[844,390],[390,844]]){
         await page.setViewportSize({width,height})
         for(const map of [false,true]){

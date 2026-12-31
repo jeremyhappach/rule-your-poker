@@ -5,7 +5,7 @@ import {reaction} from './park-groups.mjs'
 const {PI:pi,sin:S,cos:C,abs,hypot:H}=Math
 const clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x))
 const tint=(hex,k)=>mul(rgb(hex),k)
-function joint(a,b,pole,l=.32,r=l){
+export function joint(a,b,pole,l=.32,r=l){
   const v=sub(b,a),dist=H(...v)||.001,u=unit(v),k=clamp((l*l+dist*dist-r*r)/(2*dist),-l,l)
   return add(add(a,mul(u,k)),mul(unit(sub(pole,mul(u,dot(u,pole)))),Math.sqrt(Math.max(0,l*l-k*k))))
 }
@@ -93,12 +93,13 @@ const looks=[
   ['#b0704c','#292121','#456248','#647d94','cap','bands'],
 ]
 const off=(p,x,y,z)=>[p[0]+x,p[1]+y,p[2]+z]
-function head(m,base,yaw,nod,look,i){
+export function head(m,base,yaw,nod,look,i){
   const [skin,hair]=look,style=look[4],c=C(yaw),s=S(yaw)
   const at=(a,b,h)=>off(base,a*c-(b-h*nod)*s,a*s+(b-h*nod)*c,h+b*nod)
   const ring=(h,w,d,b=0)=>[...at(0,b,h),w,d]
   m.profiles([ring(-.132,.021,.035,.064),ring(-.118,.065,.072,.033),ring(-.049,.094,.101,.016),ring(.025,.098,.117),ring(.092,.088,.09),ring(.125,.014,.02)],skin,10,yaw)
-  m.oval(at(0,-.018,.072),.109,.123,.09,hair,10,yaw)
+  if(style==='headband')m.oval(at(0,-.014,.071),.127,.139,.095,hair,12,yaw)
+  else m.oval(at(0,-.018,.072),.109,.123,.09,hair,10,yaw)
   if(m.far)return
   for(const f of [-1,1]){
     m.oval(at(.097*f,-.009,-.02),.019,.024,.036,skin,6,yaw)
@@ -112,6 +113,7 @@ function head(m,base,yaw,nod,look,i){
     m.oval(at(0,.042,-.116),.068,.078,.047,hair,9,yaw)
     for(const f of [-1,1])m.tube(at(f*.086,.023,-.046),at(f*.044,.077,-.114),.016,.032,hair,6)
   }
+  if(style==='headband')m.oval(at(0,-.058,.017),.121,.101,.121,hair,11,yaw)
   if(['waves','long','ponytail'].includes(style)){
     const len=style==='long'?.30:style==='waves'?.16:.086
     for(let j=-3;j<=3;j++){
@@ -137,7 +139,7 @@ function head(m,base,yaw,nod,look,i){
     m.tube(at(-.1,.095,.003),at(.1,.095,.003),.006,.006,ink)
   }
 }
-function shoe(m,p,yaw,shade,i){
+export function shoe(m,p,yaw,shade,i){
   const at=(x,y,z)=>off(p,x*C(yaw)-y*S(yaw),x*S(yaw)+y*C(yaw),z)
   const row=(y,z,w,d,col)=>[...at(0,y,z),w,d,col]
   m.profiles([row(.045,-.099,0,0),row(.045,-.098,.081,.155),row(.045,-.069,.083,.158,sole),row(.05,-.027,.079,.149,shade),row(.006,.022,.073,.094,shade),row(0,.038,.05,.058,shade)],sole,9,yaw)

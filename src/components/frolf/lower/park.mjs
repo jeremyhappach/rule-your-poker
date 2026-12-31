@@ -2,6 +2,8 @@ import {linksAssetURL} from '../../../lib/hillCountry/assets.mjs'
 import {dot,sub} from '../mesh.mjs'
 import {isGroup,listener,nearPass,projectGroup} from './park-groups.mjs'
 import {actorsMesh,Draw,furniture,passplan} from './park-people.mjs'
+import {sceneActors,sceneFurniture} from './park-scenes.mjs'
+import {bubblePass} from './park-bubbles.mjs'
 
 const cycle=16
 
@@ -83,26 +85,29 @@ export function mountGroups(canvas,field,audio,signal){
     group.phase=(i*5.71)%cycle
   }
   if(!groups.length)return
-  const sound=soundscape(groups,audio,signal,()=>render(false)),body=new Draw()
+  const audible=groups.filter(g=>!g.ensemble)
+  const sound=audible.length?soundscape(audible,audio,signal,()=>render(false)):null
+  const body=new Draw()
+  let soap
   let last,draw,frame,shot,ms=0,lost=false
   function flight(next,time){
     ms=time
     if(shot===next)return
     shot=next
-    for(const g of groups)g.contacts=shot?g.actors.map(a=>nearPass(a,shot.trace,g.ring)):null
+    for(const g of audible)g.contacts=shot?g.actors.map(a=>nearPass(a,shot.trace,g.ring)):null
   }
   // The game paints on demand while aiming or inspecting a paused flight.
   // Reuse that frame's camera, disc and player without re-running the shot.
   function render(changed){
     if(!last||lost||signal.aborted||document.hidden)return
     const {cam,player,disc}=last
-    const now=sound.clock()
+    const now=sound?.clock()??performance.now()/1000
     let visibleGroups=0,dirty=changed
     const scenes=groups.map(g=>({g,...listener(cam,g.target)}))
-    const level=Math.max(1,Math.hypot(...scenes.map(s=>s.gain))/1.52)
+    const level=Math.max(1,Math.hypot(...scenes.map(s=>s.g.ensemble?0:s.gain))/1.52)
     for(const {g,range,gain,pan} of scenes){
-      const t=(now+g.phase)%cycle
-      sound.mix(g,t,gain/level,pan)
+      const t=g.ensemble?now+g.phase:(now+g.phase)%cycle
+      if(!g.ensemble)sound.mix(g,t,gain/level,pan)
       if(cam.ortho||!visible(cam,g.target,range)){
         g.mesh=null
         continue
@@ -110,9 +115,10 @@ export function mountGroups(canvas,field,audio,signal){
       visibleGroups++
       const far=range>13,rate=range>28?4:far?10:24
       if(!g.mesh||g.far!==far||now<g.updated||now-g.updated>=1/rate||Math.abs(g.ms-ms)>75){
-        g.static??=furniture(g,field.height)
+        g.static??=g.ensemble?sceneFurniture(g,field.height):furniture(g,field.height)
         g.mesh??=new Draw()
-        actorsMesh(g.mesh,g,t,field.height,ms,far)
+        if(g.ensemble)sceneActors(g.mesh,g,t,field.height,far)
+        else actorsMesh(g.mesh,g,t,field.height,ms,far)
         g.updated=now;g.far=far;g.ms=ms
         dirty=true
       }
@@ -127,11 +133,20 @@ export function mountGroups(canvas,field,audio,signal){
         }
       }
       draw(cam,visibleGroups?body:player,disc)
+      if(visibleGroups&&!cam.ortho){
+        const bubbles=groups.flatMap(g=>g.mesh&&g.bubbles||[])
+        if(bubbles.length){
+          soap??=bubblePass(canvas)
+          soap.draw(cam,bubbles)
+        }
+      }
     }
     if(visibleGroups&&!frame)frame=requestAnimationFrame(tick)
   }
   function tick(){frame=null;render(false)}
   function bind(display){
+    soap?.dispose()
+    soap=null
     draw=display
     lost=false
     return (cam,player,disc)=>{
@@ -141,10 +156,10 @@ export function mountGroups(canvas,field,audio,signal){
   }
   function suspend(){
     cancelAnimationFrame(frame);frame=null
-    sound.silence()
+    sound?.silence()
   }
   document.addEventListener('visibilitychange',()=>document.hidden?suspend():render(true),{signal})
-  canvas.addEventListener('webglcontextlost',()=>{lost=true;suspend()},{signal})
-  signal.addEventListener('abort',suspend,{once:true})
+  canvas.addEventListener('webglcontextlost',()=>{lost=true;soap=null;suspend()},{signal})
+  signal.addEventListener('abort',()=>{suspend();soap?.dispose()},{once:true})
   return {flight,bind}
 }

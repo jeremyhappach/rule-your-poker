@@ -1,3 +1,15 @@
+# Frolf · Lower Bradley park groups 887 · December 31, 2026 · owner smoke pending
+
+The [887 placements](../../src/components/frolf/lower/park-placements.mjs)
+replace the two original scenery groups in the shared Lower Bradley view.
+New and saved Arcade, Async and Live rounds and replays keep their signed
+855 geometry, scorecards and physics. No database change is required.
+
+On a phone, check the Hacky Sack ring left of tee 1, Bubble Blanket right
+of tee 4 and Guitars & Twirls right of tee 8. On 18, check the ring near
+the tee and drums left of the basket. The two new animations are silent.
+Try sound and mute on 18, then reopen an existing round and watch a replay.
+
 # Bullseye · Saved throw height · December 31, 2026 · owner smoke pending
 
 Live, Async and Arcade now save the sight and height on Lock Height. The
