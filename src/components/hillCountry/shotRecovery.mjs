@@ -71,6 +71,12 @@ export function shotJournal({slot,storage,send,asyncBoard,liveBoard}){
   }
   async function resolve(v,entry,current){
     if(!entry||entry!==pending||!current()||v.review==='opened')return v
+    // A previous build may have saved a meter timeout for delivery.
+    // Keep the authoritative card, but never send that timeout as a shot.
+    if((entry.body??entry).missed===true){
+      clear(entry)
+      return v
+    }
     if(entry.body?.op==='stroke')return deliver(v,entry,current)
     // A pre-upgrade Links tab stored the raw request. Import only an exact
     // matching finish. A saved begin is never permission to start a swing.

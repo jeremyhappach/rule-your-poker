@@ -77,7 +77,6 @@ async function send(cmd){
     if(scenario==='retry'){scenario='back';throw Error('undelivered')}
     const attempt=card().attempt
     if(scenario==='stale')now=attempt.inputDue-70
-    else if(cmd.missed)now=attempt.inputDue
     else if(scenario==='putt'&&cmd.accuracyTap===undefined)now=attempt.at+2357
     else now=attempt.at+Math.ceil(cmd.accuracyTap??cmd.powerTap)
   }
@@ -358,6 +357,39 @@ async function landing(mode){
   assert.ok(!card().shots[0].whiff)
   assert.equal(card().attempt,null)
 }
+async function resetMeter(next){
+  await text('No throw').waitFor()
+  assert.equal(commands.some(c=>c.op==='finish'),false)
+  assert.equal(await page.evaluate(()=>Object.keys(sessionStorage).some(k=>k.startsWith('frolf-finish:'))),false)
+  now=card().attempt.due
+  if(board)board=board.timeout
+  else assert.ok(recover(game,now))
+  revision++
+  await page.clock.fastForward(5600)
+  await text(next).waitFor()
+  assert.equal(card().attempt,null)
+  assert.equal(await at('count').innerText(),String(card().score+1))
+}
+async function incompleteDrive(){
+  await enter('async','incomplete')
+  const before=structuredClone(card())
+  for(const power of [false,true]){
+    await tap('action')
+    await text('Lock power').waitFor()
+    if(power){
+      await page.clock.fastForward(520)
+      await tap('action')
+      await text('Release').waitFor()
+    }
+    await page.clock.fastForward(3100)
+    await resetMeter('Start throw')
+    assert.deepEqual(card(),before)
+  }
+  await release()
+  await landing('async')
+  assert.equal(commands.filter(c=>c.op==='finish').length,1)
+  console.log('PASS Async missing Power, missing Accuracy and one completed retry')
+}
 async function puttEndpoint(mode,release){
   open(mode,'putt-edge')
   const {passMs}=timingFor(discField(game.h),'anchor')
@@ -386,21 +418,20 @@ async function puttEndpoint(mode,release){
     await page.clock.fastForward(16)
     await page.clock.fastForward(600)
     await at('flight').waitFor()
-  }else await at('result').getByText(/Putt timed out/).waitFor()
-  assert.deepEqual(commands.map(cmd=>cmd.op),['read','begin','finish'])
-  const [,begin,finish]=commands
-  assert.equal(begin.club.disc,'anchor')
-  assert.equal(finish.attempt,begin.key)
-  assert.equal(finish.accuracyTap,undefined)
-  assert.equal(card().score,3)
-  assert.equal(card().shots.length,3)
-  if(release){
+    assert.deepEqual(commands.map(cmd=>cmd.op),['read','begin','finish'])
+    const [,begin,finish]=commands
+    assert.equal(begin.club.disc,'anchor')
+    assert.equal(finish.attempt,begin.key)
+    assert.equal(finish.accuracyTap,undefined)
+    assert.equal(card().score,3)
+    assert.equal(card().shots.length,3)
     assert.equal(finish.powerTap,passMs)
     assert.ok(card().shots.at(-1).putting)
     assert.notDeepEqual(card().ball,before)
   }else{
-    assert.equal(finish.missed,true)
-    assert.equal(finish.powerTap,undefined)
+    await resetMeter('Start putt')
+    assert.equal(card().score,2)
+    assert.equal(card().shots.length,2)
     assert.deepEqual(card().ball,before)
   }
   console.log('PASS Bradley 5',mode,release?'full-power putt':'timeout and late tap')
@@ -489,6 +520,7 @@ try{
       return route.fulfill({contentType:path.endsWith('css')?'text/css':'text/javascript',body:readFileSync(path)})
     return route.abort()
   })
+  await incompleteDrive()
   await clearing()
   for(const mode of ['arcade','async','live']){
     for(const style of ['tomahawk','roller'])await fourThrows(mode,style)
@@ -572,8 +604,8 @@ try{
     assert.equal(await page.evaluate(()=>Object.keys(sessionStorage).some(k=>k.startsWith('frolf-finish:'))),false)
     console.log('PASS',mode,'interruption, same attempt, exactly one throw')
   }
-  // Start with a real saved drive on Bradley 6. A missed putt gets the same
-  // landing as a drive. A tap racing the timer cannot start another attempt.
+  // Start with a saved drive on Bradley 6. A released putt that misses
+  // the basket still counts. A tap racing the timer cannot start another attempt.
   open('arcade','putt')
   for(const {type:op,...args} of throwPair(game.h,card()))
     await send({id:game.id,op,hole:6,...args,...op==='finish'?{attempt:card().attempt.key}:{}})

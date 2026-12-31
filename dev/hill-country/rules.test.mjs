@@ -144,14 +144,16 @@ test('a delayed pointer uses the painted return frame, including after a dropped
     assert.equal(Math.sign(result.bend),Math.sign(2256-t))
   }
 })
-test('a confirmed missed swing gets one local failed strike without changing the server shot',()=>{
-  const s=setup('arcade')
+test('only the separate Live turn deadline produces a failed strike after the meter expires',()=>{
+  const s=setup('live')
   apply(s,a,command(s,'begin',{seq:0,club:0,aim:0}),1000)
-  const attempt=s.cards[0].attempt
-  const end=command(s,'finish',{attempt:attempt.key,missed:true})
-  assert.throws(()=>apply(s,a,end,1100))
-  assert.equal(apply(s,a,end,attempt.inputDue-600),true)
-  assert.equal(apply(s,a,end,attempt.inputDue),false)
+  const attempt=s.cards[0].attempt,deadline=s.turnDue
+  assert(recover(s,attempt.due))
+  assert.equal(s.cards[0].score,0)
+  assert.equal(s.cards[0].shots.length,0)
+  assert.equal(s.turnDue,deadline)
+  assert(recover(s,deadline))
+  assert.equal(s.cards[0].score,1)
   const miss=view(s,a).me.shots[0],film=foregroundShot(miss)
   assert.equal(miss.whiff,true)
   assert.equal(miss.contactMs,undefined)

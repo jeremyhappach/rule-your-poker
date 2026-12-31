@@ -7,7 +7,7 @@ export default function FrolfRules(){
   <p>Drag the disc sideways to adjust its angle and vertically to change the launch height. Preview and Explore cost no strokes. Power distances use a flat Backhand on level, open ground in calm air. Explore shows the projected result in the current conditions.</p>
   <p>When available, tap Loft and drag up or down to change the launch angle. Flight sets the sideways bank independently. For a soft approach, raise loft and try less power in Explore. Tap Normal to reset loft.</p>
   <p>The projection assumes a centered release and includes ground travel. The contact hint shows where the disc hits a tree, the ground or a boundary. The arrow by the basket distance shows the elevation change.</p>
-  <p>Tap Start throw, tap again for power, then tap in teal on the way back to release. A missed release counts as a throw.</p>
+  <p>Tap Start throw, tap again for power, then tap in teal on the way back to release. If you skip the Power or Accuracy tap, the meter resets without charging a throw. Releasing outside teal still counts.</p>
   <p>At 42 feet or closer, select the putter. In new rounds a full putt travels 50 feet on flat, clear ground in calm air. Wind, slopes and contact can change where it stops. Tap Start putt, then tap once to choose your power. Older rounds keep their original putting rules.</p>
   <h3>What scores</h3>
   <p>Finish in the basket in as few throws as possible. The 1998 reconstruction uses roads and the creek as landmarks. The sides and roof of the passage on hole 2 deflect throws. On the 2025 course, landing out of bounds adds one penalty stroke. The scorecard shows your strokes against par and the distance of each hole.</p>

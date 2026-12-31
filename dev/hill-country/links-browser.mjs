@@ -221,14 +221,6 @@ try{
      await el('Breaks').tap()
      assert(await el('Preview').isHidden())
    }
-   if(kind==='missed power'){
-     // Exercise both sides of the temporary diagnostics cutoff on any test date.
-     await page.evaluate(()=>{
-       window.realNow=Date.now
-       const offset=Date.UTC(2026,11,21)-Date.now()
-       Date.now=()=>window.realNow()+offset
-     })
-   }
    const start=Date.now()
    const until=ms=>new Promise(r=>setTimeout(r,Math.max(0,start+ms-Date.now())))
    if(kind==='overlap')await touch('touchStart',[x-30,y])
@@ -259,28 +251,15 @@ try{
    assert.deepEqual(actions,['begin'])
    await until(2256)
    await page.touchscreen.tap(...(kind==='club row'?meter:[x,y]))
-   await el('Replay').waitFor()
    if(missed){
-     assert.equal(shot.whiff,true)
-     assert.deepEqual(actions,['begin','finish'])
-     assert.equal(finish.missed,true)
-     await el('Tap').waitFor()
-     await el('Pick').tap()
-     const report=page.locator('.tap-report')
-     await report.locator('summary').tap()
-     const lines=await report.innerText()
-     assert.match(lines,/Outside controls · Ignored/)
-     assert.match(lines,/Button · Power window closed/)
-     assert.match(lines,/No power lock/)
-     assert.doesNotMatch(lines,/Power locked at/)
-     await capture('missed-power-report')
-     await el('Close').tap()
-     await page.evaluate(()=>{Date.now=()=>Date.UTC(2026,11,29)})
-     await el('Pick').tap()
-     assert.equal(await report.count(),0)
-     await el('Close').tap()
-     await page.evaluate(()=>{Date.now=window.realNow})
+     await page.getByText(/Missed power · No stroke added/).waitFor()
+     await page.locator('#hvTap:enabled').waitFor()
+     assert.deepEqual(actions,['begin'])
+     assert.equal(shot,undefined)
+     assert.equal(await el('Stroke').innerText(),'Stroke 1')
+     assert(await el('Replay').isHidden())
    }else{
+     await el('Replay').waitFor()
      assert.deepEqual(actions,['begin','finish'])
      assert.equal(shot.duff,false)
      assert.ok(finish.powerTap>950&&finish.powerTap<=1200)
@@ -303,6 +282,7 @@ try{
    if(expected==='clean')assert.ok((await el('Pick').boundingBox()).y<(await el('Tap').boundingBox()).y)
    if(expected==='clean')await el('Plan').click()
    delay=expected==='duff'?950:0
+   actions.length=0
    const stopped=await page.evaluate(async ({power,accuracy,mute})=>{
      window.record=[];window.mute(mute)
      const btn=document.querySelector('#hvTap')
@@ -335,6 +315,17 @@ try{
        return painted
      }
    },{power,accuracy,mute:expected.startsWith('mute')})
+   if(expected==='timeout'){
+     await page.getByText(/Missed accuracy · No stroke added/).waitFor()
+     await page.locator('#hvTap:enabled').waitFor()
+     assert.deepEqual(actions,['begin'])
+     assert.equal(shot,undefined)
+     assert.equal(await el('Stroke').innerText(),'Stroke 1')
+     assert(await el('Replay').isHidden())
+     assert.deepEqual(await page.evaluate(()=>window.record),[])
+     await el('Back').click()
+     continue
+   }
    await el('Replay').waitFor()
    if(accuracy)assert.ok(Math.abs(stopped-meterPercent(hole,shot.club,hole.meterMs,finish.accuracyTap))<.001)
    if(expected==='turnaround'||expected==='return'){
@@ -346,17 +337,11 @@ try{
      assert.equal(shot.duff,false)
      assert.equal(Math.sign(stopped-12),expected==='hook'?-1:1)
    }
-   if(expected.includes('duff')||expected==='timeout'){
+   if(expected.includes('duff')){
      await el('Duff').waitFor()
      assert.equal(await el('Duff').innerText(),'DUFFED IT')
      await capture(expected)
-     if(expected==='timeout'){
-       assert.equal(shot.whiff,true)
-       assert.deepEqual(shot.before,shot.after)
-       await el('Tap').waitFor()
-       assert.equal(await el('Stroke').innerText(),'Stroke 2')
-       assert.equal(await el('Summary').isVisible(),false)
-     }else assert.equal(shot.duff,true)
+     assert.equal(shot.duff,true)
    }
    if(expected==='clean'){
      await page.waitForTimeout(360);await capture('backswing')
@@ -384,7 +369,7 @@ try{
      assert.equal(shot.holed,false)
      assert.equal(await el('Summary').isVisible(),false)
      assert(await el('Tap').isEnabled())
-   }else if(expected!=='timeout'){
+   }else{
      await el('Summary').waitFor()
      assert.match(await el('Travel').innerText(),/yd/)
      const center=await el('Summary').boundingBox(),game=await el('Game').boundingBox()
@@ -404,7 +389,7 @@ try{
    }
    const audio=await page.evaluate(()=>window.record)
    const cues=expected==='cup'?['impact-putt','ball-in-cup','birdie']:expected.startsWith('mute')?[]:
-     expected==='duff'||expected==='timeout'?['impact-duff','duff']:expected==='putt'?['impact-putt']:['impact-clean']
+     expected==='duff'?['impact-duff','duff']:expected==='putt'?['impact-putt']:['impact-clean']
    assert.deepEqual(audio.map(a=>a.name),cues)
    assert(audio.every(v=>v.signal&&v.state==='running'))
    if(expected==='cup')assert(audio.every(v=>v.ended))

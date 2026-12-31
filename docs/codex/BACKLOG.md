@@ -1,10 +1,12 @@
-## Queued · Frolf incomplete throws should not count · December 30, 2026
+## Implemented · Frolf and Links incomplete shots · Reported December 30, 2026 · Smoke pending
 
 During Lower Bradley revision 855 audio smoke in the iPhone app, Jeremy
 reported that missing either required input should leave the shot untaken.
 In Async, check starting a throw and letting Power expire, then locking Power
 and letting Accuracy expire. Jeremy expects no stroke charged and the lie
-unchanged in either case. No specific match, hole or screenshot was supplied.
+unchanged in either case. Jeremy extended the same request to P-Town Links.
+Both games now skip incomplete shots. Confirm both cases on iPhone, then
+complete the retry and check that only that shot appears on the card.
 
 ## Queued · Darts pinch zoom and full-board return · December 29, 2026
 

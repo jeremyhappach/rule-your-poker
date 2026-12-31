@@ -612,8 +612,16 @@ function waitForTurn(title,detail){
   setMode('waiting')
   message(title,detail)
 }
+let incomplete
+function resetting(){
+  setMode('waiting')
+  message('No throw',incomplete.reason+' · Resetting meter…')
+}
 function ready(puttTimedOut=false){
   const v=card.v
+  const retry=incomplete&&incomplete.id===card.id&&incomplete.index===card.index&&incomplete.seq===card.shots.length&&
+    (!v.me.attempt||v.me.attempt.key===incomplete.key)
+  if(!retry||!v.me.attempt)incomplete=null
   if(v.paused){
     const owner=host.liveBoard&&v.table.hostUserId===host.userId
     waitForTurn('Match paused',owner?'You paused the table.':'Waiting for the host to resume.')
@@ -621,6 +629,7 @@ function ready(puttTimedOut=false){
     return
   }
   if(v.me.attempt){
+    if(retry&&v.me.attempt.due>v.now)return resetting()
     waitForTurn('Throw in progress','Checking the saved release')
     resumeButton('Resume',()=>submit({op:'read'}))
     return
@@ -645,6 +654,14 @@ function ready(puttTimedOut=false){
     return waitForTurn('Hole complete',card.score+' strokes')
   }
   if(v.me.ready>v.now)return waitForTurn(puttTimedOut?'Putt timed out':'Throw recorded',card.score+' strokes')
+  if(retry){
+    // The saved card released this attempt with no new shot. Keep the
+    // selected disc, style, tilt and aim for another try at the same lie.
+    setMode('plan')
+    plan()
+    $('hint').textContent='No stroke added · Try again'
+    return
+  }
   fresh()
   if(card.shots.at(-1)?.whiff)$('hint').textContent=puttTimedOut?'Putt timed out · +1 stroke':'Missed release · +1 stroke'
 }
@@ -782,29 +799,44 @@ function startMeter(){
   $('hint').textContent=meter.putt?'Tap to release at your chosen power':'Tap for power, then tap in teal'
   raf=requestAnimationFrame(meterFrameAt)
 }
+async function incompleteMeter(){
+  const current=meter
+  meter=null
+  const reason=current.powerMs?'Missed accuracy':'Missed power'
+  if(!host){
+    setMode('plan')
+    plan()
+    $('hint').textContent=reason+' · Try again'
+    return
+  }
+  // Never stage a finish. The begin receipt already schedules a read at
+  // the server's reservation deadline, including a slow acknowledgment.
+  setMode('saving')
+  $('action').textContent='Resetting meter…'
+  const key=await current.begin
+  if(!key||registry.signal.aborted||!current.command.current())return
+  incomplete={key,id:card.id,index:card.index,seq:current.command.seq,reason}
+  resetting()
+  if(dirty||current.interrupted)wake()
+}
 async function finishMeter(input){
   const current=meter
   meter=null
   cancelAnimationFrame(raf)
   setMode('saving')
   const cmd={op:'throw',attempt:current.command?.body?.key,id:card.id,key:requestKey(),index:card.index,seq:card.shots.length+1,input}
-  const interrupted=!input&&(current.interrupted||document.hidden)
-  if(host&&!interrupted)cmd.entry=host.request.stage?.(cmd)
+  if(host)cmd.entry=host.request.stage?.(cmd)
   const attempt=await current.begin
   if(registry.signal.aborted||host&&(!attempt||!current.command.current()))return
-  if(interrupted)return submit({op:'read'})
   return submit({...cmd,attempt})
 }
 function meterFrameAt(now){
   if(!meter)return
   const elapsed=now-meter.start
   // A frame can skip over the exact end of the power pass. Paint and
-  // accept the endpoint once before an unreleased putt becomes a miss.
+  // accept the endpoint once before an unreleased putt resets.
   if(meter.putt?meter.frames.at(-1)===meter.passMs:elapsed>meter.endMs){
-    if(host){void finishMeter();return}
-    meter=null
-    setMode('plan');plan()
-    $('hint').textContent='No release · Try again'
+    void incompleteMeter()
     return
   }
   const t=meter.putt?Math.min(elapsed,meter.passMs):elapsed
@@ -1114,6 +1146,7 @@ function flights(){
   }
   if(!host?.liveBoard)add('button',host?.asyncBoard?'Match home':'Courses').onclick=club
   if(host?.asyncBoard)add('p','Match home saves your place. The 48-hour hole deadline still applies. Missing it costs one stake if your opponent finishes. If neither finishes, the game is a draw.')
+  add('p','If you miss the Power or Accuracy tap, the meter resets with no stroke added. Putts need only Power.')
   if(host?.liveBoard)add('p','Leaving the table keeps your stake in play. The clock runs unless the host pauses. Each missed turn costs a stroke. Two in a row end your hole at eight strokes or more.')
   if(card.data)scorecard()
   else if(modern(field)){

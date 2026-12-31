@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs'
 import {randomUUID} from 'node:crypto'
 import {resolve} from 'node:path'
 import {linksAssets} from '../../src/lib/hillCountry/assets.mjs'
-import {create,apply,view} from '../../server/hillCountry/game.mjs'
+import {create,apply,recover,view} from '../../server/hillCountry/game.mjs'
 import {mount,olmos} from '../../server/hillCountry/import.mjs'
 import {meterTime,rest,touchFlight} from '../../src/lib/hillCountry/rules.mjs'
 import {configuration} from '../../src/lib/hillCountry/rounds.mjs'
@@ -47,6 +47,7 @@ async function scenario(mode,kind,finishDelay,fault,score){
    s.cards[0].ball=rest(s.h,[s.h.pin[0],s.h.pin[1]-.25],()=>0)
    s.cards[0].score=score-1
  }else if(putt)s.cards[0].ball=rest(s.h,edge?[8.9913,206.2192]:[5.8511,211.1981],()=>0)
+ const before=structuredClone(s.cards[0])
  let rev=1,failedRead=false,offline=fault==='reopen'
  const calls=[],commands=[]
  const entry={id,name:course.name,mode,phase:'play',hole:s.h.number}
@@ -57,6 +58,7 @@ async function scenario(mode,kind,finishDelay,fault,score){
    if(offline&&commands.length)return {failed:true}
    if(body.op==='lobby')return {games:[entry],courses:[{hash:mount.hash},{hash:olmos.hash}]}
    if(body.op==='read'){
+    if(recover(s,Date.now()))rev++
     if(failedRead){failedRead=false;return {failed:true}}
     return snapshot()
    }
@@ -138,7 +140,27 @@ async function scenario(mode,kind,finishDelay,fault,score){
    await page.touchscreen.tap(rect.x+.25*rect.width,rect.y+.75*rect.height)
    await page.locator('#hvSpinDone').tap()
  }
+ async function unplayed(){
+   await page.getByText(/No stroke added/).waitFor()
+   await page.locator('#hvTap:enabled').waitFor()
+   assert.deepEqual(commands,[])
+   assert.deepEqual(s.cards[0],before)
+   assert(await page.locator('#hvReplay').isHidden())
+   assert(await page.locator('#hvDuff').isHidden())
+   assert.equal(await page.evaluate(()=>Object.keys(localStorage).some(k=>k.includes('stroke:'))),false)
+   assert.deepEqual(errors,[])
+   console.log('PASS',mode,kind,'reset without a stroke',calls)
+   await page.close()
+ }
  await tap.tap()
+ if(kind==='no power'||kind==='no accuracy'){
+   if(kind==='no accuracy'){
+     await page.waitForTimeout(600)
+     await tap.tap()
+     await page.locator('#hvLock').waitFor()
+   }
+   return unplayed()
+ }
  if(edge){
    // Olmos Basin 3, 28.6 feet. A round trip through Playwright would miss
    // the single animation frame where Stop and 100% appear together.
@@ -155,13 +177,9 @@ async function scenario(mode,kind,finishDelay,fault,score){
      requestAnimationFrame(frame)
    }),kind==='full putt')
    assert(stop,'Stop must still be active at 100%')
+   if(kind==='putt timeout')return unplayed()
    await page.locator('#hvReplay').waitFor()
-   const banner=page.locator('#hvDuff')
-   if(kind==='putt timeout'){
-     await banner.waitFor()
-     assert.equal(await banner.innerText(),'PUTT TIMED OUT')
-     assert(await tap.isDisabled())
-   }else assert(await banner.isHidden())
+   assert(await page.locator('#hvDuff').isHidden())
  }else{
    await page.waitForTimeout(score?130:putt?320:960)
    await tap.tap()
@@ -211,23 +229,16 @@ async function scenario(mode,kind,finishDelay,fault,score){
    assert.equal(cmd.club,5)
    assert.equal(shot.score,1)
    assert.equal(cmd.accuracyTap,undefined)
-   if(kind==='full putt'){
-     assert.equal(cmd.powerTap,meterTime(s.h,5))
-     assert(!shot.whiff)
-     assert.notDeepEqual(shot.after,shot.before)
-   }else{
-     assert.equal(cmd.missed,true)
-     assert.equal(shot.whiff,true)
-     assert.deepEqual(shot.after,shot.before)
-   }
+   assert.equal(cmd.powerTap,meterTime(s.h,5))
+   assert(!shot.whiff)
+   assert.notDeepEqual(shot.after,shot.before)
  }
  assert.deepEqual(errors,[])
  const times=await page.evaluate(()=>Object.fromEntries(performance.getEntriesByType('measure')
    .filter(m=>m.name.startsWith('links.')).map(m=>[m.name,Math.round(m.duration)])))
  console.log(mode,kind,fault??'normal',finishDelay,'ms',times,calls)
  if(fault!=='reopen'){
-   if(kind==='putt timeout')assert.equal(times['links.meter-to-frame'],undefined)
-   else if(putt)assert(times['links.meter-to-frame']<100)
+   if(putt)assert(times['links.meter-to-frame']<100)
    else{
      assert(times['links.meter-to-frame']>=990&&times['links.meter-to-frame']<1250)
      assert.equal(await spin.getAttribute('aria-label'),'Spin, Neutral')
@@ -239,6 +250,9 @@ async function scenario(mode,kind,finishDelay,fault,score){
 }
 try{
  await scenario('arcade','putt timeout',0)
+ await scenario('async','no power',0)
+ await scenario('async','no accuracy',0)
+ await scenario('live','no accuracy',0)
  for(const mode of ['async','arcade','live']){
    await scenario(mode,'full putt',0)
    await scenario(mode,'putt',0,undefined,{async:2,arcade:3,live:4}[mode])

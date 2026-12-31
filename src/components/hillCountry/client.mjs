@@ -940,8 +940,19 @@ function tick(){
   if(shot.atEnd){
     noteTap(t,'End',shot.powerTap?'No accuracy lock':'No power lock')
     shot.done=true;btn.disabled=true;say('Tap','Waiting')
-    if(shot.interrupted||document.hidden)void restoreMeter(shot)
-    else void finishMeter(shot,{missed:true})
+    if(!document.hidden)note((shot.powerTap?'Missed accuracy':'Missed power')+' · No stroke added')
+    if(shot.begin||shot.interrupted||document.hidden)void restoreMeter(shot)
+    else{
+      // Arcade and Async have no reservation until the final tap.
+      // Leave the current club, aim and spin in place for another try.
+      localSwing=null
+      shot=null
+      scene.classList.remove('swinging')
+      setControls(false)
+      say('Tap',putter(k)?'Putt':'Swing')
+      move(0,0);show(q('Lock'),false)
+      syncToolbar();draw()
+    }
     return
   }
   shot.atEnd=t>=swingDuration(game.h,k)
@@ -995,8 +1006,7 @@ async function finishMeter(current,fields){
     const submitted=performance.now()
     const delivery=reconcile(ledger,game,entry,()=>owns(current))
     const before=game.me.ball
-    const event=fields.missed?{before,after:before,whiff:true,ms:900,trace:[[0,...before.p,0]]}:
-      flight(game.h,before,input)
+    const event=flight(game.h,before,input)
     event.seq=entry.seq
     current.preview=foregroundShot(event,!!game.h.round)
     afterAccuracy(current,()=>playback([current.preview],0,false,'Your shot',current))

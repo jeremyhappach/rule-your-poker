@@ -94,15 +94,9 @@ function stroke(s,i,r,now){
   // Check the actual tap limits in strike. Anchor elapsed time to the
   // earliest legal meter opening, never a delayed network acknowledgment.
   const ready=Math.max(c.ready??0,s.notBefore??0,s.created??0)
-  const last=r.missed?swingDuration(s.h,r.club):powerOnly(s.h,r.club)?r.powerTap:r.accuracyTap
+  const last=powerOnly(s.h,r.club)?r.powerTap:r.accuracyTap
   check(now>=ready&&Number.isFinite(last)&&last<=now-ready+clockTolerance,'Timing outside attempt')
-  if(r.missed===true){
-    check(r.powerTap===undefined&&r.accuracyTap===undefined,'Invalid miss')
-    whiff(s,i,now)
-  }else{
-    check(r.missed===undefined)
-    commit(s,i,strike(s.h,c.ball,r,lieDraw(s,s.users[i],r.seq)),now)
-  }
+  commit(s,i,strike(s.h,c.ball,r,lieDraw(s,s.users[i],r.seq)),now)
   c.lastAttempt=r.key
 }
 export function due(s) {
@@ -144,6 +138,9 @@ export function apply(s,user,r,now){
   if(!disc&&Object.hasOwn(r,'spin'))checkSpin(s.h,r.club,r.spin)
   const hash=digest(JSON.stringify([user,r]))
   if(s.receipts[r.key]){check(s.receipts[r.key]===hash,'Duplicate request changed');return false}
+  // Preserve old receipts, but an incomplete meter is never a new shot.
+  // Only the independent Live turn clock can charge a modern timeout.
+  check(r.missed===undefined,'Incomplete shot')
   if((s.h.frontNine&&s.mode==='live'||s.h.round&&s.mode!=='async')&&['begin','finish'].includes(r.op))check(r.hole===s.h.number,'Hole changed')
   const i=s.users.indexOf(user),c=s.cards[i]
   if(r.op==='stroke'){
@@ -176,19 +173,13 @@ export function apply(s,user,r,now){
       c.attempt={key:r.key,at:now,club:r.club,aim:r.aim,...(r.spin?{spin:r.spin}:{}),due:now+swingDuration(s.h,r.club)+clockTolerance}
     }
     const a=c.attempt
-    // Keep the meter cutoff (including clock tolerance) for miss validation.
+    // Mark a modern reservation so recovery can release it without a shot.
     a.inputDue=a.due
     a.due=Math.max(a.inputDue,now+saveWindow)
   }else if(r.op==='finish'){
     const a=c?.attempt
     check(s.phase==='play'&&a&&a.key===r.attempt&&now<a.due,'Attempt unavailable')
-    if(r.missed===true){
-      // Only the end of an uninterrupted meter can report a miss. Apply
-      // the same clock skew allowance as a final tap, without accepting taps.
-      check(a.inputDue!==undefined&&now+clockTolerance>=a.inputDue-clockTolerance&&
-        r.powerTap===undefined&&r.accuracyTap===undefined,'Invalid miss')
-      whiff(s,i,now)
-    }else if(disc)commit(s,i,throwDisc(s.h,c,a,r,now),now)
+    if(disc)commit(s,i,throwDisc(s.h,c,a,r,now),now)
     else{
       const lastTap=powerOnly(s.h,a.club)?r.powerTap:r.accuracyTap
       check(lastTap<=now-a.at+clockTolerance,'Timing outside attempt')

@@ -50,18 +50,19 @@ for(const mode of ['arcade','live','async']){
     assert.deepEqual(s,committed)
   })
 
-  test(mode+' only a completed miss leaves this putt in place and replay cannot charge again',()=>{
-    const {s,actor,cmd}=setup(mode,true)
-    const {powerTap,...fields}=cmd,miss={...fields,missed:true}
-    const c=s.cards[0],ball=structuredClone(c.ball)
-    assert.throws(()=>apply(s,actor,miss,start))
-    assert.equal(c.score,0)
-    assert(apply(s,actor,miss,start+3500))
-    assert.equal(apply(s,actor,miss,start+4000),false)
-    assert.equal(c.score,1)
-    assert.equal(c.shots.length,1)
-    assert(c.shots[0].whiff)
-    assert.deepEqual(c.ball,ball)
+  for(const putt of [true,false])test(mode+' incomplete '+(putt?'putt':'drive')+' leaves the original shot available',()=>{
+    const {s,actor,cmd}=setup(mode,putt)
+    const {powerTap,accuracyTap,...fields}=cmd
+    const before=structuredClone(s)
+    const incomplete=[{...fields,missed:true},{...fields,accuracyTap}]
+    if(!putt)incomplete.push({...fields,powerTap})
+    for(const attempt of incomplete){
+      assert.throws(()=>apply(s,actor,attempt,start+3500))
+      assert.deepEqual(s,before)
+    }
+    assert(apply(s,actor,cmd,start+4000))
+    assert.equal(s.cards[0].shots.length,1)
+    assert.equal(s.cards[0].score,1+s.cards[0].shots[0].penalty)
   })
 
   test(mode+' same completed input survives failed submit, failed read and remount',async()=>{

@@ -1,3 +1,19 @@
+# Frolf and P-Town Links · Incomplete meters · December 31, 2026 · iPhone smoke pending
+
+Letting Power or Accuracy expire leaves the lie, shot history and score
+unchanged. This includes missing the single stop on a power-only putt.
+Completed releases outside the target still count. The existing Live
+35-second turn clock and Async hole deadline continue to run.
+
+Both games use the existing unconfirmed-attempt recovery when a start
+has reserved the turn. Links Arcade and Async can retry immediately.
+Old unsent meter timeouts are discarded. Saved shots and replays stay
+intact. No database changes.
+
+On iPhone Async, let Power expire, then lock Power and let Accuracy expire.
+Check the same lie and shot number in both games, then complete one shot
+and reopen the card to confirm it appears once.
+
 # Frolf · Touch audio startup · December 30, 2026 · iPhone smoke pending
 
 Jeremy reported no sound, including throws, in Async on the iPhone app.

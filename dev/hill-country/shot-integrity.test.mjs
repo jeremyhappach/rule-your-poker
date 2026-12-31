@@ -13,7 +13,7 @@ import {olderCard,shotJournal} from '../../src/components/hillCountry/shotRecove
 
 const start=10000
 for(const mode of ['arcade','live','async'])for(const disc of [false,true])for(const putt of [false,true]){
-  test([mode,disc?'Frolf':'Links',putt?'putt':'regular','delivery / expiry / genuine miss'].join(' '),()=>{
+  test([mode,disc?'Frolf':'Links',putt?'putt':'regular','delivery / expiry / incomplete meter'].join(' '),()=>{
     const id=uuid(),actor=uuid(),peer=uuid()
     const cfg=disc?{...discConfig(),woods:OPEN_FAIRWAYS,putt:FIXED_PUTT,loft:ADJUSTABLE_LOFT}:configuration(1,18)
     const ord=disc?1:7
@@ -24,7 +24,8 @@ for(const mode of ['arcade','live','async'])for(const disc of [false,true])for(c
     const [b,f]=swing(h,card)
     assert.equal(f.accuracyTap===undefined,putt)
     f.attempt=b.key
-    const missed={type:'finish',key:uuid(),attempt:b.key,missed:true}
+    const incomplete=[{type:'finish',key:uuid(),attempt:b.key,missed:true},{...f,powerTap:undefined}]
+    if(!putt)incomplete.push({...f,accuracyTap:undefined})
     const before=structuredClone(card)
     const lateTap={...f,...(putt?{powerTap:1201}:{accuracyTap:5400})}
     // The end of the meter is independent of delivery and the final lock.
@@ -41,7 +42,7 @@ for(const mode of ['arcade','live','async'])for(const disc of [false,true])for(c
       assert.throws(()=>finish(putt?{...f,powerTap:900}:f,at))
       assert.throws(()=>finish(f,due))
     }
-    let expired,scored,whiff
+    let expired,scored
     if(mode==='async'){
       const step=(board,cmd,at)=>linksStep(board,cfg,id,actor,cmd,at,start+172800000,ord)
       const board=step(null,{type:'start'},start)
@@ -51,14 +52,18 @@ for(const mode of ['arcade','live','async'])for(const disc of [false,true])for(c
       assert(attempt.deadline>inputDue)
       expired=attempt.timeout.card
       scored=step(structuredClone(attempt),f,inputDue-1).card
-      whiff=step(structuredClone(attempt),missed,inputDue-600).card
+      for(const cmd of incomplete){
+        const copy=structuredClone(attempt)
+        assert.throws(()=>step(copy,cmd,inputDue-600),/invalid_shot/)
+        assert.deepEqual(copy,attempt)
+      }
       checkDelivery((cmd,at)=>step(structuredClone(attempt),cmd,at).card,attempt.card.attempt)
       assert.throws(()=>step(attempt.timeout,f,attempt.deadline),/invalid_shot/)
       assert.equal(attempt.timeout.score,0)
     }else{
       const run=(state,{type:op,...cmd},at)=>apply(state,actor,{id,op,hole:h.number,...cmd},at)
       run(s,b,start)
-      const lost=structuredClone(s),miss=structuredClone(s)
+      const lost=structuredClone(s)
       const {inputDue}=card.attempt,expiry=due(s)
       assert(expiry>inputDue)
       assert.equal(recover(lost,inputDue+1),false)
@@ -76,8 +81,11 @@ for(const mode of ['arcade','live','async'])for(const disc of [false,true])for(c
         assert.equal(plan.at(-1).state.phase,'complete')
       }
       assert.throws(()=>run(lost,f,expiry))
-      run(miss,missed,inputDue-600)
-      whiff=miss.cards[0]
+      for(const cmd of incomplete){
+        const copy=structuredClone(s)
+        assert.throws(()=>run(copy,cmd,inputDue-600))
+        assert.deepEqual(copy,s)
+      }
       run(s,f,inputDue-1)
       assert.equal(run(s,f,expiry+1),false)
       assert.throws(()=>run(s,{...f,powerTap:0},expiry+1))
@@ -89,10 +97,6 @@ for(const mode of ['arcade','live','async'])for(const disc of [false,true])for(c
       if(mode==='live')assert.deepEqual(view(s,peer).other.shots[0].trace,scored.shots[0].trace)
     }
     assert.deepEqual(expired,before)
-    assert.equal(whiff.shots.length,1)
-    assert.equal(whiff.score,1)
-    assert.equal(whiff.shots[0].whiff,true)
-    assert.deepEqual(whiff.ball,before.ball)
     assert.equal(scored.shots.length,1)
     assert.equal(scored.lastAttempt,b.key)
     assert.equal(scored.attempt,null)
@@ -163,6 +167,24 @@ function fixture(send){
   const entry=journal.stage(begin,uuid(),begin.me.attempt.key,{powerTap:965})
   return {data,begin,committed,create,entry,journal,stamp:(r,s=13)=>{revision=r;segment=s}}
 }
+
+test('an older meter timeout is discarded on reload without resubmitting or undoing saved shots',async()=>{
+  for(const op of ['finish','stroke']){
+    const calls=[]
+    const f=fixture(body=>calls.push(body))
+    f.stamp(7)
+    const {powerTap,...body}=f.entry.body
+    const value=JSON.stringify({...f.entry,body:{...body,op,missed:true}})
+    for(const card of [f.begin,f.committed]){
+      f.data.set('shot',value)
+      const journal=f.create()
+      assert.equal(await journal.reconcile(card),card)
+      assert.equal(journal.pending,null)
+      assert.equal(f.data.size,0)
+    }
+    assert.deepEqual(calls,[])
+  }
+})
 
 test('reload between tap and begin response pins the matching revision exactly once',async()=>{
   const calls=[]

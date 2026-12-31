@@ -31,8 +31,9 @@ export function session({id,userId,send,asyncBoard,liveBoard,onAbandoned}){
   const ledger=shotJournal({slot,storage,send,asyncBoard,liveBoard})
   function stage(cmd){
     const input=cmd.input
-    return ledger.stage(latest,crypto.randomUUID(),cmd.attempt,input?{powerTap:input.powerMs,
-      ...(input.releaseMs===undefined?{}:{accuracyTap:input.releaseMs})}:{missed:true})
+    if(!input)throw Error('Incomplete throw')
+    return ledger.stage(latest,crypto.randomUUID(),cmd.attempt,{powerTap:input.powerMs,
+      ...(input.releaseMs===undefined?{}:{accuracyTap:input.releaseMs})})
   }
   function accept(v){
     if(v.id===id&&v.phase==='abandoned'&&!asyncBoard&&!liveBoard){
