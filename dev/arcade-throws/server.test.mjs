@@ -2,6 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 import {arcadeThrows} from '../../server/arcade/throws.mjs'
+import {dartsMatch} from '../../server/arcade/dartsMatch.mjs'
 
 const actor=randomUUID(),id=randomUUID(),requestId=randomUUID()
 test('only solo formats and input parameters reach the privileged adapter',async()=>{
@@ -18,6 +19,39 @@ test('only solo formats and input parameters reach the privileged adapter',async
     {game:'darts',op:'review',id,requestId,seq:0},
   ])await assert.rejects(arcadeThrows(rpc,actor,invalid),/invalid_action/)
 })
+test('only a complete sight and one height can be locked, only in Bullseye',async()=>{
+  const rpc=async()=>assert.fail('unexpected write')
+  const cmd={game:'darts',op:'height',id,seq:0,requestId}
+  const lock={x:10,y:-12,verticalMs:0}
+  for(const input of [null,{}, {...lock,y:null},{...lock,x:190},{...lock,verticalMs:-1},
+    {...lock,verticalMs:0.5},{...lock,horizontalMs:1},{...lock,score:5}]){
+    await assert.rejects(arcadeThrows(rpc,actor,{...cmd,controls:2,input}),/Invalid throw/)
+    await assert.rejects(dartsMatch(rpc,actor,{...cmd,mode:'async',input}),/Invalid throw/)
+  }
+  await assert.rejects(arcadeThrows(rpc,actor,{...cmd,controls:2,game:'bowling',input:lock}),/invalid_action/)
+})
+
+test('the active thrower alone can recover the sight and must use it to finish',async()=>{
+  const heightLock={x:1,y:-1,verticalMs:0}
+  const cmd={game:'darts',id,mode:'live'}
+  const state={...cmd,rules:{version:'darts/2',variant:'501'},users:[actor,randomUUID()],
+    turn:0,phase:'play',cards:[null,null],open:[],last:[],visit:1,review:false}
+  const rpc=async(name,params)=>{
+    assert.equal(name,'darts_step')
+    assert.equal(params.p_op,'state')
+    return {side:state.users.indexOf(params.p_actor),state,revision:1}
+  }
+  const send=input=>dartsMatch(rpc,actor,{...cmd,op:'throw',seq:1,requestId,input})
+  const input={...heightLock,horizontalMs:470}
+  await assert.rejects(send(input),/stale_action/)
+  state.heightLock=heightLock
+  assert.deepEqual((await dartsMatch(rpc,actor,{...cmd,op:'state'})).heightLock,heightLock)
+  assert.equal((await dartsMatch(rpc,state.users[1],{...cmd,op:'state'})).heightLock,undefined)
+  for(const change of [{x:-1},{y:1},{verticalMs:520},{points:50}]){
+    await assert.rejects(send({...input,...change}),/stale_action/)
+  }
+})
+
 test('replay cannot compute another delivery against a later revision',async()=>{
   const calls=[]
   let row
@@ -94,6 +128,14 @@ test('a saved run selects either the original release or the two locks, rejectin
     await assert.rejects(arcadeThrows(rpc,actor,{...command,input:bad}))
     if(version==='darts/2')await assert.rejects(arcadeThrows(rpc,actor,{...command,controls:undefined,input:valid}),/stale_action/)
     assert.equal(writes,0)
+    if(version==='darts/2'){
+      await assert.rejects(arcadeThrows(rpc,actor,{...command,input:valid}),/stale_action/)
+      row.state.heightLock={x:0,y:0,verticalMs:520}
+      for(const change of [{x:1},{y:-1},{verticalMs:517},{hit:50}]){
+        await assert.rejects(arcadeThrows(rpc,actor,{...command,input:{...valid,...change}}),/stale_action/)
+      }
+      assert.equal(writes,0)
+    }
     const saved=await arcadeThrows(rpc,actor,{...command,input:valid})
     assert.equal(saved.card.score,451)
     assert.equal(writes,1)

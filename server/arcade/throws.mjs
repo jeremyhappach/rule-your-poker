@@ -38,6 +38,7 @@ export async function arcadeThrows(rpc,actor,body) {
     if(!updated && r.ruleset!==original.version)throw Error('arcade:stale_action')
     const {variant,card,open,last} = r.state
     return {id:r.id,seq:r.revision,status:r.status,version:r.ruleset,variant,card,open,last,
+      heightLock:r.ruleset===newDarts.version&&r.status==='active'?r.state.heightLock:undefined,
       result:r.status==='completed' ? 'Complete' : null}
   }
   if (op==='start') {
@@ -48,6 +49,10 @@ export async function arcadeThrows(rpc,actor,body) {
   check(uuid(id))
   if (op==='state') return project(await call('state'))
   check(uuid(requestId) && Number.isSafeInteger(seq) && seq>=0)
+  if (op==='height') {
+    check(game==='darts' && updated)
+    return project(await call(op,newDarts.lockHeight(input)))
+  }
   if (op==='abandon') return project(await call(op))
   check(op==='throw' && input && typeof input==='object' && !Array.isArray(input))
   const view = project(await call('state'))
@@ -55,7 +60,8 @@ export async function arcadeThrows(rpc,actor,body) {
   if (view.seq!==seq || view.status!=='active') return project(await call(op,input))
   // The locked run, never a requested score board or a timing payload, selects the rules.
   const engine=view.version===original.version?original:current
-  const play = engine.deliver(view.variant,view.card,undefined,input)
+  const delivery=engine===newDarts?newDarts.lockedInput(view.heightLock,input):input
+  const play = engine.deliver(view.variant,view.card,undefined,delivery)
   const complete = engine.winner(view.variant,[play.card])===0
   const {frames,...details}=play.shot
   const shot={...details,input,key:requestId,seq:seq+1}

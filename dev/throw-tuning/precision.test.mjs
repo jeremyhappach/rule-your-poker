@@ -134,13 +134,18 @@ test('Arcade session isolates owners and supports retries, results, abandon, and
       const {id}=a.request(cmd('start'))
       assert.throws(()=>b.request(cmd('state',{id})))
       for(const [seq,input] of inputs.entries()){
-        const play=cmd('throw',{id,seq,input})
+        if(game==='darts'){
+          const {horizontalMs,...heightLock}=input
+          a.request(cmd('height',{id,seq:seq*2,input:heightLock}))
+          assert.deepEqual(a.request(cmd('state',{id})).heightLock,heightLock)
+        }
+        const play=cmd('throw',{id,seq:game==='darts'?seq*2+1:seq,input})
         const state=a.request(play)
         assert.equal(state.version,game+'/2')
-        assert.equal(a.request(play).seq,seq+1)
+        assert.equal(a.request(play).seq,play.seq+1)
         assert.throws(()=>a.request({...play,requestId:randomUUID()}))
         assert.deepEqual(a.request(cmd('state',{id})).card,state.card)
-        if(seq===0)assert.equal(a.request(cmd('leaderboard')).active.seq,1)
+        if(seq===0)assert.equal(a.request(cmd('leaderboard')).active.seq,play.seq+1)
       }
       const board=a.request(cmd('leaderboard',{id}))
       assert.equal(board.result.score,score)
