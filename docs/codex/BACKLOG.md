@@ -1,3 +1,12 @@
+## Queued · Chucky Showdown phone Fold label · December 31, 2026
+
+Jeremy requested this in the same publication as the Tri-Towers board
+position fix. On a phone, the count under Fold is hard to read. At each
+Fold or Stay decision, show `Fold (3)`, `Fold (2)`, then `Fold (Bank)` in
+the main button text when the next fold banks the round. Remove the small
+duplicate count and keep the controls and cards still as the label changes.
+Reported in chat. No specific production session or build was supplied.
+
 ## Implemented · Frolf and Links incomplete shots · Reported December 30, 2026 · Smoke pending
 
 During Lower Bradley revision 855 audio smoke in the iPhone app, Jeremy
