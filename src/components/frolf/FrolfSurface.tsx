@@ -136,6 +136,15 @@ export function FrolfSurface({userId,id,asyncBoard,liveBoard,home,toolbar,kidsCo
   const onAbandoned=()=>{if(frame.isConnected)navigate(coursesPath,{replace:true});};
   // Restricted accounts use the bag builder's device storage without profile access.
   const defaults=userId&&kidsCorner!=='restricted'?{
+   async loadTilts(){
+    const {data,error}=await supabase.from('frolf_tilts').select('disc,angle,loft').eq('user_id',userId);
+    if(error)throw error;
+    return data;
+   },
+   async saveTilt(tilt:{disc:string;angle:number;loft:number}){
+    const {error}=await supabase.from('frolf_tilts').upsert({...tilt,user_id:userId},{onConflict:'user_id,disc'});
+    if(error)throw error;
+   },
    async load(){
     const {data,error}=await supabase.from('frolf_bags').select('discs').eq('user_id',userId).maybeSingle();
     if(error)throw error;

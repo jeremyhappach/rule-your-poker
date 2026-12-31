@@ -79,6 +79,23 @@ function lieDraw(s,user,seq){
   }
 }
 
+// A completed release contains both the plan and the taps. Revalidate it
+// against this card, even when a Live reservation has already been released.
+function discStroke(s,i,r,now){
+  const c=s.cards[i],a=c?.attempt
+  const start=Math.max(s.created??0,c?.ready??0,s.notBefore??0)
+  check(c&&s.phase==='play'&&!c.done&&s.pausedAt==null&&now>=start&&(!s.expires||now<s.expires)&&
+    r.hole===s.h.number&&r.seq===c.shots.length,'Shot changed')
+  if(s.mode==='live'){
+    check(s.turn===i&&uid(r.attempt)&&r.attempt!==r.key,'Wait for your turn')
+    if(a)check(a.key===r.attempt&&now<a.due,'Attempt changed')
+    else check(now<s.turnDue,'Turn expired')
+  }else check(!a&&r.attempt===undefined,'Attempt changed')
+  const plan=beginDisc(s.h,c,r,start,a?.bag??priorBag(s,i))
+  if(a)check(a.aim===plan.aim&&['disc','style','angle','loft'].every(k=>a.club[k]===plan.club[k]),'Release changed')
+  commit(s,i,throwDisc(s.h,c,plan,r,now),now)
+  c.lastAttempt=r.key
+}
 function stroke(s,i,r,now){
   const c=s.cards[i],a=c?.attempt
   check(c&&s.phase==='play'&&!c.done&&s.pausedAt==null&&s.h.rules===version&&
@@ -144,8 +161,9 @@ export function apply(s,user,r,now){
   if((s.h.frontNine&&s.mode==='live'||s.h.round&&s.mode!=='async')&&['begin','finish'].includes(r.op))check(r.hole===s.h.number,'Hole changed')
   const i=s.users.indexOf(user),c=s.cards[i]
   if(r.op==='stroke'){
-    check(!disc&&r.join===undefined&&r.offset===undefined)
-    stroke(s,i,r,now)
+    check(r.join===undefined&&r.offset===undefined)
+    if(disc)discStroke(s,i,r,now)
+    else stroke(s,i,r,now)
   }else if(r.op==='accept'){
     check(i===-1&&s.phase==='invitation'&&now<s.expires&&s.invite===r.join&&!!r.join,'Invitation unavailable')
     s.users.push(user);start(s,now)
@@ -167,7 +185,13 @@ export function apply(s,user,r,now){
     check(s.mode!=='live'||(i===s.turn&&now<s.turnDue&&now>=(s.notBefore??0)),'Wait for your turn')
     check(now>=(c.ready??0)&&(!s.expires||now<s.expires),'Outside play window')
     if(s.mode==='arcade'&&s.h.round)check(now>=(s.notBefore??0),'Wait for the previous shot')
-    if(disc)c.attempt=beginDisc(s.h,c,r,now,priorBag(s,i))
+    if(disc){
+      // A Live reservation may change only the attempt. Lock the first
+      // bag on the scored card, never on an abandoned meter.
+      const target=s.mode==='live'?{...c}:c
+      c.attempt=beginDisc(s.h,target,r,now,priorBag(s,i))
+      if(target!==c&&target.bag)c.attempt.bag=target.bag
+    }
     else{
       check(legal(c.ball,s.h).includes(r.club)&&Number.isFinite(r.aim)&&Math.abs(r.aim)<=360)
       c.attempt={key:r.key,at:now,club:r.club,aim:r.aim,...(r.spin?{spin:r.spin}:{}),due:now+swingDuration(s.h,r.club)+clockTolerance}
@@ -179,7 +203,10 @@ export function apply(s,user,r,now){
   }else if(r.op==='finish'){
     const a=c?.attempt
     check(s.phase==='play'&&a&&a.key===r.attempt&&now<a.due,'Attempt unavailable')
-    if(disc)commit(s,i,throwDisc(s.h,c,a,r,now),now)
+    if(disc){
+      if(a.bag)c.bag=a.bag
+      commit(s,i,throwDisc(s.h,c,a,r,now),now)
+    }
     else{
       const lastTap=powerOnly(s.h,a.club)?r.powerTap:r.accuracyTap
       check(lastTap<=now-a.at+clockTolerance,'Timing outside attempt')

@@ -1,5 +1,6 @@
 import {inside,check} from '../hillCountry/rules.mjs'
-import {discFor,isPutter,tiltable,throwStyles,specialty,releaseHeight} from './discs.mjs'
+import {bareAt} from './lower/surfaces.mjs'
+import {discFor,isPutter,tiltable,shaped,throwStyles,specialty,releaseHeight} from './discs.mjs'
 import {airStep,groundStep,launch,orient,rimHeight,rockContact} from './specialty.mjs'
 import {basket,discRadius,dist,clamp,unit,rad} from './course.mjs'
 
@@ -14,7 +15,7 @@ export const validAngle=(angle,field)=>tiltable(field)
   ? Number.isInteger(angle)&&Math.abs(angle)<=18 : [-18,0,18].includes(angle)
 export function checkLoft(loft,field,putting){
   if(loft===undefined)return
-  check(field.loft===ADJUSTABLE_LOFT&&!putting&&Number.isFinite(loft)&&loft>=minLoft(field)&&loft<=highLoft,'Invalid loft')
+  check(field.loft===ADJUSTABLE_LOFT&&(!putting||shaped(field))&&Number.isFinite(loft)&&loft>=minLoft(field)&&loft<=highLoft,'Invalid loft')
 }
 export const puttRange=(lie,{pin,putt}=timberField)=>putt===FIXED_PUTT?FULL_PUTT_FEET/3:Math.max(3,dist(lie,pin)*1.38)
 export const aimPower=(lie,h=timberField)=>dist(lie,h.pin)/puttRange(lie,h)
@@ -50,13 +51,31 @@ function nearby(y,forest){
   return rows.get(k)
 }
 
+// Resolve the incident velocity relative to the local ground plane. A
+// glancing strike retains forward travel, including uphill. A steep or
+// slow impact digs in instead. Surface grain is in survey feet.
+function hardGround(field,x,y,vx,vy,vz,bank){
+  const patch=field.cover?.(x,y)
+  const roots=patch?.kind==='roots'
+  if(!roots&&(patch?.kind!=='patchy'||!bareAt(patch,...field.world([x,y]))))return
+  const [sx,sy]=field.slope([x,y]).map(n=>n/100)
+  const length=Math.hypot(sx,sy,1),normal=[-sx/length,-sy/length,1/length]
+  const impact=(vx*sx+vy*sy-vz)/length
+  const tangent=[vx,vy,vz].map((v,i)=>v+impact*normal[i])
+  const speed=Math.hypot(...tangent),edge=Math.abs(bank)/45
+  if(speed<7||impact<=0||impact/speed>.65-.18*edge||edge>=1)return false
+  const keep=(roots?.59:.54)-.12*edge
+  const bounce=Math.min(1.85,impact*(roots?.29:.24)+speed*.026)*(1-.35*edge)
+  return tangent.map((v,i)=>v*keep+normal[i]*bounce)
+}
+
 export function simulate(lie,wind,{disc,style,angle,aim,power,error=0,loft},forest,field=timberField){
   const {height,pin,rough,slope,bounds}=field
   forest??=field.trees
   // Only courses with playable foliage supply this per-flight contact test.
   const foliage=forest===field.trees&&field.foliage?.([lie,disc,style,angle,aim,power,error,loft])
   const d=discFor(field,disc)
-  const putting=isPutt(lie,disc,field)
+  const putting=isPutt(lie,disc,field),shape=shaped(field)
   check(d&&throwStyles(field,putting).includes(style)&&validAngle(angle,field))
   check([power,error,aim].every(Number.isFinite)&&power>0&&power<=1&&Math.abs(error)<=1&&Math.abs(aim)<=360)
   const spin=style==='backhand'?1:-1
@@ -89,6 +108,12 @@ export function simulate(lie,wind,{disc,style,angle,aim,power,error=0,loft},fore
     const launch=fixedLaunch(power,g,dt)
     speed=launch.speed
     vz=launch.vz
+    if(shape&&loft){
+      const pitch=clamp(loft*rad,-Math.PI/2-Math.atan2(vz,speed),Math.atan2(speed,vz))
+      const forward=speed*Math.cos(pitch)-vz*Math.sin(pitch)
+      vz=speed*Math.sin(pitch)+vz*Math.cos(pitch)
+      speed=Math.max(0,forward)
+    }
   }else if(putting){
     // Pre-existing cards and offers keep their original target-relative arc.
     const range=puttRange(lie,field)*power
@@ -148,7 +173,9 @@ export function simulate(lie,wind,{disc,style,angle,aim,power,error=0,loft},fore
         const ratio=fast/d.scale
         const turn=d.right*clamp((ratio-.74)/.26,0,1.15)
         const fade=d.left*clamp((.70-ratio)/.28,0,1)*clamp(fast/.46,0,1)
-        const target=spin*(turn-fade+angle*Math.exp(-t*.74))
+        const natural=turn-fade-(d.earlyLeft??0)*clamp((ratio-.52)/.23,0,1)
+        const held=shape?.34+.66*Math.exp(-t*.38):Math.exp(-t*.74)
+        const target=spin*(natural+angle*held)
         bank+=(target-bank)*dt/.26
       }else{
         const turn=-d.turn*9*clamp((fast-.59)/.41,0,1.6)
@@ -167,6 +194,11 @@ export function simulate(lie,wind,{disc,style,angle,aim,power,error=0,loft},fore
       vz-=dt*(4.45-(2.43+d.glide*.18)*lift)
       if(climb&&vz>0)vz-=dt*climb*vz
     }else if(putting&&!bounced){
+      if(shape&&bank){
+        const side=Math.sin(bank*rad)*2.6*clamp(v/9,0,1)
+        vx+=side*uy*dt
+        vy-=side*ux*dt
+      }
       vx+=wind[0]*.038*dt
       vy+=wind[1]*.038*dt
     }
@@ -288,11 +320,15 @@ export function simulate(lie,wind,{disc,style,angle,aim,power,error=0,loft},fore
       }
     }else if(!motion&&!grounded&&z<=land+groundHeight+(fixed?1e-9:0)){
       z=land+groundHeight
-      if(!bounced&&!putting&&v>7&&Math.abs(bank)>45){
+      const hop=shape&&!bounced&&!putting?hardGround(field,x,y,vx,vy,vz,bank):undefined
+      if(hop){
+        ;[vx,vy,vz]=hop
+        bank*=.6;bounced=true;event('skip')
+      }else if(!bounced&&!putting&&v>7&&Math.abs(bank)>45){
         grounded=rolling=true
         bank=Math.sign(bank)*82
         vx*=.61;vy*=.61;event('roll')
-      }else if(!bounced&&!putting&&!rough(x,y)&&v>9&&Math.abs(bank)<45&&(d.driver??d.speed>=7)){
+      }else if(!bounced&&!putting&&!rough(x,y)&&hop!==false&&v>9&&Math.abs(bank)<45&&(d.driver??d.speed>=7)){
         vz=Math.min(2.23,Math.abs(vz)*.41)
         vx*=.57;vy*=.57;bank*=.55;bounced=true;event('skip')
       }else{

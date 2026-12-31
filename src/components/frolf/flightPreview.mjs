@@ -7,29 +7,32 @@ import {discStamp} from './discStamp.mjs'
 const range={...profile('medium',TILT_FLIGHT),pin:[0,300],trees:[],height:()=>0,slope:()=>[0,0],
   bounds:[[-400,-400],[400,-400],[400,400],[-400,400]],rough:()=>false}
 const paths=new Map()
-function levelShot(disc,power){
-  return simulate([0,0],[0,0],{disc,style:'backhand',angle:0,aim:0,power},[],range)
+function levelShot(disc,power,version){
+  const field={...range,discFlight:version}
+  return simulate([0,0],[0,0],{disc,style:'backhand',angle:0,aim:0,power},[],field)
 }
 // Cache only whole-percent readings for the moving meter. A locked
 // fractional power is resolved exactly, never rounded before simulation.
 const readings=new Map()
-export function referenceFeet(disc,power){
-  if(power===1)return fullFlight(disc).total
+export function referenceFeet(disc,power,field=range){
+  if(power===1)return fullFlight(disc,field).total
+  const key=field.discFlight+':'+disc
   if(!(power>0))return 0
   const percent=Math.round(power*100)
-  const distance=()=>Math.round(3*levelShot(disc,power).travel)
+  const distance=()=>Math.round(3*levelShot(disc,power,field.discFlight).travel)
   if(percent/100!==power)return distance()
-  if(!readings.has(disc))readings.set(disc,[])
-  return readings.get(disc)[percent]??=distance()
+  if(!readings.has(key))readings.set(key,[])
+  return readings.get(key)[percent]??=distance()
 }
-export function fullFlight(disc){
-  if(!paths.has(disc)){
-    const shot=levelShot(disc,1)
+export function fullFlight(disc,field=range){
+  const key=field.discFlight+':'+disc
+  if(!paths.has(key)){
+    const shot=levelShot(disc,1,field.discFlight)
     const land=shot.trace.findIndex(frame=>frame[0]===shot.events[0].ms)
     const carry=Math.round(3*Math.hypot(...shot.events[0].p))
-    paths.set(disc,{...shot,land,carry,total:Math.round(3*shot.travel)})
+    paths.set(key,{...shot,land,carry,total:Math.round(3*shot.travel)})
   }
-  return paths.get(disc)
+  return paths.get(key)
 }
 function node(parent,tag,text,cls){
   const el=document.createElement(tag)
@@ -45,7 +48,7 @@ function svg(parent,tag,attrs){
   parent.append(el)
   return el
 }
-function chart(parent,list,side=false,mini=false){
+function chart(parent,list,field,side=false,mini=false){
   const plot=svg(parent,'svg',{viewBox:side?'0 0 390 156':mini?'0 0 190 385':'0 0 246 385',
     role:'img','aria-label':(side?'Side':'Overhead')+' flight from release to rest'})
   const x0=mini?95:127
@@ -60,7 +63,7 @@ function chart(parent,list,side=false,mini=false){
   }
   const tracks=[]
   for(const d of list){
-    const shot=fullFlight(d.id),{trace,land}=shot
+    const shot=fullFlight(d.id,field),{trace,land}=shot
     const path=(part,ground)=>svg(plot,'polyline',{points:part.map(p=>project(p).join(',')).join(' '),
       fill:'none',stroke:d.color,'stroke-width':mini?9:5,'stroke-dasharray':ground?'2 7':'none'})
     const point=(p,r,fill)=>{
@@ -84,10 +87,10 @@ function chart(parent,list,side=false,mini=false){
   }
 }
 
-export function thumbnail(d){
+export function thumbnail(d,field){
   const icon=document.createElement('div')
   icon.className='disc-path'
-  chart(icon,[d],false,true)
+  chart(icon,[d],field,false,true)
   return icon
 }
 
@@ -110,7 +113,7 @@ export function builder(sheet,ids,status,field,confirm,edit){
     const tile=node(columns[role(d)],'button',null,'bag-inspect')
     tile.append(discStamp(d))
     node(tile,'b',d.name.replace('Lightning #1 ','#1 '))
-    node(tile,'small',fullFlight(d.id).total+' ft · '+d.demand)
+    node(tile,'small',fullFlight(d.id,field).total+' ft · '+d.demand)
     if(role(d)==='Putter')node(tile,'small',({anchor:'Straight',putter:'Soft left finish',glide:'Turns right'})[d.id])
     const check=node(tile,'span','✓')
     check.setAttribute('aria-hidden','true')
@@ -136,7 +139,7 @@ export function builder(sheet,ids,status,field,confirm,edit){
     node(info,'small',role(focus)+' · '+focus.demand)
     node(info,'b',focus.name)
     node(info,'div',focus.description)
-    const {carry,total}=fullFlight(focus.id)
+    const {carry,total}=fullFlight(focus.id,field)
     node(info,'small',carry+' ft carry · '+total+' ft total')
     if(replace){
       const slots=node(info,'div',null,'bag-slots')
@@ -162,7 +165,7 @@ export function builder(sheet,ids,status,field,confirm,edit){
     }
     const graph=node(head,'div',null,'bag-graph')
     const second=discs.find(d=>d.id===compare&&d!==focus)
-    const move=chart(graph,second?[second,focus]:[focus],side)
+    const move=chart(graph,second?[second,focus]:[focus],field,side)
     const rail=node(detail,'div',null,'bag-rail')
     const menu=node(rail,'select')
     menu.setAttribute('aria-label','Compare flight with')

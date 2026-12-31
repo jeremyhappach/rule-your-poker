@@ -97,6 +97,13 @@ i{font-style:normal}
 #setup:has(#handChoice[hidden]) b:after{content:'⌄';margin-left:8px;color:var(--quiet)}
 .puck{height:clamp(12px,2.1cqh,21px);width:clamp(33px,10cqw,53px);border-radius:50%;transform:rotate(-10deg);background:radial-gradient(ellipse at center,#fff9 0 9%,transparent 11% 38%,#fff6 40% 44%,transparent 46%),linear-gradient(175deg,#ffffff96,transparent 45%,#0002),var(--disc);box-shadow:inset 0 -2px 0 #0003,inset 0 1px 1px #fff9,0 2px 0 color-mix(in srgb,var(--disc) 70%,#000),0 4px 5px #031b18}
 #meter{padding:6px 3px 0}
+#meter .quarters{position:absolute;inset:0;pointer-events:none}
+#meter .quarters i{position:absolute;top:0;bottom:0;width:2px;transform:translateX(-50%);background:linear-gradient(#183429a8 0 32%,transparent 32% 68%,#183429a8 68%);filter:drop-shadow(1px 0 #fff6)}
+#meter .quarters i:first-child{left:25%}
+#meter .quarters i:nth-child(2){left:50%}
+#meter .quarters i:last-child{left:75%}
+#tilt #defaultTilt{display:flex;width:100%;margin:0 auto 6px;min-height:34px;background:transparent;color:#d2ee93;font-size:clamp(12px,3.5cqw,15px);font-weight:650}
+#defaultTilt:active{background:#ffffff12}
 #meter .ticks{gap:5px;font-size:clamp(10px,3.2cqw,11.5px)}
 #percent{white-space:nowrap}
 .bar{position:relative;height:clamp(12px,1.8cqh,17px);border-radius:5px;background:linear-gradient(90deg,#8eaf86,#d6dd74 57%,#ffad49);box-shadow:inset 0 1px 4px #0006}

@@ -92,6 +92,7 @@
   <button class="direction side" id="anhyzer" aria-label="Tilt toward anhyzer"><svg><use href="#arrowDir"/></svg>Anhyzer</button>
   </div>
   <p id="flightText"></p>
+  <button type="button" id="defaultTilt" aria-live="polite"></button>
   <div id="actions"><button id="preview" class="watch"><svg><use href="#playIcon"/></svg><span id="previewLabel">Preview</span></button><button class="primary" id="confirm"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>Lock tilt</button></div>
   </section>
   <section id="dock">
@@ -99,7 +100,7 @@
     <div id="controls" hidden>
       <div id="meter" aria-label="Power and accuracy meter">
         <div id="fullRange" hidden></div>
-        <div class="bar"><div id="fill"></div><span id="sweet"></span><i id="goal"></i><i id="powerLock" hidden></i><b id="needle"></b></div>
+        <div class="bar"><div id="fill"></div><span id="sweet"></span><span class="quarters" aria-hidden="true"><i></i><i></i><i></i></span><i id="goal"></i><i id="powerLock" hidden></i><b id="needle"></b></div>
         <div class="ticks"><span id="hint"></span><span id="percent"></span></div>
       </div>
       <div id="setup" role="group" aria-label="Throw settings">

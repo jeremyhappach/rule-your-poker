@@ -33,12 +33,15 @@ export function player(m,lie,aim,style,putt,phase,height=defaultHeight){
   const world=([x,y,z])=>[lie[0]+x*ry+y*rx,lie[1]-x*rx+y*ry,height(...lie)+z]
   const overhead=style==='tomahawk',roller=style==='roller'
   const fore=style==='forehand'||overhead,wind=ease(phase/.56),snap=ease((phase-.56)/.44),follow=ease((phase-1)/.72)
+  const backhand=style==='backhand'&&!putt
   const load=wind-snap
   const shirt='#ff6335',trim='#ffba5a',ink='#142d40',skin='#bd754a',white='#fff6dc'
   const center=-.48+load*(fore?-.035:.045)-.055*follow
   const offset=-.46-.18*load+.10*snap+.09*follow
   const hipZ=1.015-.086*load-.029*snap
-  const twist=putt?-.09:(fore?.38:-.46)+(fore?.69:-.83)*load+(fore?-.73:1.08)*snap
+  // Coil away from the target with the throwing shoulder forward.
+  // The chest opens ahead of the wrist and continues past release.
+  const twist=backhand?1.05+.90*wind-1.44*ease((phase-.53)/.48)-1.10*follow:putt?-.09:(fore?.38:-.46)+(fore?.69:-.83)*load+(fore?-.73:1.08)*snap
   const hip=world([center,offset,hipZ])
   const local=(x,y,z)=>world([center+x*Math.cos(twist)-y*Math.sin(twist),offset+x*Math.sin(twist)+y*Math.cos(twist),hipZ+z])
   const shoulder=local(0,.082,.51)
@@ -86,22 +89,38 @@ export function player(m,lie,aim,style,putt,phase,height=defaultHeight){
   tube(torso(.55,.08),torso(.588,.091),.122,.112,ink,12,.85,axis)
   const head=local(0,.112,.742)
   oval(head,.124,.136,.163,skin,12,8)
-  for(const sign of [-1,1])oval(add(head,[sign*.114,0,-.01]),.026,.03,.042,skin)
+  const gaze=backhand?.35*load-.22*follow:0
+  const face=(x,y,z)=>add(head,[x*Math.cos(gaze)-y*Math.sin(gaze),x*Math.sin(gaze)+y*Math.cos(gaze),z])
+  for(const sign of [-1,1])oval(face(sign*.114,0,-.01),.026,.03,.042,skin)
   oval(add(head,[0,-.032,.043]),.131,.134,.119,'#412e28',10)
   oval(add(head,[0,.004,.116]),.146,.154,.103,white,14,6)
   tube(add(head,[0,0,.071]),add(head,[0,0,.094]),.148,.148,ink,16)
-  oval(add(head,[0,.141,.075]),.127,.124,.014,ink,12)
+  oval(face(0,.141,.075),.127,.124,.014,ink,12)
   oval(add(head,[0,0,.217]),.022,.022,.011,shirt,8)
-  const ready=overhead?[.02,-.44,1.57]:roller?[-.09,-.25,1.13]:putt?[-.015,-.26,1.105]:fore?[.03,-.4,1.22]:[.03,-.25,1.245]
-  const back=overhead?[-.17,-.97,1.91]:roller?[-.62,-1.17,1.48]:putt?[-.4,-.43,.86]:fore?[.02,-.95,1.28]:[-.61,-1.27,1.23]
+  const ready=overhead?[.02,-.44,1.57]:roller?[-.09,-.25,1.13]:putt?[-.015,-.26,1.105]:fore?[.03,-.4,1.22]:[-.36,-.055,1.31]
+  const back=overhead?[-.17,-.97,1.91]:roller?[-.62,-1.17,1.48]:putt?[-.4,-.43,.86]:fore?[.02,-.95,1.28]:[-.86,-1.08,1.285]
   const release=[0,0,putt?1.14:releaseHeight(style)]
   const finish=overhead?[-.77,.13,1.12]:roller?[.12,-.22,1.16]:putt?[-.25,.25,1.39]:fore?[-.91,.26,1.46]:[.29,-.3,1.52]
-  const hand=world(lerp(lerp(lerp(ready,back,wind),release,snap),finish,follow))
+  // Pull across the chest behind the leading elbow, then extend along
+  // the throw line. Keep the hand on the trace origin at contact.
+  function pull(){
+    if(phase<=.56)return lerp(ready,back,wind)
+    if(phase<.81)return lerp(back,[-.52,-.245,1.385],((phase-.56)/.25)**1.6)
+    if(phase<1){
+      const u=(phase-.81)/.19
+      return [-.52*(1-u)**1.55,-.245*(1-u),1.385-.045*u]
+    }
+    const swing=Math.min(1,(phase-1)/.72)
+    return [.30*Math.sin(2.25*swing),.145*Math.sin(Math.PI*swing)-.33*follow,release[2]+.23*follow]
+  }
+  const hand=world(backhand?pull():lerp(lerp(lerp(ready,back,wind),release,snap),finish,follow))
   for(const sign of [-1,1]){
     const a=local(.2*sign,.086,.489)
     const grip=phase<1?mul(sub(world([-.095,0,0]),world([0,0,0])),1-ease((phase-.84)/.16)):[0,0,0]
     const wrist=sign>0?add(hand,grip):local(-.33,.07-.29*snap,-.045+.14*load+.11*follow)
-    const pole=sub(world([center+sign*.86,offset-.34,overhead&&sign>0?1.72:1.12]),a)
+    const pole=backhand&&sign>0
+      ?sub(world([center+.24-.51*load,offset+.61-.72*load,1.32-.20*load]),a)
+      :sub(world([center+sign*.86,offset-.34,overhead&&sign>0?1.72:1.12]),a)
     const elbow=joint(a,wrist,pole,.347),sleeve=lerp(a,elbow,.63)
     for(let i=0;i<7;i++)shadow(lerp(a,wrist,i/7),.083)
     oval(a,.104,.099,.104,shirt)

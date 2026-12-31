@@ -11,10 +11,10 @@ export const colors=['#65e4ff','#ffac75','#ffe16a','#b3ff8a']
 
 // Comparison shots are ordinary simulator results. This isolated field has
 // no reachable basket, penalties, reservations, score or persistent state.
-export function comparison(scene,disc,power,wind=[0,0]){
+export function comparison(scene,disc,power,wind=[0,0],version=FOUR_FLIGHT){
   const longitudinal=scene==='uphill'?7:scene==='downhill'?-7:0
   const cross=scene==='side'?8:0
-  const field={...profile('medium',FOUR_FLIGHT),loft:ADJUSTABLE_LOFT,pin:[0,400],
+  const field={...profile('medium',version),loft:ADJUSTABLE_LOFT,pin:[0,400],
     height:(x,y)=>(x*cross+y*longitudinal)/100,slope:()=>[cross,longitudinal],
     bounds:[[-500,-500],[500,-500],[500,500],[-500,500]],rough:()=>scene==='rough',
     trees:[],rocks:[]}
