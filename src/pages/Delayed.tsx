@@ -178,7 +178,7 @@ function ChildTurn({childId,matchId,userId}:{childId:string;matchId:string;userI
  useUpdates(userId,matchId,refresh,child?.game!=='ptown-words'||!!child.turnPause);
  if(!child)return error?<AsyncTurnStage matchId={matchId} title={error}/>:<AsyncTurnEntry/>;
  if(child.game==='shootin-stick')return <Suspense fallback={<AsyncTurnEntry/>}><StickTurn key={userId+':'+childId} {...{childId,matchId,userId}} lobbyPath={returnToLobbyPath(home!)}/></Suspense>;
- if(child.game==='darts')return <Suspense fallback={<AsyncTurnEntry/>}><DartsTurn key={userId+':'+childId} {...{childId,matchId,userId}}/></Suspense>;
+ if(child.game==='darts')return <Suspense fallback={<AsyncTurnEntry/>}><DartsTurn key={userId+':'+childId} {...{childId,matchId,userId}} players={home!.players}/></Suspense>;
  if(child.game==='hill-country')return <Suspense fallback={<AsyncTurnEntry/>}><LinksTurn expectedRound={expectedRound} home={home!} disc={child.config.course===BRADLEY} key={userId+':'+childId} {...{childId,matchId,userId}}/></Suspense>;
  if(child.game==='five-alive')return <FiveAliveSession key={userId+':'+childId} mode="async" id={childId} userId={userId} matchId={matchId} expectedRound={expectedRound} opponentName={home!.players.find(p=>p.id!==userId)?.name??'Opponent'}/>;
  if(child.game==='backgammon')return <AsyncBackgammon key={userId+':'+childId} id={childId} userId={userId} matchId={matchId}/>;

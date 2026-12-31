@@ -30,6 +30,8 @@ declare a uuid:=gen_random_uuid();b uuid:=gen_random_uuid();bad uuid:=gen_random
  kind text; variant text; vectors jsonb; cmd jsonb; gid uuid; x uuid;y uuid;d uuid; offer jsonb; v jsonb; other jsonb;
  deadline timestamptz; rev bigint; req uuid; op text; failed boolean; first_id uuid; second_id uuid; expected uuid;
  height_cmd jsonb; lock_req uuid; prior jsonb;
+ check_scores boolean; lobby jsonb; seen_scores jsonb; initial int; viewer uuid; rival uuid; cards_before jsonb;
+ viewer_side int; visible_score int; event_id uuid;
  m private.hill_matches; expire boolean; old_id uuid; prev_req uuid; prev_rev bigint; prev_cmd jsonb; prev_user uuid;
 begin
  perform pg_temp.assert_darts(not has_function_privilege('authenticated','public.darts_step(uuid,text,uuid,text,bigint,uuid,jsonb,jsonb)','execute')
@@ -43,6 +45,7 @@ begin
   old_id:=null;
   for vectors in select value from jsonb_array_elements($cases$DART_CASES$cases$::jsonb||'[{"variant":"301","timeout":true}]'::jsonb) loop
    variant:=vectors->>'variant';expire:=vectors?'timeout';
+   check_scores:=kind='async' and vectors?'scoreProof';
    perform pg_temp.dart_actor(a);
    if kind='live' then
     gid:=gen_random_uuid();x:=gen_random_uuid();y:=gen_random_uuid();deadline:=clock_timestamp()+interval '10 minutes';
@@ -76,6 +79,16 @@ begin
     second_id:=case first_id when a then b else a end;
     perform pg_temp.dart_actor(first_id);
     perform pg_temp.assert_darts(public.delayed_home(gid)#>>'{lineup,0,game}'='darts' and public.delayed_home(gid)#>>'{lineup,0,playable}'='true','playable');
+    if check_scores then
+     initial:=case when variant='Cricket' then 0 else variant::int end;
+     seen_scores:=jsonb_build_object(a,initial,b,initial);
+     perform pg_temp.assert_darts(public.delayed_home(gid)#>'{lineup,0,scores}'=seen_scores,'both starting scores');
+     perform pg_temp.dart_actor(bad);
+     begin
+      perform public.delayed_home(gid);
+      raise exception 'Nonparticipant can read match scores';
+     exception when insufficient_privilege then null;end;
+    end if;
    end if;
    if old_id is not null then
     perform pg_temp.dart_call(prev_user,kind,old_id,'throw',prev_rev,prev_req,prev_cmd);
@@ -108,8 +121,10 @@ begin
      who:=case cmd->>'side' when '0' then first_id else second_id end;
      op:=case when cmd?'review' then 'review' else 'throw' end;
      req:=gen_random_uuid();rev:=(v->>'revision')::bigint;
+     cards_before:=v#>'{state,cards}';
      if op='review' then
-      perform pg_temp.assert_darts(v#>>'{state,review}'='true' and jsonb_array_length(v#>'{state,last}')=3,'replay required');
+      perform pg_temp.assert_darts(v#>>'{state,review}'='true' and
+       (jsonb_array_length(v#>'{state,last}')=3 or v#>>'{state,last,-1,bust}'='true'),'replay required');
       failed:=false;
       begin perform pg_temp.dart_call(who,kind,d,'throw',rev,req,cmd);
       exception when others then if sqlerrm<>'darts:invalid_throw' then raise;end if;failed:=true;end;
@@ -168,6 +183,40 @@ begin
      end if;
      other:=pg_temp.dart_call(who,kind,d,op,rev,req,cmd);
      perform pg_temp.assert_darts(other->'revision'=v->'revision' and v->'state'=other->'state','duplicate');
+     if check_scores then
+      if op='review' then
+       perform pg_temp.assert_darts(cards_before=v#>'{state,cards}','OK preserves both cards');
+       rival:=case when who=a then b else a end;
+       seen_scores:=seen_scores||jsonb_build_object(rival,v#>'{state,last,-1,score}');
+      else
+       perform pg_temp.assert_darts(v#>array['state','cards',cmd->>'side']=cmd#>'{play,card}','committed marks and points');
+      end if;
+      foreach viewer in array array[first_id,second_id] loop
+       viewer_side:=case when viewer=first_id then 0 else 1 end;
+       rival:=case when viewer=a then b else a end;
+       other:=pg_temp.dart_call(viewer,kind,d,'state',null,null,null);
+       perform pg_temp.assert_darts(other#>'{state,cards}'=v#>'{state,cards}' and (other->>'side')::int=viewer_side,'reopen as either player');
+       perform pg_temp.dart_actor(viewer);
+       lobby:=public.delayed_home(gid)#>'{lineup,0}';
+       perform pg_temp.assert_darts((lobby#>>array['scores',viewer::text])::int=
+        coalesce((v#>>array['state','cards',viewer_side::text,'score'])::int,initial),'own committed score');
+       visible_score:=(seen_scores->>rival::text)::int;
+       if (lobby->>'terminal')::boolean then
+        perform pg_temp.assert_darts(lobby->'result'='null' and lobby#>array['scores',rival::text]='null','final masked');
+       else
+        if v#>>'{state,review}'='true' and (v#>>'{state,turn}')::int=viewer_side then
+         perform pg_temp.assert_darts(lobby#>>array['pendingResults',rival::text]='1','unreviewed visit pending');
+         if v#>>'{state,last,-1,visit}'='1' then visible_score:=null;end if;
+        end if;
+        perform pg_temp.assert_darts((lobby#>>array['scores',rival::text])::int is not distinct from visible_score,
+         'last visible opponent score '||variant||' revision '||rev);
+       end if;
+      end loop;
+      if v#>>'{state,visit}'='3' and variant='Cricket' and v#>'{state,open}'='[]' then
+       perform pg_temp.assert_darts(v#>'{state,cards,0,marks}'='[3,1,0,0,0,0,0]' and v#>>'{state,cards,0,score}'='20'
+        and v#>>'{state,cards,1,score}'='0','S20 T20 S19 survives reply');
+      end if;
+     end if;
     end loop;
     old_id:=d;prev_req:=req;prev_cmd:=cmd;prev_rev:=rev;prev_user:=who;
    end if;
@@ -186,6 +235,17 @@ begin
    else
     perform pg_temp.assert_darts((select count(*)=2 and sum(amount)=0 and bool_and(amount=case profile_id when expected then 9 else -9 end)
      from public.player_transactions where source_game_id=gid and transaction_type='SessionResult'),'net account posting');
+    if check_scores then
+     select e.id into strict event_id from private.delayed_current_review_events e where e.child_id=d and e.kind='child';
+     foreach viewer in array array[first_id,second_id] loop
+      perform pg_temp.dart_actor(viewer);
+      perform public.delayed_review_ack(event_id);
+      perform public.delayed_review_ack(event_id);
+      lobby:=public.delayed_home(gid)#>'{lineup,0}';
+      perform pg_temp.assert_darts(lobby->'scores'=jsonb_build_object(first_id,v#>'{state,cards,0,score}',second_id,v#>'{state,cards,1,score}')
+        and lobby->'scores'=public.delayed_match_record(gid,d)#>'{home,lineup,0,scores}','final scores and record');
+     end loop;
+    end if;
    end if;
   end loop;
  end loop;

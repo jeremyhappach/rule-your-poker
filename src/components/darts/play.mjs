@@ -98,17 +98,28 @@ export function score(state) {
   const previous=!state.open.length && visit.length && !state.result && !state.waiting
   const marks = c=>c.marks.map(m=>'<b>'+['·','╱','×','⊗'][m]+'</b>').join('')
   const row = cricket ? '<div class="marks"><small>Marks</small>'+targets.map(n=>'<em>'+(n===25?'Bull':n)+'</em>').join('')+
-    '<small>You</small>'+marks(card)+(rival ? '<small>Rival</small>'+marks(rival) : '')+'</div>' : ''
+    '<small data-player="me"></small>'+marks(card)+(rival ? '<small data-player="other"></small>'+marks(rival) : '')+'</div>' : ''
   const slots = colors.map((color,i)=>{
     const dart=visit[i]
     const value=dart && (dart.bust ? 'Bust' : cricket ?
       (dart.change ? '+'+dart.change : dart.marks ? ['','╱','×','⊗'][dart.marks] : '') : tally(dart))
     return '<span><i style="background:'+color+'"></i>'+(dart ? [dart.hit.label,value].filter(Boolean).join(' · ') : '–')+'</span>'
   }).join('')
-  const visitNumber = (state.result || state.waiting) && visit.length ? visit[0].visit : card.visit
-  ui.el('score').innerHTML = '<div class="readout"><button id="variant">'+variant+' ▾</button>'+
+  const visitNumber = state.replay?.[0]?.visit ?? ((state.result || state.waiting) && visit.length ? visit[0].visit : card.visit)
+  const visitLabel = 'Visit '+Math.max(1,visitNumber)
+  const points = (side,value)=>'<div><small data-player="'+side+'"></small><strong>'+value+'</strong></div>'
+  const readout = cricket && rival ?
+    '<div class="readout cricket-match">'+points('me',card.score)+
+    '<button id="variant" disabled>Cricket<small>'+visitLabel+'</small></button>'+points('other',rival.score)+'</div>' :
+    '<div class="readout"><button id="variant">'+variant+' ▾</button>'+
     '<div><strong>'+card.score+'</strong><small>'+(cricket?'points':'left')+'</small></div>'+
-    '<aside>Visit '+Math.max(1,visitNumber)+'<br>'+(rival ? 'Rival '+rival.score : 'Dart '+(state.result?visit.length:card.thrown+1)+'/3')+'</aside></div>'+
-    row+'<div class="slots">'+(previous ? '<small>Last</small>' : '')+slots+'</div>'
+    '<aside>'+visitLabel+'<br>'+(rival ? '<span data-player="other"></span> '+rival.score : 'Dart '+(state.result?visit.length:card.thrown+1)+'/3')+'</aside></div>'
+  const score=ui.el('score')
+  score.innerHTML=readout+row+'<div class="slots">'+(previous ? '<small>Last</small>' : '')+slots+'</div>'
+  for(const label of score.querySelectorAll('[data-player]')){
+    const name=label.dataset.player==='me' ? state.playerName || 'You' : state.opponentName || 'Opponent'
+    label.textContent=name
+    label.title=name
+  }
   ui.el('variant').onclick=()=>ui.choose()
 }

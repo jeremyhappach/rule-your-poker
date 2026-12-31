@@ -1,3 +1,23 @@
+# Bullseye · Async scores and Cricket scoreboard · December 31, 2026 · owner smoke pending
+
+Match Home and completed records now read each player's saved Bullseye card
+by account ID. Cricket shows points. 301 and 501 show the remaining score.
+Open opponent visits stay at the opening score. An unreviewed visit shows
+Pending beside the previous revealed score, or a dash until the first OK.
+Unviewed final results remain masked. No throws, marks, rules or balances changed.
+
+The [migration](../../supabase/migrations/20261231190154_bullseye_async_scores.sql)
+was installed as `20261231190356`. The [rollback proof](../../dev/darts/money-proof.mjs)
+passed before and after installation with `--scores --candidate` and
+`--scores --installed`. The [browser test](../../dev/darts/scores-browser.mjs)
+covers replay interruption, OK, re-entry, long names and five screen sizes.
+
+On a phone, review S20, T20, S19 against an empty card. Check equal named
+scores of 0–20, closed 20 and one mark on 19 for the thrower. Tap OK, exit
+to Match Home and reload. Verify 0–20 and reopen to confirm the marks persist.
+The same visit from a fresh 301 or 501 leaves 202 or 402 for the thrower.
+Checkpoint `bullseye-async-scores-20261231`.
+
 # Frolf · Saved releases and disc control · December 31, 2026 · owner smoke pending
 
 A completed throw now survives a closed tab on the same device. Reopening

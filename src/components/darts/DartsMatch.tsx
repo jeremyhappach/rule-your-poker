@@ -7,9 +7,10 @@ import {platformAudio} from '@/lib/audio/platformAudio';
 import {mountThrows} from '../arcadeThrows/surface.mjs';
 import '../arcadeThrows/throws.css';
 
+type MatchPlayer={id:string;name:string};
 type MatchView={id:string;seq:number;variant:string;matchId?:string;stake?:number;waiting:boolean;paused:boolean;result:string|null;
- card:{score:number};rival:{score:number};table?:unknown};
-type Props={id:string;userId:string;matchId?:string;onView:(v:MatchView)=>void;onPresented:(v:MatchView)=>void;onExit?:()=>void};
+ card:{score:number};rival:{score:number};table?:{players:{userId:string;name:string}[]}};
+type Props={id:string;userId:string;matchId?:string;players?:MatchPlayer[];onView:(v:MatchView)=>void;onPresented:(v:MatchView)=>void;onExit?:()=>void};
 
 export function DartsBoard(props:Props){
  const {id,userId,matchId}=props;
@@ -21,7 +22,9 @@ export function DartsBoard(props:Props){
   const request=async(cmd:Record<string,unknown>)=>{
    const v=await arcadeRequest<MatchView>({...cmd,game:'darts',multiplayer:true,id,mode});
    if(v.id!==id||v.matchId!==matchId)throw Error('Match changed. Reopen Bullseye.');
-   return v;
+   // Async profiles use the account ID. Live table IDs identify seats instead.
+   const players=matchId?current.current.players:v.table?.players.map(p=>({id:p.userId,name:p.name}));
+   return {...v,playerName:players?.find(p=>p.id===userId)?.name,opponentName:players?.find(p=>p.id!==userId)?.name};
   };
   const unmount=mountThrows(node.current!,{game:'darts',runId:id,userId,request,platformAudio,
    exit:()=>current.current.onExit?.(),setFormat:()=>{},setVersion:()=>{},fast:()=>false,
@@ -41,14 +44,14 @@ export function DartsBoard(props:Props){
  return <div className="throw-surface" ref={node}/>;
 }
 
-export default function AsyncDarts({childId,matchId,userId}:{childId:string;matchId:string;userId:string}){
+export default function AsyncDarts({childId,matchId,userId,players}:{childId:string;matchId:string;userId:string;players:MatchPlayer[]}){
  const [view,setView]=useState<MatchView>();
  const navigate=useNavigate(),home='/delayed/'+matchId;
  const leave=()=>navigate(home,{replace:true});
  return <main className="arcade-run" data-shell-presentation-mode="fullscreen">
   <FullscreenGameShell className="throw-shell" title="Bullseye" description={view?view.variant+' · $'+view.stake:''}
    activeTab="cards" setActiveTab={()=>{}} panel={null} navigation={<Link to={home}>Match home</Link>}>
-   <DartsBoard id={childId} {...{userId,matchId}} onView={setView} onPresented={v=>{if(v.waiting||v.result)leave();}} onExit={leave}/>
+   <DartsBoard id={childId} {...{userId,matchId,players}} onView={setView} onPresented={v=>{if(v.waiting||v.result)leave();}} onExit={leave}/>
   </FullscreenGameShell>
  </main>;
 }

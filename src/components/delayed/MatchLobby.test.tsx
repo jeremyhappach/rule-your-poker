@@ -18,6 +18,23 @@ import Delayed from '@/pages/Delayed';
 import {installBrowserMedia} from '@/test/browserMedia';
 const mount=()=>render(<MemoryRouter initialEntries={['/delayed/match']}><Routes><Route path='/delayed/:matchId' element={<Delayed/>}/></Routes></MemoryRouter>);
 const flush=async()=>act(async()=>{await Promise.resolve();await Promise.resolve();});
+it.each([
+ ['Cricket','me',0,20],['Cricket','other',0,20],['301','me',301,202],['501','me',501,402],
+] as const)('shows the saved Bullseye %s scores with %s first',async(variant,viewer,me,other)=>{
+ mock.user=viewer;
+ mock.home.lineup=[{...mock.home.lineup[3],game:'darts',config:{variant},scores:{other,me}}];
+ mount();await flush();
+ const rows=screen.getByLabelText('Game scores').querySelectorAll('[data-player-id]');
+ expect(Array.from(rows,row=>[row.querySelector('span')?.textContent,row.querySelector('strong')?.textContent]))
+  .toEqual(viewer==='me'?[['Hap',String(me)],['mcru81',String(other)]]:[['mcru81',String(other)],['Hap',String(me)]]);
+});
+it('keeps a pending Bullseye visit hidden until review and still allows Take Turn',async()=>{
+ mock.home.lineup=[{...mock.home.lineup[3],game:'darts',config:{variant:'Cricket'},scores:{me:0,other:null},pendingResults:{other:1}}];
+ mount();await flush();
+ expect(screen.getByText('Pending')).toBeTruthy();
+ expect(screen.getByLabelText('Game scores').querySelector('[data-player-id="other"] strong')?.textContent).toBe('—');
+ expect(screen.getByRole('link',{name:'Take Turn'})).toBeTruthy();
+});
 it.each(['run21','tri-towers','quintzee','boxdrop','take-two','crib-lab','chucky-showdown','mega-card-golf'])('shows existing progress slots as completed rounds for new %s',async game=>{
  mock.home.policyVersion='delayed/sealed/1';mock.home.lineup=[{...mock.home.lineup[3],game,actor:'other',flowVersion:'delayed/sealed/1',playable:true,round:1,completedRounds:{me:0,other:1},pendingResults:{other:1}}];
  mount();await flush();expect(screen.getByText('0 rounds completed')).toBeTruthy();expect(screen.getByText('1 round completed')).toBeTruthy();expect(screen.getByRole('link',{name:'Play Round 1'})).toBeTruthy();expect(screen.getByText('Result sealed')).toBeTruthy();
