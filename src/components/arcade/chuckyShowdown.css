@@ -119,6 +119,7 @@
 .cs-v2 .cs-decisions button,.cs-v2 .cs-levels button,.cs-v2 .cs-bank{background:var(--cs-walnut);border:1px solid var(--cs-brass);box-shadow:inset 0 0 0 2px #d5ac6733,0 3px 4px #0008;border-radius:9px;color:var(--cs-cream)}
 .cs-v2 .cs-decisions button{min-height:max(44px,7.5cqh);padding:3px 2px}
 .cs-v2 .cs-decisions b{font:bold clamp(22px,min(7cqw,4.8cqh),36px)/1.1 Georgia,serif;text-shadow:0 2px 2px #000}
+.cs-v2 .cs-decisions .cs-fold-label{font-size:min(6.7cqw,clamp(22px,4.8cqh,36px));white-space:nowrap}
 .cs-v2 .cs-decisions small{font-size:clamp(9px,2.6cqw,14px);color:var(--cs-cream)}
 .cs-v2 .cs-levels{margin-top:min(1.2cqh,9px)}
 .cs-v2 .cs-levels button{min-height:max(48px,8cqh)}

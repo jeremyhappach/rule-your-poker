@@ -4,7 +4,7 @@ export async function smokeV2({page,actor,c,origin,out,errors,act,phase,button})
  const bonus=[100,250,500,800,1250,2000,3000],sounds=()=>page.evaluate(()=>window.audioEvents);
  const level=(n,left=2)=>'Level '+n+', '+bonus[n-1]+' points, '+left+' uses remaining';
  const challenge=async(n,left=2)=>{await phase('fold_stay').waitFor();await act('STAY (Choose Chucky level after reveal)');await phase('choose').waitFor();await act(level(n,left));};
- const fold=async(n)=>{await phase('fold_stay').waitFor();await act(n===1?'FOLD (Bank Total)':'FOLD ('+n+' remaining)');};
+ const fold=async(n)=>{await phase('fold_stay').waitFor();await act(n===1?'Fold (Bank)':'Fold ('+n+')');};
  await page.goto(origin+'/arcade/chucky-showdown');await button('Play').click();
  for(const n of [1,6,7]){await challenge(n);await phase('win').waitFor();await page.waitForFunction(()=>window.audioEvents.some(id=>id.includes(':win:')&&id.endsWith(':count')));}
  assert.equal((await sounds()).filter(id=>/^palette:chucky(Win|Six|Seven):/.test(id)).length,0);

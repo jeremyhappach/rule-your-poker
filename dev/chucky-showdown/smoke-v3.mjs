@@ -33,12 +33,12 @@ export async function smokeV2({page,actor,c,origin,out,errors,act,phase,button})
  await page.reload();await phase('win').waitFor();assert.deepEqual(wins(await sounds()),[],'restored win is silent');
  await page.getByRole('heading',{name:'Chucky Showdown',exact:true}).click();
  await phase('fold_stay').waitFor();
- await act('FOLD (3 remaining)');await phase('fold').waitFor();
+ await act('Fold (3)');await phase('fold').waitFor();
  await page.locator('[data-folding=true]').waitFor();await page.screenshot({path:out+'/v3-fold.png'});
  await phase('fold_stay').waitFor();assert.equal((await sounds()).filter(id=>id.startsWith('palette:chuckyFold:')).length,1);
  await page.reload();await phase('fold_stay').waitFor();assert.equal((await sounds()).filter(id=>id.startsWith('palette:chuckyFold:')).length,0);
  await button('Mute sounds').click();const muted=(await sounds()).length;
- await act('FOLD (2 remaining)');await phase('fold_stay').waitFor();
+ await act('Fold (2)');await phase('fold_stay').waitFor();
  await act('STAY (Choose Chucky level after reveal)');await phase('choose').waitFor();await act(level(6,1));await phase('win').waitFor();
  assert.equal((await sounds()).length,muted,'mute suppresses fold and special win');
  await button('Unmute sounds').click();assert.equal((await sounds()).length,muted,'unmute does not replay result');

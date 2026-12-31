@@ -162,7 +162,7 @@ export function ChuckyRoundTable({v,game,userId,competitive=false,onPresentation
         {s.phase==='crack'&&announced&&<p className="cs-hand-label">{handAnnouncement(s)}</p>}
         {s.phase==='fold_stay'&&<ChuckyLevelAvailability uses={s.uses}/>}
         {s.phase==='fold_stay'&&<div className="cs-decisions">
-          <button disabled={!canAct} onClick={()=>game.act('fold')}><b>FOLD</b> <small>{s.folds===1?'Bank Total':s.folds+' remaining'}</small></button>
+          <button disabled={!canAct} onClick={()=>game.act('fold')}><b className="cs-fold-label">Fold ({s.folds===1?'Bank':s.folds})</b></button>
           <button disabled={!canAct} onClick={()=>game.act('stay')}><b>STAY</b> <small>Choose level after reveal</small></button></div>}
         {(s.phase==='choose'||s.phase==='showdown')&&<div className="cs-levels">{s.uses.map((uses,i)=><button key={i} disabled={!canAct||uses===0}
           data-done={!uses} data-selected={(game.choice?.level??s.level)===i+1} onClick={()=>game.act('press',i+1)}

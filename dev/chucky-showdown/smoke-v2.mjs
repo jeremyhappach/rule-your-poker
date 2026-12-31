@@ -5,7 +5,7 @@ export async function smokeV2({page,actor,c,origin,out,errors,log,act,phase,butt
   const samples=[],played=[];
   const mode=name=>c.query("select set_config('app.showdown_cards',$1,true)",[name]);
   const sounds=()=>page.evaluate(()=>window.audioEvents);
-  const fold=n=>n===1?'FOLD (Bank Total)':'FOLD ('+n+' remaining)';
+  const fold=n=>n===1?'Fold (Bank)':'Fold ('+n+')';
   const stay=()=>act('STAY (Choose Chucky level after reveal)');
   const level=(n,left)=>'Level '+n+', '+n*100+' points, '+left+' uses remaining';
   async function layout(width,height,label){

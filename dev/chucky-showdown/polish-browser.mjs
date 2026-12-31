@@ -36,6 +36,17 @@ try{
   const timer=page.locator('.compact-gameplay-header meter[aria-label="Decision time remaining"]');
   assert.equal(await timer.count(),1);assert.equal(await page.locator('.compact-gameplay-header .cs-cracks').count(),1);
   const fold=await measure();assert.equal(fold.dots,0);assert.deepEqual(fold.overflow,[]);assert.ok(fold.player.y>=fold.choice.bottom-1);
+  const initialButton=await page.getByRole('button',{name:'Fold (2)',exact:true}).boundingBox();
+  for(const [folds,name] of [[3,'Fold (3)'],[2,'Fold (2)'],[1,'Fold (Bank)']]){
+   await fixture({folds});
+   const button=page.getByRole('button',{name,exact:true});
+   await button.waitFor();
+   assert.deepEqual(await button.boundingBox(),initialButton);
+   const label=button.locator('b');
+   assert.equal(await label.innerText(),name);
+   assert.ok(await label.evaluate(el=>el.scrollWidth<=el.clientWidth&&el.clientHeight<=Math.ceil(parseFloat(getComputedStyle(el).lineHeight))));
+   assert.deepEqual((await measure()).player,fold.player);
+  }
   await page.screenshot({path:`${out}/${width}-fold.png`});
   await page.getByRole('button',{name:/^STAY/}).click();await page.locator('[data-phase=choose]').waitFor();await page.waitForTimeout(550);
   const choose=await measure();assert.equal(choose.dots,0);assert.equal(await timer.count(),1);assert.deepEqual(choose.overflow,[]);assert.ok(Math.abs(fold.player.y-choose.player.y)<1);assert.ok(Math.abs(fold.community.y-choose.community.y)<1);

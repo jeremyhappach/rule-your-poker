@@ -18,8 +18,15 @@
 .tri-gameplay-top .tri-high-run{align-self:start;justify-self:end;height:clamp(2.75rem,10cqw,4rem);padding:0;color:#173477;text-shadow:0 1px #d9f3ff}
 .tri-shared-board .tri-tableau-space{align-items:center}.tri-scene .tri-shared-board .tri-tableau{width:min(100%,calc(100cqh * 1.55));aspect-ratio:2;height:auto;max-height:100%}
 .tri-scene .tri-castle{overflow:visible;border-radius:0;background:none}.tri-scene .tri-castle img{height:105%;top:-5%}
-.tri-scene .tri-dot-clock{min-height:1rem;color:#fff;gap:0}.tri-scene .tri-dot-clock small{background:#123b35d9;padding:0 .5rem;border-radius:1rem;color:#fff;font-size:.65rem}
-.tri-scene .tri-dot-clock[data-intro=true]{visibility:hidden}.tri-scene .tri-dots{background:#123b35e8;box-shadow:inset 0 0 0 1px #e2eb8a99;padding:.3rem .4rem;width:98%}
+/* Allow for a two-line Arcade bonus title and the Ready prompt at its natural width. */
+.tri-scene .compact-gameplay-round>span{min-block-size:2lh;align-content:center}
+.tri-start-hint{display:grid}
+.tri-start-hint::before{content:attr(data-prompt);visibility:hidden}
+.tri-start-hint::before,.tri-start-hint>span{grid-area:1/1}
+/* Live uses the dot strip below the cards. Reserve its maximum dot and padding. */
+.tri-scene .tri-dot-clock{--dot-padding:.3rem;min-height:calc(.75rem + 2 * var(--dot-padding));flex-direction:row;justify-content:center;color:#fff;gap:0}
+.tri-scene .tri-dot-clock small{flex:none;background:#123b35d9;padding:0 .5rem;border-radius:1rem;color:#fff;font-size:.65rem}
+.tri-scene .tri-dot-clock[data-intro=true]{visibility:hidden}.tri-scene .tri-dots{background:#123b35e8;box-shadow:inset 0 0 0 1px #e2eb8a99;padding:var(--dot-padding) .4rem;width:98%}
 .tri-scene .tri-shared-board .tri-deck-row{background:linear-gradient(#28bdd6,#075f82);border:2px solid #d8cf70;border-radius:1.1rem;box-shadow:inset 0 0 0 3px #56d1da99,0 2px 5px #19392070;width:min(98%,35rem);padding:.5rem .7rem;max-height:9rem;min-height:5rem;gap:.6rem;grid-template-columns:1.2fr 1fr 1fr}
 .tri-scene .tri-run>strong{color:#fff6ae;text-shadow:0 1px #163846;font-size:clamp(.7rem,2.7cqw,1rem)}.tri-scene .tri-run output{color:#ffe66a;text-shadow:0 2px #28556a}
 .tri-scene .tri-shared-board .tri-stock-count{inset:0 auto auto 0;min-width:1.9em;height:1.9em;font-size:clamp(1.15rem,4.5cqw,1.9rem);z-index:2}
@@ -31,7 +38,7 @@
  .tri-score-pill{padding:.1rem .4rem}.tri-score-pill>strong{font-size:1.1rem}.tri-score-cell>.tri-balance{font-size:.55rem}
  .tri-scene .tri-shared-board .tri-tableau{width:min(94%,calc(100cqh * 2.9));height:100%;aspect-ratio:auto}.tri-scene .tri-shared-board .tri-card{top:calc(16% + var(--y)*11%);height:51%}.tri-castle img{object-fit:contain}
  .tri-scene .tri-shared-board .tri-deck-row{flex-basis:26%;min-height:3.5rem;width:min(60%,30rem);padding:.2rem .65rem;gap:.8rem}.tri-scene .tri-run{flex-direction:row;gap:.5rem}.tri-scene .tri-run output{font-size:1.8rem}.tri-scene .tri-shared-board .tri-stock-count{font-size:.9rem}
- .tri-scene .tri-dots{width:90%}.tri-scene .tri-dot-clock{flex-direction:row}
+ .tri-scene .tri-dots{width:90%}
 }
 @media(prefers-reduced-motion:reduce){.tri-score-pill{transform:none!important;transition:none;will-change:auto}}
 .tri-upcard-flip{width:100%;height:100%;display:flex;align-items:center;justify-content:center;transition:transform 70ms linear}

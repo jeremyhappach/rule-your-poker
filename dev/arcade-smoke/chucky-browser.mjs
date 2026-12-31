@@ -109,7 +109,7 @@ try{
     await page.getByRole('button',{name:/STAY/}).click();await phase('choose').waitFor();const after=await page.locator('.cs-player .cs-slot').first().boundingBox();assert.ok(Math.abs(before.y-after.y)<1,JSON.stringify({before,after}));
     await page.getByRole('button',{name:'Level 1, 100 points, 2 uses remaining',exact:true}).click();await phase('win').waitFor();await phase('fold_stay').waitFor();
     for(let n=3;n>=1;n--){
-      await page.getByRole('button',{name:/FOLD/}).click();await phase('fold').waitFor();const started=Date.now();assert.equal(await page.locator('.cs-player .cs-slot').count(),0);assert.equal(await page.locator('.cs-community .cs-slot').count(),4);await page.screenshot({path:out+'/rabbit-'+n+'.png'});
+      await page.getByRole('button',{name:/^Fold \(/}).click();await phase('fold').waitFor();const started=Date.now();assert.equal(await page.locator('.cs-player .cs-slot').count(),0);assert.equal(await page.locator('.cs-community .cs-slot').count(),4);await page.screenshot({path:out+'/rabbit-'+n+'.png'});
       await page.waitForTimeout(2200);assert.ok(await phase('fold').count());assert.equal(await page.locator('.cs-player .cs-slot').count(),0);
       if(n===1){await phase('round_over').waitFor();assert.ok(Date.now()-started>=2800);assert.equal(await page.locator('.cs-player .cs-slot').count(),0);await page.waitForTimeout(600);assert.equal(await page.locator('.cs-player .cs-slot').count(),0);await page.screenshot({path:out+'/last-fold-count.png'});}
       else await phase('fold_stay').waitFor();

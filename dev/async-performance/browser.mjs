@@ -145,7 +145,7 @@ async function run(game){
     }
    }else{
     let pressed=false;
-    for(let i=0;i<1800&&page.url().includes('/play/');i++){const stay=page.getByRole('button',{name:/^STAY/}),fold=page.getByRole('button',{name:/^FOLD/}),level=page.locator('.cs-levels button:not([disabled])').first();if(pressed&&await fold.count()&&await fold.isEnabled())await fold.click();else if(await stay.count()&&await stay.isEnabled())await stay.click();else if(await level.count()){await level.click();pressed=true;}else await page.waitForTimeout(100);}
+    for(let i=0;i<1800&&page.url().includes('/play/');i++){const stay=page.getByRole('button',{name:/^STAY/}),fold=page.getByRole('button',{name:/^Fold \(/}),level=page.locator('.cs-levels button:not([disabled])').first();if(pressed&&await fold.count()&&await fold.isEnabled())await fold.click();else if(await stay.count()&&await stay.isEnabled())await stay.click();else if(await level.count()){await level.click();pressed=true;}else await page.waitForTimeout(100);}
    }
    await page.waitForFunction(()=>!location.pathname.includes('/play/')||[...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='Skip'),null,{timeout:35000});
    if(page.url().includes('/play/'))await page.getByRole('button',{name:'Skip',exact:true}).click();

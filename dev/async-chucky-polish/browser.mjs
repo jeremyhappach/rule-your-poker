@@ -65,7 +65,7 @@ try{
   console.log('Checking '+mode+' '+(final?'final':'regular')+' fold');
   await p.goto(origin+'/fixture/'+mode+'?token='+token,{waitUntil:'domcontentloaded'});await p.locator('.cs-table[data-phase=fold_stay]').waitFor();
   const initial=await p.locator('.cs-player .cs-card').evaluateAll(es=>es.map(e=>e.getAttribute('aria-label')));
-  const box=await p.locator('.cs-player .cs-cards').boundingBox();await p.getByRole('button',{name:/FOLD/}).click();await p.locator('.cs-table[data-phase=fold]').waitFor();
+  const box=await p.locator('.cs-player .cs-cards').boundingBox();await p.getByRole('button',{name:/^Fold \(/}).click();await p.locator('.cs-table[data-phase=fold]').waitFor();
   assert.equal(await p.locator('.cs-player .cs-card').count(),4);assert.equal(await p.locator('.cs-dealer .cs-card').count(),0);
   assert.deepEqual(await p.locator('.cs-player .cs-card').evaluateAll(es=>es.map(e=>e.getAttribute('aria-label'))),initial);
   assert.equal(await p.locator('.cs-community .cs-card[aria-label="Face-down card"]').count(),0);

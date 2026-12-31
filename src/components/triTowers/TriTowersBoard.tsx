@@ -72,7 +72,9 @@ export function TriTowersBoard({asyncCapture=false,captureRequestId,pendingStock
  const displayRemaining=sequencing?result!.timeBonus/v.rules.timePerSecond*1000*(1-sequence!.timerProgress):modern&&v.phase==='stage_complete'?motion.drainRemaining:remaining,dots=dotClock(displayRemaining,full);
  const dealing=modern&&v.phase==='intro',dealElapsed=(v.rules.roundIntroMs??2500)-remaining;
  const deal=(index:number|'stock'|'upcard')=>dealing&&!motion.reduced?triDealProgress(dealElapsed,index):1;
- const clickStart=v.rules.version==='tri-towers/5'&&(v.phase==='intro'||v.phase==='ready');
+ const startsOnDraw=v.rules.version==='tri-towers/5';
+ const clickStart=startsOnDraw&&(v.phase==='intro'||v.phase==='ready');
+ const startPrompt=startsOnDraw?'Tap deck to start':'Ready';
  const [opening,setOpening]=useState<string|null>(null);
  const openingVisible=opening===roundKey&&clickStart;
  const displayStock=stockShown+(clickStart&&!openingVisible?1:0);
@@ -109,7 +111,11 @@ export function TriTowersBoard({asyncCapture=false,captureRequestId,pendingStock
  return <div ref={root} onPointerCancelCapture={capturing?cancelTriCaptureInput:undefined} onPointerDownCapture={capturing?e=>triCaptureInputEvent(e,'pointer'):undefined} onClickCapture={capturing?e=>triCaptureInputEvent(e,'click'):undefined} className="tri-shared-board" data-round-key={roundKey} data-stage-result={result?.id} data-dealing={dealing} data-result-elapsed={result?.elapsed}>
   {compact&&<>
    <GameplayHeaderSlot slot="own">{own&&<TriScorePill item={own} root={root} fraction={own.active?pillFraction:0} value={displayScore(own)}/>}</GameplayHeaderSlot>
-   <GameplayHeaderSlot slot="detail">{v.phase==='ready'?(paused?'Paused':clickStart?'Tap deck to start':'Ready'):null}</GameplayHeaderSlot>
+   <GameplayHeaderSlot slot="detail">
+    <span className="tri-start-hint" data-prompt={startPrompt}>
+     <span>{v.phase==='ready'?(paused?'Paused':startPrompt):null}</span>
+    </span>
+   </GameplayHeaderSlot>
    <GameplayHeaderSlot slot="clock"><GameplayTimeBar remaining={displayRemaining}
     full={v.phase==='ready'?v.rules.readyMs:v.phase==='intro'?v.rules.roundIntroMs??2500:full}
     label={v.phase==='ready'?'Time to start':v.phase==='intro'?'Time to round start':'Round time remaining'}/></GameplayHeaderSlot>

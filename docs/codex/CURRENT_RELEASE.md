@@ -1,3 +1,19 @@
+# Tri-Towers and Chucky Showdown · December 31, 2026 · Owner smoke pending
+
+Tri-Towers reserves space for the Ready prompt, wrapped Arcade bonus title
+and Live timer from the first deal. The existing Take Score slot stays in
+place. Chucky Showdown now shows `Fold (3)`, `Fold (2)` and `Fold (Bank)`
+in the main label using the remaining folds from the current hand.
+Timing, scoring, banking and action permissions are unchanged.
+
+Full validation, 202 focused tests and the production build passed. Local
+browser checks covered 54 Tri-Towers rounds and 63 Chucky label and tap
+cases in Arcade, Async and Live at phone, iPad and desktop sizes.
+On a phone, watch the towers and deck during Ready, first draw, play,
+Take Score and the next deal. In Chucky, check that all three labels fit
+on one line and the last fold banks the round.
+Checkpoint `tri-towers-chucky-layout-20261231`.
+
 # Kids Corner · Frolf, Bowling and Bullseye · December 31, 2026 · owner smoke pending
 
 The six-game picker opens the existing solo Arcade screens and saved games
