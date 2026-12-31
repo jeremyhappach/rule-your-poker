@@ -8,8 +8,8 @@ import {sectors} from '../../src/lib/darts/board.mjs'
 
 import * as originalDarts from '../../src/lib/darts/rules.mjs'
 import * as originalBowling from '../../src/lib/bowling/rules.mjs'
-const migration=readdirSync('supabase/migrations').find(f=>f.endsWith('_arcade_throw_precision.sql'))
-const candidate=migration?'supabase/migrations/'+migration:'test-results/arcade_throw_precision.sql'
+const migration=readdirSync('supabase/migrations').find(f=>f.endsWith('_bullseye_height_lock.sql'))
+const candidate=migration?'supabase/migrations/'+migration:'test-results/bullseye_height_lock.sql'
 const player=uuid()
 const cases=[]
 async function capture(game,variant,inputs,score,legacy=false) {
@@ -19,8 +19,9 @@ async function capture(game,variant,inputs,score,legacy=false) {
     assert.equal(name,'arcade_throw_step')
     if(args.p_op==='state')return row
     calls.push(args)
-    row={id:row?.id??uuid(),game,user_id:player,ruleset:row?.ruleset??args.p_state.ruleset??game+'/1',state:args.p_state,
-      status:args.p_state.complete?'completed':'active',revision:row?row.revision+1:0}
+    const state=args.p_op==='height'?{...row.state,heightLock:args.p_input}:args.p_state
+    row={id:row?.id??uuid(),game,user_id:player,ruleset:row?.ruleset??state.ruleset??game+'/1',state,
+      status:state.complete?'completed':'active',revision:row?row.revision+1:0}
     return row
   }
   if(legacy){
@@ -28,8 +29,12 @@ async function capture(game,variant,inputs,score,legacy=false) {
     await rpc('arcade_throw_step',{p_op:'start',p_request:uuid(),p_input:{variant},
       p_state:{variant,card:original.start(variant),open:[],last:[],complete:false}})
   }else await arcadeThrows(rpc,player,{op:'start',requestId:uuid(),game,variant,controls:2})
-  for (const [seq,input] of inputs.entries()) {
-    await arcadeThrows(rpc,player,{op:'throw',requestId:uuid(),game,id:row.id,seq,input,controls:2})
+  for (const input of inputs) {
+    if(game==='darts'&&!legacy){
+      const {horizontalMs,...lock}=input
+      await arcadeThrows(rpc,player,{op:'height',requestId:uuid(),game,id:row.id,seq:row.revision,input:lock,controls:2})
+    }
+    await arcadeThrows(rpc,player,{op:'throw',requestId:uuid(),game,id:row.id,seq:row.revision,input,controls:2})
   }
   assert.equal(row.status,'completed')
   assert.equal(row.ruleset,game+(legacy?'/1':'/2'))
@@ -53,13 +58,14 @@ await capture('darts','501',[...Array(7).fill(dart(20)),dart(19),dart(12,166)],9
 await capture('darts','301',[...Array(4).fill(dart(20)),dart(11,70),dart(20,182),dart(25,0)],7)
 await capture('darts','Cricket',[...[20,19,18,17,16,15].map(n=>dart(n)),dart(25,0),dart(20,10)],8)
 
-console.log(`begin;
+export const arcadeProof=`begin;
 set local statement_timeout='25s';
 ${process.argv.includes('--candidate')?readFileSync(candidate,'utf8'):''}
 do $proof$
 declare
   a uuid:='${player}'; b uuid:=gen_random_uuid(); who uuid;
   item jsonb; cmd jsonb; r jsonb; board jsonb; rid uuid; prior uuid;
+  locked jsonb; lock_id uuid; lock_rev bigint;
   g text; v text; req uuid; n int; rejected boolean; total int:=0;
   fn regprocedure:='public.arcade_throw_step(uuid,text,text,uuid,uuid,bigint,jsonb,jsonb)'::regprocedure;
 begin
@@ -96,7 +102,39 @@ begin
         if not rejected then raise exception 'wrong owner';end if;
         continue;
       end if;
-      if n=0 then
+      if cmd->>'p_op'='height' then
+        locked:=cmd->'p_input';lock_id:=req;lock_rev:=n;
+        if n=0 then
+          begin
+            perform public.arcade_throw_step(a,g,'throw',rid,gen_random_uuid(),n,locked||'{"horizontalMs":0}',null);
+            raise exception 'unlocked throw';
+          exception when others then if sqlerrm<>'arcade:invalid_action' then raise;end if;end;
+          begin
+            perform public.arcade_throw_step(b,g,'height',rid,gen_random_uuid(),n,locked,null);
+            raise exception 'wrong height owner';
+          exception when others then if sqlerrm<>'arcade:not_found' then raise;end if;end;
+        end if;
+        board:=r;
+        r:=public.arcade_throw_step(a,g,'height',rid,req,n,locked,null);
+        if r#>'{state,heightLock}' is distinct from locked or r#>'{state,card}' is distinct from board#>'{state,card}'
+          or r->'score' is distinct from board->'score' or (r->>'revision')::int<>n+1
+          or r is distinct from public.arcade_throw_step(a,g,'height',rid,req,n,locked,null)
+          or r is distinct from public.arcade_throw_step(a,g,'state',rid,null,null,null,null)
+          then raise exception 'height recovery';end if;
+        n:=n+1;
+        begin
+          perform public.arcade_throw_step(a,g,'height',rid,gen_random_uuid(),n,locked||'{"verticalMs":10}',null);
+          raise exception 'relock';
+        exception when others then if sqlerrm<>'arcade:invalid_action' then raise;end if;end;
+        continue;
+      end if;
+      if item->>'version'='darts/2' then
+        begin
+          perform public.arcade_throw_step(a,g,'throw',rid,gen_random_uuid(),n,(cmd->'p_input')||'{"verticalMs":0}',cmd->'p_state');
+          raise exception 'height replacement';
+        exception when others then if sqlerrm<>'arcade:invalid_action' then raise;end if;end;
+      end if;
+      if n=0 or (item->>'version'='darts/2' and n=1) then
         rejected:=false;
         begin
           perform public.arcade_throw_step(a,g,'throw',rid,gen_random_uuid(),n,cmd->'p_input',
@@ -113,6 +151,9 @@ begin
           exists(select from private.arcade_command_receipts where user_id=a and request_id=req) then raise exception 'partial result';end if;
       end if;
       r:=public.arcade_throw_step(a,g,'throw',rid,req,n,cmd->'p_input',cmd->'p_state');
+      if item->>'version'='darts/2' and (r#>'{state,heightLock}' is not null
+        or r is distinct from public.arcade_throw_step(a,g,'height',rid,lock_id,lock_rev,locked,null))
+        then raise exception 'late lock replay';end if;
       if r is distinct from public.arcade_throw_step(a,g,'throw',rid,req,n,cmd->'p_input',cmd->'p_state')
         or r is distinct from public.arcade_throw_step(a,g,'state',rid,null,null,null,null)
         or (r->>'revision')::int<>n+1 then raise exception 'replay or reconnect';end if;
@@ -147,4 +188,5 @@ end $proof$;
 rollback;
 select 'passed' as throws_proof, (select count(*) from auth.users where id='${player}') as remaining_users,
   (select count(*) from private.arcade_rulesets where id in ('darts/2','bowling/2') and enabled) as installed,
-  (select max(version) from supabase_migrations.schema_migrations where name='arcade_throw_precision') as migration;`)
+  (select max(version) from supabase_migrations.schema_migrations where name='bullseye_height_lock') as migration;`
+if(import.meta.main)console.log(arcadeProof)

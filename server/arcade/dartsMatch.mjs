@@ -1,4 +1,4 @@
-import {deliver, start, version, winner} from '../../src/lib/darts/precision.mjs'
+import {deliver, lockHeight, lockedInput, start, version, winner} from '../../src/lib/darts/precision.mjs'
 
 const uuid=value=>typeof value==='string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value)
 function check(ok){ if(!ok)throw Error('arcade:invalid_action') }
@@ -7,15 +7,18 @@ function check(ok){ if(!ok)throw Error('arcade:invalid_action') }
 // computed hit, participant, award, or replay from the request.
 export async function dartsMatch(rpc,actor,body){
   const {op,id,mode,requestId,seq,input}=body
-  check(uuid(id)&&uuid(actor)&&['live','async'].includes(mode)&&['state','throw','review'].includes(op))
+  check(uuid(id)&&uuid(actor)&&['live','async'].includes(mode)&&['state','height','throw','review'].includes(op))
   check(Object.keys(body).every(k=>['game','multiplayer','presentationVersion','mode','id','op','requestId','seq','input'].includes(k)))
   const call=(command,params={})=>rpc('darts_step',{p_id:id,p_actor:actor,p_mode:mode,p_op:command,...params})
   const cards=s=>s.cards.map(card=>card??start(s.rules.variant))
-  let row=await call('state')
+  // Save the first tap in one round trip. The RPC checks actor, turn and revision.
+  if(op!=='state')check(uuid(requestId)&&Number.isSafeInteger(seq)&&seq>=0)
+  let row=op==='height'
+    ?await call(op,{p_revision:seq,p_request:requestId,p_input:lockHeight(input)})
+    :await call('state')
   const state=row.state
   check(state.id===id&&state.mode===mode&&state.rules.version===version&&state.users[row.side]===actor)
-  if(op!=='state'){
-    check(uuid(requestId)&&Number.isSafeInteger(seq)&&seq>=0)
+  if(op==='throw'||op==='review'){
     let play=null
     if(op==='throw'){
       check(input&&typeof input==='object'&&!Array.isArray(input))
@@ -23,7 +26,7 @@ export async function dartsMatch(rpc,actor,body){
       if(seq===row.revision){
         check(!row.paused&&!row.outcome&&state.phase==='play'&&state.turn===row.side&&!state.review)
         const pair=cards(state)
-        play=deliver(state.rules.variant,pair[row.side],pair[1-row.side],input)
+        play=deliver(state.rules.variant,pair[row.side],pair[1-row.side],lockedInput(state.heightLock,input))
         pair[row.side]=play.card
         check(play.shot.finish===(winner(state.rules.variant,pair)===row.side))
       }
@@ -41,6 +44,7 @@ export async function dartsMatch(rpc,actor,body){
   const review=ours&&s.review&&!final
   const pair=cards(s)
   return {id,seq:revision,version,variant:s.rules.variant,card:pair[side],rival:pair[1-side],
+    heightLock:ours&&!final?s.heightLock:undefined,
     visit:s.visit,open:ours?s.open:[],last:!ours||final?s.last:[],replay:review?s.last:null,
     waiting:!ours&&!final,paused,deadline,table,matchId,stake,delivery,
     result:final?(final.winner===actor?'You won':final.winner?'Opponent won':'Tie'):null,

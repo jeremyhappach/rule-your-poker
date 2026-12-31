@@ -62,7 +62,8 @@ export function reset(state) {
     const rows=[[card.visit-1,'Visits'],[card.darts,'Darts'],stat]
     ui.el('results').innerHTML=rows.map(([value,name])=>'<div><b>'+value+'</b>'+name+'</div>').join('')
   }
-  if (currentRun !== state.id) move(0,-103)
+  if (state.heightLock) move(state.heightLock.x,state.heightLock.y)
+  else if (currentRun !== state.id) move(0,-103)
   currentRun=state.id
 }
 export function mount(api) {

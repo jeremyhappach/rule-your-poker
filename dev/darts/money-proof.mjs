@@ -28,12 +28,22 @@ export function throwsFor(variant){
  assert.equal(winner(variant,cards),0)
  return {variant,cmds}
 }
-export const migration='supabase/migrations/20261226182034_bullseye_links_real_money.sql'
+export const migration='supabase/migrations/20261231152145_bullseye_height_lock.sql'
 export function proof(candidate){
  const cases=['301','501','Cricket'].map(throwsFor)
  return ['begin;', "set local lock_timeout='1500ms';set local statement_timeout='30s';",
   candidate?readFileSync(migration,'utf8'):'',
-  linksProof(),readFileSync('supabase/hill-country/darts-money-rollback.sql','utf8').replace('DART_CASES',JSON.stringify(cases)),
+  process.argv.includes('--height')?'':linksProof(),readFileSync('supabase/hill-country/darts-money-rollback.sql','utf8').replace('DART_CASES',JSON.stringify(cases)),
   "rollback; select 'PASS' as links_and_darts, to_regprocedure('public.darts_step(uuid,text,uuid,text,bigint,uuid,jsonb,jsonb)') is not null as installed, (select count(*) from public.profiles where username like 'Darts proof %' or username like 'Links proof %') as proof_users;"].join('\n')
 }
-if(process.argv.includes('--candidate')||process.argv.includes('--installed'))console.log(proof(process.argv.includes('--candidate')))
+if(import.meta.main){
+ const candidate=process.argv.includes('--candidate')
+ const sql=proof(candidate)
+ if(process.argv.includes('--height')){
+  const {arcadeProof}=await import('../arcade-throws/proof.mjs')
+  // Use one transaction for the candidate, both money modes and nonfinancial Arcade.
+  console.log(sql.slice(0,sql.lastIndexOf('rollback;'))+
+   arcadeProof.slice(arcadeProof.indexOf('do $proof$'),arcadeProof.indexOf('rollback;'))+
+   "rollback;select 'PASS' as bullseye_height,(select count(*) from public.profiles where username like 'Darts proof %' or username like 'Throws proof %') as proof_users,to_regprocedure('private.darts_height_input(jsonb)') is not null as installed;")
+ }else console.log(sql)
+}

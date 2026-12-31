@@ -3,12 +3,13 @@
 import {createServer} from 'vite'
 import {chromium,devices} from '@playwright/test'
 import assert from 'node:assert/strict'
+import {heightAt} from '../../src/lib/darts/precision.mjs'
 export async function checkHandoff({start,play,left,right,a,b}){
  const vite=await createServer({server:{host:'127.0.0.1',port:4391,strictPort:true,open:false},logLevel:'error'})
  await vite.listen()
  const browser=await chromium.launch({channel:'msedge',headless:true})
  try{
-  for(const mode of ['async','live']){
+  for(const mode of ['async','live','arcade']){
    const {first,d}=await start(mode)
    const second=first===a?b:a
    const errors=[],wakes=new Map()
@@ -21,9 +22,9 @@ export async function checkHandoff({start,play,left,right,a,b}){
       <meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}#root{display:grid;place-items:center;position:absolute;inset:0}</style><div id="root"></div>
       <script type="module">
        import {mountThrows} from '/src/components/arcadeThrows/surface.mjs'
-       mountThrows(document.getElementById('root'),{game:'darts',runId:'${d}',userId:'${who}',request:window.request,fast:()=>false,
+       mountThrows(document.getElementById('root'),{game:'darts',runId:'${d}',userId:'${who}',request:async cmd=>{window.saved=await window.request(cmd);return window.saved},fast:()=>false,
         setVersion(){},setFormat(){},exit(){},platformAudio:{request(){}},
-        match:{async:${mode==='async'},subscribe(fn){window.wake=fn},snapshot(s){window.saved=s},presented(){}}})
+        match:${mode==='arcade'?'null':`{async:${mode==='async'},subscribe(fn){window.wake=fn},snapshot(){},presented(){}}`}})
       </script>`}))
     await p.goto('http://127.0.0.1:4391/money-fixture')
     wakes.set(who,()=>p.evaluate(()=>window.wake()))
@@ -35,7 +36,68 @@ export async function checkHandoff({start,play,left,right,a,b}){
    const throwOne=async p=>{
     for(const name of ['Start throw','Lock Height','Lock Aim and Throw'])await p.getByRole('button',{name,exact:true}).tap()
    }
-   for(let i=0;i<3;i++){
+   const button=name=>firstPage.getByRole('button',{name,exact:true})
+   await button('Start throw').waitFor()
+   const url=firstPage.url()
+   await firstPage.locator('#scene').tap({position:{x:165,y:175}})
+   await button('Start throw').tap()
+   // Lose the acknowledgement after commit, then recover from an ordinary read.
+   await firstPage.evaluate(()=>{
+    const request=window.request
+    window.request=async cmd=>{
+     const reply=await request(cmd)
+     if(cmd.op==='height'){
+      window.committed=reply.heightLock
+      throw Error('Connection lost')
+     }
+     return reply
+    }
+   })
+   await button('Lock Height').tap()
+   await button('Reload saved game').tap()
+   const aim=button('Lock Aim and Throw')
+   await aim.waitFor()
+   const saved=()=>firstPage.evaluate(()=>window.saved)
+   const {heightLock,seq}=await saved()
+   assert.deepEqual(heightLock,await firstPage.evaluate(()=>window.committed))
+   assert.ok(Number.isInteger(heightLock.verticalMs))
+   assert.notEqual(heightLock.x,0)
+   await firstPage.goto('about:blank')
+   await firstPage.goto(url)
+   for(const action of ['return','reload','background','reconnect']){
+    if(action==='reload')await firstPage.reload()
+    if(action==='background')await firstPage.evaluate(()=>{
+     Object.defineProperty(document,'hidden',{configurable:true,value:true})
+     document.dispatchEvent(new Event('visibilitychange'))
+     delete document.hidden
+     document.dispatchEvent(new Event('visibilitychange'))
+    })
+    if(action==='reconnect'){
+     if(mode==='live')await firstPage.evaluate(()=>window.wake())
+     else await firstPage.goto(url)
+    }
+    await aim.waitFor()
+    const restored=await saved()
+    assert.deepEqual(restored.heightLock,heightLock)
+    assert.equal(restored.seq,seq)
+    assert.equal(restored.card.darts,0)
+    assert.equal(await button('Lock Height').count(),0)
+   }
+   await aim.tap()
+   await firstPage.waitForFunction(()=>window.saved.card.darts===1)
+   const landed=await saved()
+   assert.equal(landed.delivery.y,heightAt(heightLock.verticalMs,heightLock.y))
+   assert.equal(landed.heightLock,undefined)
+   await button('Start throw').waitFor()
+   console.log('PASS',mode,'lost reply, return, reload, background, reconnect, same height and next dart',landed.delivery.y)
+   if(mode==='arcade'){
+    await button('Start throw').tap()
+    await button('Lock Height').waitFor()
+    assert.deepEqual(errors,[])
+    await firstPage.close()
+    continue
+   }
+   for(let i=1;i<3;i++){
     await throwOne(firstPage)
     await firstPage.waitForFunction(n=>window.saved.card.darts===n,i+1)
     const action=firstPage.locator('#action')

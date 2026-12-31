@@ -29,6 +29,7 @@ do $test$
 declare a uuid:=gen_random_uuid();b uuid:=gen_random_uuid();bad uuid:=gen_random_uuid();who uuid;
  kind text; variant text; vectors jsonb; cmd jsonb; gid uuid; x uuid;y uuid;d uuid; offer jsonb; v jsonb; other jsonb;
  deadline timestamptz; rev bigint; req uuid; op text; failed boolean; first_id uuid; second_id uuid; expected uuid;
+ height_cmd jsonb; lock_req uuid; prior jsonb;
  m private.hill_matches; expire boolean; old_id uuid; prev_req uuid; prev_rev bigint; prev_cmd jsonb; prev_user uuid;
 begin
  perform pg_temp.assert_darts(not has_function_privilege('authenticated','public.darts_step(uuid,text,uuid,text,bigint,uuid,jsonb,jsonb)','execute')
@@ -92,6 +93,8 @@ begin
    expected:=first_id;
    if expire then
     expected:=second_id;
+    perform pg_temp.dart_call(first_id,kind,d,'height',(v->>'revision')::bigint,gen_random_uuid(),
+      '{"input":{"x":0,"y":0,"verticalMs":0}}');
     if kind='live' then
      update public.games set pending_session_end=true where id=gid;
      update private.hill_matches set due_ms=0 where id=d;
@@ -115,6 +118,38 @@ begin
      -- Advance only these synthetic clocks to accommodate the two lock inputs.
      if kind='live' then update private.hill_matches set due_ms=due_ms-4000,state=state-'lastAt' where id=d;
      else update private.delayed_children set available_at=available_at-interval '4 seconds',state=state-'lastAt' where id=d;end if;
+     if op='throw' then
+      height_cmd:=jsonb_build_object('input',(cmd->'input')-'horizontalMs');
+      lock_req:=gen_random_uuid();
+      prior:=pg_temp.dart_call(who,kind,d,'state',null,null,null);
+      begin
+       perform pg_temp.dart_call(who,kind,d,'throw',rev,gen_random_uuid(),cmd);
+       raise exception 'throw without lock';
+      exception when others then if sqlerrm<>'darts:invalid_throw' then raise;end if;end;
+      begin
+       perform pg_temp.dart_call(case who when first_id then second_id else first_id end,kind,d,'height',rev,gen_random_uuid(),height_cmd);
+       raise exception 'opponent lock';
+      exception when others then if sqlerrm<>'darts:stale' then raise;end if;end;
+      v:=pg_temp.dart_call(who,kind,d,'height',rev,lock_req,height_cmd);
+      other:=pg_temp.dart_call(who,kind,d,'height',rev,lock_req,height_cmd);
+      perform pg_temp.assert_darts((v->>'revision')::bigint=rev+1 and v->'state'=other->'state'
+       and v->'deadline'=prior->'deadline' and (v->'state')-'heightLock'=prior->'state'
+       and v#>'{state,heightLock}'=height_cmd->'input'
+       and v->'state'=pg_temp.dart_call(who,kind,d,'state',null,null,null)->'state','lock and reconnect');
+      begin
+       perform pg_temp.dart_call(who,kind,d,'height',rev,lock_req,jsonb_set(height_cmd,'{input,verticalMs}','1'));
+       raise exception 'conflicting retry';
+      exception when others then if sqlerrm<>'darts:conflict' then raise;end if;end;
+      rev:=rev+1;
+      begin
+       perform pg_temp.dart_call(who,kind,d,'height',rev,gen_random_uuid(),jsonb_set(height_cmd,'{input,verticalMs}','1'));
+       raise exception 'relock';
+      exception when others then if sqlerrm<>'darts:invalid_height' then raise;end if;end;
+      begin
+       perform pg_temp.dart_call(who,kind,d,'throw',rev,gen_random_uuid(),jsonb_set(cmd,'{input,verticalMs}','1'));
+       raise exception 'replacement height';
+      exception when others then if sqlerrm<>'darts:invalid_throw' then raise;end if;end;
+     end if;
      if cmd#>>'{play,shot,finish}'='true' then
       perform set_config('darts.failure','yes',true);failed:=false;
       begin perform pg_temp.dart_call(who,kind,d,op,rev,req,cmd);
@@ -127,6 +162,10 @@ begin
        and not exists(select from public.session_player_snapshots where game_id=gid),'atomic rollback');
      end if;
      v:=pg_temp.dart_call(who,kind,d,op,rev,req,cmd);
+     if op='throw' then
+      other:=pg_temp.dart_call(who,kind,d,'height',rev-1,lock_req,height_cmd);
+      perform pg_temp.assert_darts(v#>'{state,heightLock}' is null and other->'state'=v->'state','lock consumed once');
+     end if;
      other:=pg_temp.dart_call(who,kind,d,op,rev,req,cmd);
      perform pg_temp.assert_darts(other->'revision'=v->'revision' and v->'state'=other->'state','duplicate');
     end loop;

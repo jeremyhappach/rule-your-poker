@@ -14,10 +14,26 @@ function axis(ms,pass,aim){
 }
 export const heightAt=(ms,y)=>axis(ms,1040,y)
 export const lineAt=(ms,x)=>axis(ms,940,x)
+// The sight chooses both sweep directions. Persist it at the first lock.
+export function lockHeight(input){
+  const {x,y,verticalMs}=input??{}
+  if (![x,y,verticalMs].every(Number.isSafeInteger) || Object.keys(input).length!==3
+    || Math.hypot(x,y)>189 || verticalMs<0) throw Error('Invalid throw')
+  return {x,y,verticalMs}
+}
+
+// The final request echoes the lock for exact receipt retries. Only horizontal
+// timing is new. Derive the actual throw from the saved sight and height.
+export function lockedInput(lock,input){
+  if(!lock || !input || Object.keys(input).length!==4 || input.x!==lock.x ||
+    input.y!==lock.y || input.verticalMs!==lock.verticalMs) throw Error('arcade:stale_action')
+  return {...lock,horizontalMs:input.horizontalMs}
+}
+
 export function land(input){
-  const {x,y,verticalMs,horizontalMs}=input
-  if (Object.keys(input).length!==4 || ![x,y,verticalMs,horizontalMs].every(Number.isSafeInteger)
-    || Math.hypot(x,y)>189 || Math.min(verticalMs,horizontalMs)<0) throw Error('Invalid throw')
+  const {horizontalMs,...sight}=input
+  const {x,y,verticalMs}=lockHeight(sight)
+  if (!Number.isSafeInteger(horizontalMs) || horizontalMs<0) throw Error('Invalid throw')
   const px=lineAt(horizontalMs,x),py=heightAt(verticalMs,y)
   return {x:px,y:py,hit:hitAt(px,py)}
 }

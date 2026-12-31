@@ -1,3 +1,24 @@
+# Bullseye · Saved throw height · December 31, 2026 · owner smoke pending
+
+Live, Async and Arcade now save the sight and height on Lock Height. The
+thrower resumes at Lock Aim and Throw after reopening or reconnecting.
+Only the horizontal timing remains open. Saving height advances the revision
+without consuming a dart, changing the score or extending the visit.
+The existing darts/2 rules, legacy Arcade controls and settlement are unchanged.
+
+[Migration](../../supabase/migrations/20261231152145_bullseye_height_lock.sql) and
+[rollback proof](../../dev/darts/money-proof.mjs) cover both multiplayer
+modes and solo Arcade. Run the generator with `--height --candidate` before
+installation and `--height --installed` afterward. Independent connections
+proved only one competing lock wins. The [touch test](../../dev/darts/money-browser.mjs)
+also checks a lost reply, re-entry, reload, backgrounding, the exact landing
+height, a fresh next dart and opponent replay.
+
+On a phone, lock an off-center height and leave before throwing. Reopen,
+reload and confirm the same line stays fixed. Finish the throw and check
+that the next dart offers a new height. Refresh any tab opened before release.
+Checkpoint `bullseye-height-lock-release-20261231`.
+
 # Frolf and P-Town Links · Incomplete meters · December 31, 2026 · iPhone smoke pending
 
 Letting Power or Accuracy expire leaves the lie, shot history and score

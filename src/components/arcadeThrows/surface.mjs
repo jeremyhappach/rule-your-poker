@@ -119,6 +119,11 @@ export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,s
       }
     }
     el('controls').inert=!!state.result
+    if(axes && state.heightLock && !state.result){
+      if(document.hidden){button('Connecting…',true);return}
+      input={...state.heightLock}
+      return startStep(2)
+    }
     label(state.result?surface.summary(state):surface.hint(state))
     button(state.result?'View results':surface.button)
     draw()
@@ -199,13 +204,20 @@ export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,s
     else {
       painted=gauge.lock(t)
       input[steps[step-1].field]=painted
+      if(axes && step===1){
+        // Only enter horizontal aim once this exact dart is saved.
+        return send({op:'height',seq:state.seq,input,requestId:crypto.randomUUID()})
+      }
     }
-    const next=steps[step]
-    if(!next){
+    if(!steps[step]){
       draw()
       return send({op:'throw',seq:state.seq,input,requestId:crypto.randomUUID()})
     }
-    step++
+    startStep(step+1)
+  }
+  function startStep(index){
+    step=index
+    const next=steps[step-1]
     el('timing').hidden=axes
     el('aim').hidden=true
     label(next.prompt??'')
@@ -226,9 +238,13 @@ export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,s
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden && !loading && (step||film)){
       if(match){cancelAnimationFrame(frame);film=null;resetMeter()}
+      else if(axes && step)resetMeter()
       else ready()
     }
     if(!document.hidden && !loading && !film && !step)void send({op:'state'})
+  },{signal})
+  window.addEventListener('pageshow',event=>{
+    if(event.persisted && axes && !loading && !film)void send({op:'state'})
   },{signal})
   match?.subscribe(()=>{
     if(signal.aborted||document.hidden)return

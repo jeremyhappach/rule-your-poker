@@ -44,13 +44,34 @@ export function session(){
       run.status='abandoned'
       return current(run)
     }
-    requireValid(op==='state'||op==='throw')
+    requireValid(op==='state'||op==='throw'||(op==='height'&&game==='darts'))
     if(run.status==='abandoned')return current(run)
     const base={id,grant:run.grant}
     const throwing=op==='throw'
     const key=throwing?requestId.replaceAll('-',''):undefined
-    const state=store.request(throwing?{...base,op,key,seq,input:cmd.input}:{...base,op:'read'})
-    run.seq=state.seq
+    if(op==='height'){
+      const height=darts.lockHeight(cmd.input)
+      if(requestId!==run.lockId){
+        requireValid(!run.heightLock && seq===run.seq && run.status==='active')
+        run.heightLock=height
+        run.lockId=requestId
+        run.seq++
+      }
+    }
+    const twoStage=game==='darts'
+    const repeated=throwing && key===run.lastKey
+    if(throwing && twoStage && !repeated){
+      requireValid(seq===run.seq)
+      darts.lockedInput(run.heightLock,cmd.input)
+    }
+    // Practice stores deliveries only. A two-stage run also counts its height saves.
+    const ordinal=twoStage?(seq-1)/2:seq
+    const state=store.request(throwing?{...base,op,key,seq:ordinal,input:cmd.input}:{...base,op:'read'})
+    if(throwing && !repeated){
+      run.lastKey=key
+      run.heightLock=undefined
+    }
+    run.seq=twoStage?state.seq*2+Number(!!run.heightLock):state.seq
     if(state.result&&!run.result){
       const score=game==='bowling'?state.card.total:state.card.darts
       const previous=[...runs.values()].filter(r=>r.result && r.variant===run.variant)
@@ -60,7 +81,7 @@ export function session(){
     }
     const event=(state.open.length?state.open:state.last)?.at(-1)
     const compact=events=>events?.map(({frames,...shot})=>shot)??[]
-    return {...current(run),version:state.version,result:state.result,card:state.card,
+    return {...current(run),heightLock:run.heightLock,version:state.version,result:state.result,card:state.card,
       open:compact(state.open),last:compact(state.last),
       delivery:throwing&&event?.key===key?{...event,key:requestId}:undefined}
   }

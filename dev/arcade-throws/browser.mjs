@@ -34,7 +34,7 @@ async function rpc(name,a){
       rows:result?[{rank:1,self:true,name:'Player',score:result.score}]:[],enabled:true}
   }
   if(a.p_op==='state')return row
-  const state=a.p_state
+  const state=a.p_op==='height'?{...row.state,heightLock:a.p_input}:a.p_state
   const saved={id:row?.id??randomUUID(),game:a.p_game,user_id:a.p_actor,ruleset:row?.ruleset??(legacy?a.p_game+'/1':state.ruleset),
     revision:row?row.revision+1:0,status:state.complete?'completed':'active',state,score:state.card.darts??state.card.total}
   records.set(saved.id,saved)
@@ -134,6 +134,7 @@ try{
       }else{
         await p.waitForTimeout(520+Math.abs(y)*520/196-11+(number%5)*2)
         await press()
+        await expect(action).toHaveText('Lock Aim and Throw')
         await p.waitForTimeout(470+Math.abs(x)*470/196-11+(number%5)*2)
       }
       await press()

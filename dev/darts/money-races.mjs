@@ -3,6 +3,7 @@ import {randomUUID as id} from 'node:crypto'
 import {pathToFileURL} from 'node:url'
 import assert from 'node:assert/strict'
 import {dartsMatch} from '../../server/arcade/dartsMatch.mjs'
+import {arcadeThrows} from '../../server/arcade/throws.mjs'
 import {throwsFor} from './money-proof.mjs'
 const {default:pg}=await import(pathToFileURL(process.env.PTOWN_LOCAL_PG))
 const database=process.env.LINKS_TEST_DB
@@ -12,6 +13,13 @@ const [db,left,right]=clients
 const sql=async(q,p)=>(await db.query(q,p)).rows[0]
 const a=id(),b=id()
 function play(c,actor,mode,d,cmd){
+ if(mode==='arcade'){
+  return arcadeThrows(async(name,p)=>{
+   assert.equal(name,'arcade_throw_step')
+   const params=['p_actor','p_game','p_op','p_run','p_request','p_revision','p_input','p_state'].map(k=>p[k]??null)
+   return (await c.query('select public.arcade_throw_step($1,$2,$3,$4,$5,$6,$7,$8) v',params)).rows[0].v
+  },actor,{game:'darts',controls:2,id:d,...cmd})
+ }
  return dartsMatch(async(name,p)=>{
   assert.equal(name,'darts_step')
   const params=['p_actor','p_mode','p_id','p_op','p_revision','p_request','p_input','p_play'].map(k=>p[k]??null)
@@ -20,6 +28,10 @@ function play(c,actor,mode,d,cmd){
 }
 async function start(mode){
  await sql("select set_config('request.jwt.claim.sub',$1,false)",[a])
+ if(mode==='arcade'){
+  const {id:d}=await play(left,a,mode,null,{op:'start',variant:'301',requestId:id()})
+  return {first:a,d}
+ }
  if(mode==='live'){
   const gid=id(),x=id(),y=id()
   await sql("update private.game_recovery_dispatch_state set last_completed_at=clock_timestamp(),last_outcome='completed' where singleton")
@@ -46,7 +58,23 @@ try{
  }
  await Promise.all(clients.map((c,i)=>c.query("select set_config('request.jwt.claim.role',$1,false)",[i?'service_role':'authenticated'])))
  if(process.argv.includes('--browser'))await (await import('./money-browser.mjs')).checkHandoff({start,play,left,right,a,b})
- else for(const mode of ['live','async']){
+ else {
+  for(const mode of ['live','async','arcade']){
+   const {first,d}=await start(mode)
+   const {seq}=await play(left,first,mode,d,{op:'state'})
+   const locks=[0,1].map(verticalMs=>({op:'height',seq,requestId:id(),input:{x:1,y:-1,verticalMs}}))
+   const results=await Promise.allSettled([left,right].map((c,i)=>play(c,first,mode,d,locks[i])))
+   const winner=results.findIndex(r=>r.status==='fulfilled')
+   assert.equal(results.filter(r=>r.status==='fulfilled').length,1)
+   const view=await play(left,first,mode,d,{op:'state'})
+   assert.equal(view.seq,seq+1)
+   assert.deepEqual(view.heightLock,locks[winner].input)
+   assert.equal(view.card.darts,0)
+   await assert.rejects(play(right,first,mode,d,{...locks[1-winner],seq:view.seq}))
+   if(mode!=='arcade')assert.equal((await play(right,first===a?b:a,mode,d,{op:'state'})).heightLock,undefined)
+   console.log('PASS',mode,'one of two competing heights committed')
+  }
+  for(const mode of ['live','async']){
   for(const timeout of [false,true]){
    const {gid,d,first}=await start(mode)
    const users=first===a?[a,b]:[b,a]
@@ -61,7 +89,19 @@ try{
      if(review)assert.equal(view.replay.length,3)
      await sql(mode==='live'?"update private.hill_matches set due_ms=due_ms-4000,state=state-'lastAt' where id=$1":
       "update private.delayed_children set available_at=available_at-interval '4 seconds',state=state-'lastAt' where id=$1",[d])
-     const cmd={op:review?'review':'throw',seq:view.seq,requestId:id(),input}
+     let seq=view.seq
+     if(!review){
+      const {horizontalMs,...height}=input
+      const lock={op:'height',seq,requestId:id(),input:height}
+      const saved=await Promise.all([left,right].map(c=>play(c,user,mode,d,lock)))
+      for(const s of saved){
+       assert.equal(s.seq,seq+1)
+       assert.deepEqual(s.heightLock,JSON.parse(JSON.stringify(height))) // JSON normalizes -0
+       assert.deepEqual(s.card,view.card)
+      }
+      seq++
+     }
+     const cmd={op:review?'review':'throw',seq,requestId:id(),input}
      const copies=await Promise.all([left,right].map(c=>play(c,user,mode,d,cmd)))
      for(const copy of copies){
       assert.equal(copy.seq,copies[0].seq)
@@ -82,5 +122,6 @@ try{
    assert.deepEqual([balances,batches,results,snapshots,accounts],[[-9,9],1,1,[-9,9],mode==='async'?[-9,9]:null])
    console.log('PASS',mode,timeout?'concurrent expiry':'duplicate final delivery',balances)
   }
+ }
  }
 }finally{await Promise.all(clients.map(c=>c.end()))}
