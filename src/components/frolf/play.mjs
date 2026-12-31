@@ -26,7 +26,7 @@ const $=id=>root.getElementById(id)??host?.tools?.querySelector('#'+id)
 const exit=host?.exit
 const dialog=root.querySelector('dialog')
 const registry=new AbortController()
-const audio=sound($('audioBtn'),registry.signal)
+const audio=sound($('audioBtn'),registry.signal,root)
 const angleName=n=>n<0?'Hyzer':n>0?'Anhyzer':'Straight'
 const label=d=>discFor(field,d).name
 let bag=originalBag,bagIds=starterBag,offered=false,editing=false,bagStatus='',locked=false
@@ -693,10 +693,6 @@ function present(data,cmd){
     pin=field.pin;par=field.par
     root.querySelector('.hole').textContent=String(field.number).padStart(2,'0')
     root.querySelector('.course small').textContent=(field.inventory?'Bradley Park ’98':card.data?'Bradley Park':'Timber Hollow')+' · Par '+par
-    if(field.course===lower.key){
-      root.addEventListener('pointerdown',audio.unlock,{signal:registry.signal,capture:true})
-      root.addEventListener('keydown',audio.unlock,{signal:registry.signal,capture:true})
-    }
     render=createView($('game'),$('guide'),field,registry.signal,audio)
   }
   if(modern(field)){

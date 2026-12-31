@@ -1,3 +1,19 @@
+# Frolf · Touch audio startup · December 30, 2026 · iPhone smoke pending
+
+Jeremy reported no sound, including throws, in Async on the iPhone app.
+Frolf now retries its audio output on touch release and click, primes it
+during that gesture and recovers on foreground entry. Its speaker reflects
+a running output, and an explicit mute survives app and hole changes.
+The existing Frolf preference, flight timing, saved shots, rules and course
+revision are unchanged.
+
+[Recovery tests](../../dev/frolf/sound.test.mjs) cover touch-down rejection,
+mute, interruption, resume and disposal. In a local Async browser test with
+playback restricted until release, the original output stayed silent and
+the revised output produced audio during the flyover, throw and landing.
+On iPhone, open an Async hole, confirm sound after a tap, switch apps and
+return, then check the next throw and both speaker states.
+
 # Frolf · Bradley Park Lower 855 · December 30, 2026 · Owner smoke pending
 
 Revision 855 has 18 holes, par 54 and 6,560 feet tee to basket. New Bradley
