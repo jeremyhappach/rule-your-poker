@@ -23,6 +23,7 @@ mkdirSync(out,{recursive:true})
 const logs=[],errors=[]
 p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
 const records=new Map()
+const balance=process.argv.includes('--balance')
 const legacy=process.argv.includes('--original')
 async function rpc(name,a){
   assert.equal(name,'arcade_throw_step')
@@ -53,6 +54,7 @@ const screen=name=>p.screenshot({path:out+'/'+name+'.png'})
 try{
   await p.goto('http://127.0.0.1:5293/dev/arcade-throws/',{waitUntil:'domcontentloaded',timeout:90000})
   const tiles=p.locator('.midnight-arcade-tile')
+  if(!balance){
   await expect(tiles).toHaveCount(21,{timeout:30000})
   for(const [width,height] of [[320,568],[390,844],[430,932]]){
     await p.setViewportSize({width,height})
@@ -75,13 +77,17 @@ try{
     }))))
     await screen('lobby-'+width)
   }
+  }
   await p.setViewportSize({width:390,height:844})
   for(const [game,name,launch] of [['bowling','P-Town Roll','Start bowling'],['darts','Bullseye','Play Cricket']]){
+    if(balance&&game!=='bowling')continue
     await p.getByRole('link',{name:name+' leaderboard'}).tap()
     if(game==='darts')await p.getByRole('button',{name:'Cricket',exact:true}).tap()
     await expect(p.getByText('Be the first to finish a game.')).toBeVisible()
-    await p.getByRole('link',{name:'View original scores'}).tap()
-    await p.getByRole('link',{name:'View current scores'}).tap()
+    for(const label of ['Original scores','Previous scores','Current scores']){
+      await p.getByRole('link',{name:label,exact:true}).tap()
+      await expect(p.locator('.throw-edition strong')).toHaveText(label)
+    }
     await expect(p.getByText('Current scores',{exact:true})).toBeVisible()
     await screen(game+'-board')
     await p.getByRole('button',{name:launch}).tap()
@@ -155,12 +161,12 @@ try{
     const saved=Array.from(records.values()).find(r=>r.game===game)
     assert.equal(saved.revision,number)
     assert.equal(saved.status,'completed')
-    assert.equal(saved.ruleset,game+(legacy?'/1':'/2'))
+    assert.equal(saved.ruleset,game+(legacy?'/1':'/3'))
     await expect(p.getByText(legacy?'Original scores':'Current scores',{exact:true})).toBeVisible()
     await expect(p.locator('.arcade-result strong')).toHaveText(saved.score+(game==='bowling'?' points':' darts'))
     await screen(game+'-result')
     await p.getByRole('link',{name:'Arcade',exact:true}).tap()
-    await expect(tiles).toHaveCount(21)
+    if(!balance)await expect(tiles).toHaveCount(21)
     console.log(name,number,'deliveries, score',saved.score)
   }
   assert.deepEqual(errors,[])

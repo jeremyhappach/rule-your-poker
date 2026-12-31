@@ -42,7 +42,7 @@ function setLine(field,value) {
 }
 let currentRun
 export function reset(state) {
-  extended=state.version==='bowling/2'
+  extended=state.version==='bowling/2'||state.version==='bowling/3'
   const end=state.result || state.waiting
   ui.el('aim').hidden=!!end
   ui.el('results').hidden=!end

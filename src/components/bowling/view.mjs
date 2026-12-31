@@ -92,7 +92,7 @@ export function camera(w,h,travel,extended){
 export function lane(c,w,h,state,film,aim) {
   const shot=film?.shot
   const ball=shot ? filmFrame(shot,film.t) : {x:aim.start,z:0,moving:new Map()}
-  const extended=state.version==='bowling/2'
+  const extended=state.version==='bowling/2'||state.version==='bowling/3'
   const {unit,focus,follow,perspective,foul,slope}=camera(w,h,ball.z,extended)
   const center=w/2-clamp(ball.z/600)*Math.max(-12,Math.min(12,ball.x))*.003*w
   function at(x,z) {

@@ -142,12 +142,14 @@ it('requires course selection before configuring an Async Frolf invitation',asyn
  expect(button(/McNaughten.*Coming Soon/).disabled).toBe(true);
  expect(screen.queryByText('Start on')).toBeNull();
  fireEvent.click(button(/Bradley Park Lower/));
+ expect(screen.queryByRole('group',{name:'Difficulty'})).toBeNull();
  fireEvent.click(button('18'));
  fireEvent.click(button('Back'));
  ok();opponent();
  fireEvent.click(button('Send Invite'));
  fireEvent.click(button('Send Fake Money Invitation'));
  await waitFor(()=>expect(sends()).toHaveLength(1));
+ expect(sends()[0][1].p_lineup[0].config).not.toHaveProperty('difficulty');
  const {discConfig}=await import('@/lib/frolf/identity.mjs');
  expect(sends()[0][1]).toMatchObject({p_real_money:false,p_lineup:[{game:'hill-country',stake:5,config:discConfig(18,'back')}]});
 });

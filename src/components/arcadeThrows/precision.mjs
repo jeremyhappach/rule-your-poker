@@ -10,7 +10,7 @@ const locks=[
 
 export function timing(version,steps){
   if(version===dartVersion||version===timedDarts)return locks
-  if(version===bowlVersion)return [
+  if(version===bowlVersion||version==='bowling/3')return [
     {...steps[0],position:powerAt,prompt:'Lock power in the narrow teal band'},
     {...steps[1],position:hookAt,prompt:'Center for straight · Time either side for hook'},
   ]

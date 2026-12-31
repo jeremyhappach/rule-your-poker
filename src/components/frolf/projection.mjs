@@ -1,4 +1,14 @@
+import {rollerFlight} from '../../lib/frolf/discs.mjs'
+import {simulate} from '../../lib/frolf/flight.mjs'
 import {dist,feet} from '../../lib/frolf/course.mjs'
+
+// A centered, clean roll follows the actual terrain without incidental kicks.
+// This public preview never consumes the private draw for a scored release.
+export function forecast(lie,wind,input,field){
+  const roller=input.style==='roller'&&rollerFlight(field)
+  const shot=simulate(lie,wind,input,undefined,field,roller?()=>.5:undefined)
+  return roller?{...shot,optimal:'Optimal '+feet(shot.travel)+' ft'}:shot
+}
 
 // Event positions precede subsequent kicks, skips, slides and any OB relief.
 // A rising landing is measured at contact, not from the basket's elevation.

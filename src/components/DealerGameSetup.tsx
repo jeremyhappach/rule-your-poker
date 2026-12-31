@@ -1081,7 +1081,7 @@ const DealerGameSetupInner = ({
     if(gameType==='hill-country'){
       if(!links)return;
       const {course,tee,pin,side,rounds}=links;
-      Object.assign(dealerGameConfig,{course,tee,pin,side,rounds,...(links.difficulty?{difficulty:links.difficulty}:{})});
+      Object.assign(dealerGameConfig,{course,tee,pin,side,rounds});
     }
     if(gameType==='ptown-words'){
       if(!validWordsTurnSeconds(Number(wordsSeconds))){toast.error('Choose a whole-number turn duration from 30 to 3600 seconds');return;}

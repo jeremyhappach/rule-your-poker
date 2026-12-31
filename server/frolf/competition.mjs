@@ -54,12 +54,12 @@ export function beginDisc(h,c,r,now,prior){
   }else check(bag===undefined)
   return {key:r.key,at:now,club,aim:r.aim,due:now+(putt?passMs:endMs)+600}
 }
-export function throwDisc(h,c,a,r,now){
+export function throwDisc(h,c,a,r,now,draw){
   const field=discField(h),putt=isPutt(c.ball.p,a.club.disc,field,a.club.shotMode)
   const tap=putt?r.powerTap:r.accuracyTap
   check(tap<=now-a.at+600&&(!putt||r.accuracyTap==null))
   const input={...a.club,aim:a.aim,powerMs:r.powerTap,...(putt?{}:{releaseMs:r.accuracyTap})}
-  const shot=resolveThrow(c.ball.p,windOptions[0],input,field)
+  const shot=resolveThrow(c.ball.p,windOptions[0],input,field,draw)
   // Store resolved frames. Never broadcast raw timing taps to an opponent.
   const {input:ignored,...event}=shot
   return {penalty:0,...event}

@@ -270,7 +270,7 @@ export function createView(canvas,overlay,field=timberField,signal,audio){
     c.clearRect(0,0,w,h);c.lineCap='round';c.lineJoin='round'
     const marker=cam.project(add(target,[0,0,2.04]))
     const tags=[]
-    if((map||tour)&&field.roads){
+    if(map&&!tour&&field.roads){
       for(const line of [...field.roads,...field.water]){
         const points=line.map(([x,y])=>[x,y,height(x,y)+.12])
         path(c,cam,points,'#4a1921',4,[8,5])
@@ -278,11 +278,6 @@ export function createView(canvas,overlay,field=timberField,signal,audio){
       }
     }
     if(tour){
-      for(const route of tour.routes){
-        const pts=route.trace.map(q=>q.slice(1,4))
-        path(c,cam,pts,'#052e2cc9',5)
-        path(c,cam,pts,route.style==='forehand'?'#f5fc87':'#70ffe1',3,[8,5])
-      }
       const tee=cam.project([...field.tee,height(...field.tee)+.2])
       if(tee)tags.push([tee,'Tee','#f6fff7','#0b2623'])
     }else if(plan||map){
@@ -303,7 +298,7 @@ export function createView(canvas,overlay,field=timberField,signal,audio){
       }
       if(map){
         if(start)ring(c,start[0],start[1],6,'#fff')
-        if(end&&marker&&Math.hypot(end[0]-marker[0],end[1]-marker[1])>38)tags.push([end,shot.penalty?'OB +1':feet(shot.travel)+' ft',shot.penalty?'#ff957a':col,'#082921'])
+        if(end&&marker&&Math.hypot(end[0]-marker[0],end[1]-marker[1])>38)tags.push([end,shot.optimal??(shot.penalty?'OB +1':feet(shot.travel)+' ft'),shot.penalty?'#ff957a':col,'#082921'])
       }
     }
     if(!plan&&ms>=contactMs){
@@ -324,7 +319,7 @@ export function createView(canvas,overlay,field=timberField,signal,audio){
       tags.unshift([marker,'Basket · '+feet(dist(before,pin))+' ft','#ffcf50','#1f2d1c'])
     }
     const sign=cam.project([-1.83,.33,.965])
-    if(plan&&!tour){
+    if(plan&&!tour&&!shot.powerLocked){
       const hit=events.find(e=>e.kind==='tree')
       if(hit){
         const xy=cam.project(sample(trace,hit.ms).slice(0,3))

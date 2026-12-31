@@ -6,7 +6,9 @@ export const TILT_FLIGHT='bag/2'
 export const FOUR_FLIGHT='bag/3'
 export const SHAPED_FLIGHT='bag/4',SHAPED_FOUR='bag/5'
 export const SHOT_MODES='bag/6'
-export const shotModes=field=>field?.discFlight===SHOT_MODES
+export const ROLLER_FLIGHT='bag/7'
+export const rollerFlight=field=>field?.discFlight===ROLLER_FLIGHT
+export const shotModes=field=>rollerFlight(field)||field?.discFlight===SHOT_MODES
 export const shaped=field=>shotModes(field)||field?.discFlight===SHAPED_FLIGHT||field?.discFlight===SHAPED_FOUR
 export const fourThrows=field=>shotModes(field)||field?.discFlight===FOUR_FLIGHT||field?.discFlight===SHAPED_FOUR
 const hands=['backhand','forehand']

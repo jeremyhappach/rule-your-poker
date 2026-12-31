@@ -30,7 +30,7 @@ function open(mode,fault){
   scenario=fault;commands=[];now=Date.now();revision=0;offline=false
   const edge=fault==='putt-edge'||fault==='shaped'||fault==='modes',four=fault==='four'
   prior=edge?[3,3,3,3]:[]
-  config={...discConfig(edge?18:9),putt:'fixed/2',woods:'park/2',loft:'angle/1'}
+  config={...discConfig(edge?18:9),difficulty:'medium',putt:'fixed/2',woods:'park/2',loft:'angle/1'}
   const single={rounds:1,side:'front',putt:'fixed/2',loft:'angle/1'}
   if(fault==='loft')single.woods='park/2'
   if(fault==='legacy')delete single.loft
@@ -39,7 +39,8 @@ function open(mode,fault){
     delete single.loft
     config.woods=CLASSIC_WOODS
   }
-  if(four)Object.assign(config,{woods:OPEN_FAIRWAYS,discFlight:'bag/3'})
+  if(four)Object.assign(config,process.argv.includes('--balance')
+    ?{woods:LOWER_910,discFlight:'bag/7'}:{woods:OPEN_FAIRWAYS,discFlight:'bag/3'})
   if(edge)Object.assign(config,{woods:OPEN_FAIRWAYS,discFlight:fault==='shaped'?'bag/4':'bag/2'})
   if(fault==='modes')config.discFlight=SHOT_MODES
   const index=four?0:edge?4:fault==='loft'||fault==='classic'&&mode==='arcade'?1:mode==='arcade'?5:0
@@ -128,7 +129,7 @@ async function clearing(){
   const panel=page.locator('dialog.sesh[open]')
   async function tee(mode,number,woods=OPEN_FAIRWAYS,side='back',review=false){
     open(mode,review?'sesh-review':'sesh')
-    config={...discConfig(side==='back'?3:18,side),woods,putt:'fixed/2'}
+    config={...discConfig(side==='back'?3:18,side),difficulty:'medium',woods,putt:'fixed/2'}
     prior=Array(number-(side==='back'?10:1)).fill(3)
     game=create(uuid(),user,mode,bradley,0,0,now,number-1,config)
     if(mode==='live')apply(game,uuid(),{id:game.id,key:uuid(),op:'accept',join:game.invite},now)
@@ -656,9 +657,24 @@ async function modeChoice(mode,feet,approach){
   console.log('PASS',mode,feet+' ft',sent[0].club.shotMode,'with Anchor')
 }
 async function fourThrows(mode,style){
+  if(process.argv.includes('--balance'))await page.addInitScript(()=>{
+    const dash=CanvasRenderingContext2D.prototype.setLineDash
+    window.tourDashes=0
+    CanvasRenderingContext2D.prototype.setLineDash=function(pattern){
+      const tour=document.getElementById('tour')
+      if(tour&&!tour.hidden&&pattern.length)window.tourDashes++
+      return dash.call(this,pattern)
+    }
+  })
   open(mode,'four')
   await page.goto(url)
   if(mode!=='live')await text('Use bag').tap()
+  if(process.argv.includes('--balance')){
+    await at('skip').waitFor()
+    await page.clock.fastForward(800)
+    assert.equal(await page.evaluate(()=>window.tourDashes),0)
+    if(mode==='arcade')await page.screenshot({path:'test-results/clean-tour.png'})
+  }
   await tap('skip')
   await tap('discChoice')
   await page.tap('[data-disc="cheetah"]')
@@ -682,8 +698,12 @@ async function fourThrows(mode,style){
   assert.match((await at('handChoice').innerText()).toLowerCase(),new RegExp(style))
   assert.ok(await at('handChoice').evaluate(b=>b.scrollWidth<=b.clientWidth))
   await tap('explore')
-  assert.match(await at('scoutCarry').innerText(),/ft projected/)
+  if(config.discFlight==='bag/7'){
+    assert.match(await at('scoutRange').innerText(),/^Optimal \d+ ft$/)
+    assert.doesNotMatch(await at('scoutRange').innerText(),/–/)
+  }else assert.match(await at('scoutCarry').innerText(),/ft projected/)
   await tap('return')
+  if(config.discFlight==='bag/7')assert.match(await at('fullRange').innerText(),/^Optimal \d+ ft$/)
   if(mode==='arcade')await page.screenshot({path:'test-results/frolf-'+style+'.png'})
   assert.equal(commands.length,1)
   const {passMs}=timingFor(discField(game.h),'cheetah')
@@ -692,6 +712,9 @@ async function fourThrows(mode,style){
   await click()
   await page.clock.fastForward(passMs)
   await click()
+  assert.equal(await at('hint').innerText(),'Tap in teal')
+  assert.ok(await at('fullRange').isHidden())
+  assert.doesNotMatch(await at('percent').innerText(),/ft/)
   await page.clock.fastForward(Math.round(passMs*.88))
   await click()
   await page.locator('#result .telemetry').waitFor()
@@ -744,6 +767,10 @@ try{
       return route.fulfill({contentType:path.endsWith('css')?'text/css':'text/javascript',body:readFileSync(path)})
     return route.abort()
   })
+  if(process.argv.includes('--balance')){
+    for(const mode of ['arcade','async','live'])await fourThrows(mode,'roller')
+    assert.deepEqual(errors,[])
+  }else{
   await savedTees()
   await parkAudio()
   await modeChoice('arcade',51,false)
@@ -930,4 +957,5 @@ try{
     await puttEndpoint(mode,false)
   }
   assert.deepEqual(errors,[])
+  }
 }finally{await browser.close()}

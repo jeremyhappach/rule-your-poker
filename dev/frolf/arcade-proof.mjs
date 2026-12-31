@@ -21,15 +21,17 @@ const rpc=async(name,args)=>{
  if(memory){
   if(args.p_action==='lobby')return {games:saved?.state.phase==='play'?[{...saved.state,name:'Bradley Park',revision:saved.revision}]:[]}
   if(args.p_action==='create'){
-   const {difficulty,...state}=args.p_state
-   state.h.round={...state.h.round,difficulty,discFlight:'bag/1',putt:'fixed/2',loft:'angle/1'}
+   const state=args.p_state
+   assert.equal(state.difficulty,undefined)
+   // This fixture keeps the historical nine-disc bag for the stamp checks.
+   state.h.round={...state.h.round,difficulty:'medium',discFlight:'bag/1',putt:'fixed/2',loft:'angle/1'}
    saved={state,revision:0}
   }
   assert.equal(saved.state.id,args.p_run)
-  if(['commit','abandon'].includes(args.p_action)){
+  if(['commit','stroke','abandon'].includes(args.p_action)){
    assert.equal(saved.revision,args.p_revision)
    assert.equal(saved.state.phase,'play')
-   saved.state=args.p_action==='commit'?args.p_state:{...saved.state,phase:'abandoned'}
+   saved.state=args.p_action==='abandon'?{...saved.state,phase:'abandoned'}:args.p_state
    saved.revision++
   }
   return structuredClone({...saved,now:Date.now()})
@@ -146,9 +148,11 @@ try{
  assert.doesNotMatch(await header.innerText(),/Arcade/)
  assert.ok(await page.getByRole('button',{name:/McNaughten.*Coming Soon/}).isDisabled())
  assert.equal(await page.getByText('Start on',{exact:true}).count(),0)
+ assert.equal(await page.getByRole('group',{name:'Difficulty'}).count(),0)
  await page.screenshot({path:'test-results/frolf-chooser.png'})
  await bradley.tap()
  await page.getByRole('button',{name:'1',exact:true}).tap()
+ assert.equal(await page.getByRole('group',{name:'Difficulty'}).count(),0)
  await page.getByLabel('Practice hole').selectOption('6')
  await page.getByRole('button',{name:'18',exact:true}).tap()
  await page.getByRole('button',{name:'Back',exact:true}).tap()

@@ -44,13 +44,13 @@ function lobby(el:HTMLElement,open:(id:string)=>void,notice=''){
   message.textContent=e.message;retry.textContent='Reload rounds';retry.onclick=()=>lobby(el,open);
   el.append(message,retry);
  };
- const start=async({course,rounds,side='front',number=1,difficulty}:{course:string;rounds:number;side:string;number?:number;difficulty:string})=>{
+ const start=async({course,rounds,side='front',number=1}:{course:string;rounds:number;side:string;number?:number})=>{
   if(busy||![lower910.key,timber.key].includes(course))return;
   busy=true;
   el.querySelectorAll('button').forEach(b=>b.disabled=true);
   try{
    const run=await solo<Run>({op:'create',mode:'arcade',id:crypto.randomUUID(),key:crypto.randomUUID(),
-    course:course===lower910.key?BRADLEY:TIMBER,rounds,side,difficulty,tee:0,pin:0,...(rounds===1?{number}:{})});
+    course:course===lower910.key?BRADLEY:TIMBER,rounds,side,tee:0,pin:0,...(rounds===1?{number}:{})});
    if(el.isConnected)open(run.id);
   }catch(e){error(e as Error);}
  };

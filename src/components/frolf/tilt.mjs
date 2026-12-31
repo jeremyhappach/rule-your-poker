@@ -97,8 +97,8 @@ export function tiltEditor($,signal,{project,paint,finish,button,save}){
     const first=contactHint(shot,field)
     const obstructed=shot.events.some(e=>['tree','rock','wall','edge','roof'].includes(e.kind))||shot.penalty
     const end=shot.holed?'In the basket':offset?'Finishes '+Math.abs(offset)+' ft '+(offset<0?'left':'right'):'Finishes on line'
-    $('flightText').textContent=loft<0?first+' · '+feet(shot.travel)+' ft total'
-      :'Peaks '+peak+' ft above ground · '+(obstructed?first:end)
+    $('flightText').textContent=shot.optimal??(loft<0?first+' · '+feet(shot.travel)+' ft total'
+      :'Peaks '+peak+' ft above ground · '+(obstructed?first:end))
     frame=requestAnimationFrame(()=>paint(shot,0,true))
   }
   function open(){

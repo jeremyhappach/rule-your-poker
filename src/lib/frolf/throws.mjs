@@ -24,7 +24,7 @@ export function strength(ms,putt,T=passMs){
   return position(ms,T)/100
 }
 
-export function resolveThrow(lie,wind,input,field){
+export function resolveThrow(lie,wind,input,field,draw){
   const {disc,style,angle,aim,powerMs,releaseMs,loft,shotMode}=input
   check(shotModes(field)===(shotMode!==undefined))
   check(discFor(field,disc)&&Object.keys(input).every(k=>
@@ -35,7 +35,7 @@ export function resolveThrow(lie,wind,input,field){
   if(putt)check(releaseMs===undefined)
   else check(Number.isFinite(releaseMs)&&releaseMs>Math.max(powerMs,passMs)&&releaseMs<=endMs)
   const error=putt?0:clamp((position(releaseMs,passMs)-tealCenter)/12,-1,1)
-  return {...simulate(lie,wind,{disc,style,angle,loft,aim,power,error,shotMode},undefined,field),input}
+  return {...simulate(lie,wind,{disc,style,angle,loft,aim,power,error,shotMode},undefined,field,draw),input}
 }
 
 export const examples=[

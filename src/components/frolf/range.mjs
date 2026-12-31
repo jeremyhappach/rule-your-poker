@@ -1,6 +1,6 @@
 import {throwStyles,profile,FOUR_FLIGHT} from '../../lib/frolf/discs.mjs'
 import {ADJUSTABLE_LOFT} from '../../lib/frolf/identity.mjs'
-import {simulate} from '../../lib/frolf/flight.mjs'
+import {forecast} from './projection.mjs'
 
 export const scenes={
   fairway:'Flat grass',tree:'Clear a 45 ft tree',turn:'Tomahawk turnover',skip:'Low skip',
@@ -39,8 +39,8 @@ export function comparison(scene,disc,power,wind=[0,0],version=FOUR_FLIGHT){
   const shots=choices.map((choice,index)=>{
     const style=compare?'roller':choice
     const low=scene==='skip'&&style==='tomahawk'
-    const shot=simulate([0,0],wind,{disc:compare?choice:disc,style,power,
-      angle:low?18:0,loft:low?-12:0,aim:0},undefined,field)
+    const shot=forecast([0,0],wind,{disc:compare?choice:disc,style,power,
+      angle:low?18:0,loft:low?-12:0,aim:0},field)
     const label=compare?['Roadrunner','X-Clone'][index]:style[0].toUpperCase()+style.slice(1)
     return {...shot,label,color:colors[compare?index+2:index]}
   })

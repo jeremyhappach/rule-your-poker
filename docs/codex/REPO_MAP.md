@@ -1,3 +1,13 @@
+## P-Town Roll and Frolf balance
+
+[The Arcade service](../../server/arcade/throws.mjs) supplies the private
+delivery draw to [bowling/3](../../src/lib/bowling/carry.mjs). Frolf bag/7
+uses the [shared stroke service](../../server/hillCountry/game.mjs) for
+ground conditions and [projection](../../src/components/frolf/projection.mjs)
+for the clean preview. [Admission](../../supabase/migrations/20261231224653_roll_frolf_balance.sql)
+freezes the Frolf row of game_defaults. [Validation](ROLL_FROLF_BALANCE.md)
+covers both games.
+
 ## Bullseye meters
 
 [Game Defaults](../../src/components/GameDefaultsConfig.tsx) edits the admin percentage.

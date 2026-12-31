@@ -116,7 +116,7 @@ test('all molds, powers, wind, steep loft and tilt produce finite increasing tra
 })
 for(const style of ['tomahawk','roller']){
   const club={style,disc:'cheetah',bag:starterBag,angle:4,loft:0}
-  const settings={...discConfig(3),woods:OPEN_FAIRWAYS,putt:FIXED_PUTT,loft:ADJUSTABLE_LOFT,discFlight:FOUR_FLIGHT}
+  const settings={...discConfig(3),difficulty:'medium',woods:OPEN_FAIRWAYS,putt:FIXED_PUTT,loft:ADJUSTABLE_LOFT,discFlight:FOUR_FLIGHT}
   test(style+' is rejected on historical cards and close putts, including forged starts',()=>{
     const game=create(uuid(),uuid(),'arcade',bradley,0,0,0,0,{...settings,discFlight:TILT_FLIGHT})
     assert.throws(()=>beginDisc(game.h,game.cards[0],{aim:0,club},0))

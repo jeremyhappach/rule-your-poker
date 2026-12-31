@@ -30,6 +30,7 @@ import { useHarnessesMode } from '@/lib/debugHarness/useGlobalDebugMode';
 
 interface GameDefaults {
   darts_meter_speed?: number;
+  frolf_difficulty?: string;
   chess_timer_enabled?: boolean;
   chess_turn_seconds?: number;
   charlie_math_difficulty?:string;
@@ -204,11 +205,15 @@ export function GameDefaultsConfig({ open, onOpenChange }: GameDefaultsConfigPro
     // Validate all numeric fields before saving
     const validationErrors: string[] = [];
 
-    const soloTimers = ['chucky-showdown','crib-lab','charlies-challenge','backgammon','darts'];
+    const soloTimers = ['chucky-showdown','crib-lab','charlies-challenge','backgammon','darts','frolf'];
     const rowsToSave = defaults.filter(d => editedGames.current.has(d.game_type) ||
       (soloTimers.includes(selectedGameType) ? d.game_type===selectedGameType : !soloTimers.includes(d.game_type)));
     for (const defaultConfig of rowsToSave) {
       const gameType = defaultConfig.game_type;
+      if(gameType==='frolf'){
+        if(!['easy','medium','hard'].includes(defaultConfig.frolf_difficulty??''))validationErrors.push('Choose a Frolf difficulty.');
+        continue;
+      }
       if(gameType==='charlies-challenge'){if(!isDifficulty(defaultConfig.charlie_math_difficulty)||!isDifficulty(defaultConfig.charlie_gameplay_difficulty))validationErrors.push('Charlie: choose both difficulty levels.');continue;}
       // Originals share these defaults with multiplayer; their timing-only
       // branches below must not bypass validation of the visible stake field.
@@ -400,6 +405,12 @@ export function GameDefaultsConfig({ open, onOpenChange }: GameDefaultsConfigPro
     setSaving(true);
     try {
       for (const defaultConfig of normalizedDefaults) {
+        if(defaultConfig.game_type==='frolf'){
+          const {error}=await supabase.from('game_defaults').update({frolf_difficulty:defaultConfig.frolf_difficulty})
+            .eq('game_type','frolf').select('id').single();
+          if(error)throw error;
+          continue;
+        }
         if(defaultConfig.game_type==='darts'){
           const {error}=await supabase.from('game_defaults').update({
             ante_amount:defaultConfig.ante_amount,darts_meter_speed:Number(defaultConfig.darts_meter_speed??100),
@@ -1162,6 +1173,17 @@ export function GameDefaultsConfig({ open, onOpenChange }: GameDefaultsConfigPro
         <p className="text-xs">Arcade scores are compared at the same round duration. Previous leaderboard versions remain available.</p></div>:null;}
 
     const inner = (() => {
+      if(selectedGameType==='frolf'){
+        const d=getDefaultByType('frolf');
+        return d?<div className="space-y-1">
+          <Label htmlFor="frolf-level">Difficulty</Label>
+          <select id="frolf-level" className="catalog-select" value={d.frolf_difficulty??'medium'}
+            onChange={e=>updateDefault('frolf','frolf_difficulty',e.target.value)}>
+            <option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option>
+          </select>
+          <p className="text-xs">Sets the throw meter speed for all new Frolf rounds.</p>
+        </div>:null;
+      }
       if(selectedGameType==='darts'){
         const d=getDefaultByType('darts');
         return d?<div className="space-y-2">

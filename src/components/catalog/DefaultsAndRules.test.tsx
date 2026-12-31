@@ -19,6 +19,20 @@ describe('defaults persistence and rules versions',()=>{
   fireEvent.change(screen.getByRole('combobox',{name:'Game'}),{target:{value:game}});
   expect(await screen.findByRole('combobox',{name:title+' play default'})).toBeTruthy();
  });
+ it('persists the global Frolf difficulty without changing stakes',async()=>{
+  reset([{...defaultsFixture.defaults[0],game_type:'frolf',frolf_difficulty:'medium'} as typeof defaultsFixture.defaults[number]]);
+  render(<GameDefaultsConfig open onOpenChange={()=>{}}/>);
+  await screen.findByRole('combobox',{name:'Game'});
+  category('Other');
+  fireEvent.change(screen.getByRole('combobox',{name:'Game'}),{target:{value:'frolf'}});
+  const select=screen.getByLabelText('Difficulty');
+  expect(select).toHaveProperty('value','medium');
+  fireEvent.change(select,{target:{value:'hard'}});
+  fireEvent.click(screen.getByRole('button',{name:'Save Defaults'}));
+  await waitFor(()=>expect(writes).toHaveLength(1));
+  expect(writes[0]).toMatchObject({key:'frolf',patch:{frolf_difficulty:'hard'}});
+  expect(writes[0]).not.toHaveProperty('patch.ante_amount');
+ });
  it('keeps Bullseye meter speed on its own admin row and validates whole percentages',async()=>{
   reset([{...defaultsFixture.defaults[0],game_type:'darts',ante_amount:5} as typeof defaultsFixture.defaults[number]]);
   async function open(){

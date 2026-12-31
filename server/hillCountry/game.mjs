@@ -66,17 +66,23 @@ const saveWindow=5400, clockTolerance=600
 // Stable private draw for concurrent workers evaluating the same uncommitted
 // slot. Neither the client request key nor a retry can select another lie.
 const localKey=randomBytes(32)
-function lieDraw(s,user,seq){
+function lieDraw(s,user,seq,domain='links/lie/1'){
   const secret=process.env.RUN21_SUPABASE_SERVICE_ROLE_KEY||localKey
   let index=0
   return n=>{
     const limit=0x100000000-0x100000000%n
     for(;;){
       const x=createHmac('sha256',secret).update(JSON.stringify(
-        ['links/lie/1',s.id,user,s.h.hash,s.h.number,seq,index++])).digest().readUInt32BE()
+        [domain,s.id,user,s.h.hash,s.h.number,seq,index++])).digest().readUInt32BE()
       if(x<limit)return x%n
     }
   }
+}
+
+// A new request key or reconnect cannot reroll this stroke's ground.
+function rollerDraw(s,i){
+  const draw=lieDraw(s,s.users[i],s.cards[i].shots.length,'frolf/roller/1')
+  return ()=>draw(0x100000000)/0x100000000
 }
 
 // A completed release contains both the plan and the taps. Revalidate it
@@ -93,7 +99,7 @@ function discStroke(s,i,r,now){
   }else check(!a&&r.attempt===undefined,'Attempt changed')
   const plan=beginDisc(s.h,c,r,start,a?.bag??priorBag(s,i))
   if(a)check(a.aim===plan.aim&&['disc','style','angle','loft','shotMode'].every(k=>a.club[k]===plan.club[k]),'Release changed')
-  commit(s,i,throwDisc(s.h,c,plan,r,now),now)
+  commit(s,i,throwDisc(s.h,c,plan,r,now,rollerDraw(s,i)),now)
   c.lastAttempt=r.key
 }
 function stroke(s,i,r,now){
@@ -205,7 +211,7 @@ export function apply(s,user,r,now){
     check(s.phase==='play'&&a&&a.key===r.attempt&&now<a.due,'Attempt unavailable')
     if(disc){
       if(a.bag)c.bag=a.bag
-      commit(s,i,throwDisc(s.h,c,a,r,now),now)
+      commit(s,i,throwDisc(s.h,c,a,r,now,rollerDraw(s,i)),now)
     }
     else{
       const lastTap=powerOnly(s.h,a.club)?r.powerTap:r.accuracyTap

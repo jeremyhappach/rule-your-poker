@@ -1,7 +1,7 @@
 import {inside,check} from '../hillCountry/rules.mjs'
 import {bareAt} from './lower/surfaces.mjs'
-import {discFor,isPutter,tiltable,shaped,shotModes,throwStyles,specialty,releaseHeight} from './discs.mjs'
-import {airStep,groundStep,launch,orient,rimHeight,rockContact} from './specialty.mjs'
+import {discFor,isPutter,tiltable,shaped,shotModes,throwStyles,specialty,releaseHeight,rollerFlight} from './discs.mjs'
+import {airStep,groundStep,launch,orient,rimHeight,rockContact,rimContact} from './specialty.mjs'
 import {basket,discRadius,dist,clamp,unit,rad} from './course.mjs'
 
 import {timberField,finishLie} from './field.mjs'
@@ -80,7 +80,7 @@ function hardGround(field,x,y,vx,vy,vz,bank){
   return tangent.map((v,i)=>v*keep+normal[i]*bounce)
 }
 
-export function simulate(lie,wind,{disc,style,angle,aim,power,error=0,loft,shotMode},forest,field=timberField){
+export function simulate(lie,wind,{disc,style,angle,aim,power,error=0,loft,shotMode},forest,field=timberField,draw){
   const {height,pin,rough,slope,bounds}=field
   forest??=field.trees
   // Only courses with playable foliage supply this per-flight contact test.
@@ -95,6 +95,8 @@ export function simulate(lie,wind,{disc,style,angle,aim,power,error=0,loft,shotM
   const contactMs=putting?445:740,trace=[],events=[]
   const [ux,uy]=unit(aim+error*(putting?0:13))
   const cross=dot(...wind,uy,-ux),head=-dot(...wind,ux,uy)
+  const variable=rollerFlight(field)&&style==='roller'
+  if(variable)check(typeof draw==='function','Missing roller conditions')
   const motion=specialty(style)?launch(d,style,angle,loft??0,power,aim+error*13,wind,rated):null
   let [x,y]=lie,z=height(x,y)+(putting?puttHeight:releaseHeight(style))
   let t=0,bank=spin*angle,holed=false,grounded=false,bounced=false,rolling=false,treeHit=null
@@ -227,7 +229,8 @@ export function simulate(lie,wind,{disc,style,angle,aim,power,error=0,loft,shotM
     if(solid){
       const {fraction,normal:[a,b,c]}=solid
       x+=dx*fraction+a*.001;y+=dy*fraction+b*.001;z+=dz*fraction+c*.001
-      const normal=vx*a+vy*b+vz*c,keep=c>0?.995:.6
+      const normal=vx*a+vy*b+vz*c
+      const keep=variable&&grounded ? .42+.21*draw() : c>0 ? .995 : .6
       vx=keep*(vx-normal*a)-.32*normal*a
       vy=keep*(vy-normal*b)-.32*normal*b
       vz=keep*(vz-normal*c)-.32*normal*c
@@ -272,7 +275,8 @@ export function simulate(lie,wind,{disc,style,angle,aim,power,error=0,loft,shotM
       if(normal>=0)continue
       treeHit=tree
       x=a+nx*(R+.01);y=b+ny*(R+.01)
-      vx=(vx-1.52*normal*nx)*.48;vy=(vy-1.52*normal*ny)*.48
+      const bounce=variable&&grounded?1.18+.5*draw():1.52
+      vx=(vx-bounce*normal*nx)*.48;vy=(vy-bounce*normal*ny)*.48
       vz=Math.min(0,vz*.4)
       if(motion){
         rolling=false
@@ -315,7 +319,8 @@ export function simulate(lie,wind,{disc,style,angle,aim,power,error=0,loft,shotM
       const edge=Math.abs(Math.sin(bank*rad))
       if(!bounced&&!motion.overhead&&v>5&&edge>.69){
         grounded=rolling=true
-        const keep=clamp(.92-.14*(1-edge)-.012*impact,.53,.91)
+        const keep=variable?rimContact(motion,field,x,y,edge,impact,draw):clamp(.92-.14*(1-edge)-.012*impact,.53,.91)
+        if(variable)bank=motion.bank
         vx*=keep;vy*=keep
         event('roll')
       }else if(!bounced&&motion.overhead&&edge<.52&&v>6&&!rough(x,y)&&

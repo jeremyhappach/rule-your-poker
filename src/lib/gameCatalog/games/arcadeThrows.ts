@@ -8,7 +8,7 @@ const solo = {
 
 export const bowling = {
   ...solo, id:'bowling', defaultsKey:'bowling', availability:'bowling', name:'P-Town Roll', order:31,
-  rules:{kind:'versioned',key:'bowling',fixedVersion:'bowling/2',supportedVersions:['bowling/1','bowling/2'],load:()=>import('@/components/rules/BowlingRules')},
+  rules:{kind:'versioned',key:'bowling',fixedVersion:'bowling/3',supportedVersions:['bowling/1','bowling/2','bowling/3'],load:()=>import('@/components/rules/BowlingRules')},
   artwork:'bowling',
 } satisfies GameDescriptor;
 

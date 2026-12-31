@@ -1524,6 +1524,7 @@ export type Database = {
           debug_harness: string
           chess_timer_enabled: boolean
           chess_turn_seconds: number
+          frolf_difficulty: string
           darts_meter_speed: number
           words_timer_enabled: boolean
           words_turn_seconds: number
@@ -1581,6 +1582,7 @@ export type Database = {
           debug_harness?: string
           chess_timer_enabled?: boolean
           chess_turn_seconds?: number
+          frolf_difficulty?: string
           darts_meter_speed?: number
           words_timer_enabled?: boolean
           words_turn_seconds?: number
@@ -1638,6 +1640,7 @@ export type Database = {
           debug_harness?: string
           chess_timer_enabled?: boolean
           chess_turn_seconds?: number
+          frolf_difficulty?: string
           darts_meter_speed?: number
           words_timer_enabled?: boolean
           words_turn_seconds?: number

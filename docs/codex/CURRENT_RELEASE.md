@@ -1,3 +1,17 @@
+# P-Town Roll and Frolf · December 31, 2026 · owner smoke pending
+
+New bowling/3 games use variable lane grip and pin response. Ten-pin scoring
+is unchanged. New Frolf bag/7 rounds freeze the admin difficulty, initially
+Medium, and resolve rolling resistance and kicks on the server. Players see
+one Optimal roller estimate, no landing text after locking power and no
+dashed flyover routes. Saved games retain their original gameplay.
+
+[Measurements and smoke](ROLL_FROLF_BALANCE.md) cover 375 bowling setups and
+5,000 roller shots. [Migration](../../supabase/migrations/20261231224653_roll_frolf_balance.sql) passed the hosted
+rollback proof before and after installation. [Activate](../../supabase/hill-country/activate-roll-frolf.sql)
+after verifying the matching production service and client.
+Checkpoint `roll-frolf-balance-20261231`.
+
 # Bullseye · One round trip per meter · December 31, 2026 · owner smoke pending
 
 New Arcade, Kids Corner, Live and Async games freeze the admin Meter Speed

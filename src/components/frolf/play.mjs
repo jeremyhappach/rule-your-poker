@@ -11,7 +11,7 @@ import {tiltEditor} from './tilt.mjs'
 import {builder,thumbnail,referenceFeet} from './flightPreview.mjs'
 import {bag as originalBag,dist,bearing,feet,clamp,windOptions,tee,version} from '../../lib/frolf/course.mjs'
 import {isPutt,inPuttRange,simulate,lowLoft,highLoft} from '../../lib/frolf/flight.mjs'
-import {contactHint} from './projection.mjs'
+import {contactHint,forecast} from './projection.mjs'
 import {examples,resolveThrow,timingFor,position,strength} from '../../lib/frolf/throws.mjs'
 import {courseGestures} from '../hillCountry/gestures.mjs'
 import {meterFrame,sampleShotClock} from '../hillCountry/tracking.mjs'
@@ -127,7 +127,7 @@ for(const value of ['putt','approach'])button(value+'Mode',()=>{
 })
 const tilt=tiltEditor($,registry.signal,{
   button:courseButton,save:angles.save,
-  project:draft=>simulate(card.lie,card.wind,{...selection(),...draft,aim,power:putting()?1:previewPower},undefined,field),
+  project:draft=>forecast(card.lie,card.wind,{...selection(),...draft,aim,power:putting()?1:previewPower},field),
   paint:(shot,t,guide)=>render(shot,t,map,guide),
   finish:draft=>{
     if(draft){override=true;angle=draft.angle;loft=draft.loft}
@@ -204,10 +204,16 @@ function readDistance(yards){
   if($('distance').textContent!==value)$('distance').textContent=value
 }
 function projection(power){
-  return simulate(card.lie,card.wind,{...selection(),aim,power},undefined,field)
+  return forecast(card.lie,card.wind,{...selection(),aim,power},field)
 }
 const rating=()=>tiltable(field)&&!putting()
-function showRange(id){
+function showRange(id,shot){
+  $(id).style.visibility=''
+  if(shot.optimal){
+    $(id).textContent=shot.optimal
+    $(id).setAttribute('aria-label',shot.optimal)
+    return
+  }
   const range=(putting()?FULL_PUTT_FEET:referenceFeet(disc,1,field))+' ft'
   $(id).textContent=range
   $(id).setAttribute('aria-label','Full power distance '+range)
@@ -251,7 +257,7 @@ function plan(){
   $('shotMode').hidden=!canChooseMode()
   $('puttMode').setAttribute('aria-pressed',String(putt))
   $('approachMode').setAttribute('aria-pressed',String(!putt))
-  if(!$('shotSettings').hidden)showRange('fullRange')
+  if(!$('shotSettings').hidden)showRange('fullRange',preview)
   $('sweet').hidden=putt
   $('goal').hidden=putt||predicted===1
   $('goal').style.left=pct(predicted)
@@ -264,7 +270,7 @@ function plan(){
     $('hint').textContent=feet(preview.travel)===range?'Tap once for power':contactHint(preview,field)+' · '+feet(preview.travel)+' ft projected'
     $('percent').textContent='100% · '+range+' ft'
   }else{
-    $('hint').textContent=contactHint(preview,field)+(!putt&&specialty(style)?' · '+feet(preview.travel)+' ft total':'')
+    $('hint').textContent=contactHint(preview,field)+(!preview.optimal&&!putt&&specialty(style)?' · '+feet(preview.travel)+' ft total':'')
     $('percent').textContent=putt?pct(predicted):projected(preview)
   }
   $('switch').setAttribute('aria-pressed',String(map))
@@ -299,7 +305,7 @@ function setPreview(shot){
   const showContact=shotModes(field)||rating()&&!fourThrows(field)
   $('scoutCarry').textContent=showContact?contactHint(shot,field):feet(shot.travel)+' ft projected'
   $('scoutRange').hidden=!rating()&&!shotModes(field)
-  if(!$('scoutRange').hidden)showRange('scoutRange')
+  if(!$('scoutRange').hidden)showRange('scoutRange',shot)
   $('power').value=Math.max(1,Math.round(shot.power*100))
   $('powerValue').textContent=pct(shot.power)
   if(scout.stop==='tree'&&!hit)scout.stop=null
@@ -484,20 +490,13 @@ function previewTee(){
   cancelAnimationFrame(raf)
   setMode('tour')
   const rise=Math.round(3*(field.height(...pin)-field.height(...field.tee)))
-  $('elevation').textContent=field.passage&&!field.pergolas?'9.5 ft up to the passage · 9.4 ft down to the basket':(rise===0?'Level finish':Math.abs(rise)+' ft '+(rise>0?'uphill':'downhill'))+
-    (field.roads?.length||field.water?.length?' · Red dashes mark OB':'')
-  // Compare real preview trajectories on both sides of the fairway.
-  const routes=['backhand','forehand'].map(hand=>{
-    const candidates=[0,-7,7,-14,14].map(offset=>simulate(card.lie,card.wind,
-      {disc,style:hand,angle:0,aim:aim+offset,power:1},undefined,field))
-    return candidates.filter(s=>!s.penalty).sort((a,b)=>a.remaining-b.remaining)[0]
-  }).filter(Boolean)
+  $('elevation').textContent=field.passage&&!field.pergolas?'9.5 ft up to the passage · 9.4 ft down to the basket':(rise===0?'Level finish':Math.abs(rise)+' ft '+(rise>0?'uphill':'downhill'))
   const started=performance.now()
   function frame(now){
     if(mode!=='tour')return
     const progress=clamp((now-started)/4800,0,1)
     if(progress===1)return endTour()
-    render(preview,0,false,true,null,{progress,routes})
+    render(preview,0,false,true,null,{progress})
     raf=requestAnimationFrame(frame)
   }
   raf=requestAnimationFrame(frame)
@@ -951,15 +950,14 @@ function tap(stamp){
     $('percent').textContent=pct(locked)
     $('fill').style.width=pct(locked)
     if(!meter.putt){
-      // Actual strength now supersedes the Explore setting. The remaining
-      // uncertainty is the player's release timing on the return pass.
+      // Actual strength now supersedes the Explore setting.
       preview=projection(locked)
-      render(preview,0,false,true)
-      $('percent').textContent=projected(preview)
+      $('fullRange').style.visibility='hidden'
+      render({...preview,powerLocked:true},0,false,true)
       $('powerLock').style.left=100*locked+'%'
       $('powerLock').hidden=false
       $('action').textContent='Release'
-      $('hint').textContent=rating()?contactHint(preview,field)+' · Tap in teal':'Tap in teal on the way back'
+      $('hint').textContent='Tap in teal'
       return
     }
   }else if(t<=meter.passMs||t<=meter.powerMs)return
@@ -1245,7 +1243,7 @@ function flights(){
   add('h3','How to play')
   if(fourThrows(field))add('p','Tomahawk climbs over obstacles and turns upside down. Tilt right for earlier turnover. Roller lands on its edge. Tilt right to stand it up sooner. Short grass runs fast, rough slows the roll and a side slope bends it downhill.')
   if(shaped(field))add('p','On putts, tilt sideways to bank or up and down for a slope. Make default saves both angles for this disc. Lock tilt changes just this shot.')
-  if(tiltable(field))add('p','Tap the tilted disc to shape your throw. Drag sideways for hyzer or anhyzer and up or down for height. Preview the path, then lock the tilt. The distance above the meter is the full range of a flat backhand or putt in calm air on level ground. Explore shows how the actual line meets trees and terrain.')
+  if(tiltable(field))add('p','Tap the tilted disc to shape your throw. Drag sideways for hyzer or anhyzer and up or down for height. Preview the path, then lock the tilt. Optimal shows a clean roller in the current conditions. Other distances above the meter use a flat backhand or putt in calm air on level ground. Explore shows how the actual line meets trees and terrain.')
   else if(field.loft===ADJUSTABLE_LOFT)add('p','Tap Loft and drag up for a higher arc or down for a lower throw. Normal resets the angle. For a soft approach, raise loft and try less power in Explore.')
   add('p','Drag or tap the arrows to aim. Double-tap for an overhead view. Explore lets you follow the dotted line and try different powers. Tap to start, lock power, then release in teal.')
   add('p',shotModes(field)?'At 50 ft or closer, Putt starts selected. Tap once for power after starting. Switch to Approach for a full throw with the same disc.':'Inside 42 ft choose the putter, start the meter and tap once at your chosen power.')

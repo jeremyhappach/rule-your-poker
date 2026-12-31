@@ -135,7 +135,7 @@ export function mountComparison(host,version){
     for(const [i,s] of data.shots.entries()){
       const b=document.createElement('button'),span=document.createElement('span')
       b.textContent=s.label
-      span.textContent=ft(s.travel)+' total · '+ft(Math.max(...s.trace.map(([,x,y,z])=>z-data.field.height(x,y))))+' peak'
+      span.textContent=s.optimal??ft(s.travel)+' total · '+ft(Math.max(...s.trace.map(([,x,y,z])=>z-data.field.height(x,y))))+' peak'
       b.append(span);b.style.setProperty('--c',s.color)
       b.onclick=()=>{current=i;draw()}
       $('lines').append(b)

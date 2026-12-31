@@ -35,7 +35,7 @@ export function rollLane(pins,input,model) {
   const power = model.powerAt(powerMs), hook = 2*model.hookAt(hookMs)-1
   const speed = model.speed(power)
   const ball = {x:start,z:0,vx:0,vz:speed,mass:15,r:4.28}
-  const bodies = [ball,...pins.map(n=>({...positions[n-1],n,vx:0,vz:0,mass:3.35,r:2.38,hit:null}))]
+  const bodies = [ball,...pins.map(n=>({...positions[n-1],...model.pin?.(),n,vx:0,vz:0,mass:3.35,r:2.38,hit:null}))]
   let gutter = false, contact = null
   const frames = []
   const dt = 1/400
@@ -67,17 +67,17 @@ export function rollLane(pins,input,model) {
         const q = bodies[b]
         const dx = q.x-p.x, dz = q.z-p.z, distance = Math.hypot(dx,dz)
         // A falling pin sweeps a wider area as it tips onto its side.
-        const reach = body => body.r+(body.hit != null ? Math.min(model.sweep,(ms-body.hit)*.042) : 0)
+        const reach = body => body.r+(body.hit != null ? Math.min(body.sweep??model.sweep,(ms-body.hit)*.042) : 0)
         if (distance > reach(p)+reach(q) || distance === 0) continue
         const nx = dx/distance, nz = dz/distance
         const closing = (p.vx-q.vx)*nx+(p.vz-q.vz)*nz
         if (closing <= 0) continue
-        const impulse = (p === ball ? model.ballImpulse : model.pinImpulse)*closing/(1/p.mass+1/q.mass)
+        const impulse = (p === ball ? model.ballImpulse : model.pinImpulse)*(q.elasticity??1)*closing/(1/p.mass+1/q.mass)
         if (p === ball && contact === null) contact = ms
         for (const [body,sign] of [[p,-1],[q,1]]) {
           const dv = sign*impulse/body.mass
           if (body.hit === null) {
-            if (Math.abs(dv)<model.tip) continue
+            if (Math.abs(dv)<(body.tip??model.tip)) continue
             body.hit = ms
           }
           body.vx += dv*nx

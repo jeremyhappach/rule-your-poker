@@ -58,15 +58,42 @@ export function orient(s,vx,vy){
 }
 export const rimHeight=bank=>.018+(discRadius-.018)*Math.abs(Math.sin(bank*rad))
 
+// Variation is sampled per patch of ground, independent of frame rate.
+// A leaning rim digs in. Bare roots give stronger glancing kicks than turf.
+function terrain(field,x,y){
+  const kind=field.cover?.(x,y)?.kind
+  if(kind==='roots')return [6.7,3.7]
+  if(kind==='mulch')return [5.5,2.1]
+  if(kind==='patchy')return [3.25,1.75]
+  if(kind==='sand')return [8,1.35]
+  if(['path','road','parking','concrete'].includes(kind))return [1.86,.68]
+  return field.rough(x,y)?[5,2.3]:[2.18,1]
+}
+
+export function rimContact(s,field,x,y,edge,impact,draw){
+  const [,grain]=terrain(field,x,y)
+  const noise=()=>draw()*2-1
+  const cut=1-edge
+  s.ground={noise,next:0,drag:1+.16*noise(),grain}
+  s.bank+=noise()*(2.6+grain*1.9+impact*.26)
+  return clamp(.848-.38*cut-.014*impact-.028*(grain-1)+.06*noise(),.36,.89)
+}
+
 // Positive grade rises along the direction of travel. Cross grade tips
 // the wheel downhill. The flat ground drag is always dissipative.
 export function groundStep(s,field,x,y,vx,vy,dt,rolling){
   const v=Math.hypot(vx,vy)||.001,u=vx/v,w=vy/v
   const [gx,gy]=field.slope([x,y])
   const along=(gx*u+gy*w)/100,across=(gx*w-gy*u)/100
-  const surface=field.cover?.(x,y)?.kind
-  const drag=({roots:5.9,mulch:4.4,patchy:2.35,sand:7.5,path:1.1,road:1.1})[surface]??
-    (field.rough(x,y)?3.8:1.76)
+  const patch=s.ground
+  let drag,grain
+  if(patch){
+    [drag,grain]=terrain(field,x,y)
+  }else{
+    const surface=field.cover?.(x,y)?.kind
+    drag=({roots:5.9,mulch:4.4,patchy:2.35,sand:7.5,path:1.1,road:1.1})[surface]??
+      (field.rough(x,y)?3.8:1.76)
+  }
   const targetPitch=Math.atan(along)/rad
   s.pitch=targetPitch
   const tilt=-Math.atan(across)/rad
@@ -84,9 +111,24 @@ export function groundStep(s,field,x,y,vx,vy,dt,rolling){
   s.omega=-v/discRadius
   const slow=clamp(1-Math.abs(s.omega)/100,0,1)
   s.bank+=dt*((3.2-2.8*s.stability)+lean*(.044+.57*slow)-across*51)-uneven*19
+  let kick=0
+  if(patch){
+    patch.next-=v*dt
+    if(patch.next<=0||patch.grain!==grain){
+      const {noise}=patch
+      const severity=grain*(1+.7*Math.abs(across)+Math.abs(lean)/80)
+      const deflection=noise()*severity
+      kick=deflection*(.041+.022*slow)
+      s.bank+=deflection*2.9
+      patch.grain=grain
+      patch.next=8+4*noise()
+      patch.loss=1+.14*noise()+.05*Math.abs(deflection)
+    }
+    drag*=patch.drag*patch.loss
+  }
   const resistance=drag+.0013*v*v+.00083*lean*lean+Math.abs(uneven)*25
   const speed=Math.max(0,v-dt*(resistance+7.8*along))
-  const turn=dt*(Math.sin(lean*rad)*(4.8+6*slow)-across*9.8)/Math.max(v,2)
+  const turn=kick+dt*(Math.sin(lean*rad)*(4.8+6*slow)-across*9.8)/Math.max(v,2)
   return [(u*Math.cos(turn)+w*Math.sin(turn))*speed,(w*Math.cos(turn)-u*Math.sin(turn))*speed]
 }
 
