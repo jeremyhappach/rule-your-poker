@@ -52,7 +52,7 @@ const notes={
 }
 const ft=x=>Math.round(3*x)+' ft'
 
-export function mountComparison(host){
+export function mountComparison(host,version){
   const root=host.attachShadow({mode:'open'})
   root.innerHTML=`<style>${styles}</style>
 <header>
@@ -130,7 +130,7 @@ export function mountComparison(host){
     }
     $('percent').textContent=power.value+'%'
     mold.disabled=id==='stability'
-    data=comparison(id,mold.value,power.value/100,windOptions[wind.value])
+    data=comparison(id,mold.value,power.value/100,windOptions[wind.value],version)
     $('lines').replaceChildren()
     for(const [i,s] of data.shots.entries()){
       const b=document.createElement('button'),span=document.createElement('span')

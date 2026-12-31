@@ -53,6 +53,16 @@ export function linksHost({userId,matchId,childId,event,offset,disc,expectedRoun
    let state:Snapshot;
    if(op==='read'){
     state=await send({op:'state'});
+    // Match the exact saved Frolf hole-out before a read can open a
+    // subsequent hole, including after the response was lost.
+    if(disc&&fields.recoverAttempt&&!state.board){
+     const last=state.ownResults.at(-1);
+     if(last?.board?.card.done&&last.board.card.lastAttempt===fields.recoverAttempt){
+      return {id,mode:'async',phase:'play',revision:state.revision,segment:state.segment,me:last.board.card,
+       h:last.board.h,completedHole:last.round,prior:state.ownResults.slice(0,-1).map(a=>a.score),
+       expires:Date.parse(state.expiresAt),now:state.serverAt};
+     }
+    }
     if(!disc&&afterHole){
      const last=state.ownResults.filter(a=>a.board?.card.done).at(-1);
      if(last&&(state.hasHoleReview||expectedRound!==undefined&&last.round>=expectedRound)){

@@ -14,6 +14,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      frolf_tilts: {
+        Row: { user_id: string; disc: string; angle: number; loft: number }
+        Insert: { user_id: string; disc: string; angle: number; loft: number }
+        Update: { user_id?: string; disc?: string; angle?: number; loft?: number }
+        Relationships: [{ foreignKeyName: "frolf_tilts_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] }]
+      }
       frolf_bags: {
         Row: { user_id: string; discs: string[] }
         Insert: { user_id: string; discs: string[] }

@@ -24,24 +24,42 @@ async function park(layout){
 // Keep the command key and Async revision pinned through lost replies.
 export function session({id,userId,send,asyncBoard,liveBoard,onAbandoned}){
   let latest
-  // Only retain the exact unconfirmed finish, never a local score or lie.
+  // Journal only intent, never a predicted score or lie. A new tab must
+  // find the same key before the first read can expose another meter.
   const slot=['frolf-finish',userId,asyncBoard?'async':liveBoard?'live':'arcade',id].join(':')
-  let storage
-  try{storage=sessionStorage}catch{/* Storage may be disabled. */}
-  const ledger=shotJournal({slot,storage,send,asyncBoard,liveBoard})
+  let storage,legacy
+  if(!asyncBoard?.replayId){
+    try{storage=localStorage}catch{/* Checked before opening a meter. */}
+    try{legacy=sessionStorage}catch{/* Older builds stored only tap offsets. */}
+  }
+  const read=()=>send({op:'read',id,...(asyncBoard&&ledger.pending?.body?.op==='stroke'
+    ?{recoverAttempt:ledger.pending.body.key}:{})})
+  const ledger=shotJournal({slot,storage,send:body=>body.op==='read'?read():send(body),asyncBoard,liveBoard})
+  const prior=shotJournal({slot,storage:legacy,send,asyncBoard,liveBoard})
   function stage(cmd){
-    const input=cmd.input
-    if(!input)throw Error('Incomplete throw')
-    return ledger.stage(latest,crypto.randomUUID(),cmd.attempt,{powerTap:input.powerMs,
-      ...(input.releaseMs===undefined?{}:{accuracyTap:input.releaseMs})})
+    const {club,aim}=cmd.plan
+    const {powerMs,releaseMs}=cmd.input
+    const fields={club,aim,powerTap:powerMs,...(releaseMs===undefined?{}:{accuracyTap:releaseMs}),
+      ...(liveBoard?{attempt:cmd.attempt}:{})}
+    const key=crypto.randomUUID()
+    try{return ledger.stageStroke(latest,key,fields)}
+    catch{
+      // Storage revoked after start. Still deliver these taps on this mount.
+      return ledger.stageStroke(latest,key,fields,false)
+    }
   }
   function accept(v){
     if(v.id===id&&v.phase==='abandoned'&&!asyncBoard&&!liveBoard){
       ledger.clear(ledger.pending)
+      prior.clear(prior.pending)
       onAbandoned?.()
       throw Error('Round abandoned')
     }
-    if(v.phase==='closed'&&asyncBoard)asyncBoard.exit()
+    if(v.phase==='closed'&&asyncBoard){
+      ledger.clear(ledger.pending)
+      prior.clear(prior.pending)
+      asyncBoard.exit()
+    }
     if(v.id!==id||v.phase==='closed'||liveBoard&&v.table?.id!==id)throw Error('Match unavailable')
     if(olderCard(latest,v))return latest
     if(v.h.rules!==version||![BRADLEY,TIMBER].includes(v.h.hash))throw Error('Unknown course revision')
@@ -50,7 +68,6 @@ export function session({id,userId,send,asyncBoard,liveBoard,onAbandoned}){
   }
   async function command(cmd){
     const current=cmd.current??(()=>true)
-    const read=()=>send({op:'read',id})
     if(cmd.op==='begin'){
       cmd.body??={id,op:'begin',seq:cmd.seq,club:cmd.input.club,aim:cmd.input.aim,
         ...(asyncBoard?{}:{hole:latest.h.number}),key:crypto.randomUUID(),...asyncBoard?.stamp()}
@@ -62,17 +79,19 @@ export function session({id,userId,send,asyncBoard,liveBoard,onAbandoned}){
       }
       return current()?accept(v):latest
     }
-    const finish=cmd.op==='throw'
-    const entry=finish?cmd.entry??stage(cmd):ledger.pending
-    let v=finish?latest:await read()
+    const journal=ledger.pending?ledger:prior
+    const entry=journal.pending
+    let v=cmd.op==='throw'?latest:await read()
     if(!current())return latest
     v=accept(v)
     if(entry&&!v.review){
-      const reply=await ledger.reconcile(v,entry,current)
+      const reply=await journal.reconcile(v,entry,current)
       if(!current())return latest
       v=accept(reply)
-      if(v.me.lastAttempt===entry.body?.attempt&&v.me.shots.length===entry.seq&&!v.me.shots.at(-1)?.whiff)
-        cmd.recovered=entry.seq
+      const key=entry.body?.op==='stroke'?entry.body.key:entry.body?.attempt
+      if(key&&v.h.hash===entry.hash&&v.h.number===entry.hole&&v.me.lastAttempt===key&&
+         v.me.shots.length===entry.seq&&!v.me.shots.at(-1)?.whiff)cmd.recovered=entry.seq
+      if(journal.pending)throw Error('Release unconfirmed')
     }
     return v
   }
@@ -91,5 +110,14 @@ export function session({id,userId,send,asyncBoard,liveBoard,onAbandoned}){
       wind:windOptions[0],review,v}
   }
   request.stage=stage
+  request.pending=()=>!!(ledger.pending||prior.pending)
+  request.available=()=>{
+    try{
+      if(!storage)return false
+      storage.setItem(slot+':check','1')
+      storage.removeItem(slot+':check')
+      return true
+    }catch{return false}
+  }
   return request
 }

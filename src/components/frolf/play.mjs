@@ -2,7 +2,8 @@ import {courses,paper} from './scorecard.mjs'
 import {fieldFor,withRoundRules} from '../../lib/frolf/field.mjs'
 import {ADJUSTABLE_LOFT,BRADLEY,FIXED_PUTT,FULL_PUTT_FEET} from '../../lib/frolf/identity.mjs'
 import {classic,lower} from '../../lib/frolf/rounds.mjs'
-import {discFor,modern,starterBag,tiltable,throwStyles,specialty,fourThrows} from '../../lib/frolf/discs.mjs'
+import {tiltDefaults} from './tiltDefaults.mjs'
+import {shaped,discFor,modern,starterBag,tiltable,throwStyles,specialty,fourThrows} from '../../lib/frolf/discs.mjs'
 import {preferences} from './bags.mjs'
 import {discStamp} from './discStamp.mjs'
 import {mountComparison} from './comparison.mjs'
@@ -30,6 +31,20 @@ const audio=sound($('audioBtn'),registry.signal,root)
 const angleName=n=>n<0?'Hyzer':n>0?'Anhyzer':'Straight'
 const label=d=>discFor(field,d).name
 let bag=originalBag,bagIds=starterBag,offered=false,editing=false,bagStatus='',locked=false
+const angles=tiltDefaults(host?.userId,host?.defaults)
+let override=false
+function chooseDisc(id){
+  const changed=disc!==id
+  disc=id
+  if(!tiltable(field)||!changed)return
+  resetTilt()
+}
+function resetTilt(){
+  override=false
+  const saved=tiltable(field)?angles.get(disc):null
+  angle=saved?.angle??0
+  loft=saved?.loft??0
+}
 const defaults=preferences(host?.userId,host?.defaults,(ids,status,failed)=>{
   if(registry.signal.aborted)return
   bagStatus=status
@@ -47,7 +62,7 @@ function useBag(ids){
   bagIds=ids
   bag=ids.map(id=>discFor(field,id))
   if(mode==='plan'){
-    if(!ids.includes(disc))disc=suggest()
+    if(!ids.includes(disc))chooseDisc(suggest())
     plan()
   }
 }
@@ -64,7 +79,7 @@ function buildBag(){
     editing=false
     dialog.close()
     useBag(ids)
-    disc=suggest()
+    chooseDisc(suggest())
     plan()
     void defaults.save(ids)
   },()=>{editing=true})
@@ -94,18 +109,20 @@ try{
 let card,render,mode='loading',disc,angle=0,aim,map=false,scale=1,meter,preview,raf
 let previousView,scout,previewPower,visitedTee,loft=0
 const putting=()=>isPutt(card.lie,disc,field)
-const adjustable=()=>field.loft===ADJUSTABLE_LOFT&&!putting()
-const selection=()=>putting()&&specialty(style)
-  ? {disc,style:'backhand',angle:0}
-  : {disc,style,angle,...(adjustable()?{loft}:{})}
+const adjustable=()=>field.loft===ADJUSTABLE_LOFT&&(!putting()||shaped(field))
+const selection=()=>({
+  disc,style:putting()&&specialty(style)?'backhand':style,
+  angle:putting()&&specialty(style)&&!shaped(field)?0:angle,
+  ...(adjustable()?{loft}:{})
+})
 const heading=()=>bearing(card.lie,pin)
 const button=(id,fn)=>{$(id).onclick=fn}
 const tilt=tiltEditor($,registry.signal,{
-  button:courseButton,
-  project:draft=>simulate(card.lie,card.wind,{...selection(),...draft,aim,power:previewPower},undefined,field),
+  button:courseButton,save:angles.save,
+  project:draft=>simulate(card.lie,card.wind,{...selection(),...draft,aim,power:putting()?1:previewPower},undefined,field),
   paint:(shot,t,guide)=>render(shot,t,map,guide),
   finish:draft=>{
-    if(draft){angle=draft.angle;loft=draft.loft}
+    if(draft){override=true;angle=draft.angle;loft=draft.loft}
     plan()
   }
 })
@@ -121,7 +138,7 @@ const {reset:zoomReset,step:zoomStep}=courseGestures($('scene'),$('stage'),{
     // The picker lists discs from fastest to slowest. Stop at either end.
     const next=bag[bag.findIndex(d=>d.id===disc)-direction]
     if(!next)return
-    disc=next.id
+    chooseDisc(next.id)
     plan()
   },
   aim:n=>{aim=wrap(n);plan()},detail:view=>{
@@ -182,7 +199,7 @@ function projection(power){
   return simulate(card.lie,card.wind,{...selection(),aim,power},undefined,field)
 }
 const rating=()=>tiltable(field)&&!putting()
-const mapped=power=>pct(power)+' → '+referenceFeet(disc,power)+' ft'
+const mapped=power=>pct(power)+' → '+referenceFeet(disc,power,field)+' ft'
 const fullRange=()=>(fourThrows(field)?'Calm, level BH · ':'Calm & level · ')+mapped(.5)+' · '+mapped(1)
 const projected=shot=>rating()?mapped(shot.power):pct(shot.power)+' · '+feet(shot.travel)+' ft projected'
 function showBank(icon,value){
@@ -217,8 +234,8 @@ function plan(){
   $('handChoice').querySelector('b').textContent=handName(style)
   $('handChoice').hidden=putt
   $('flightChoice').hidden=putt||tiltable(field)
-  $('angleChoice').hidden=putt||!tiltable(field)
-  if(!$('angleChoice').hidden)tilt.display({disc:d,angle,loft,aim,style,field})
+  $('angleChoice').hidden=!tiltable(field)||putt&&!shaped(field)
+  if(!$('angleChoice').hidden)tilt.display({disc:d,angle,loft,aim,style:selection().style,field})
   $('fullRange').hidden=!rating()
   if(rating())$('fullRange').textContent=fullRange()
   $('sweet').hidden=putt
@@ -372,8 +389,9 @@ function setMode(next){
 }
 function fresh(){
   zoomReset();map=false
-  disc=suggest()
-  angle=0;loft=0;aim=card.score===0?(field.teeAim??(card.data?heading():-3)):heading()
+  chooseDisc(suggest())
+  resetTilt()
+  aim=card.score===0?(field.teeAim??(card.data?heading():-3)):heading()
   showLoft(false)
   $('countLabel').textContent='Throw'
   $('count').textContent=card.score+1
@@ -507,7 +525,7 @@ function pick(title,key,choices,current,select){
       $('title').textContent='Compare flights'
       const host=document.createElement('section')
       sheet.replaceChildren(host)
-      stopComparison=mountComparison(host)
+      stopComparison=mountComparison(host,field.discFlight)
       $('close').focus()
     }
     sheet.append(compare)
@@ -516,11 +534,11 @@ function pick(title,key,choices,current,select){
 }
 button('discChoice',()=>pick('Choose a disc','disc',bag.map(d=>({
   value:d.id,name:d.name,color:d.color,icon:d.demand?discStamp(d):$('discChoice').querySelector('.puck').cloneNode(true),
-  path:d.demand?thumbnail(d):null,
-  ratings:d.demand?(tiltable(field)?referenceFeet(d.id,1)+' ft · ':'')+d.demand+' · '+d.description:'Speed '+d.speed+' · Glide '+d.glide+' · Turn '+d.turn+' · Fade '+d.fade
-})),disc,value=>{disc=value}))
+  path:d.demand?thumbnail(d,field):null,
+  ratings:d.demand?(tiltable(field)?referenceFeet(d.id,1,field)+' ft · ':'')+d.demand+' · '+d.description:'Speed '+d.speed+' · Glide '+d.glide+' · Turn '+d.turn+' · Fade '+d.fade
+})),disc,chooseDisc))
 courseButton('angleChoice',()=>{
-  if(!canPlan()||!tiltable(field)||putting())return
+  if(!canPlan()||!tiltable(field)||putting()&&!shaped(field))return
   cancelAnimationFrame(raf)
   tilt.open()
 })
@@ -566,13 +584,22 @@ function resumeButton(label,action){
   resume.onclick=action
   $('result').append(resume)
 }
+let retryTimer,failures=0
+function recovering(){
+  setMode('recovering')
+  message('Recovering throw…','')
+}
 function failure(err,cmd){
   meter=null
   cancelAnimationFrame(raf)
   setMode('failed')
   if(host&&!card?.review){
-    message('Couldn’t sync the round','Resume to check your saved throw and score.')
-    resumeButton('Resume',()=>submit({op:'read'}))
+    if(host.request.pending?.()||card?.attempt)recovering()
+    else message('Reconnecting…','')
+    // Retry a failed delivery only. An online/pageshow event wakes it
+    // immediately, and the journal always reads before another delivery.
+    clearTimeout(retryTimer)
+    retryTimer=setTimeout(wake,Math.min(30000,500*2**Math.min(failures++,6)))
     return
   }
   message('Couldn’t continue',err.message)
@@ -630,8 +657,7 @@ function ready(puttTimedOut=false){
   }
   if(v.me.attempt){
     if(retry&&v.me.attempt.due>v.now)return resetting()
-    waitForTurn('Throw in progress','Checking the saved release')
-    resumeButton('Resume',()=>submit({op:'read'}))
+    recovering()
     return
   }
   if(bradleyClearing()||previewTee())return
@@ -705,6 +731,12 @@ function present(data,cmd){
     if(!choices.includes(style))style=card.shots.findLast(s=>choices.includes(s.style))?.style??'backhand'
     if(modern(field)){
       useBag(starterBag)
+      if(tiltable(field)&&!card.review)void angles.load().then(()=>{
+        if(!registry.signal.aborted&&mode==='plan'&&!override&&!tilt.active()){
+          resetTilt()
+          plan()
+        }
+      })
       if(!card.bag&&!card.config.chosen&&!card.review)void defaults.load()
     }
     pin=field.pin;par=field.par
@@ -740,6 +772,7 @@ function present(data,cmd){
   schedule(v)
   if(cmd.op==='begin'){
     if(!v.paused&&v.me.attempt?.key===cmd.body.key&&v.me.attempt.due>v.now)return cmd.body.key
+    if(meter&&!v.paused&&v.mine&&!v.me.attempt&&v.me.shots.length===cmd.seq)return
     meter=null
     cancelAnimationFrame(raf)
   }
@@ -770,8 +803,10 @@ function present(data,cmd){
     $('hint').textContent='Throw didn’t start · Try again'
 }
 async function submit(cmd){
+  clearTimeout(retryTimer)
   const silent=cmd.op==='sync'
-  if(!silent&&cmd.op!=='begin'&&cmd.op!=='throw'){
+  if(host?.request.pending?.()&&cmd.op!=='throw')recovering()
+  else if(!silent&&cmd.op!=='begin'&&cmd.op!=='throw'){
     setMode('pending')
     message('Loading card…','')
   }
@@ -782,17 +817,30 @@ async function submit(cmd){
     const data=await (host?host.request(cmd):request(cmd))
     if(registry.signal.aborted||ticket!==generation)return
     if(!host&&card&&(card.id!==data.id||card.index!==data.index)){location.reload();return}
+    failures=0
     return present(data,cmd)
-  }catch(err){if(!registry.signal.aborted&&ticket===generation)failure(err,cmd)}
+  }catch(err){
+    if(registry.signal.aborted||ticket!==generation)return
+    // The Live reservation is independent of the meter. A failed start
+    // reply must not interrupt a player who is still choosing power.
+    if(cmd.op==='begin'&&meter)return
+    failure(err,cmd)
+  }
 }
-let generation=0,ticker
+let generation=0,ticker,rearming=false
 function startMeter(){
+  if(host?.request.pending?.())return void submit({op:'read'})
+  if(host?.request.available&&!host.request.available()){
+    $('hint').textContent='Allow device storage to protect your throw.'
+    return
+  }
   setMode('meter')
   meter={...timingFor(field,disc),start:performance.now(),putt:putting(),frames:[0]}
-  // Start on contact like Links. The server may be starting the same
-  // attempt while power is selected; finish still waits for its exact key.
-  if(host){
-    meter.command={op:'begin',seq:card.shots.length,input:{club:{...selection(),...(modern(field)?{bag:bagIds}:{})},aim}}
+  // Only Live needs a reservation across the independent turn clock.
+  // Freeze everything except timing at meter start.
+  if(host)meter.plan={club:{...selection(),...(modern(field)?{bag:[...bagIds]}:{})},aim}
+  if(host?.liveBoard){
+    meter.command={op:'begin',seq:card.shots.length,input:meter.plan}
     meter.begin=submit(meter.command)
   }
   $('action').textContent=meter.putt?'Release putt':'Lock power'
@@ -803,7 +851,11 @@ async function incompleteMeter(){
   const current=meter
   meter=null
   const reason=current.powerMs?'Missed accuracy':'Missed power'
-  if(!host){
+  if(!host?.liveBoard){
+    // A last tap queued against the outgoing pass must not launch a new
+    // meter before its Start button has painted.
+    rearming=true
+    requestAnimationFrame(()=>{rearming=false})
     setMode('plan')
     plan()
     $('hint').textContent=reason+' · Try again'
@@ -814,7 +866,8 @@ async function incompleteMeter(){
   setMode('saving')
   $('action').textContent='Resetting meter…'
   const key=await current.begin
-  if(!key||registry.signal.aborted||!current.command.current())return
+  if(registry.signal.aborted||!current.command.current())return
+  if(!key)return submit({op:'read'})
   incomplete={key,id:card.id,index:card.index,seq:current.command.seq,reason}
   resetting()
   if(dirty||current.interrupted)wake()
@@ -825,10 +878,13 @@ async function finishMeter(input){
   cancelAnimationFrame(raf)
   setMode('saving')
   const cmd={op:'throw',attempt:current.command?.body?.key,id:card.id,key:requestKey(),index:card.index,seq:card.shots.length+1,input}
-  if(host)cmd.entry=host.request.stage?.(cmd)
-  const attempt=await current.begin
-  if(registry.signal.aborted||host&&(!attempt||!current.command.current()))return
-  return submit({...cmd,attempt})
+  if(host){
+    cmd.plan=current.plan
+    // Write synchronously in the release handler, before any network wait.
+    if(!host.request.stage(cmd))return submit({op:'read'})
+    $('action').textContent='Saving throw…'
+  }
+  return submit(cmd)
 }
 function meterFrameAt(now){
   if(!meter)return
@@ -851,6 +907,7 @@ function meterFrameAt(now){
   raf=requestAnimationFrame(meterFrameAt)
 }
 function tap(stamp){
+  if(rearming)return
   if(canPlan()){
     audio.unlock()
     $('dock').style.setProperty('--locked',$('dock').getBoundingClientRect().height+'px')
@@ -1163,6 +1220,7 @@ function flights(){
   for(const shot of card.shots)if(!shot.whiff)row(shot,false)
   add('h3','How to play')
   if(fourThrows(field))add('p','Tomahawk climbs over obstacles and turns upside down. Tilt right for earlier turnover. Roller lands on its edge. Tilt right to stand it up sooner. Short grass runs fast, rough slows the roll and a side slope bends it downhill.')
+  if(shaped(field))add('p','On putts, tilt sideways to bank or up and down for a slope. Make default saves both angles for this disc. Lock tilt changes just this shot.')
   if(tiltable(field))add('p','Tap the tilted disc to shape your throw. Drag sideways for hyzer or anhyzer and up or down for height. Preview the path, then lock the tilt. Power shows the distance of a flat backhand on clear, level ground in calm air. Half power travels less than half the full distance. Explore shows how the actual line meets trees and terrain.')
   else if(field.loft===ADJUSTABLE_LOFT)add('p','Tap Loft and drag up for a higher arc or down for a lower throw. Normal resets the angle. For a soft approach, raise loft and try less power in Explore.')
   add('p','Drag or tap the arrows to aim. Double-tap for an overhead view. Explore lets you follow the dotted line and try different powers. Projected distance includes ground travel and assumes a centered release. Tap to start, lock power, then release in teal. Inside 42 ft choose the putter, start the meter and tap once at your chosen power.')
@@ -1205,6 +1263,7 @@ return ()=>{
   clearInterval(ticker)
   clearTimeout(landingTimer)
   clearTimeout(alarm)
+  clearTimeout(retryTimer)
   cancelAnimationFrame(raf)
   stopComparison?.()
   registry.abort()

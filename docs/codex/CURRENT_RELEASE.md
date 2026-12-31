@@ -1,3 +1,26 @@
+# Frolf · Saved releases and disc control · December 31, 2026 · owner smoke pending
+
+A completed throw now survives a closed tab on the same device. Reopening
+the match checks the card and automatically delivers the original release
+if still needed. Live reservations and turn deadlines remain separate.
+Unfinished meters still cost no stroke. Older scored flights stay intact.
+
+New rounds use sustained tilt, early X-Clone fade, putt bank and loft,
+and contact with exposed roots and bare soil. Players can save both angles
+for each disc. The backhand now pulls across the chest. Quarter marks
+stay behind the moving needle and power lock.
+
+The [database proof](../../dev/frolf/release-proof.mjs) passed before and
+after installation. [Activation](../../supabase/hill-country/activate-shaped-flight.sql)
+requires the matching production service and client. The [browser tests](../../dev/frolf/recovery-browser.mjs)
+cover automatic recovery, lost replies, putt defaults and overrides.
+
+On iPhone, release offline, close the tab and reopen the same round online.
+Check one flight and one score without a recovery prompt. Try Panther
+hyzer, a flat and anhyzer X-Clone, an uphill putt and a low drive onto
+the hole 6 roots. Check the tilted putt in Flights and the next disc default.
+Checkpoint `frolf-release-polish-20261231`.
+
 # Kids Corner · Frolf, Bowling and Bullseye · December 31, 2026 · owner smoke pending
 
 The six-game picker opens the existing solo Arcade screens and saved games

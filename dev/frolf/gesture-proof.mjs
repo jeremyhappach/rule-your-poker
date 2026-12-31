@@ -24,7 +24,7 @@ function open(mode,index){
 }
 function command(cmd){
   if(cmd.op!=='read'){
-    if(cmd.op==='finish')now+=Math.ceil(cmd.accuracyTap??cmd.powerTap)
+    if(cmd.op==='finish'||cmd.op==='stroke')now+=Math.ceil(cmd.accuracyTap??cmd.powerTap)
     assert.ok(apply(game,user,cmd,now))
     now=Math.max(now,game.cards[0].ready??0)
     revision++

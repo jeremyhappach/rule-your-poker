@@ -48,10 +48,14 @@ and competitive throws. The [tilt editor](../../src/components/frolf/tilt.mjs)
 previews a draft release through the shared simulator before the player locks it.
 [Bag preferences](../../src/components/frolf/bags.mjs) coordinate local fallback and
 the owner-only `public.frolf_bags` row through FrolfSurface.
+[Disc tilt defaults](../../src/components/frolf/tiltDefaults.mjs) use
+`public.frolf_tilts` per player and disc. Restricted accounts stay local.
 
 The [shared engine](../../server/hillCountry/game.mjs) owns the shot, lie,
 score, completion and replay. The [client journal](../../src/components/hillCountry/shotRecovery.mjs)
-retains the complete Links stroke or legacy finish across interruption.
+retains the complete Links or Frolf stroke across interruption.
+[Frolf session](../../src/components/frolf/session.mjs) reconciles the
+saved release and also handles older tab-scoped finish requests.
 The [shared path](../../src/lib/hillCountry/rules.mjs) drives foreground flight.
 The [database guards](../../supabase/migrations/20261227224053_links_shot_commit.sql)
 check the appended shot against the prior ball and the saved result.

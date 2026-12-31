@@ -1,3 +1,16 @@
+# December 31, 2026 · Frolf completed releases
+
+An active meter is separate from a completed decision. Only Live reserves
+the turn on meter start. At release the player’s device journals all inputs
+under one request key. A server-validated stroke may outlive a reservation
+while the same lie, shot number and turn remain legal. Only the committed
+card moves the disc or score. Reads reconcile before retrying.
+
+New two-style and four-style rounds use `bag/4` and `bag/5` respectively.
+The flight upgrade preserves the separate four-style admission switch.
+Previews, adjudication and replays follow the admitted version. Player
+defaults seed a new plan only.
+
 # December 30, 2026 · Frolf four-throw rounds
 
 The database admits new four-throw rounds as `bag/3`. The same shot

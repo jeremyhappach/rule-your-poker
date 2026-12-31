@@ -5,7 +5,7 @@ import {releaseBank,specialty,shotPitch} from '../../lib/frolf/discs.mjs'
 import {minLoft,highLoft} from '../../lib/frolf/flight.mjs'
 
 // This editor owns a draft only. Preview never starts a meter or writes a throw.
-export function tiltEditor($,signal,{project,paint,finish,button}){
+export function tiltEditor($,signal,{project,paint,finish,button,save}){
   const el=$('tilt'),pad=$('pad'),plastic=$('plastic')
   const mini=$('miniature'),selector=$('angleChoice')
   let field,disc,angle,loft,style,aim,shot,frame,drag=null
@@ -70,6 +70,14 @@ export function tiltEditor($,signal,{project,paint,finish,button}){
     fitSavedDisc()
     for(const [id,on] of Object.entries({higher:loft>0,lower:loft<0,hyzer:angle<0,anhyzer:angle>0}))$(id).classList.toggle('live',on)
   }
+  let edit=0
+  button('defaultTilt',async()=>{
+    const version=++edit
+    const action=$('defaultTilt')
+    action.textContent='Saving default…'
+    const message=await save({disc:disc.id,angle,loft})
+    if(edit===version)action.textContent=message
+  })
   let playing=false
   function stop(){
     playing=false
@@ -79,6 +87,8 @@ export function tiltEditor($,signal,{project,paint,finish,button}){
   function update(){
     stop()
     pose()
+    edit++
+    $('defaultTilt').textContent='Make default for '+disc.name
     shot=project({angle,loft})
     const theta=aim*Math.PI/180
     const dx=shot.after[0]-shot.before[0],dy=shot.after[1]-shot.before[1]

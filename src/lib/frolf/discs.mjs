@@ -4,7 +4,9 @@ import {check} from '../hillCountry/rules.mjs'
 export const DISC_FLIGHT='bag/1'
 export const TILT_FLIGHT='bag/2'
 export const FOUR_FLIGHT='bag/3'
-export const fourThrows=field=>field?.discFlight===FOUR_FLIGHT
+export const SHAPED_FLIGHT='bag/4',SHAPED_FOUR='bag/5'
+export const shaped=field=>field?.discFlight===SHAPED_FLIGHT||field?.discFlight===SHAPED_FOUR
+export const fourThrows=field=>field?.discFlight===FOUR_FLIGHT||field?.discFlight===SHAPED_FOUR
 const hands=['backhand','forehand']
 const throws=[...hands,'tomahawk','roller']
 export const throwStyles=(field,putting=false)=>fourThrows(field)&&!putting?throws:hands
@@ -35,9 +37,12 @@ export const tiltDiscs=[...discs.slice(0,-1),
   {...discs.at(-1),name:'Classic',demand:'Intermediate',description:'Medium range with a gentle left finish.'},
   mold('glide','Glide','#ffad74','Longest putter. Turns right and needs precise timing.','Expert',false,24,4,13,4,.95)
 ]
-export const tiltable=field=>field?.discFlight===TILT_FLIGHT||fourThrows(field)
+// High-speed left bank is independent of the late fade and release bank.
+const shapedDiscs=tiltDiscs.map(d=>d.id==='xclone'?{...d,earlyLeft:7,left:24,
+  description:'Banks left early and pulls out of an anhyzer.'}:d)
+export const tiltable=field=>shaped(field)||field?.discFlight===TILT_FLIGHT||fourThrows(field)
 export const modern=field=>field?.discFlight===DISC_FLIGHT||tiltable(field)
-export const catalog=field=>tiltable(field)?tiltDiscs:modern(field)?discs:bag
+export const catalog=field=>shaped(field)?shapedDiscs:tiltable(field)?tiltDiscs:modern(field)?discs:bag
 export const discFor=(field,id)=>catalog(field).find(d=>d.id===id)
 export const isPutter=id=>['putter','anchor','glide'].includes(id)
 export const role=d=>d.driver?'Driver':isPutter(d.id)?'Putter':'Approach'
