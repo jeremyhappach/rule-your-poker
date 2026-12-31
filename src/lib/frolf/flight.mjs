@@ -54,7 +54,7 @@ export function simulate(lie,wind,{disc,style,angle,aim,power,error=0,loft},fore
   const {height,pin,rough,slope,bounds}=field
   forest??=field.trees
   // Only courses with playable foliage supply this per-flight contact test.
-  const foliage=forest===field.trees&&field.foliage?.()
+  const foliage=forest===field.trees&&field.foliage?.([lie,disc,style,angle,aim,power,error,loft])
   const d=discFor(field,disc)
   const putting=isPutt(lie,disc,field)
   check(d&&throwStyles(field,putting).includes(style)&&validAngle(angle,field))

@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
-import {BRADLEY,isHistoricBradley} from '@/lib/frolf/identity.mjs';
-import {classic,ledgestone,selection} from '@/lib/frolf/rounds.mjs';
+import {BRADLEY,LOWER_855,isHistoricBradley} from '@/lib/frolf/identity.mjs';
+import {classic,lower,ledgestone,selection} from '@/lib/frolf/rounds.mjs';
 import {delayedRequest,type Home,type ChildSummary} from '@/lib/delayed/client';
 import {postRoundPath,SEALED_POLICY} from '@/lib/delayed/sealedRounds';
 import {AsyncResultLink} from '@/components/delayed/AsyncResultLink';
@@ -41,7 +41,8 @@ function opponentProgress(holes:Hole[],completed:number,round:number,terminal:bo
 
 function Comparison({data,home,userId}:Omit<Props,'child'>&{data:Card}){
  const other=home.players.find(p=>p.id!==userId)!;
- const layout=isHistoricBradley((data.config as {woods?:string}).woods)?classic:ledgestone;
+ const woods=(data.config as {woods?:string}).woods;
+ const layout=woods===LOWER_855?lower:isHistoricBradley(woods)?classic:ledgestone;
  const holes:Hole[]=selection(layout,data.config.rounds,data.config.side).holes;
  const me=player(data,holes,userId,'You'),them=player(data,holes,other.id,other.name);
  const through=Math.min(them.completed,me.completed,data.round-1);
@@ -49,7 +50,7 @@ function Comparison({data,home,userId}:Omit<Props,'child'>&{data:Card}){
  const review=data.terminal?'/delayed/'+home.id+'?review='+data.id:postRoundPath(home.id,data.id,me.completed);
  const status=data.held?'Match on hold':opponentProgress(holes,them.completed,data.round,data.terminal);
  return <section className="frolf-card" aria-label="Bradley Park scorecard">
-  <div className="fc-heading"><span>{layout===classic?'Bradley Park · 1998':'Bradley Park'}</span><span>{holes.length} holes · Par {holes.reduce((s,h)=>s+h.par,0)}</span></div>
+  <div className="fc-heading"><span>{layout===ledgestone?'Bradley Park':layout.title}</span><span>{holes.length} holes · Par {holes.reduce((s,h)=>s+h.par,0)}</span></div>
   {[me,them].map(p=><div className="fc-line" key={p.id}>
    <div><div className="fc-name">{p.name}</div><div className="fc-meta">{p===them?status+' · ':''}{p.completed} of {holes.length} complete</div></div>
    <div className="fc-total">{p.scores.size?p.relative:'—'}<div className="fc-meta">{p.scores.size?p.strokes+(p.strokes===1?' stroke':' strokes')+(p.pending?' · '+p.scores.size+' shown':''):'No scores yet'}</div></div>

@@ -6,12 +6,21 @@ import {par as defaultPar,seed} from '../../lib/frolf/course.mjs'
 export function sound(button,signal){
   let ctx,master,enabled=localStorage.frolfSound!=='off'
   const clips=new Map()
+  const listeners=new Set()
+  const notify=()=>{for(const callback of listeners)callback(ctx,master)}
+  function ambient(lifetime,callback){
+    listeners.add(callback)
+    lifetime.addEventListener('abort',()=>listeners.delete(callback),{once:true})
+    if(ctx)queueMicrotask(()=>{if(!lifetime.aborted)callback(ctx,master)})
+  }
   const indicate=()=>button.setAttribute('aria-pressed',String(enabled))
   function release(){
     const old=ctx
     ctx=undefined
     master?.disconnect()
     master=undefined
+    if(old)old.onstatechange=null
+    notify()
     if(old&&old.state!=='closed'){
       try{void old.close().catch(()=>{})}catch{/* Already released by the device. */}
     }
@@ -28,6 +37,8 @@ export function sound(button,signal){
         ctx=current
         master=ctx.createGain()
         master.connect(ctx.destination)
+        current.onstatechange=notify
+        notify()
         for(const name of ['birdie','par','bogey','double-bogey']){
           if(clips.has(name))continue
           fetch('/ptown-links/'+name+'.flac',{signal}).then(r=>r.arrayBuffer()).then(buf=>current.decodeAudioData(buf))
@@ -91,5 +102,5 @@ export function sound(button,signal){
       }
     }
   }
-  return {unlock,play}
+  return {unlock,play,ambient}
 }

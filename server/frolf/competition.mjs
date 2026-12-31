@@ -1,12 +1,12 @@
 import {readFileSync} from 'node:fs'
 import {check} from '../../src/lib/hillCountry/rules.mjs'
 import {version,windOptions} from '../../src/lib/frolf/course.mjs'
-import {BRADLEY,TIMBER,isHistoricBradley} from '../../src/lib/frolf/identity.mjs'
+import {BRADLEY,TIMBER,isHistoricBradley,LOWER_855} from '../../src/lib/frolf/identity.mjs'
 import {fieldFor,withRoundRules} from '../../src/lib/frolf/field.mjs'
 import {checkLoft,isPutt,validAngle} from '../../src/lib/frolf/flight.mjs'
 import {discFor,modern,validBag,throwStyles} from '../../src/lib/frolf/discs.mjs'
 import {resolveThrow,timingFor} from '../../src/lib/frolf/throws.mjs'
-import {rules,fields98} from './round.mjs'
+import {rules,fields98,lowerBase} from './round.mjs'
 
 const data=JSON.parse(readFileSync(new URL('../../dev/frolf/bradley/ledgestone-2025.json',import.meta.url)))
 rules(data)
@@ -16,15 +16,17 @@ const fields=data.map(fieldFor)
 export function discLayout(course,settings){
   if(!isHistoricBradley(settings?.woods))return course
   check(course===bradley,'Unknown Bradley revision')
+  if(settings.woods===LOWER_855)return {id:'bradley-lower',version:855}
   return {id:'bradley-1998',version:1998}
 }
-const parkFields=settings=>isHistoricBradley(settings?.woods)?fields98:fields
+const parkField=(settings,index)=>settings?.woods===LOWER_855?lowerBase(index):
+  (isHistoricBradley(settings?.woods)?fields98:fields)[index]
 export function freezeDisc(c,tee,pin,index,settings){
   const single=settings.rounds===1
   check(tee===0&&pin===0&&Number.isInteger(index)&&index>=0&&index<c.holes.length)
   check(c===bradley||c===timberCourse&&single)
   const layout=discLayout(c,settings)
-  const field=c===bradley?parkFields(settings)[index]:fieldFor()
+  const field=c===bradley?parkField(settings,index):fieldFor()
   const round={rounds:settings.rounds,side:settings.side,...(single?{number:index+1}:{})}
   const rules=withRoundRules(field,settings)
   if(rules.putt)round.putt=rules.putt
@@ -34,7 +36,7 @@ export function freezeDisc(c,tee,pin,index,settings){
   return {course:c.name,courseId:layout.id,version:layout.version,hash:c.hash,rules:version,
     teeIndex:0,tee:{name:c.name,at:[0,0]},pin:field.pin,number:index+1,surveyed:true,round}
 }
-export const discField=h=>withRoundRules(h.hash===TIMBER?fieldFor():parkFields(h.round)[h.number-1],h.round)
+export const discField=h=>withRoundRules(h.hash===TIMBER?fieldFor():parkField(h.round,h.number-1),h.round)
 export function beginDisc(h,c,r,now,prior){
   const {bag,...club}=r.club??{}
   const {disc,angle,style,loft}=club

@@ -1,5 +1,8 @@
 import {add,sub,dot,norm,mul,cross,up,mesh,lerp,tau,display} from './mesh.mjs'
-import {classicMesh,followPassage} from './historic.mjs'
+import {classicMesh} from './historic.mjs'
+import {classicMesh as lowerMesh,followPassage} from './lower/scene.mjs'
+import {mountGroups} from './lower/park.mjs'
+import {LOWER_855} from '../../lib/frolf/identity.mjs'
 import {clearTerrain,terrainTop} from './terrainCamera.mjs'
 import {timberField} from '../../lib/frolf/field.mjs'
 import {discFor,releaseBank} from '../../lib/frolf/discs.mjs'
@@ -213,10 +216,16 @@ function beacon(c,cam,target,marker,w,h){
   c.fillStyle='#ffdd42';c.fill()
   c.restore()
 }
-export function createView(canvas,overlay,field=timberField,signal){
+export function createView(canvas,overlay,field=timberField,signal,audio){
   const {height,pin}=field,target=basketPoint(field)
-  const course=field.inventory?classicMesh(field):woods(field)
-  let render=display(canvas,course)
+  const lower=field.revision===LOWER_855
+  const course=lower?lowerMesh(field):field.inventory?classicMesh(field):woods(field)
+  const groups=lower&&signal?mountGroups(canvas,field,audio,signal):null
+  function bind(){
+    const draw=display(canvas,course)
+    return groups?groups.bind(draw):draw
+  }
+  let render=bind()
   const c=overlay.getContext('2d')
   const chrome=canvas.closest('#scene')?.querySelectorAll('.hud,#tools,#aim,#loftPanel,#scoutHint,#tour')??[]
   const hud=canvas.closest('#scene')?.querySelector('.hud')
@@ -229,7 +238,7 @@ export function createView(canvas,overlay,field=timberField,signal){
     if(last)paint(...last)
   }
   canvas.addEventListener('webglcontextlost',e=>e.preventDefault())
-  canvas.addEventListener('webglcontextrestored',()=>{render=display(canvas,course);resize()})
+  canvas.addEventListener('webglcontextrestored',()=>{render=bind();resize()},{signal})
   const observer=new ResizeObserver(resize)
   observer.observe(canvas)
   signal?.addEventListener('abort',()=>{
@@ -253,6 +262,7 @@ export function createView(canvas,overlay,field=timberField,signal){
     discMesh(body,pos,bank,frame[4]??aim,col,ms,frame[5],frame[6])
     if(field.passage&&!tour&&!map&&!scout&&ms>contactMs)followPassage(cam,field.passage,shot,pos,field)
     for(const [x,y,r,h] of field.rocks??[])body.oval([x,y,height(x,y)],r,r,h,'#867c6f',12,6)
+    groups?.flight(plan||tour||scout||map?null:shot,ms)
     render(cam,body,pos)
     c.setTransform(ratio,0,0,ratio,0,0)
     c.clearRect(0,0,w,h);c.lineCap='round';c.lineJoin='round'

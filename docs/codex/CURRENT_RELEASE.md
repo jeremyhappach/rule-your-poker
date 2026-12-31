@@ -1,3 +1,22 @@
+# Frolf · Bradley Park Lower 855 · December 30, 2026 · Owner smoke pending
+
+Revision 855 has 18 holes, par 54 and 6,560 feet tee to basket. New Bradley
+rounds in Arcade, Async and Live receive `park/lower-855` when the production
+switch is on. Saved rounds and replays retain their original course, bag and
+flight settings. The Studio draft and approval state stay private.
+
+[Migration](../../supabase/migrations/20261231010848_frolf_lower_bradley_855.sql) adds
+`private.links_admission.lower_bradley_855` with a default of false. Run
+[the rollback proof](../../dev/frolf/lower-proof.mjs) with `--candidate`
+before applying and without it after installation. Enable only that switch
+after the matching deployment serves the survey and both audio loops.
+Turning it off restores previous admissions and preserves saved 855 rounds.
+
+On a phone, start a fresh Lower round. Check the 443 ft first hole, the
+footbag ring on the right near the tee and the drums on the left about
+309 ft down the hole. Check sound and mute in Explore, resume the round
+and compare a previous scorecard with its original hole lengths.
+
 # Frolf · Time to Sesh · December 30, 2026 · Owner smoke pending
 
 On Bradley Park Classic, Arcade and Async show the evergreen clearing

@@ -1,18 +1,19 @@
 import {olderCard,shotJournal} from '../hillCountry/shotRecovery.mjs'
 import {historicHoles} from '../../lib/frolf/historic.mjs'
-import {classic,ledgestone,timber,selection,total} from '../../lib/frolf/rounds.mjs'
-import {BRADLEY,TIMBER,isHistoricBradley} from '../../lib/frolf/identity.mjs'
+import {lowerHoles} from '../../lib/frolf/lower/model.mjs'
+import {classic,lower,ledgestone,timber,selection,total} from '../../lib/frolf/rounds.mjs'
+import {BRADLEY,TIMBER,isHistoricBradley,LOWER_855} from '../../lib/frolf/identity.mjs'
 import {version,windOptions} from '../../lib/frolf/course.mjs'
 import {linksAssetURL} from '../../lib/hillCountry/assets.mjs'
 
 const downloads=new Map()
-async function park(oldPark){
-  const key=oldPark?'classic':'bradley'
+async function park(layout){
+  const key=layout===lower?'lower':layout===classic?'classic':'bradley'
   if(downloads.has(key))return downloads.get(key)
   const download=fetch(linksAssetURL(key)).then(async response=>{
     if(!response.ok)throw Error('Course unavailable')
     const payload=await response.json()
-    const holes=oldPark?historicHoles(payload):payload
+    const holes=layout===lower?lowerHoles(payload):layout===classic?historicHoles(payload):payload
     if(holes.length!==18)throw Error('Unknown course version')
     return holes
   }).catch(e=>{downloads.delete(key);throw e})
@@ -78,13 +79,13 @@ export function session({id,userId,send,asyncBoard,liveBoard,onAbandoned}){
     const v=await command(cmd)
     const {h,me,prior=[]}=v
     const {rounds,side,number}=h.round
-    const oldPark=isHistoricBradley(h.round.woods)
-    const config=selection(oldPark?classic:h.hash===BRADLEY?ledgestone:timber,rounds,side,number)
+    const layout=h.round.woods===LOWER_855?lower:isHistoricBradley(h.round.woods)?classic:h.hash===BRADLEY?ledgestone:timber
+    const config=selection(layout,rounds,side,number)
     const review=v.review==='opened'
     const index=review?config.holes.findIndex(item=>item.number===h.number):prior.length
     if(config.holes[index]?.number!==h.number)throw Error('Hole changed')
     const scores=me.done?[...prior,me.score]:prior
-    const data=h.hash===BRADLEY?(await park(oldPark))[h.number-1]:null
+    const data=h.hash===BRADLEY?(await park(layout))[h.number-1]:null
     return {...me,id,config,data,index,lie:me.ball?.p??[0,0],scores,totals:total(config,scores),
       wind:windOptions[0],review,v}
   }

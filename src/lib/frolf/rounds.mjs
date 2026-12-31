@@ -15,8 +15,10 @@ export const ledgestone=card('bradley-ledgestone/2025','Bradley Park · Ledgesto
   [274,192,338,288,211,215,555,199,365,288,232,291,301,349,253,351,389,311])
 export const classic=card('bradley-1998/1','Bradley Park · 1998',
   [202.344,353.067,206.578,161.638,320.539,207.387,237.418,157.781,144.776,243.074,289.429,312.518,228.428,227.576,221.886,256.448,326.739,385.125],true)
+export const lower=card('bradley-lower/855','Bradley Park Lower · 1998',
+  [443.4714177719813,479.1287248909323,234.45788466092554,282.9729589827466,522.8471350964137,354.85818883846514,548.2548707443065,429.3622880807246,182.47707734446675,441.67597150778096,373.8266324258807,375.95976400752244,330.7767219653928,287.8549488294852,203.9624335736245,363.17196764818146,334.54603733251804,370.1636129756265],true)
 export function selection(layout,rounds,side,number){
-  check(layout===timber||layout===ledgestone||layout===classic||layout===main)
+  check(layout===timber||layout===ledgestone||layout===classic||layout===lower||layout===main)
   check(side==='front'||side==='back')
   if(rounds===1)check(Number.isInteger(number)&&!!layout.holes[number-1])
   else check(layout!==timber&&number===undefined)

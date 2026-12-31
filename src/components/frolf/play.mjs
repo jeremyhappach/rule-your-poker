@@ -1,7 +1,7 @@
 import {courses,paper} from './scorecard.mjs'
 import {fieldFor,withRoundRules} from '../../lib/frolf/field.mjs'
 import {ADJUSTABLE_LOFT,BRADLEY,FIXED_PUTT,FULL_PUTT_FEET} from '../../lib/frolf/identity.mjs'
-import {classic} from '../../lib/frolf/rounds.mjs'
+import {classic,lower} from '../../lib/frolf/rounds.mjs'
 import {discFor,modern,starterBag,tiltable,throwStyles,specialty,fourThrows} from '../../lib/frolf/discs.mjs'
 import {preferences} from './bags.mjs'
 import {discStamp} from './discStamp.mjs'
@@ -389,7 +389,7 @@ function bradleyClearing(){
   const {v,config,index}=card
   if(checkedClearing||visitedTee||!host||host.liveBoard||host.asyncBoard?.replayId||
      !['arcade','async'].includes(v.mode)||v.phase!=='play'||card.review||card.done||
-     card.shots.length||card.attempt||v.h.hash!==BRADLEY||config.course!==classic.key||
+     card.shots.length||card.attempt||v.h.hash!==BRADLEY||![classic.key,lower.key].includes(config.course)||
      v.h.number!==12||config.holes[index-1]?.number!==11||v.prior?.length!==index)return false
   checkedClearing=true
   const key=['frolf-sesh',host.userId,v.mode,card.id].join(':')
@@ -442,7 +442,7 @@ function previewTee(){
   cancelAnimationFrame(raf)
   setMode('tour')
   const rise=Math.round(3*(field.height(...pin)-field.height(...field.tee)))
-  $('elevation').textContent=field.passage?'9.5 ft up to the passage · 9.4 ft down to the basket':(rise===0?'Level finish':Math.abs(rise)+' ft '+(rise>0?'uphill':'downhill'))+
+  $('elevation').textContent=field.passage&&!field.pergolas?'9.5 ft up to the passage · 9.4 ft down to the basket':(rise===0?'Level finish':Math.abs(rise)+' ft '+(rise>0?'uphill':'downhill'))+
     (field.roads?.length||field.water?.length?' · Red dashes mark OB':'')
   // Compare real preview trajectories on both sides of the fairway.
   const routes=['backhand','forehand'].map(hand=>{
@@ -693,7 +693,11 @@ function present(data,cmd){
     pin=field.pin;par=field.par
     root.querySelector('.hole').textContent=String(field.number).padStart(2,'0')
     root.querySelector('.course small').textContent=(field.inventory?'Bradley Park ’98':card.data?'Bradley Park':'Timber Hollow')+' · Par '+par
-    render=createView($('game'),$('guide'),field,registry.signal)
+    if(field.course===lower.key){
+      root.addEventListener('pointerdown',audio.unlock,{signal:registry.signal,capture:true})
+      root.addEventListener('keydown',audio.unlock,{signal:registry.signal,capture:true})
+    }
+    render=createView($('game'),$('guide'),field,registry.signal,audio)
   }
   if(modern(field)){
     const chosen=card.bag??card.config.chosen

@@ -15,6 +15,16 @@ resolves the shot. [PostgreSQL](../../supabase/migrations/20261227171445_shootin
 owns revisions, turn submission, recovery and settlement.
 [Proofs and activation](SHOOTIN_STICK_QUALIFICATION.md) cover all three entries.
 
+## Frolf · Lower Bradley
+
+The [855 survey](../../src/lib/hillCountry/lower-855.json) contains the
+approved play geometry, baked woodland membership and cropped 3DEP heights.
+[The shared field](../../src/lib/frolf/lower/engine.mjs) supplies terrain
+and contacts for the browser and [server](../../server/frolf/competition.mjs).
+[The renderer](../../src/components/frolf/lower/scene.mjs) and
+[park groups](../../src/components/frolf/lower/park.mjs) use that frame.
+The saved woods value selects the layout for every mode and replay.
+
 ## Frolf throw styles
 
 [Disc profiles](../../src/lib/frolf/discs.mjs) gate the available releases.

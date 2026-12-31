@@ -8,7 +8,9 @@ export const isDisc=hash=>hash===BRADLEY||hash===TIMBER
 export const CLASSIC_HASH='231fa7035739d00ec6b73854895cc694f197fac8b6571a85150906f47b303157'
 export const CLASSIC_WOODS='park/1998-1'
 export const OPEN_FAIRWAYS='park/1998-2'
-export const isHistoricBradley=woods=>woods===CLASSIC_WOODS||woods===OPEN_FAIRWAYS
+export const LOWER_855='park/lower-855'
+export const LOWER_HASH='b101d033a02ec6b5ad3d04e3a42971d3a4f710f9ec89e90328d595cff9f3f456'
+export const isHistoricBradley=woods=>woods===LOWER_855||woods===CLASSIC_WOODS||woods===OPEN_FAIRWAYS
 export const PARK_WOODS='park/2'
 export const ADJUSTABLE_LOFT='angle/1'
 export const FIXED_PUTT='fixed/2'

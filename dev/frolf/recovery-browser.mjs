@@ -485,7 +485,7 @@ try{
     if(path==='src/components/frolf/private.mjs')return route.fulfill({contentType:'text/javascript',body:bootstrap()})
     if(!path)return route.fulfill({contentType:'text/html',body:readFileSync('src/components/frolf/index.html')})
     if(path==='src/lib/arcade/throwMedia.mjs')return route.fulfill({contentType:'text/javascript',body:readFileSync(path)})
-    if(/^src\/(components|lib)\/(frolf|hillCountry)\/[A-Za-z]+\.(css|mjs)$/.test(path))
+    if(/^src\/(components|lib)\/(frolf|hillCountry)\/(?:lower\/)?[A-Za-z-]+\.(css|mjs)$/.test(path))
       return route.fulfill({contentType:path.endsWith('css')?'text/css':'text/javascript',body:readFileSync(path)})
     return route.abort()
   })

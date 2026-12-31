@@ -30,7 +30,7 @@ it.each(Object.entries(linksAssets))('serves only the checked-in %s revision',as
   expect(res.headers['Content-Type']).toBe(asset.type);
   expect(res.headers['Cache-Control']).toContain('immutable');
   expect(res.body.equals(readFileSync(asset.path))).toBe(true);
-  const bradleyCourse=name==='bradley'||name==='classic';
+  const bradleyCourse=name==='bradley'||name==='classic'||name==='lower';
   // ODbL extracts are served under the revision of the matching survey.
   const survey=name==='coyoteGeometry'?coyote:name==='peoriaGeometry'?peoria:null;
   if(survey){

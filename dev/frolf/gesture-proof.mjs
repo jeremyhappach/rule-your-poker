@@ -6,14 +6,15 @@ import {readFileSync} from 'node:fs'
 import {chromium,devices} from '@playwright/test'
 import {apply,create,view} from '../../server/hillCountry/game.mjs'
 import {bradley} from '../../server/frolf/competition.mjs'
-import {OPEN_FAIRWAYS,PARK_WOODS,ADJUSTABLE_LOFT} from '../../src/lib/frolf/identity.mjs'
+import {LOWER_855,OPEN_FAIRWAYS,PARK_WOODS,ADJUSTABLE_LOFT} from '../../src/lib/frolf/identity.mjs'
+import {linksAssets} from '../../src/lib/hillCountry/assets.mjs'
 import {centerMs} from '../../src/lib/frolf/throws.mjs'
 import {throwPair} from './competition.mjs'
 
 const bags=process.argv.includes('--bags')
 const arcadeHoles=bags||process.argv.includes('--matches')?0:18
 const user=randomUUID()
-const woods=process.argv.includes('--2025')?PARK_WOODS:OPEN_FAIRWAYS
+const woods=process.argv.includes('--lower')?LOWER_855:process.argv.includes('--2025')?PARK_WOODS:OPEN_FAIRWAYS
 let now=Date.now(),game,prior=[],revision=0
 function open(mode,index){
   game=create(index&&mode==='arcade'?game.id:randomUUID(),user,mode,bradley,0,0,now,index,
@@ -172,12 +173,18 @@ try{
     const req=route.request(),url=new URL(req.url()),path=url.pathname.slice(1)
     if(url.hostname!=='127.0.0.1')return route.abort()
     if(path==='command')return route.fulfill({json:command(req.postDataJSON())})
+    if(path==='api/arcade'&&url.searchParams.get('linksAsset')?.startsWith('bradley-lower-'))
+      return route.fulfill({contentType:'application/json',body:readFileSync('src/lib/hillCountry/lower-855.json')})
+    if(path==='api/arcade'&&url.searchParams.get('linksAsset')?.startsWith('lower-')){
+      const asset=Object.values(linksAssets).find(a=>a.key===url.searchParams.get('linksAsset'))
+      return route.fulfill({contentType:asset.type,body:readFileSync(asset.path)})
+    }
     if(path==='api/arcade'&&url.searchParams.get('linksAsset')?.startsWith('bradley-1998-'))
       return route.fulfill({contentType:'application/json',body:readFileSync('src/lib/hillCountry/bradley-1998.json')})
     if(path==='api/arcade')return route.fulfill({json:bradley.holes})
     if(path==='src/components/frolf/private.mjs')return route.fulfill({contentType:'text/javascript',body:bootstrap()})
     if(!path)return route.fulfill({contentType:'text/html',body:readFileSync('src/components/frolf/index.html')})
-    if(path==='src/lib/arcade/throwMedia.mjs'||/^src\/(components|lib)\/(frolf|hillCountry)\/[A-Za-z]+\.(css|mjs)$/.test(path))
+    if(path==='src/lib/arcade/throwMedia.mjs'||/^src\/(components|lib)\/(frolf|hillCountry)\/(?:lower\/)?[A-Za-z-]+\.(css|mjs)$/.test(path))
       return route.fulfill({contentType:path.endsWith('css')?'text/css':'text/javascript',body:readFileSync(path)})
     if(path.endsWith('.mjs'))throw Error('Unexpected module '+path)
     return route.abort()

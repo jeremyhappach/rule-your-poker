@@ -2,7 +2,7 @@
 import {act,cleanup,fireEvent,render,screen,within} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import {afterEach,expect,it,vi} from 'vitest';
-import {discConfig,CLASSIC_WOODS,OPEN_FAIRWAYS} from '@/lib/frolf/identity.mjs';
+import {discConfig,LOWER_855,CLASSIC_WOODS,OPEN_FAIRWAYS} from '@/lib/frolf/identity.mjs';
 import type {ChildSummary,Home} from '@/lib/delayed/client';
 import {MatchScorecard,AsyncScorecard} from './AsyncScorecard';
 
@@ -15,6 +15,15 @@ const score=(actor:string,hole:number,score:number)=>({actor,hole,score});
 const snapshot={...child,game:'hill-country',matchId:'match',round:3,
  holeResults:[score('me',1,4),score('them',1,3),score('me',2,4)],pendingResults:{me:0,them:1}};
 const card=(c=child)=><MemoryRouter><AsyncScorecard home={home} child={c} userId="me"/></MemoryRouter>;
+
+it('shows revision 855 footage on the saved Lower Bradley card',async()=>{
+ const config={...child.config,woods:LOWER_855};
+ read.mockResolvedValue({...snapshot,config});
+ render(card({...child,config}));
+ await screen.findByText('Bradley Park Lower · 1998');
+ expect(screen.getByText('443')).toBeTruthy();
+ expect(screen.getByText('18 holes · Par 54')).toBeTruthy();
+});
 
 it.each([CLASSIC_WOODS,OPEN_FAIRWAYS])('shows the 1998 scorecard for %s',async woods=>{
  const config={...child.config,woods};
