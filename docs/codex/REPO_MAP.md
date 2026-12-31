@@ -1,3 +1,12 @@
+## Bullseye meters
+
+[Game Defaults](../../src/components/GameDefaultsConfig.tsx) edits the admin percentage.
+[PostgreSQL](../../supabase/migrations/20261231213057_bullseye_meters.sql) freezes the
+pass times and records meter starts, height locks and misses. [Shared coordinates](../../src/lib/darts/meters.mjs)
+drive the [throw surface](../../src/components/arcadeThrows/surface.mjs) and both
+[solo](../../server/arcade/throws.mjs) and [multiplayer](../../server/arcade/dartsMatch.mjs) scoring.
+Run `node dev/darts/meters-proof.mjs --installed` for rollback SQL.
+
 ## Timed Async pause
 
 [AsyncTurnPause](../../src/components/delayed/AsyncTurnPause.tsx) replaces the

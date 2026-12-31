@@ -1,5 +1,15 @@
 import {rings,sectors} from '../../lib/darts/board.mjs'
 
+import {extent} from '../../lib/darts/precision.mjs'
+
+// Keep every scoring coordinate on its wire. Extend only the unscored
+// margins to the edges of the playable canvas on rectangular screens.
+export function screenAxis(value,size,scale){
+  const wire=rings.at(-1)
+  if(Math.abs(value)<=wire)return value
+  return Math.sign(value)*(wire+(Math.abs(value)-wire)*(size/(2*scale)-wire)/(extent-wire))
+}
+
 const tau = 2*Math.PI
 export const colors = ['#46ffe0','#ffcd55','#ff755b']
 export const scaleFor = (w,h)=>Math.min(w,h)/452
@@ -165,7 +175,8 @@ export function drawBoard(ctx,w,h,state,film,sight) {
   if (!film && !state.open.length && !state.waiting && !state.result) ctx.globalAlpha=.5
   for (const shot of shots) {
     const t = shot.key === film?.shot.key ? film.t : 2000
-    dart(ctx,shot.x,shot.y,shot.dart-1,t)
+    const full=state.timing&&!shot.timedOut
+    dart(ctx,full?screenAxis(shot.x,w,s):shot.x,full?screenAxis(shot.y,h,s):shot.y,shot.dart-1,t)
   }
   ctx.globalAlpha=1
   if (film || state.waiting || state.result) return

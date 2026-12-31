@@ -1,3 +1,26 @@
+# Bullseye · One round trip per meter · December 31, 2026 · owner smoke pending
+
+New Arcade, Kids Corner, Live and Async games freeze the admin Meter Speed
+at admission. At 100%, height travels bottom to top and back in 2.08 seconds.
+Aim travels left to right and back in 1.88 seconds. Either timeout records
+one off-board miss. Reopening keeps the remaining time. Games already in
+progress and earlier Arcade results keep their original controls and rules.
+
+[Migration](../../supabase/migrations/20261231213057_bullseye_meters.sql)
+and [transaction proof](../../dev/darts/meters-proof.mjs) passed on the
+hosted database before and after installation with new admissions disabled.
+The proof covers all formats, duplicate and late requests, both timeout
+stages, canonical settlement, continuation and offline recovery. Local
+independent connections, touch and replay checks, typecheck, 5,361 app
+tests, 241 harness tests, 47 release checks and the production build passed.
+[Enable new games](../../supabase/hill-country/activate-bullseye-meters.sql)
+once the matching client is live.
+
+On a phone, let height expire. Then lock height and let aim expire.
+Check two zero-point misses, the next normal throw and the opponent replay.
+Verify a new game picks up a changed admin speed while the old game keeps
+its pace. Restore 100% after testing. Checkpoint `bullseye-meters-20261231`.
+
 # Bullseye · Solo tablet controls · December 31, 2026 · iPad smoke pending
 
 In Arcade and Kids Corner, full-width portrait play areas now reserve room for

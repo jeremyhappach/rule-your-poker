@@ -11,7 +11,7 @@ import audit from '../../../dev/lobby-catalog/rules-audit-20261104.json';
 const candidates=vi.hoisted(()=>[
  {game:'bowling',id:'bowling/2',config:{version:'bowling/2'}},
  {game:'shootin-stick',id:'shootin-stick/2',config:{version:'shootin-stick/2'}},
- {game:'darts',id:'darts/2',config:{version:'darts/2'}},
+ {game:'darts',id:'darts/3',config:{version:'darts/3'}},
  {game:'frolf',id:'ptown-frolf/1',config:{version:'ptown-frolf/1'}},
  {game:'charlies-challenge',id:'charlies-challenge/1',config:{version:'charlies-challenge/1'}},
  {game:'five-alive',id:'five-alive/3',config:{version:'five-alive/1',poolVersion:'esdb-five-alive/3'}},
@@ -34,7 +34,7 @@ import {RulesContent} from '../rules/RulesContent';
 import {GameRules} from '../GameRules';
 afterEach(cleanup);
 
-it.each([['darts/1','release in the center'],['darts/2','Lock Height']])('shows the admitted controls for %s',async(version,instruction)=>{
+it.each([['darts/1','release in the center'],['darts/2','Lock Height'],['darts/3','across and back once']])('shows the admitted controls for %s',async(version,instruction)=>{
  const ui=render(<RulesContent game="darts" mode="arcade" version={version}/>);
  await waitFor(()=>expect(ui.container.textContent).toContain(instruction));
  if(version==='darts/2')expect(ui.container.textContent).toContain('Lock Aim and Throw');

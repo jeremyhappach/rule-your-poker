@@ -29,7 +29,7 @@ do $test$
 declare a uuid:=gen_random_uuid();b uuid:=gen_random_uuid();bad uuid:=gen_random_uuid();who uuid;
  kind text; variant text; vectors jsonb; cmd jsonb; gid uuid; x uuid;y uuid;d uuid; offer jsonb; v jsonb; other jsonb;
  deadline timestamptz; rev bigint; req uuid; op text; failed boolean; first_id uuid; second_id uuid; expected uuid;
- height_cmd jsonb; lock_req uuid; prior jsonb;
+ timed boolean; elapsed int; height_cmd jsonb; lock_req uuid; prior jsonb;
  check_scores boolean; lobby jsonb; seen_scores jsonb; initial int; viewer uuid; rival uuid; cards_before jsonb;
  viewer_side int; visible_score int; event_id uuid;
  m private.hill_matches; expire boolean; old_id uuid; prev_req uuid; prev_rev bigint; prev_cmd jsonb; prev_user uuid;
@@ -103,9 +103,20 @@ begin
    begin perform pg_temp.dart_call(second_id,kind,d,'throw',(v->>'revision')::bigint,gen_random_uuid(),null);
    exception when others then if sqlerrm<>'darts:stale' then raise;end if;failed:=true;end;
    perform pg_temp.assert_darts(failed,'wrong actor');
+   timed:=v#>>'{state,rules,version}'='darts/3';
+   if timed then
+    perform pg_temp.assert_darts(v#>>'{state,rules,meterSpeed}'='100','frozen speed');
+    begin
+     perform pg_temp.dart_call(first_id,kind,d,'height',(v->>'revision')::bigint,gen_random_uuid(),'{"input":{"x":0,"y":0,"verticalMs":0}}');
+     raise exception 'unarmed height';
+    exception when others then if sqlerrm<>'darts:invalid_height' then raise;end if;end;
+   end if;
    expected:=first_id;
    if expire then
     expected:=second_id;
+    if timed then
+      v:=pg_temp.dart_call(first_id,kind,d,'arm',(v->>'revision')::bigint,gen_random_uuid(),'{"input":{"x":0,"y":0}}');
+    end if;
     perform pg_temp.dart_call(first_id,kind,d,'height',(v->>'revision')::bigint,gen_random_uuid(),
       '{"input":{"x":0,"y":0,"verticalMs":0}}');
     if kind='live' then
@@ -134,6 +145,21 @@ begin
      if kind='live' then update private.hill_matches set due_ms=due_ms-4000,state=state-'lastAt' where id=d;
      else update private.delayed_children set available_at=available_at-interval '4 seconds',state=state-'lastAt' where id=d;end if;
      if op='throw' then
+      if timed then
+       prior:=pg_temp.dart_call(who,kind,d,'state',null,null,null);
+       v:=pg_temp.dart_call(who,kind,d,'arm',rev,gen_random_uuid(),jsonb_build_object('input',(cmd->'input')-'verticalMs'-'horizontalMs'));
+       rev:=rev+1;
+       perform pg_temp.assert_darts(v#>>'{state,meter,duration}'='2080' and v->'deadline'=prior->'deadline','arm height');
+       elapsed:=case when cmd->>'timeout'='height' then 2080 else (cmd#>>'{input,verticalMs}')::int end;
+       perform pg_temp.age_meter(kind,d,elapsed);
+       if cmd->>'timeout'='height' then
+        perform private.hill_recover(d);
+        v:=pg_temp.dart_call(who,kind,d,'state',null,null,null);
+        perform pg_temp.assert_darts(v#>array['state','cards',cmd->>'side']=cmd#>'{play,card}' and
+          v#>>'{state,open,-1,timedOut}'='true' and (v->>'revision')::bigint=rev+1,'height expired once');
+        continue;
+       end if;
+      end if;
       height_cmd:=jsonb_build_object('input',(cmd->'input')-'horizontalMs');
       lock_req:=gen_random_uuid();
       prior:=pg_temp.dart_call(who,kind,d,'state',null,null,null);
@@ -148,7 +174,7 @@ begin
       v:=pg_temp.dart_call(who,kind,d,'height',rev,lock_req,height_cmd);
       other:=pg_temp.dart_call(who,kind,d,'height',rev,lock_req,height_cmd);
       perform pg_temp.assert_darts((v->>'revision')::bigint=rev+1 and v->'state'=other->'state'
-       and v->'deadline'=prior->'deadline' and (v->'state')-'heightLock'=prior->'state'
+       and v->'deadline'=prior->'deadline' and (v->'state')-'heightLock'-'meter'=(prior->'state')-'meter'
        and v#>'{state,heightLock}'=height_cmd->'input'
        and v->'state'=pg_temp.dart_call(who,kind,d,'state',null,null,null)->'state','lock and reconnect');
       begin
@@ -156,6 +182,18 @@ begin
        raise exception 'conflicting retry';
       exception when others then if sqlerrm<>'darts:conflict' then raise;end if;end;
       rev:=rev+1;
+      if timed then
+       perform pg_temp.assert_darts(v#>>'{state,meter,duration}'='1880','arm aim');
+       elapsed:=case when cmd->>'timeout'='aim' then 1880 else (cmd#>>'{input,horizontalMs}')::int end;
+       perform pg_temp.age_meter(kind,d,elapsed);
+       if cmd->>'timeout'='aim' then
+        v:=pg_temp.dart_call(who,kind,d,op,rev,req,cmd);
+        other:=pg_temp.dart_call(who,kind,d,op,rev,req,cmd);
+        perform pg_temp.assert_darts(v->'state'=other->'state' and v#>array['state','cards',cmd->>'side']=cmd#>'{play,card}'
+          and v#>>'{state,last,-1,timedOut}'='true' and v#>>'{state,review}'='true','late aim and duplicate on third dart');
+        continue;
+       end if;
+      end if;
       begin
        perform pg_temp.dart_call(who,kind,d,'height',rev,gen_random_uuid(),jsonb_set(height_cmd,'{input,verticalMs}','1'));
        raise exception 'relock';

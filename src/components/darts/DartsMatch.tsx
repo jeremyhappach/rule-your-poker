@@ -8,7 +8,7 @@ import {mountThrows} from '../arcadeThrows/surface.mjs';
 import '../arcadeThrows/throws.css';
 
 type MatchPlayer={id:string;name:string};
-type MatchView={id:string;seq:number;variant:string;matchId?:string;stake?:number;waiting:boolean;paused:boolean;result:string|null;
+type MatchView={id:string;version:string;seq:number;variant:string;matchId?:string;stake?:number;waiting:boolean;paused:boolean;result:string|null;
  card:{score:number};rival:{score:number};table?:{players:{userId:string;name:string}[]}};
 type Props={id:string;userId:string;matchId?:string;players?:MatchPlayer[];onView:(v:MatchView)=>void;onPresented:(v:MatchView)=>void;onExit?:()=>void};
 
@@ -20,7 +20,7 @@ export function DartsBoard(props:Props){
   const mode=matchId?'async':'live';
   let channel:ReturnType<typeof supabase.channel>|undefined;
   const request=async(cmd:Record<string,unknown>)=>{
-   const v=await arcadeRequest<MatchView>({...cmd,game:'darts',multiplayer:true,id,mode});
+   const v=await arcadeRequest<MatchView>({...cmd,game:'darts',controls:3,multiplayer:true,id,mode});
    if(v.id!==id||v.matchId!==matchId)throw Error('Match changed. Reopen Bullseye.');
    // Async profiles use the account ID. Live table IDs identify seats instead.
    const players=matchId?current.current.players:v.table?.players.map(p=>({id:p.userId,name:p.name}));

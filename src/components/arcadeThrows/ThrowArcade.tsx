@@ -18,7 +18,7 @@ import './throws.css';
 type Game='bowling'|'darts';
 type Props={game:Game;userId:string;runId?:string;kidsCorner?:'restricted'|'regular'};
 type Run={id:string;variant:string;seq:number;status:string;version:string};
-const throwRequest=<T,>(cmd:Record<string,unknown>)=>arcadeRequest<T>({...cmd,controls:2});
+const throwRequest=<T,>(cmd:Record<string,unknown>)=>arcadeRequest<T>({...cmd,controls:cmd.game==='darts'?3:2});
 type Board={
   version:string;
   enabled:boolean;
@@ -36,6 +36,7 @@ function Leaderboard({game,path,kidsCorner}:Pick<Props,'game'|'kidsCorner'>&{pat
   const variant=formats.find(v=>v===params.get('variant'))??formats[0];
   const result=params.get('result');
   const previous=params.get('previous')==='1';
+  const legacy=game==='darts'&&params.get('previous')==='2';
   const [period,setPeriod]=useState('30');
   const [board,setBoard]=useState<Board>();
   const [error,setError]=useState('');
@@ -51,11 +52,11 @@ function Leaderboard({game,path,kidsCorner}:Pick<Props,'game'|'kidsCorner'>&{pat
   useEffect(()=>{
     let live=true;
     setBoard(undefined);setError('');request.current=undefined;
-    throwRequest<Board>({op:'leaderboard',game,variant,window:period,id:result,previous})
+    throwRequest<Board>({op:'leaderboard',game,variant,window:period,id:result,previous,...(legacy?{legacy}:{})})
       .then(value=>{if(live)setBoard(value);})
       .catch(e=>{if(live)setError(e.message);});
     return ()=>{live=false;};
-  },[game,variant,result,period,revision,previous]);
+  },[game,variant,result,period,revision,previous,legacy]);
   async function start(){
     if(busy||!board)return;
     setBusy(true);setError('');
@@ -78,7 +79,7 @@ function Leaderboard({game,path,kidsCorner}:Pick<Props,'game'|'kidsCorner'>&{pat
     <div className="throw-nav"><Link className="arcade-back" to={kidsCorner?'/kids':'/arcade'}><ArrowLeft size={18}/>{kidsCorner?'Back to Kids Corner':'Arcade'}</Link>
       <GameplaySoundButton localOnly={kidsCorner==='restricted'}/>{!kidsCorner&&<NotificationBell/>}</div>
     <header className="arcade-heading arcade-board-heading">
-      <h1>{name}</h1><ArcadeInfo game={game} name={name} ruleset={resume?.version}/>
+      <h1>{name}</h1><ArcadeInfo game={game} name={name} ruleset={resume?.version??(game==='darts'?board?.version:undefined)}/>
     </header>
     <img className="throw-art" alt="" {...bannerImage(APPROVED_TILE_ARTWORK[game]!)}/>
     {formats.length>1&&<div className="arcade-tabs" role="group" aria-label="Format">
@@ -103,7 +104,11 @@ function Leaderboard({game,path,kidsCorner}:Pick<Props,'game'|'kidsCorner'>&{pat
       {['30','all'].map(w=><button key={w} disabled={busy} aria-pressed={w===period} onClick={()=>setPeriod(w)}>{w==='30'?'Last 30 days':'All time'}</button>)}
     </div>
     {board&&<>
-      {board.version&&<div className="throw-edition">
+      {game==='darts'&&board.version?<div className="throw-edition">
+        {['Current scores','Original scores','Previous scores'].map((label,i)=>
+          board.version===['darts/3','darts/1','darts/2'][i]?<strong key={label}>{label}</strong>:
+          <Link key={label} to={boardUrl(path,variant)+(i?'&previous='+i:'')} replace>{label}</Link>)}
+      </div>:board.version&&<div className="throw-edition">
         <strong>{original?'Original scores':'Current scores'}</strong>
         <Link to={boardUrl(path,variant)+(original?'':'&previous=1')} replace>{original?'View current scores':'View original scores'}</Link>
       </div>}

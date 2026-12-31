@@ -19,6 +19,31 @@ describe('defaults persistence and rules versions',()=>{
   fireEvent.change(screen.getByRole('combobox',{name:'Game'}),{target:{value:game}});
   expect(await screen.findByRole('combobox',{name:title+' play default'})).toBeTruthy();
  });
+ it('keeps Bullseye meter speed on its own admin row and validates whole percentages',async()=>{
+  reset([{...defaultsFixture.defaults[0],game_type:'darts',ante_amount:5} as typeof defaultsFixture.defaults[number]]);
+  async function open(){
+   const view=render(<GameDefaultsConfig open onOpenChange={()=>{}}/>);
+   await screen.findByRole('combobox',{name:'Game'});
+   category('Other');
+   fireEvent.change(screen.getByRole('combobox',{name:'Game'}),{target:{value:'darts'}});
+   return view;
+  }
+  const first=await open();
+  const input=screen.getByLabelText('Meter Speed (%)');
+  expect(input).toHaveProperty('value','100');
+  for(const speed of ['49','200.5','201','']){
+   fireEvent.change(input,{target:{value:speed}});
+   fireEvent.click(screen.getByRole('button',{name:'Save Defaults'}));
+   expect(writes).toHaveLength(0);
+  }
+  fireEvent.change(input,{target:{value:'125'}});
+  fireEvent.click(screen.getByRole('button',{name:'Save Defaults'}));
+  await waitFor(()=>expect(writes).toHaveLength(1));
+  expect(writes[0]).toMatchObject({key:'darts',patch:{ante_amount:5,darts_meter_speed:125}});
+  first.unmount();
+  await open();
+  expect(screen.getByLabelText('Meter Speed (%)')).toHaveProperty('value','125');
+ });
  it('saves only the Backgammon stake and bot difficulty and restores them on reopen',async()=>{
   reset([{...defaultsFixture.defaults[0],game_type:'backgammon',ante_amount:5} as typeof defaultsFixture.defaults[number]]);
   async function open(){

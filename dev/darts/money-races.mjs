@@ -12,19 +12,20 @@ const clients=Array.from({length:3},()=>new pg.Client({host:'127.0.0.1',port:154
 const [db,left,right]=clients
 const sql=async(q,p)=>(await db.query(q,p)).rows[0]
 const a=id(),b=id()
+const timed=process.argv.includes('--meters')
 function play(c,actor,mode,d,cmd){
  if(mode==='arcade'){
   return arcadeThrows(async(name,p)=>{
    assert.equal(name,'arcade_throw_step')
    const params=['p_actor','p_game','p_op','p_run','p_request','p_revision','p_input','p_state'].map(k=>p[k]??null)
    return (await c.query('select public.arcade_throw_step($1,$2,$3,$4,$5,$6,$7,$8) v',params)).rows[0].v
-  },actor,{game:'darts',controls:2,id:d,...cmd})
+  },actor,{game:'darts',controls:timed?3:2,id:d,...cmd})
  }
  return dartsMatch(async(name,p)=>{
   assert.equal(name,'darts_step')
   const params=['p_actor','p_mode','p_id','p_op','p_revision','p_request','p_input','p_play'].map(k=>p[k]??null)
   return (await c.query('select public.darts_step($1,$2,$3,$4,$5,$6,$7,$8) v',params)).rows[0].v
- },actor,{game:'darts',mode,id:d,...cmd})
+ },actor,{game:'darts',mode,controls:timed?3:2,id:d,...cmd})
 }
 async function start(mode){
  await sql("select set_config('request.jwt.claim.sub',$1,false)",[a])
@@ -43,13 +44,15 @@ async function start(mode){
   return {gid,d,first:a}
  }
  await sql("update private.delayed_words_health set last_tick=clock_timestamp(),enabled=true")
- const {gid}=await sql("select public.delayed_create($1,$2,true,$3) gid",[id(),b,JSON.stringify([{game:'darts',stake:9,config:{version:'darts/2',variant:'301'}}])])
+ const {cfg}=await sql("select private.darts_rules('301') cfg")
+ const {gid}=await sql("select public.delayed_create($1,$2,true,$3) gid",[id(),b,JSON.stringify([{game:'darts',stake:9,config:cfg}])])
  await sql("select set_config('request.jwt.claim.sub',$1,false)",[b])
  await sql("select public.delayed_respond(id,$2,offer_hash,'accept') from private.delayed_matches where id=$1",[gid,id()])
  return {gid,...await sql('select id d,actor first from private.delayed_children where match_id=$1',[gid])}
 }
 try{
  await Promise.all(clients.map(c=>c.connect()))
+ await db.query("update private.arcade_rulesets set enabled=$1 where id='darts/3'",[timed])
  await sql("update private.links_admission set darts_real=true")
  for(const uid of [a,b]){
   await sql('insert into auth.users(id) values($1)',[uid])
@@ -57,11 +60,17 @@ try{
   await sql("update public.profiles set is_active=true,username='Darts race '||id where id=$1",[uid])
  }
  await Promise.all(clients.map((c,i)=>c.query("select set_config('request.jwt.claim.role',$1,false)",[i?'service_role':'authenticated'])))
- if(process.argv.includes('--browser'))await (await import('./money-browser.mjs')).checkHandoff({start,play,left,right,a,b})
+ if(process.argv.includes('--browser'))await (await import('./money-browser.mjs')).checkHandoff({start,play,left,right,a,b,timed})
  else {
   for(const mode of ['live','async','arcade']){
    const {first,d}=await start(mode)
-   const {seq}=await play(left,first,mode,d,{op:'state'})
+   let {seq}=await play(left,first,mode,d,{op:'state'})
+   if(timed){
+    const arm={op:'arm',seq,requestId:id(),input:{x:1,y:-1}}
+    const armed=await Promise.all([left,right].map(c=>play(c,first,mode,d,arm)))
+    assert.deepEqual(armed.map(v=>v.seq),[seq+1,seq+1])
+    seq++
+   }
    const locks=[0,1].map(verticalMs=>({op:'height',seq,requestId:id(),input:{x:1,y:-1,verticalMs}}))
    const results=await Promise.allSettled([left,right].map((c,i)=>play(c,first,mode,d,locks[i])))
    const winner=results.findIndex(r=>r.status==='fulfilled')
@@ -72,6 +81,15 @@ try{
    assert.equal(view.card.darts,0)
    await assert.rejects(play(right,first,mode,d,{...locks[1-winner],seq:view.seq}))
    if(mode!=='arcade')assert.equal((await play(right,first===a?b:a,mode,d,{op:'state'})).heightLock,undefined)
+   if(timed){
+    const table={arcade:'arcade_runs',live:'hill_matches',async:'delayed_children'}[mode]
+    await sql("update private."+table+" set state=jsonb_set(state,'{meter,at}',to_jsonb((state#>>'{meter,at}')::bigint-1880)) where id=$1",[d])
+    await Promise.all([left.query("select private.hill_recover($1)",[d]),play(right,first,mode,d,{op:'state'})])
+    const miss=await play(left,first,mode,d,{op:'state'})
+    assert.equal(miss.seq,seq+2)
+    assert.equal(miss.card.darts,1)
+    assert.equal(miss.open[0].timedOut,true)
+   }
    console.log('PASS',mode,'one of two competing heights committed')
   }
   for(const mode of ['live','async']){
@@ -91,6 +109,14 @@ try{
       "update private.delayed_children set available_at=available_at-interval '4 seconds',state=state-'lastAt' where id=$1",[d])
      let seq=view.seq
      if(!review){
+      if(timed){
+       const {x,y}=input
+       input.verticalMs=Math.round(520-y*520/196)
+       input.horizontalMs=Math.round(470+x*470/196)
+       await play(left,user,mode,d,{op:'arm',seq,requestId:id(),input:{x,y}})
+       seq++
+       await age(input.verticalMs)
+      }
       const {horizontalMs,...height}=input
       const lock={op:'height',seq,requestId:id(),input:height}
       const saved=await Promise.all([left,right].map(c=>play(c,user,mode,d,lock)))
@@ -100,6 +126,11 @@ try{
        assert.deepEqual(s.card,view.card)
       }
       seq++
+      if(timed)await age(horizontalMs)
+     }
+     async function age(elapsed){
+      const table=mode==='live'?'hill_matches':'delayed_children'
+      await sql("update private."+table+" set state=jsonb_set(state,'{meter,at}',to_jsonb((state#>>'{meter,at}')::bigint-$2::int)) where id=$1",[d,elapsed])
      }
      const cmd={op:review?'review':'throw',seq,requestId:id(),input}
      const copies=await Promise.all([left,right].map(c=>play(c,user,mode,d,cmd)))

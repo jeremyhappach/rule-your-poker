@@ -53,6 +53,8 @@ export function proof(candidate){
  const cases=['301','501','Cricket'].map(scores?scoreVisits:throwsFor)
  return ['begin;', "set local lock_timeout='1500ms';set local statement_timeout='30s';",
   candidate?readFileSync(scores?scoreMigration:migration,'utf8'):'',
+  // Exercise the original height/score contracts in their own frozen version.
+  "update private.arcade_rulesets set enabled=false where id='darts/3';",
   process.argv.includes('--height')||scores?'':linksProof(),readFileSync('supabase/hill-country/darts-money-rollback.sql','utf8').replace('DART_CASES',JSON.stringify(cases)),
   "rollback; select 'PASS' as links_and_darts, to_regprocedure('public.darts_step(uuid,text,uuid,text,bigint,uuid,jsonb,jsonb)') is not null as installed, (select count(*) from public.profiles where username like 'Darts proof %' or username like 'Links proof %') as proof_users;"].join('\n')
 }

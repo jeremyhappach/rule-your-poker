@@ -3,8 +3,9 @@
 import {createServer} from 'vite'
 import {chromium,devices} from '@playwright/test'
 import assert from 'node:assert/strict'
+import {coordinate} from '../../src/lib/darts/meters.mjs'
 import {heightAt} from '../../src/lib/darts/precision.mjs'
-export async function checkHandoff({start,play,left,right,a,b}){
+export async function checkHandoff({start,play,left,right,a,b,timed}){
  const vite=await createServer({server:{host:'127.0.0.1',port:4391,strictPort:true,open:false},logLevel:'error'})
  await vite.listen()
  const browser=await chromium.launch({channel:'msedge',headless:true})
@@ -38,6 +39,61 @@ export async function checkHandoff({start,play,left,right,a,b}){
    }
    const button=name=>firstPage.getByRole('button',{name,exact:true})
    await button('Start throw').waitFor()
+   if(timed){
+    const saved=()=>firstPage.evaluate(()=>window.saved)
+    const start=button('Start throw')
+    const height=button('Lock Height')
+    const aim=button('Lock Aim and Throw')
+    await start.tap()
+    await height.waitFor()
+    const armed=await saved()
+    assert.equal(armed.meter.duration,2080)
+    await firstPage.reload()
+    await height.waitFor()
+    assert.ok((await saved()).meter.elapsed>armed.meter.elapsed)
+    await firstPage.locator('#banner').getByText('Miss',{exact:true}).waitFor()
+    const firstMiss=await saved()
+    assert.equal(firstMiss.card.darts,1)
+    assert.equal(firstMiss.card.score,301)
+    assert.ok(Math.hypot(firstMiss.delivery.x,firstMiss.delivery.y)>221)
+    await start.tap()
+    await height.tap()
+    await aim.waitFor()
+    const locked=await saved()
+    assert.equal(locked.meter.duration,1880)
+    await firstPage.reload()
+    await aim.waitFor()
+    assert.deepEqual((await saved()).heightLock,locked.heightLock)
+    await firstPage.locator('#scene').tap()
+    await firstPage.waitForFunction(()=>window.saved.card.darts===2)
+    const landed=await saved()
+    assert.equal(landed.delivery.y,coordinate(locked.heightLock.verticalMs,1040,true))
+    assert(!landed.delivery.timedOut)
+    await start.tap()
+    await height.tap()
+    await aim.waitFor()
+    await firstPage.locator('#banner').getByText('Miss',{exact:true}).waitFor()
+    const end=await saved()
+    assert.equal(end.card.darts,3)
+    assert.equal(end.card.thrown,0)
+    assert.deepEqual(end.last.map(shot=>!!shot.timedOut),[true,false,true])
+    if(mode==='arcade')await start.waitFor()
+    else{
+     await firstPage.getByText('Waiting for opponent',{exact:true}).waitFor()
+     const next=waiting??await page(second,right)
+     if(waiting)await wakes.get(second)()
+     const ok=next.getByRole('button',{name:'OK',exact:true})
+     await ok.waitFor()
+     assert.deepEqual(await next.evaluate(()=>window.saved.replay.map(d=>!!d.timedOut)),[true,false,true])
+     await ok.tap()
+     await next.getByRole('button',{name:'Start throw'}).waitFor()
+     await next.close()
+    }
+    assert.deepEqual(errors,[])
+    await firstPage.close()
+    console.log('PASS',mode,'timed height and aim, reload, normal board tap, miss animation, third dart and replay')
+    continue
+   }
    const url=firstPage.url()
    await firstPage.locator('#scene').tap({position:{x:165,y:175}})
    await button('Start throw').tap()

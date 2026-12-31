@@ -75,7 +75,7 @@ export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,s
     ctx.restore()
     if(axes && step){
       ctx.save()
-      drawLocks(ctx,w,h,input,step,painted)
+      drawLocks(ctx,w,h,input,step,painted,state.timing)
       ctx.restore()
     }
   }
@@ -119,6 +119,11 @@ export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,s
       }
     }
     el('controls').inert=!!state.result
+    if(axes && state.meter && !state.result){
+      if(document.hidden){button('Connecting…',true);return}
+      input={...state.meter.sight}
+      return startStep(state.heightLock?2:1)
+    }
     if(axes && state.heightLock && !state.result){
       if(document.hidden){button('Connecting…',true);return}
       input={...state.heightLock}
@@ -171,6 +176,7 @@ export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,s
       const saved=await request(cmd)
       if(signal.aborted)return
       if(saved.id!==runId || (state && (saved.seq<state.seq || saved.version!==state.version)))throw Error('Review your saved game.')
+      const newMiss=saved.delivery?.timedOut && saved.delivery.seq===saved.seq && (!state||saved.seq>state.seq)
       state=saved
       match?.snapshot(saved)
       steps=timing(state.version,surface.steps)
@@ -178,7 +184,7 @@ export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,s
       el('tray').classList.toggle('precision-lane',game==='bowling' && steps!==surface.steps)
       setFormat(saved.variant)
       setVersion(saved.version)
-      if(saved.delivery?.key===cmd.requestId && cmd.op==='throw' && !document.hidden)play(saved.delivery)
+      if(!document.hidden && (newMiss || (saved.delivery?.key===cmd.requestId && cmd.op==='throw')))play(saved.delivery)
       else ready()
     }catch(e){
       if(signal.aborted)return
@@ -200,9 +206,13 @@ export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,s
       return
     }
     if(state.result)return exit(state.variant,true)
-    if(!step)input=surface.aim()
+    if(!step){
+      input=surface.aim()
+      if(state.timing)return send({op:'arm',seq:state.seq,input,requestId:crypto.randomUUID()})
+    }
     else {
       painted=gauge.lock(t)
+      if(painted===null)return expire()
       input[steps[step-1].field]=painted
       if(axes && step===1){
         // Only enter horizontal aim once this exact dart is saved.
@@ -215,6 +225,13 @@ export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,s
     }
     startStep(step+1)
   }
+  function expire(){
+    // Read through the same locked owner as reconnect and offline recovery.
+    // The browser cannot submit a miss or decide whether a late tap scored.
+    if(loading||signal.aborted)return
+    resetMeter()
+    void send({op:'state'})
+  }
   function startStep(index){
     step=index
     const next=steps[step-1]
@@ -223,7 +240,8 @@ export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,s
     label(next.prompt??'')
     el('legend').textContent=next.legend??''
     button(next.button)
-    gauge.start(next,ms=>{painted=ms;draw()})
+    const clock=state.meter
+    gauge.start(next,ms=>{painted=ms;draw()},clock && {...clock,expire})
     if(!axes)draw()
   }
   surface.mount({el,draw,label,canAim,choose:()=>{if(!match&&canAim())exit(state.variant,false)}})
@@ -249,6 +267,7 @@ export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,s
   match?.subscribe(()=>{
     if(signal.aborted||document.hidden)return
     if(loading||film){refreshPending=true;return}
+    if(state?.meter)resetMeter()
     void send({op:'state'})
   })
   void send({op:'state'})

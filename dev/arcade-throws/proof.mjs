@@ -60,6 +60,7 @@ await capture('darts','Cricket',[...[20,19,18,17,16,15].map(n=>dart(n)),dart(25,
 
 export const arcadeProof=`begin;
 set local statement_timeout='25s';
+update private.arcade_rulesets set enabled=false where id='darts/3';
 ${process.argv.includes('--candidate')?readFileSync(candidate,'utf8'):''}
 do $proof$
 declare

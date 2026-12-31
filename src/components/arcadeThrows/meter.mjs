@@ -8,22 +8,33 @@ export function meter(track, label) {
     cancelAnimationFrame(animation)
     sample = null
   }
-  function start({title = '', position, target},paint) {
+  function start({title = '', position, target},paint,window) {
     stop()
     label.textContent = title
     if(position)track.style.setProperty('--target', target+'%')
-    origin = performance.now()
+    origin = performance.now()-(window?.elapsed??0)
     frames = []
     function tick() {
-      const t = Math.round(performance.now()-origin)
+      const elapsed=performance.now()-origin
+      if(window && elapsed>=window.duration){
+        stop()
+        paint(window.duration)
+        window.expire()
+        return
+      }
+      const t = window ? Math.floor(elapsed) : Math.round(elapsed)
       frames.push(t)
       if (frames.length > 90) frames.shift()
       if(position)needle.style.left = position(t)*100+'%'
       else paint(t)
       animation = requestAnimationFrame(tick)
     }
+    sample = timestamp => {
+      const elapsed=timestamp-origin
+      if(window && elapsed>=window.duration)return null
+      return meterFrame(frames,elapsed)??frames[0]
+    }
     tick()
-    sample = timestamp => meterFrame(frames, timestamp-origin) ?? frames[0]
   }
   function lock(timestamp) {
     const ms = sample(timestamp)

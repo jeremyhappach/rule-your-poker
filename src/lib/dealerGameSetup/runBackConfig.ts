@@ -22,7 +22,7 @@ export function resolveExactRunBackConfig(gameType: string, value: unknown, deal
   }
   if(gameType==='darts'){
     const rules=config.rules as Record<string,unknown>|undefined;
-    return rules?.version==='darts/2'&&['501','301','Cricket'].includes(String(rules.variant))
+    return (rules?.version==='darts/2'||rules?.version==='darts/3')&&['501','301','Cricket'].includes(String(rules.variant))
       ?{ante_amount:config.ante_amount,variant:rules.variant}:null;
   }
   if (gameType === 'hill-country') {

@@ -1,3 +1,11 @@
+# December 31, 2026 · Bullseye timed throws
+
+Each darts/3 meter has one server-owned window. Start throw saves the sight
+and starts height. Lock Height starts horizontal aim on the same dart.
+The visit deadline remains independent. Reads and scheduled recovery use the
+same locked transition, so an expired meter costs one dart even after a
+disconnect. Older rules keep the original sweep and retry behavior.
+
 # December 31, 2026 · Frolf completed releases
 
 An active meter is separate from a completed decision. Only Live reserves

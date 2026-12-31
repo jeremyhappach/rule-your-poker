@@ -29,6 +29,7 @@ import { useHarnessesMode } from '@/lib/debugHarness/useGlobalDebugMode';
 
 
 interface GameDefaults {
+  darts_meter_speed?: number;
   chess_timer_enabled?: boolean;
   chess_turn_seconds?: number;
   charlie_math_difficulty?:string;
@@ -203,7 +204,7 @@ export function GameDefaultsConfig({ open, onOpenChange }: GameDefaultsConfigPro
     // Validate all numeric fields before saving
     const validationErrors: string[] = [];
 
-    const soloTimers = ['chucky-showdown','crib-lab','charlies-challenge','backgammon'];
+    const soloTimers = ['chucky-showdown','crib-lab','charlies-challenge','backgammon','darts'];
     const rowsToSave = defaults.filter(d => editedGames.current.has(d.game_type) ||
       (soloTimers.includes(selectedGameType) ? d.game_type===selectedGameType : !soloTimers.includes(d.game_type)));
     for (const defaultConfig of rowsToSave) {
@@ -214,6 +215,11 @@ export function GameDefaultsConfig({ open, onOpenChange }: GameDefaultsConfigPro
       const ante = Number(defaultConfig.ante_amount);
       if (!Number.isFinite(ante) || ante < 1) {
         validationErrors.push(`${gameType}: Ante must be at least $1`);
+      }
+      if(gameType==='darts'){
+        const speed=Number(defaultConfig.darts_meter_speed??100);
+        if(!Number.isInteger(speed)||speed<50||speed>200)validationErrors.push('Bullseye meter speed must be a whole percentage from 50 to 200.');
+        continue;
       }
       if(gameType==='ptown-words'){
         if(!validWordsTurnSeconds(Number(defaultConfig.words_turn_seconds??300)))validationErrors.push('Words turn duration must be a whole number from 30 to 3600 seconds.');
@@ -394,6 +400,13 @@ export function GameDefaultsConfig({ open, onOpenChange }: GameDefaultsConfigPro
     setSaving(true);
     try {
       for (const defaultConfig of normalizedDefaults) {
+        if(defaultConfig.game_type==='darts'){
+          const {error}=await supabase.from('game_defaults').update({
+            ante_amount:defaultConfig.ante_amount,darts_meter_speed:Number(defaultConfig.darts_meter_speed??100),
+          }).eq('game_type','darts').select('id').single();
+          if(error)throw error;
+          continue;
+        }
         if(defaultConfig.game_type==='charlies-challenge'){
           const {error}=await supabase.from('game_defaults').update({charlie_math_difficulty:defaultConfig.charlie_math_difficulty,charlie_gameplay_difficulty:defaultConfig.charlie_gameplay_difficulty}).eq('game_type','charlies-challenge').select('id').single();
           if(error)throw error;continue;
@@ -1149,6 +1162,15 @@ export function GameDefaultsConfig({ open, onOpenChange }: GameDefaultsConfigPro
         <p className="text-xs">Arcade scores are compared at the same round duration. Previous leaderboard versions remain available.</p></div>:null;}
 
     const inner = (() => {
+      if(selectedGameType==='darts'){
+        const d=getDefaultByType('darts');
+        return d?<div className="space-y-2">
+          <Label htmlFor="darts-meter-speed">Meter Speed (%)</Label>
+          <Input id="darts-meter-speed" type="number" min={50} max={200} step={1}
+            value={d.darts_meter_speed??100} onChange={e=>updateDefault('darts','darts_meter_speed',e.target.value)}/>
+          <p className="text-xs text-muted-foreground">50–200%. At 100%, height takes 2.08 seconds and aim takes 1.88 seconds for one round trip. Higher values move faster. Only new games use this setting.</p>
+        </div>:null;
+      }
       const entry=findGame(selectedGameType);
       if(selectedGameType==='ptown-words'){const d=getDefaultByType('ptown-words');return d?<div className="space-y-2">
         <Label htmlFor="words-timer">Live turn timer</Label><Switch id="words-timer" checked={d.words_timer_enabled??true} onCheckedChange={checked=>updateDefault('ptown-words','words_timer_enabled',checked)}/>

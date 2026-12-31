@@ -23,7 +23,7 @@ type Props={stick?:boolean;darts?:boolean;dealerGameId:string;userId:string;acti
 type Table=NonNullable<Parameters<typeof useMegaFinancial>[0]>&{
  winner:string|null;finished:boolean;stake:number;realMoney:boolean;hostUserId:string;pauseVersion:number;
 };
-type Snapshot={variant?:string;h?:{hash?:string;number:number;scorecard?:{number:number;par:number}[];round?:{side:string;rounds:number}};table:Table;paused:boolean;revision:number;me:{score:number};other:{score:number};prior?:number[];peerScores?:number[]};
+type Snapshot={variant?:string;version?:string;h?:{hash?:string;number:number;scorecard?:{number:number;par:number}[];round?:{side:string;rounds:number}};table:Table;paused:boolean;revision:number;me:{score:number};other:{score:number};prior?:number[];peerScores?:number[]};
 function Balance({player}:{player:Table['players'][number]}){
  const chips=usePresentationPlayerChipBalance(player.id,player.chips);
  return <span data-chip-center={player.seat} data-chip-reaction-target={player.seat}>{player.name} · {chips}</span>;
@@ -71,7 +71,7 @@ export function LinksTable(props:Props){
  },[stick,darts,v,presented,view?.paused,ready,announcements,sessionEnded,userId]);
  const disc=view?.h?.hash===BRADLEY;
  const panel=activeTab==='chat'?<MobileChatPanel messages={chat.allMessages} onSend={chat.sendMessage} isSending={chat.isSending} currentUserId={userId}/>:
-  stick?<StickRules/>:darts?(activeTab==='history'&&view?<p>{view.variant} · You {view.me.score} · Opponent {view.other.score}</p>:<DartsRules version="darts/2" mode="multiplayer"/>):
+  stick?<StickRules/>:darts?(activeTab==='history'&&view?<p>{view.variant} · You {view.me.score} · Opponent {view.other.score}</p>:<DartsRules version={view?.version} mode="multiplayer"/>):
   activeTab==='history'&&view?<div>{[...view.prior??[],view.me.score].map((score,i)=><p key={i}>Hole {1+((i+(view.h?.round?.side==='back'?9:0))%18)} · You {score} · Opponent {view.peerScores?.[i]??view.other.score}</p>)}</div>:disc?<section><h3>P-Town Frolf</h3><p>Drag to aim. Tap the disc, flight or hand to change your line. Tap once to start, once for power and again in teal to release. Use a single power tap for putts. Missing a required tap resets the meter without costing a throw. The 35-second turn clock keeps running.</p><p>Lowest total wins. Road and creek OB cost one stroke. Leaving the table keeps the match and stake active. Only the host can pause. A missed turn costs one stroke. Two consecutive missed turns pick up the disc for at least eight strokes.</p></section>:<LinksRules/>;
  const scores=v&&<div style={{display:'flex',justifyContent:'space-around',gap:8,fontSize:13}}>
   {v.players.map(p=><Balance player={p} key={p.id}/>)}
@@ -83,7 +83,7 @@ export function LinksTable(props:Props){
   {!sessionEnded&&(stick?<Suspense fallback={<p>Opening table…</p>}><StickBoard id={dealerGameId} mode="live" userId={userId}
    onView={next=>liveBoard.snapshot({table:next.table as Table,revision:next.seq,paused:next.paused,me:{score:0},other:{score:0}})}
    onPresented={()=>liveBoard.presented()}/></Suspense>:darts?<DartsBoard id={dealerGameId} userId={userId}
-   onView={next=>liveBoard.snapshot({table:next.table as Table,revision:next.seq,variant:next.variant,me:next.card,other:next.rival,paused:next.paused})}
+   onView={next=>liveBoard.snapshot({table:next.table as Table,revision:next.seq,version:next.version,variant:next.variant,me:next.card,other:next.rival,paused:next.paused})}
    onPresented={next=>{if(next.result)liveBoard.presented();}}/>:disc?<FrolfSurface {...{userId,liveBoard}}/>:<CourseSurface {...{userId,liveBoard}} matches mode="live" practice={false}/>)}
  </FullscreenGameShell>;
 }

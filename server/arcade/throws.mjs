@@ -3,6 +3,8 @@ import * as darts from '../../src/lib/darts/rules.mjs'
 import * as newBowling from '../../src/lib/bowling/precision.mjs'
 import * as newDarts from '../../src/lib/darts/precision.mjs'
 
+import * as meters from '../../src/lib/darts/meters.mjs'
+
 function check(ok) {
   if (!ok) throw Error('arcade:invalid_action')
 }
@@ -14,10 +16,11 @@ export async function arcadeThrows(rpc,actor,body) {
   const {game,op,id,variant,seq,input,requestId} = body
   const original=game==='bowling'?bowling:darts
   const current=game==='bowling'?newBowling:newDarts
-  const updated=body.controls===2
+  const timed=game==='darts' && body.controls===3
+  const updated=body.controls===2 || timed
   check(current.id===game && (body.controls===undefined || updated) && !Object.keys(body).some(k=>![
     'game','op','id','variant','seq','input','requestId','presentationVersion','window','controls',
-    ...(op==='leaderboard'?['previous']:[]),
+    ...(op==='leaderboard'?['previous','legacy']:[]),
   ].includes(k)))
   const call = (operation,action=null,snapshot=null)=>rpc('arcade_throw_step',{
     p_game:game,p_actor:actor,p_op:operation,p_run:id??null,
@@ -27,28 +30,35 @@ export async function arcadeThrows(rpc,actor,body) {
   if (op==='leaderboard') {
     check(current.variants.includes(variant) && (!id || uuid(id)) && ['30','all'].includes(body.window))
     check(body.previous===undefined || typeof body.previous==='boolean')
-    const ruleset=body.previous||!updated?original.version:current.version
+    check(body.legacy===undefined || (timed && typeof body.legacy==='boolean'))
+    const ruleset=body.previous||!updated?original.version:timed&&!body.legacy?meters.version:current.version
     const board=await call(op,{variant,window:body.window,ruleset})
     // An already open old tab may finish v1, but cannot admit a new run.
     if(!updated)return {...board,enabled:false,active:board.active?.version===original.version?board.active:null}
     return board
   }
   const project = r=>{
-    check(r.game===game && r.user_id===actor && (r.ruleset===original.version || r.ruleset===current.version))
+    check(r.game===game && r.user_id===actor && (r.ruleset===original.version || r.ruleset===current.version || (timed&&r.ruleset===meters.version)))
     if(!updated && r.ruleset!==original.version)throw Error('arcade:stale_action')
     const {variant,card,open,last} = r.state
+    const v3=r.ruleset===meters.version
     return {id:r.id,seq:r.revision,status:r.status,version:r.ruleset,variant,card,open,last,
-      heightLock:r.ruleset===newDarts.version&&r.status==='active'?r.state.heightLock:undefined,
+      ...(v3?{...meters.projection(r.config,r.state,r.serverAt),delivery:meters.lastMiss(r.state,r.revision)}:{}),
+      heightLock:(v3||r.ruleset===newDarts.version)&&r.status==='active'?r.state.heightLock:undefined,
       result:r.status==='completed' ? 'Complete' : null}
   }
   if (op==='start') {
     check(current.variants.includes(variant) && uuid(requestId) && id==null && seq==null)
     if(!updated)throw Error('arcade:stale_action')
-    return project(await call(op,{variant},{variant,ruleset:current.version,card:current.start(variant),open:[],last:[],complete:false}))
+    return project(await call(op,{variant},{variant,ruleset:timed?meters.version:current.version,card:current.start(variant),open:[],last:[],complete:false}))
   }
   check(uuid(id))
   if (op==='state') return project(await call('state'))
   check(uuid(requestId) && Number.isSafeInteger(seq) && seq>=0)
+  if (op==='arm') {
+    check(timed)
+    return project(await call(op,meters.arm(input)))
+  }
   if (op==='height') {
     check(game==='darts' && updated)
     return project(await call(op,newDarts.lockHeight(input)))
@@ -57,11 +67,13 @@ export async function arcadeThrows(rpc,actor,body) {
   check(op==='throw' && input && typeof input==='object' && !Array.isArray(input))
   const view = project(await call('state'))
   // Only an exact prior receipt can succeed here. No new throw may use a stale card.
+  if(view.delivery?.timedOut && view.seq===seq+1)return view
   if (view.seq!==seq || view.status!=='active') return project(await call(op,input))
   // The locked run, never a requested score board or a timing payload, selects the rules.
   const engine=view.version===original.version?original:current
-  const delivery=engine===newDarts?newDarts.lockedInput(view.heightLock,input):input
-  const play = engine.deliver(view.variant,view.card,undefined,delivery)
+  const play = view.version===meters.version
+    ?meters.deliver({...view.timing,variant:view.variant},view.card,undefined,view.heightLock,input)
+    :engine.deliver(view.variant,view.card,undefined,engine===newDarts?newDarts.lockedInput(view.heightLock,input):input)
   const complete = engine.winner(view.variant,[play.card])===0
   const {frames,...details}=play.shot
   const shot={...details,input,key:requestId,seq:seq+1}
@@ -70,6 +82,6 @@ export async function arcadeThrows(rpc,actor,body) {
   // the foreground delivery, never copy hundreds of points into each save.
   const next=project(await call(op,input,{variant:view.variant,ruleset:view.version,card:play.card,complete,
     open:play.end ? [] : turn,last:play.end ? turn : view.last}))
-  if (next.seq===seq+1) next.delivery={...shot,frames}
+  if (next.seq===seq+1&&!next.delivery) next.delivery={...shot,frames}
   return next
 }

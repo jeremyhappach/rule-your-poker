@@ -22,6 +22,6 @@ export const stick = {
 export const darts = {
   ...solo, modes:['multiplayer','arcade'], moneyModes:['real'], players:{min:2,max:2,selection:'active-roster'},
   id:'darts', defaultsKey:'darts', availability:'darts', name:'Bullseye', order:32,
-  rules:{kind:'versioned',key:'darts',fixedVersion:'darts/2',supportedVersions:['darts/1','darts/2'],load:()=>import('@/components/rules/DartsRules')},
+  rules:{kind:'versioned',key:'darts',fixedVersion:'darts/3',supportedVersions:['darts/1','darts/2','darts/3'],load:()=>import('@/components/rules/DartsRules')},
   artwork:'darts',
 } satisfies GameDescriptor;
