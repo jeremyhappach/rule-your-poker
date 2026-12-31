@@ -3,14 +3,14 @@ import {fieldFor,withRoundRules} from '../../lib/frolf/field.mjs'
 import {ADJUSTABLE_LOFT,BRADLEY,FIXED_PUTT,FULL_PUTT_FEET} from '../../lib/frolf/identity.mjs'
 import {classic,lower} from '../../lib/frolf/rounds.mjs'
 import {tiltDefaults} from './tiltDefaults.mjs'
-import {shaped,discFor,modern,starterBag,tiltable,throwStyles,specialty,fourThrows} from '../../lib/frolf/discs.mjs'
+import {shaped,discFor,modern,starterBag,tiltable,throwStyles,specialty,fourThrows,shotModes} from '../../lib/frolf/discs.mjs'
 import {preferences} from './bags.mjs'
 import {discStamp} from './discStamp.mjs'
 import {mountComparison} from './comparison.mjs'
 import {tiltEditor} from './tilt.mjs'
 import {builder,thumbnail,referenceFeet} from './flightPreview.mjs'
 import {bag as originalBag,dist,bearing,feet,clamp,windOptions,tee,version} from '../../lib/frolf/course.mjs'
-import {isPutt,simulate,lowLoft,highLoft} from '../../lib/frolf/flight.mjs'
+import {isPutt,inPuttRange,simulate,lowLoft,highLoft} from '../../lib/frolf/flight.mjs'
 import {contactHint} from './projection.mjs'
 import {examples,resolveThrow,timingFor,position,strength} from '../../lib/frolf/throws.mjs'
 import {courseGestures} from '../hillCountry/gestures.mjs'
@@ -108,15 +108,23 @@ try{
 }catch{/* The in-memory choice survives remounts even if storage is blocked. */}
 let card,render,mode='loading',disc,angle=0,aim,map=false,scale=1,meter,preview,raf
 let previousView,scout,previewPower,visitedTee,loft=0
-const putting=()=>isPutt(card.lie,disc,field)
+let shotMode,plannedLie
+const putting=()=>isPutt(card.lie,disc,field,shotMode)
+const canChooseMode=()=>shotModes(field)&&inPuttRange(card.lie,field)
 const adjustable=()=>field.loft===ADJUSTABLE_LOFT&&(!putting()||shaped(field))
 const selection=()=>({
+  ...(shotModes(field)?{shotMode}:{}),
   disc,style:putting()&&specialty(style)?'backhand':style,
   angle:putting()&&specialty(style)&&!shaped(field)?0:angle,
   ...(adjustable()?{loft}:{})
 })
 const heading=()=>bearing(card.lie,pin)
 const button=(id,fn)=>{$(id).onclick=fn}
+for(const value of ['putt','approach'])button(value+'Mode',()=>{
+  if(!canPlan()||!canChooseMode()||value===shotMode)return
+  shotMode=value
+  plan()
+})
 const tilt=tiltEditor($,registry.signal,{
   button:courseButton,save:angles.save,
   project:draft=>simulate(card.lie,card.wind,{...selection(),...draft,aim,power:putting()?1:previewPower},undefined,field),
@@ -199,9 +207,12 @@ function projection(power){
   return simulate(card.lie,card.wind,{...selection(),aim,power},undefined,field)
 }
 const rating=()=>tiltable(field)&&!putting()
-const mapped=power=>pct(power)+' → '+referenceFeet(disc,power,field)+' ft'
-const fullRange=()=>(fourThrows(field)?'Calm, level BH · ':'Calm & level · ')+mapped(.5)+' · '+mapped(1)
-const projected=shot=>rating()?mapped(shot.power):pct(shot.power)+' · '+feet(shot.travel)+' ft projected'
+function showRange(id){
+  const range=(putting()?FULL_PUTT_FEET:referenceFeet(disc,1,field))+' ft'
+  $(id).textContent=range
+  $(id).setAttribute('aria-label','Full power distance '+range)
+}
+const projected=shot=>rating()?pct(shot.power):pct(shot.power)+' · '+feet(shot.travel)+' ft projected'
 function showBank(icon,value){
   icon.querySelector('use').setAttribute('href',value?'#bankIcon':'#flightIcon')
   const bank=style==='backhand'?value:-value
@@ -236,8 +247,11 @@ function plan(){
   $('flightChoice').hidden=putt||tiltable(field)
   $('angleChoice').hidden=!tiltable(field)||putt&&!shaped(field)
   if(!$('angleChoice').hidden)tilt.display({disc:d,angle,loft,aim,style:selection().style,field})
-  $('fullRange').hidden=!rating()
-  if(rating())$('fullRange').textContent=fullRange()
+  $('shotSettings').hidden=!rating()&&!shotModes(field)
+  $('shotMode').hidden=!canChooseMode()
+  $('puttMode').setAttribute('aria-pressed',String(putt))
+  $('approachMode').setAttribute('aria-pressed',String(!putt))
+  if(!$('shotSettings').hidden)showRange('fullRange')
   $('sweet').hidden=putt
   $('goal').hidden=putt||predicted===1
   $('goal').style.left=pct(predicted)
@@ -246,10 +260,13 @@ function plan(){
   $('fill').style.width='0%'
   $('action').textContent=putt?'Start putt':'Start throw'
   const range=field.putt===FIXED_PUTT?FULL_PUTT_FEET:feet(preview.travel)
-  $('hint').textContent=putt
-    ?feet(preview.travel)===range?'Tap once for power':contactHint(preview,field)+' · '+feet(preview.travel)+' ft projected'
-    :contactHint(preview,field)+(specialty(style)?' · '+feet(preview.travel)+' ft total':'')
-  $('percent').textContent=putt?'100% · '+range+' ft':rating()&&predicted===1?'100% power':projected(preview)
+  if(putt&&!shotModes(field)){
+    $('hint').textContent=feet(preview.travel)===range?'Tap once for power':contactHint(preview,field)+' · '+feet(preview.travel)+' ft projected'
+    $('percent').textContent='100% · '+range+' ft'
+  }else{
+    $('hint').textContent=contactHint(preview,field)+(!putt&&specialty(style)?' · '+feet(preview.travel)+' ft total':'')
+    $('percent').textContent=putt?pct(predicted):projected(preview)
+  }
   $('switch').setAttribute('aria-pressed',String(map))
   $('degrees').textContent=Number(wrap(aim-heading()).toFixed(1))+'°'
   refreshWind(card.wind,aim)
@@ -279,11 +296,12 @@ function setPreview(shot){
   $('tree').hidden=!hit
   $('tree').textContent=hit?'Tree · '+feet(dist(shot.before,hit.p))+' ft':''
   $('scoutDisc').textContent=label(shot.disc)
-  $('scoutCarry').textContent=fourThrows(field)?feet(shot.travel)+' ft projected':rating()?contactHint(shot,field):feet(shot.travel)+' ft projected'
-  $('scoutRange').hidden=!rating()
-  if(rating())$('scoutRange').textContent=fullRange()
+  const showContact=shotModes(field)||rating()&&!fourThrows(field)
+  $('scoutCarry').textContent=showContact?contactHint(shot,field):feet(shot.travel)+' ft projected'
+  $('scoutRange').hidden=!rating()&&!shotModes(field)
+  if(!$('scoutRange').hidden)showRange('scoutRange')
   $('power').value=Math.max(1,Math.round(shot.power*100))
-  $('powerValue').textContent=rating()?mapped(shot.power):pct(shot.power)
+  $('powerValue').textContent=pct(shot.power)
   if(scout.stop==='tree'&&!hit)scout.stop=null
   if(scout.stop)goTo(scout.stop)
   else paintScout()
@@ -389,6 +407,12 @@ function setMode(next){
 }
 function fresh(){
   zoomReset();map=false
+  // Repeated reads of this throw preserve the choice. A new lie gets its own default.
+  const key=[card.id,card.index,card.shots.length,...card.lie].join('/')
+  if(shotModes(field)&&key!==plannedLie){
+    plannedLie=key
+    shotMode=canChooseMode()?'putt':'approach'
+  }
   chooseDisc(suggest())
   resetTilt()
   aim=card.score===0?(field.teeAim??(card.data?heading():-3)):heading()
@@ -797,7 +821,7 @@ function present(data,cmd){
   // A saved miss has no disc. Only name a putt when this card confirms
   // the exact attempt, before fresh() can suggest a different disc.
   const puttTimedOut=old?.attempt&&old.attempt.key===card.lastAttempt&&
-    card.shots.at(-1)?.whiff&&isPutt(old.lie,old.attempt.club.disc,field)
+    card.shots.at(-1)?.whiff&&isPutt(old.lie,old.attempt.club.disc,field,old.attempt.club.shotMode)
   ready(puttTimedOut)
   if(cmd.op==='begin'&&mode==='plan'&&card.shots.length===cmd.seq)
     $('hint').textContent='Throw didn’t start · Try again'
@@ -902,7 +926,7 @@ function meterFrameAt(now){
   if(!meter.powerMs){
     $('fill').style.width=percent+'%'
     // Only advertise 100% when a release will select the full pass.
-    $('percent').textContent=meter.putt?Math.floor(percent)+'%':rating()?mapped(Math.round(percent)/100):pct(percent/100)
+    $('percent').textContent=meter.putt?Math.floor(percent)+'%':pct(percent/100)
   }
   raf=requestAnimationFrame(meterFrameAt)
 }
@@ -1221,9 +1245,10 @@ function flights(){
   add('h3','How to play')
   if(fourThrows(field))add('p','Tomahawk climbs over obstacles and turns upside down. Tilt right for earlier turnover. Roller lands on its edge. Tilt right to stand it up sooner. Short grass runs fast, rough slows the roll and a side slope bends it downhill.')
   if(shaped(field))add('p','On putts, tilt sideways to bank or up and down for a slope. Make default saves both angles for this disc. Lock tilt changes just this shot.')
-  if(tiltable(field))add('p','Tap the tilted disc to shape your throw. Drag sideways for hyzer or anhyzer and up or down for height. Preview the path, then lock the tilt. Power shows the distance of a flat backhand on clear, level ground in calm air. Half power travels less than half the full distance. Explore shows how the actual line meets trees and terrain.')
+  if(tiltable(field))add('p','Tap the tilted disc to shape your throw. Drag sideways for hyzer or anhyzer and up or down for height. Preview the path, then lock the tilt. The distance above the meter is the full range of a flat backhand or putt in calm air on level ground. Explore shows how the actual line meets trees and terrain.')
   else if(field.loft===ADJUSTABLE_LOFT)add('p','Tap Loft and drag up for a higher arc or down for a lower throw. Normal resets the angle. For a soft approach, raise loft and try less power in Explore.')
-  add('p','Drag or tap the arrows to aim. Double-tap for an overhead view. Explore lets you follow the dotted line and try different powers. Projected distance includes ground travel and assumes a centered release. Tap to start, lock power, then release in teal. Inside 42 ft choose the putter, start the meter and tap once at your chosen power.')
+  add('p','Drag or tap the arrows to aim. Double-tap for an overhead view. Explore lets you follow the dotted line and try different powers. Tap to start, lock power, then release in teal.')
+  add('p',shotModes(field)?'At 50 ft or closer, Putt starts selected. Tap once for power after starting. Switch to Approach for a full throw with the same disc.':'Inside 42 ft choose the putter, start the meter and tap once at your chosen power.')
   add('p','Right-handed throws. Hyzer banks toward the fade, anhyzer away. The wind arrow points where the air moves. Marked OB adds one stroke. Timber Hollow has no OB.')
   if(card.data||host){dialog.showModal();return}
   add('h3','Start a new card')

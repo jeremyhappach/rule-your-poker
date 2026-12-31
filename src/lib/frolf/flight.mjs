@@ -1,13 +1,24 @@
 import {inside,check} from '../hillCountry/rules.mjs'
 import {bareAt} from './lower/surfaces.mjs'
-import {discFor,isPutter,tiltable,shaped,throwStyles,specialty,releaseHeight} from './discs.mjs'
+import {discFor,isPutter,tiltable,shaped,shotModes,throwStyles,specialty,releaseHeight} from './discs.mjs'
 import {airStep,groundStep,launch,orient,rimHeight,rockContact} from './specialty.mjs'
 import {basket,discRadius,dist,clamp,unit,rad} from './course.mjs'
 
 import {timberField,finishLie} from './field.mjs'
 import {ADJUSTABLE_LOFT,FIXED_PUTT,FULL_PUTT_FEET} from './identity.mjs'
 
-export const isPutt=(lie,disc,{pin}=timberField)=>isPutter(disc)&&dist(lie,pin)<=14
+// Survey coordinates are yards. Allow only floating-point noise at the boundary.
+export const inPuttRange=(lie,field)=>dist(lie,field.pin)<=FULL_PUTT_FEET/3+1e-9
+export function isPutt(lie,disc,field=timberField,shotMode){
+  if(!shotModes(field)){
+    check(shotMode===undefined,'Unexpected shot mode')
+    return isPutter(disc)&&dist(lie,field.pin)<=14
+  }
+  if(shotMode==='approach')return false
+  const close=inPuttRange(lie,field)
+  check(shotMode===undefined||shotMode==='putt'&&close,'Invalid shot mode')
+  return close
+}
 // Degrees relative to the normal release for this disc, power and hand.
 export const lowLoft=-12,highLoft=30
 export const minLoft=field=>tiltable(field)?-90:lowLoft
@@ -69,13 +80,13 @@ function hardGround(field,x,y,vx,vy,vz,bank){
   return tangent.map((v,i)=>v*keep+normal[i]*bounce)
 }
 
-export function simulate(lie,wind,{disc,style,angle,aim,power,error=0,loft},forest,field=timberField){
+export function simulate(lie,wind,{disc,style,angle,aim,power,error=0,loft,shotMode},forest,field=timberField){
   const {height,pin,rough,slope,bounds}=field
   forest??=field.trees
   // Only courses with playable foliage supply this per-flight contact test.
   const foliage=forest===field.trees&&field.foliage?.([lie,disc,style,angle,aim,power,error,loft])
   const d=discFor(field,disc)
-  const putting=isPutt(lie,disc,field),shape=shaped(field)
+  const putting=isPutt(lie,disc,field,shotMode),shape=shaped(field)
   check(d&&throwStyles(field,putting).includes(style)&&validAngle(angle,field))
   check([power,error,aim].every(Number.isFinite)&&power>0&&power<=1&&Math.abs(error)<=1&&Math.abs(aim)<=360)
   const spin=style==='backhand'?1:-1

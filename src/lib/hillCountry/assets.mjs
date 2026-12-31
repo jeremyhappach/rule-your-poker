@@ -10,6 +10,8 @@ export const linksAssets={
   }])),
   lowerRing:{key:'lower-ring-6a11548641ef',path:'src/assets/arcade-throws/lower-ring.wav',type:'audio/wav'},
   lowerDrums:{key:'lower-drums-4de0b246bf64',path:'src/assets/arcade-throws/lower-drums.wav',type:'audio/wav'},
+  lowerGuitars:{key:'lower-guitars-1d31ef762e96',path:'src/assets/arcade-throws/lower-guitars.wav',type:'audio/wav'},
+  lowerBubbles:{key:'lower-bubbles-a14aa980b522',path:'src/assets/arcade-throws/lower-bubbles.wav',type:'audio/wav'},
   lower:{key:'bradley-lower-'+LOWER_HASH,path:'src/lib/hillCountry/lower-855.json',type:'application/json'},
   classic:{key:'bradley-1998-'+CLASSIC_HASH,path:'src/lib/hillCountry/bradley-1998.json',type:'application/json'},
   seshWide:{key:'sesh-wide-4f5740f59666',path:'src/assets/arcade-throws/seshWide.webp',type:'image/webp'},

@@ -1,5 +1,5 @@
 import {check,meterPercent,tealCenter,swingDuration} from '../hillCountry/rules.mjs'
-import {discFor,modern} from './discs.mjs'
+import {discFor,modern,shotModes} from './discs.mjs'
 import {clamp} from './course.mjs'
 import {isPutt,simulate} from './flight.mjs'
 
@@ -25,16 +25,17 @@ export function strength(ms,putt,T=passMs){
 }
 
 export function resolveThrow(lie,wind,input,field){
-  const {disc,style,angle,aim,powerMs,releaseMs,loft}=input
+  const {disc,style,angle,aim,powerMs,releaseMs,loft,shotMode}=input
+  check(shotModes(field)===(shotMode!==undefined))
   check(discFor(field,disc)&&Object.keys(input).every(k=>
-    ['disc','style','angle','aim','powerMs','releaseMs','loft'].includes(k)))
+    ['disc','style','angle','aim','powerMs','releaseMs','loft','shotMode'].includes(k)))
   const {passMs,endMs}=timingFor(field,disc)
-  const putt=isPutt(lie,disc,field),power=strength(powerMs,putt,passMs)
+  const putt=isPutt(lie,disc,field,shotMode),power=strength(powerMs,putt,passMs)
   check(power!==undefined)
   if(putt)check(releaseMs===undefined)
   else check(Number.isFinite(releaseMs)&&releaseMs>Math.max(powerMs,passMs)&&releaseMs<=endMs)
   const error=putt?0:clamp((position(releaseMs,passMs)-tealCenter)/12,-1,1)
-  return {...simulate(lie,wind,{disc,style,angle,loft,aim,power,error},undefined,field),input}
+  return {...simulate(lie,wind,{disc,style,angle,loft,aim,power,error,shotMode},undefined,field),input}
 }
 
 export const examples=[

@@ -92,7 +92,7 @@ function discStroke(s,i,r,now){
     else check(now<s.turnDue,'Turn expired')
   }else check(!a&&r.attempt===undefined,'Attempt changed')
   const plan=beginDisc(s.h,c,r,start,a?.bag??priorBag(s,i))
-  if(a)check(a.aim===plan.aim&&['disc','style','angle','loft'].every(k=>a.club[k]===plan.club[k]),'Release changed')
+  if(a)check(a.aim===plan.aim&&['disc','style','angle','loft','shotMode'].every(k=>a.club[k]===plan.club[k]),'Release changed')
   commit(s,i,throwDisc(s.h,c,plan,r,now),now)
   c.lastAttempt=r.key
 }

@@ -6,6 +6,9 @@ import {sceneActors,sceneFurniture} from './park-scenes.mjs'
 import {bubblePass} from './park-bubbles.mjs'
 
 const cycle=16
+const loopFor=g=>g.ensemble
+  ?g.kind==='guitarsAndTwirls'?'lowerGuitars':'lowerBubbles'
+  :g.ring?'lowerRing':'lowerDrums'
 
 // Share the game's audio context and mute switch. The 16 second loops
 // track the same clock as the poses, even after the camera leaves a group.
@@ -28,9 +31,9 @@ function soundscape(groups,audio,signal,refresh){
       silence()
       ctx=current
       master=output
-      if(ctx)for(const ring of new Set(groups.map(g=>g.ring))){
-        if(buffers.has(ring))continue
-        fetch(linksAssetURL(ring?'lowerRing':'lowerDrums'),{signal})
+      if(ctx)for(const name of new Set(groups.map(loopFor))){
+        if(buffers.has(name))continue
+        fetch(linksAssetURL(name),{signal})
           .then(r=>{
             if(!r.ok)throw Error('Missing park audio')
             return r.arrayBuffer()
@@ -38,7 +41,7 @@ function soundscape(groups,audio,signal,refresh){
           .then(bytes=>current.decodeAudioData(bytes))
           .then(buffer=>{
             if(signal.aborted||ctx!==current)return
-            buffers.set(ring,buffer)
+            buffers.set(name,buffer)
             refresh()
           }).catch(()=>{/* A missing loop cannot block play. */})
       }
@@ -48,7 +51,7 @@ function soundscape(groups,audio,signal,refresh){
   })
   signal.addEventListener('abort',silence,{once:true})
   function mix(g,time,volume,position){
-    const buffer=buffers.get(g.ring)
+    const buffer=buffers.get(loopFor(g))
     if(document.hidden||!buffer||!volume||ctx?.state!=='running')return stop(g)
     if(!g.audio){
       const source=ctx.createBufferSource(),gain=ctx.createGain(),pan=ctx.createStereoPanner()
@@ -57,7 +60,7 @@ function soundscape(groups,audio,signal,refresh){
       gain.gain.value=0
       pan.pan.value=position
       source.connect(gain).connect(pan).connect(master)
-      source.start(0,time)
+      source.start(0,time%cycle)
       g.audio={source,gain,pan}
     }
     if(g.audio.volume!==volume)g.audio.gain.gain.setTargetAtTime(volume,ctx.currentTime,.055)
@@ -85,8 +88,7 @@ export function mountGroups(canvas,field,audio,signal){
     group.phase=(i*5.71)%cycle
   }
   if(!groups.length)return
-  const audible=groups.filter(g=>!g.ensemble)
-  const sound=audible.length?soundscape(audible,audio,signal,()=>render(false)):null
+  const sound=soundscape(groups,audio,signal,()=>render(false))
   const body=new Draw()
   let soap
   let last,draw,frame,shot,ms=0,lost=false
@@ -94,20 +96,20 @@ export function mountGroups(canvas,field,audio,signal){
     ms=time
     if(shot===next)return
     shot=next
-    for(const g of audible)g.contacts=shot?g.actors.map(a=>nearPass(a,shot.trace,g.ring)):null
+    for(const g of groups)if(!g.ensemble)g.contacts=shot?g.actors.map(a=>nearPass(a,shot.trace,g.ring)):null
   }
   // The game paints on demand while aiming or inspecting a paused flight.
   // Reuse that frame's camera, disc and player without re-running the shot.
   function render(changed){
     if(!last||lost||signal.aborted||document.hidden)return
     const {cam,player,disc}=last
-    const now=sound?.clock()??performance.now()/1000
+    const now=sound.clock()
     let visibleGroups=0,dirty=changed
     const scenes=groups.map(g=>({g,...listener(cam,g.target)}))
-    const level=Math.max(1,Math.hypot(...scenes.map(s=>s.g.ensemble?0:s.gain))/1.52)
+    const level=Math.max(1,Math.hypot(...scenes.map(s=>s.gain))/1.52)
     for(const {g,range,gain,pan} of scenes){
       const t=g.ensemble?now+g.phase:(now+g.phase)%cycle
-      if(!g.ensemble)sound.mix(g,t,gain/level,pan)
+      sound.mix(g,t,gain/level,pan)
       if(cam.ortho||!visible(cam,g.target,range)){
         g.mesh=null
         continue
@@ -156,7 +158,7 @@ export function mountGroups(canvas,field,audio,signal){
   }
   function suspend(){
     cancelAnimationFrame(frame);frame=null
-    sound?.silence()
+    sound.silence()
   }
   document.addEventListener('visibilitychange',()=>document.hidden?suspend():render(true),{signal})
   canvas.addEventListener('webglcontextlost',()=>{lost=true;soap=null;suspend()},{signal})

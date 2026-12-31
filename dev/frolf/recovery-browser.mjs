@@ -9,8 +9,10 @@ import {apply,create,due,recover,view} from '../../server/hillCountry/game.mjs'
 import {hillArcade} from '../../server/hillCountry/arcade.mjs'
 import {linksStep} from '../../server/hillCountry/async.mjs'
 import {throwPair} from './competition.mjs'
-import {CLASSIC_WOODS,OPEN_FAIRWAYS,discConfig} from '../../src/lib/frolf/identity.mjs'
+import {CLASSIC_WOODS,OPEN_FAIRWAYS,LOWER_855,discConfig} from '../../src/lib/frolf/identity.mjs'
 import {timingFor} from '../../src/lib/frolf/throws.mjs'
+import {SHOT_MODES} from '../../src/lib/frolf/discs.mjs'
+import {referenceFeet} from '../../src/components/frolf/flightPreview.mjs'
 import {linksAssets} from '../../src/lib/hillCountry/assets.mjs'
 
 const user=uuid(),errors=[]
@@ -26,7 +28,7 @@ let game,board,revision,now,scenario,commands,offline,hold,config,prior
 const card=()=>board?.card??game.cards[0]
 function open(mode,fault){
   scenario=fault;commands=[];now=Date.now();revision=0;offline=false
-  const edge=fault==='putt-edge'||fault==='shaped',four=fault==='four'
+  const edge=fault==='putt-edge'||fault==='shaped'||fault==='modes',four=fault==='four'
   prior=edge?[3,3,3,3]:[]
   config={...discConfig(edge?18:9),putt:'fixed/2',woods:'park/2',loft:'angle/1'}
   const single={rounds:1,side:'front',putt:'fixed/2',loft:'angle/1'}
@@ -39,6 +41,7 @@ function open(mode,fault){
   }
   if(four)Object.assign(config,{woods:OPEN_FAIRWAYS,discFlight:'bag/3'})
   if(edge)Object.assign(config,{woods:OPEN_FAIRWAYS,discFlight:fault==='shaped'?'bag/4':'bag/2'})
+  if(fault==='modes')config.discFlight=SHOT_MODES
   const index=four?0:edge?4:fault==='loft'||fault==='classic'&&mode==='arcade'?1:mode==='arcade'?5:0
   game=create(uuid(),user,mode,bradley,0,0,now,index,mode==='arcade'&&!edge&&!four?single:config)
   if(mode==='live')apply(game,uuid(),{id:game.id,key:uuid(),op:'accept',join:game.invite},now)
@@ -504,6 +507,138 @@ async function puttEndpoint(mode,release){
   }
   console.log('PASS Bradley 5',mode,release?'full-power putt':'timeout and late tap')
 }
+async function parkAudio(){
+  for(const [hole,asset] of [[4,'lowerBubbles'],[8,'lowerGuitars']]){
+    open('arcade','park')
+    config={...config,woods:LOWER_855,discFlight:SHOT_MODES}
+    game=create(uuid(),user,'arcade',bradley,0,0,now,hole-1,config)
+    prior=Array(hole-1).fill(3)
+    game.history=prior.map(score=>({cards:[{score}]}))
+    await page.goto(url)
+    await at('skip').waitFor()
+    // Inspect the actual buffer started by the park, including the output
+    // connections that are torn down when the player mutes or opens the map.
+    await page.evaluate(()=>{
+      const start=AudioBufferSourceNode.prototype.start
+      window.parkLoops=[]
+      AudioBufferSourceNode.prototype.start=function(...args){
+        if(this.loop){
+          window.parkLoops.push(this)
+          const stop=this.stop.bind(this)
+          this.stop=(...a)=>{this.stopped=true;return stop(...a)}
+        }
+        return start.apply(this,args)
+      }
+    })
+    await tap('skip')
+    const current=()=>page.evaluate(async key=>{
+      const active=window.parkLoops.filter(s=>!s.stopped)
+      if(!active.length)return []
+      const response=await fetch('/api/arcade?linksAsset='+key)
+      const expected=await active[0].context.decodeAudioData(await response.arrayBuffer())
+      const samples=expected.getChannelData(0)
+      return active.map(({buffer})=>({
+        duration:buffer.duration,match:buffer.getChannelData(0).every((x,i)=>x===samples[i])
+      }))
+    },linksAssets[asset].key)
+    await page.waitForFunction(()=>window.parkLoops.some(s=>!s.stopped))
+    const loops=await current()
+    assert.deepEqual(loops,[{duration:16,match:true}])
+    await tap('switch')
+    await page.waitForFunction(()=>window.parkLoops.every(s=>s.stopped))
+    await tap('switch')
+    await page.waitForFunction(()=>window.parkLoops.some(s=>!s.stopped))
+    await tap('audioBtn')
+    assert.deepEqual(await current(),[])
+    await tap('audioBtn')
+    await page.waitForFunction(()=>window.parkLoops.some(s=>!s.stopped))
+    assert.deepEqual(await current(),loops)
+    console.log('PASS Lower Bradley',hole,asset,'loop, overhead silence and mute recovery')
+  }
+}
+async function modeChoice(mode,feet,approach){
+  open(mode,'modes')
+  const field=discField(game.h)
+  card().ball.p=[field.pin[0],field.pin[1]-feet/3]
+  await page.goto(url)
+  await text(feet<=50?'Start putt':'Start throw').waitFor()
+  assert.equal(await at('shotMode').isVisible(),feet<=50)
+  assert.match(await at('discChoice').innerText(),/Anchor/)
+  const range=referenceFeet('anchor',1,field)+' ft'
+  if(feet>50){
+    assert.equal(await at('fullRange').innerText(),range)
+    return
+  }
+  assert.equal(await at('puttMode').getAttribute('aria-pressed'),'true')
+  assert.equal(await at('fullRange').innerText(),'50 ft')
+  assert.ok(await at('handChoice').isHidden())
+  if(mode==='arcade'&&feet===30){
+    await page.screenshot({path:'test-results/frolf-mode-putt.png'})
+    for(const [width,height] of [[320,568],[568,320],[844,390],[768,1024],[390,844]]){
+      await page.setViewportSize({width,height})
+      for(const id of ['approachMode','puttMode']){
+        await tap(id)
+        assert.ok(await at('controls').evaluate(el=>[...el.querySelectorAll('button')].every(b=>{
+          const r=b.getBoundingClientRect()
+          return !r.width||r.x>=0&&r.right<=innerWidth&&r.y>=0&&r.bottom<=innerHeight&&b.scrollWidth<=b.clientWidth
+        })),width+' '+id)
+      }
+    }
+  }
+  if(approach){
+    await tap('approachMode')
+    await text('Start throw').waitFor()
+    assert.match(await at('discChoice').innerText(),/Anchor/)
+    assert.equal(await at('fullRange').innerText(),range)
+    await tap('handChoice')
+    assert.deepEqual(await page.locator('[data-style]').evaluateAll(a=>a.map(b=>b.dataset.style)),['backhand','forehand','tomahawk','roller'])
+    await page.tap('[data-style="backhand"]')
+    await tap('discChoice')
+    await page.tap('[data-disc="panther"]')
+    assert.equal(await at('approachMode').getAttribute('aria-pressed'),'true')
+    assert.equal(await at('fullRange').innerText(),referenceFeet('panther',1,field)+' ft')
+    await tap('discChoice')
+    await page.tap('[data-disc="anchor"]')
+    await tap('explore')
+    assert.equal(await at('scoutRange').innerText(),range)
+    const full=await at('scoutCarry').innerText()
+    await at('power').evaluate(el=>{el.value='32';el.dispatchEvent(new Event('input'))})
+    const partial=await at('scoutCarry').innerText()
+    assert.notEqual(partial,full)
+    assert.equal(await at('scoutRange').innerText(),range)
+    await tap('return')
+    assert.equal(await at('hint').innerText(),partial)
+    assert.equal(await at('fullRange').innerText(),range)
+    assert.equal(await at('percent').innerText(),'32%')
+    if(mode==='arcade')await page.screenshot({path:'test-results/frolf-mode-approach.png'})
+  }
+  const {passMs}=timingFor(field,'anchor')
+  await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now()+500)))
+  const click=()=>at('action').evaluate(b=>b.click())
+  await click()
+  assert.ok(await at('puttMode').isDisabled()&&await at('approachMode').isDisabled())
+  if(mode==='arcade'&&approach)scenario='offline'
+  await page.clock.fastForward(passMs)
+  await click()
+  if(approach){
+    await page.clock.fastForward(Math.round(passMs*.88))
+    await click()
+  }
+  await page.clock.resume()
+  if(mode==='arcade'&&approach){
+    await text('Recovering throw…').waitFor()
+    offline=false
+    await page.reload()
+  }
+  await page.locator('#result .telemetry').waitFor()
+  const sent=commands.filter(c=>c.op==='stroke')
+  if(mode==='arcade'&&approach)assert.deepEqual(sent,[sent[0],sent[0]])
+  assert.equal(sent[0].club.shotMode,approach?'approach':'putt')
+  assert.equal(sent[0].club.disc,'anchor')
+  assert.equal(card().shots.length,3)
+  assert.equal(card().shots.at(-1).putting,!approach)
+  console.log('PASS',mode,feet+' ft',sent[0].club.shotMode,'with Anchor')
+}
 async function fourThrows(mode,style){
   open(mode,'four')
   await page.goto(url)
@@ -581,7 +716,7 @@ try{
     }
     if(path==='api/arcade'&&url.searchParams.get('linksAsset')?.startsWith('bradley-1998-'))
       return route.fulfill({contentType:'application/json',body:readFileSync('src/lib/hillCountry/bradley-1998.json')})
-    if(path==='api/arcade'&&url.searchParams.get('linksAsset')?.startsWith('sesh-')){
+    if(path==='api/arcade'&&/^(sesh-|bradley-lower-|lower-)/.test(url.searchParams.get('linksAsset'))){
       const asset=Object.values(linksAssets).find(a=>a.key===url.searchParams.get('linksAsset'))
       return route.fulfill({path:asset.path,contentType:asset.type})
     }
@@ -593,6 +728,12 @@ try{
       return route.fulfill({contentType:path.endsWith('css')?'text/css':'text/javascript',body:readFileSync(path)})
     return route.abort()
   })
+  await parkAudio()
+  await modeChoice('arcade',51,false)
+  for(const mode of ['arcade','async','live']){
+    await modeChoice(mode,30,true)
+    await modeChoice(mode,50,false)
+  }
   await shapedPutt()
   await incompleteDrive()
   await clearing()

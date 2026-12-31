@@ -1,3 +1,25 @@
+# Frolf · Shot choices and park audio · December 31, 2026 · Local hold
+
+Jeremy requested one combined publication after he sends the next course design
+file and the editor changes are ready. No migration or activation has been
+applied to production for this work.
+
+New `bag/6` rounds default to Putt at 50 feet or closer. Choosing Approach
+keeps the disc and restores power, accuracy and all four throw styles. The
+shared flight model validates the selection through release and recovery.
+Earlier rounds keep their rules. The meter and Explore show a single full-power
+reference separately from actual contact. Lower Bradley's bubble and guitar
+groups have independent spatial loops on the existing sound control.
+
+Local checks cover mode boundaries, Live reservations, recovery, muted and
+overhead views, and the two audio placements on holes 4 and 8 of revision 887.
+A rollback-only local admission check passed. The local database predates the
+multiplayer schema. Run the [full rollback proof](../../dev/frolf/shot-modes-proof.mjs)
+with `--candidate` before installing [the migration](../../supabase/migrations/20261231195212_frolf_shot_modes.sql)
+and again without that flag after installation. Keep [activation](../../supabase/hill-country/activate-frolf-shot-modes.sql)
+on hold until the combined release has passed its checks and the compatible
+client and service are deployed. Phone smoke remains pending.
+
 # Bullseye · Async scores and Cricket scoreboard · December 31, 2026 · owner smoke pending
 
 Match Home and completed records now read each player's saved Bullseye card

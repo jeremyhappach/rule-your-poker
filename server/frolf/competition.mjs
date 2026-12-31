@@ -4,7 +4,7 @@ import {version,windOptions} from '../../src/lib/frolf/course.mjs'
 import {BRADLEY,TIMBER,isHistoricBradley,LOWER_855} from '../../src/lib/frolf/identity.mjs'
 import {fieldFor,withRoundRules} from '../../src/lib/frolf/field.mjs'
 import {checkLoft,isPutt,validAngle} from '../../src/lib/frolf/flight.mjs'
-import {discFor,modern,validBag,throwStyles} from '../../src/lib/frolf/discs.mjs'
+import {discFor,modern,validBag,throwStyles,shotModes} from '../../src/lib/frolf/discs.mjs'
 import {resolveThrow,timingFor} from '../../src/lib/frolf/throws.mjs'
 import {rules,fields98,lowerBase} from './round.mjs'
 
@@ -39,10 +39,11 @@ export function freezeDisc(c,tee,pin,index,settings){
 export const discField=h=>withRoundRules(h.hash===TIMBER?fieldFor():parkField(h.round,h.number-1),h.round)
 export function beginDisc(h,c,r,now,prior){
   const {bag,...club}=r.club??{}
-  const {disc,angle,style,loft}=club
+  const {disc,angle,style,loft,shotMode}=club
   const field=discField(h)
-  const putt=isPutt(c.ball.p,disc,field)
-  check(Object.keys(club).every(k=>['disc','angle','style','loft'].includes(k))&&discFor(field,disc)&&validAngle(angle,field)&&
+  check(shotModes(field)===(shotMode!==undefined))
+  const putt=isPutt(c.ball.p,disc,field,shotMode)
+  check(Object.keys(club).every(k=>['disc','angle','style','loft','shotMode'].includes(k))&&discFor(field,disc)&&validAngle(angle,field)&&
     throwStyles(field,putt).includes(style)&&Number.isFinite(r.aim)&&Math.abs(r.aim)<=360)
   const {passMs,endMs}=timingFor(field,disc)
   checkLoft(loft,field,putt)
@@ -54,7 +55,7 @@ export function beginDisc(h,c,r,now,prior){
   return {key:r.key,at:now,club,aim:r.aim,due:now+(putt?passMs:endMs)+600}
 }
 export function throwDisc(h,c,a,r,now){
-  const field=discField(h),putt=isPutt(c.ball.p,a.club.disc,field)
+  const field=discField(h),putt=isPutt(c.ball.p,a.club.disc,field,a.club.shotMode)
   const tap=putt?r.powerTap:r.accuracyTap
   check(tap<=now-a.at+600&&(!putt||r.accuracyTap==null))
   const input={...a.club,aim:a.aim,powerMs:r.powerTap,...(putt?{}:{releaseMs:r.accuracyTap})}

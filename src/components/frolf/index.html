@@ -98,8 +98,14 @@
   <section id="dock">
     <button type="button" id="bagNotice" hidden aria-live="polite"></button>
     <div id="controls" hidden>
+      <div id="shotSettings" hidden>
+        <div id="shotMode" role="group" aria-label="Shot mode" hidden>
+          <button id="puttMode" type="button">Putt</button>
+          <button id="approachMode" type="button">Approach</button>
+        </div>
+        <div id="fullRange"></div>
+      </div>
       <div id="meter" aria-label="Power and accuracy meter">
-        <div id="fullRange" hidden></div>
         <div class="bar"><div id="fill"></div><span id="sweet"></span><span class="quarters" aria-hidden="true"><i></i><i></i><i></i></span><i id="goal"></i><i id="powerLock" hidden></i><b id="needle"></b></div>
         <div class="ticks"><span id="hint"></span><span id="percent"></span></div>
       </div>

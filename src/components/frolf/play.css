@@ -360,8 +360,13 @@ main:has(#tilt:not([hidden])) :is(#aim,#tools,#explore){display:none}
 
 #angleChoice #miniature .disc-stamp{color:#0c302b}
 #setup #angleChoice{flex:1.25}
-#fullRange,#scoutRange{font-size:clamp(11px,3.3cqw,14px);font-weight:650;color:var(--paper);text-align:center;padding-bottom:6px}
-#scoutRange{color:var(--gold);padding-bottom:0}
+#shotSettings{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px}
+#shotSettings:not([hidden]) + #meter{padding-top:0}
+#shotMode{display:flex;gap:2px;border-radius:12px;background:#081f1c;padding:3px;margin-right:auto}
+#shotMode button{min-height:clamp(32px,4.8cqh,40px);padding-inline:clamp(12px,4cqw,20px);background:transparent;color:var(--quiet);border-radius:9px}
+#shotMode button[aria-pressed=true]{background:var(--lime);color:var(--deep)}
+#fullRange,#scoutRange{font-size:clamp(12px,3.4cqw,15px);font-weight:700;color:var(--paper);text-align:center}
+#scoutRange{color:var(--gold)}
 #scout:has(#scoutRange:not([hidden])) #powerValue{display:block}
 @container (height < 720px){
   #tilt{padding-bottom:10px}
