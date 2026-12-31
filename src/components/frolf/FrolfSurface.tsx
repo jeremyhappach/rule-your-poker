@@ -19,7 +19,7 @@ import {lower,timber} from '@/lib/frolf/rounds.mjs';
 import layout from './index.html?raw';
 import css from './play.css?inline';
 
-type Params={userId:string;home?:Home;id?:string;asyncBoard?:AsyncBoard;liveBoard?:LiveBoard};
+type Params={userId:string;home?:Home;id?:string;asyncBoard?:AsyncBoard;liveBoard?:LiveBoard;kidsCorner?:'restricted'|'regular'};
 type Toolbar={tools:RefObject<HTMLElement>;exit:RefObject<HTMLButtonElement>};
 type Run={id:string;phase:string;revision:number;name:string;settings?:{woods?:string;rounds:number;side:string;number?:number}};
 const solo=<T,>(body:Record<string,unknown>)=>arcadeRequest<T>({...body,game:'hill-country',frolf:true});
@@ -96,7 +96,8 @@ function lobby(el:HTMLElement,open:(id:string)=>void,notice=''){
  }).catch(error);
 }
 
-export function FrolfSurface({userId,id,asyncBoard,liveBoard,home,toolbar}:Params&{toolbar?:Toolbar}){
+export function FrolfSurface({userId,id,asyncBoard,liveBoard,home,toolbar,kidsCorner}:Params&{toolbar?:Toolbar}){
+ const coursesPath=kidsCorner?'/kids/frolf':'/arcade/frolf';
  const [slot,setSlot]=useState<HTMLElement|null>(null);
  const child=home?.lineup.find(c=>c.id===asyncBoard?.childId);
  const hasScorecard=!!child;
@@ -110,7 +111,7 @@ export function FrolfSurface({userId,id,asyncBoard,liveBoard,home,toolbar}:Param
   const run=asyncBoard?.childId??liveBoard?.id??id;
   if(!run){
    frame.innerHTML='<section class="lobby" id="sheet"></section>';
-   lobby(frame.firstElementChild as HTMLElement,runId=>navigate('/arcade/frolf/run/'+runId));
+   lobby(frame.firstElementChild as HTMLElement,runId=>navigate(coursesPath+'/run/'+runId));
    return ()=>root.replaceChildren();
   }
   frame.innerHTML=markup;
@@ -132,8 +133,9 @@ export function FrolfSurface({userId,id,asyncBoard,liveBoard,home,toolbar}:Param
     .on('postgres_changes',{event:'*',schema:'public',table:'hill_match_signal',filter:'user_id=eq.'+userId},wake)
     .subscribe(status=>{if(status==='SUBSCRIBED')wake();});
   };
-  const onAbandoned=()=>{if(frame.isConnected)navigate('/arcade/frolf',{replace:true});};
-  const defaults=userId?{
+  const onAbandoned=()=>{if(frame.isConnected)navigate(coursesPath,{replace:true});};
+  // Restricted accounts use the bag builder's device storage without profile access.
+  const defaults=userId&&kidsCorner!=='restricted'?{
    async load(){
     const {data,error}=await supabase.from('frolf_bags').select('discs').eq('user_id',userId).maybeSingle();
     if(error)throw error;
@@ -150,9 +152,9 @@ export function FrolfSurface({userId,id,asyncBoard,liveBoard,home,toolbar}:Param
     if(await abandon(run,revision,onConfirm))onAbandoned();
    },
    request:session({id:run,userId,send,asyncBoard,liveBoard,onAbandoned}),
-   home:asyncBoard?.exit??(()=>navigate('/arcade/frolf')),remount:()=>reset(n=>n+1)});
+   home:asyncBoard?.exit??(()=>navigate(coursesPath)),remount:()=>reset(n=>n+1)});
   return ()=>{stop();root.replaceChildren();if(channel)void supabase.removeChannel(channel);};
- },[id,userId,asyncBoard,liveBoard,navigate,generation,hasScorecard,toolbar]);
+ },[id,userId,asyncBoard,liveBoard,navigate,generation,hasScorecard,toolbar,coursesPath,kidsCorner]);
  return <><div ref={target} style={{position:'absolute',inset:0,overflow:'hidden'}}/>
   {slot&&home&&child&&createPortal(<AsyncScorecard {...{home,child,userId}}/>,slot)}
  </>;
@@ -161,9 +163,9 @@ export function FrolfSurface({userId,id,asyncBoard,liveBoard,home,toolbar}:Param
 export default function FrolfArcade(props:Params){
  const tools=useRef<HTMLElement>(null),exit=useRef<HTMLButtonElement>(null);
  const toolbar=useRef({tools,exit}).current;
- const {id,asyncBoard}=props;
- const back=asyncBoard?'/delayed/'+asyncBoard.matchId:id?'/arcade/frolf':'/arcade';
- const label=asyncBoard?'Match home':id?'Back to courses':'Back to games';
+ const {id,asyncBoard,kidsCorner}=props;
+ const back=kidsCorner?'/kids':asyncBoard?'/delayed/'+asyncBoard.matchId:id?'/arcade/frolf':'/arcade';
+ const label=kidsCorner?'Back to Kids Corner':asyncBoard?'Match home':id?'Back to courses':'Back to games';
  return <main className="arcade-run frolf-shell" data-shell-presentation-mode="fullscreen">
   <FullscreenGameShell title="P-Town Frolf" description="" activeTab="cards" gameplay={false} setActiveTab={()=>{}}
    navigation={<>

@@ -28,11 +28,19 @@ export function kidApiAllowed(path:string,body:unknown):boolean{
  if(path!=='/api/arcade'||!body||typeof body!=='object')return false;
  const input=body as Record<string,unknown>;
  if(!isKidsGame(input.game)||typeof input.op!=='string')return false;
- // Links shares its endpoint with Live, admin practice and Frolf.
+ // Never fall through to the generic games for the shared course/throw APIs.
+ if(input.multiplayer!==undefined||input.practice!==undefined||input.stake!==undefined||input.realMoney!==undefined)return false;
+ if(input.game==='frolf')return false; // Solo Frolf travels as hill-country + frolf:true.
  if(input.game==='hill-country'){
-  if(input.multiplayer!==undefined||input.practice!==undefined||input.frolf!==undefined)return false;
+  if(input.frolf!==undefined&&input.frolf!==true)return false;
   if(input.op==='create')return input.mode==='arcade';
+  if(input.frolf===true)return input.mode===undefined&&['lobby','read','begin','finish','abandon'].includes(input.op);
   return input.mode===undefined&&['access','lobby','read','begin','finish','stroke','abandon'].includes(input.op);
+ }
+ if(input.game==='bowling'||input.game==='darts'){
+  if(input.mode!==undefined||input.frolf!==undefined)return false;
+  return ['leaderboard','start','state','throw','abandon'].includes(input.op)
+    ||input.game==='darts'&&input.op==='height';
  }
  // Charlie must read saved difficulty before starting. Other games may use
  // "defaults" for writes, so this read belongs only to Charlie's allowlist.

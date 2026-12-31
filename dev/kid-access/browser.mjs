@@ -6,6 +6,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {hillArcade} from '../../server/hillCountry/arcade.mjs';
+import {checkSports} from './sports-browser.mjs';
 const root=process.cwd(),owner='11111111-1111-4111-8111-111111111111';
 const evidence='dev/kid-access/evidence';fs.mkdirSync(evidence,{recursive:true});
 await build({entryPoints:['src/lib/charliesChallenge/core.ts'],outfile:evidence+'/charlie.mjs',bundle:true,platform:'node',format:'esm'});
@@ -31,8 +32,8 @@ async function golfRpc(name,p){
  }
  return structuredClone({...golf,now,board:[]});
 }
-const vite=await createServer({configFile:false,root,plugins:[react(),{name:'kid-preview',configureServer(server){server.middlewares.use((req,res,next)=>{if(req.url?.includes('.')||req.url?.startsWith('/@')||req.url?.startsWith('/node_modules'))return next();res.setHeader('Content-Type','text/html');void server.transformIndexHtml(req.url??'/', '<html><head><meta name="viewport" content="width=device-width,initial-scale=1"/></head><body><div id="root"></div><script type="module" src="/dev/kid-access/preview.tsx"></script></body></html>').then(html=>res.end(html));});}}],resolve:{alias:[{find:'@/integrations/supabase/client',replacement:path.join(root,'dev/kid-access/preview-client.ts')},{find:'@',replacement:path.join(root,'src')}]},server:{host:'127.0.0.1',port:5198,strictPort:true,watch:{ignored:['**/*']}}});
-await vite.listen();const browser=await chromium.launch({channel:'msedge',headless:true});const page=await browser.newPage({viewport:{width:390,height:844}}),failures=[];let charlie,river;
+const vite=await createServer({configFile:false,root,cacheDir:evidence+'/vite',optimizeDeps:{entries:['dev/kid-access/preview.tsx']},plugins:[react(),{name:'kid-preview',configureServer(server){server.middlewares.use((req,res,next)=>{if(req.url?.includes('.')||req.url?.startsWith('/@')||req.url?.startsWith('/node_modules'))return next();res.setHeader('Content-Type','text/html');void server.transformIndexHtml(req.url??'/', '<html><head><meta name="viewport" content="width=device-width,initial-scale=1"/></head><body><div id="root"></div><script type="module" src="/dev/kid-access/preview.tsx"></script></body></html>').then(html=>res.end(html));});}}],resolve:{alias:[{find:'@/integrations/supabase/client',replacement:path.join(root,'dev/kid-access/preview-client.ts')},{find:'@',replacement:path.join(root,'src')}]},server:{host:'127.0.0.1',port:5198,watch:{ignored:['**/*']}}});
+await vite.listen();const browser=await chromium.launch({channel:'msedge',headless:true,args:['--enable-unsafe-swiftshader']});const page=await browser.newPage({baseURL:vite.resolvedUrls.local[0],viewport:{width:390,height:844}}),failures=[];let charlie,river;
 page.on('pageerror',e=>{failures.push(e.message);console.error('PAGE ERROR',e.message);});
 await page.route('**/api/account-access',route=>route.fulfill({json:{ok:true}}));
 await page.route('**/api/arcade',async route=>{const b=route.request().postDataJSON(),now=Date.now();let response;
@@ -56,9 +57,10 @@ await page.route('**/api/arcade',async route=>{const b=route.request().postDataJ
  await route.fulfill({json:response});
 });
 try{
- await page.goto('http://127.0.0.1:5198/game/'+owner);await page.getByRole('heading',{name:/Ready, set,/}).waitFor();assert.equal(new URL(page.url()).pathname,'/kids');
+ await checkSports(browser,owner,kidApiAllowed,evidence,vite.resolvedUrls.local[0]);
+ await page.goto('/game/'+owner);await page.getByRole('heading',{name:/Ready, set,/}).waitFor();assert.equal(new URL(page.url()).pathname,'/kids');
  for(const name of ['Settings','Preferences','Wallet','Notifications','Back to Arcade'])assert.equal(await page.getByRole('button',{name,exact:true}).count()+await page.getByRole('link',{name,exact:true}).count(),0);
- assert.equal(await page.locator('.kids-games>a').count(),3);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ assert.equal(await page.locator('.kids-games>a').count(),6);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  await page.screenshot({path:evidence+'/kids-lobby-phone.png',fullPage:true});
  await page.getByRole('link',{name:/HERO TIME/}).click();await page.getByRole('button',{name:'Begin the challenge →'}).click();await page.locator('.cc-game').waitFor();assert.equal(await page.getByRole('button',{name:/Mute sounds|Unmute sounds/}).count(),0);
  await page.screenshot({path:evidence+'/charlie-phone.png',fullPage:true});
@@ -82,7 +84,7 @@ try{
  assert.equal(golf.revision,0);
  await page.goto('about:blank');
  denyStroke=false;
- await page.goto('http://127.0.0.1:5198/kids/hill-country');
+ await page.goto('/kids/hill-country');
  const second=page.locator('#hvStroke').filter({hasText:'Stroke 2'});
  await second.waitFor();
  assert.equal(golf.state.cards[0].lastAttempt,savedStroke.key);
@@ -90,7 +92,7 @@ try{
  assert.equal(golf.revision,1);
  await hillArcade(golfRpc,owner,savedStroke);
  assert.equal(golf.revision,1,'A late retry cannot save a second shot');
- await page.goto('http://127.0.0.1:5198/kids/hill-country?matches=1&mode=async&practice=1');
+ await page.goto('/kids/hill-country?matches=1&mode=async&practice=1');
  await page.getByText('Resume round',{exact:true}).click();
  await second.waitFor();
  page.once('dialog',dialog=>dialog.accept());
@@ -102,8 +104,8 @@ try{
  await page.getByRole('link',{name:'Kids Arcade home'}).click();await page.evaluate(()=>window.kidFixture.toggle(false));await page.getByRole('link',{name:'Back to Arcade'}).waitFor();await page.getByRole('link',{name:'Back to Arcade'}).click();await page.getByText('Regular account navigation').waitFor();
  await page.evaluate(()=>window.kidFixture.toggle(true));await page.getByRole('heading',{name:/Ready, set,/}).waitFor();
  await page.setViewportSize({width:1280,height:960});
- assert.equal(await page.locator('.kids-game').evaluateAll(cards=>new Set(cards.map(el=>el.offsetTop)).size),1);
+ assert.equal(await page.locator('.kids-game').evaluateAll(cards=>new Set(cards.map(el=>el.offsetTop)).size),2);
  await page.screenshot({path:evidence+'/kids-lobby-desktop.png',fullPage:true});
  await page.route('**/auth',route=>route.fulfill({contentType:'text/html',body:'<h1>Signed out</h1>'}));await page.getByRole('button',{name:'Log out',exact:true}).click();await page.getByRole('heading',{name:'Signed out'}).waitFor();assert.equal(await page.evaluate(()=>sessionStorage.getItem('kid-fixture-signout')),'yes');
- assert.equal(failures.length,0,failures.join('\n'));fs.writeFileSync(evidence+'/browser.json',JSON.stringify({passed:true,checks:['kid deep-link redirect','three-game allowlist','no account/settings/balance/notification controls','Charlie launch','River launch','Links solo swing, resume, abandon and return','live kid removal and enable','phone and desktop fit','logout clears page session and signs out'],errors:failures},null,2));console.log('PASS Kids Arcade browser qualification');
+ assert.equal(failures.length,0,failures.join('\n'));fs.writeFileSync(evidence+'/browser.json',JSON.stringify({passed:true,checks:['kid deep-link redirect','six-game allowlist','no account/settings/balance/notification controls','Charlie launch','River launch','Links solo swing, resume, abandon and return','Frolf, Bowling and Bullseye launch, play, resume and return on phone, iPad and desktop','live kid removal and enable','phone and desktop fit','logout clears page session and signs out'],errors:failures},null,2));console.log('PASS Kids Arcade browser qualification');
 }catch(error){console.error('PAGE',await page.locator('body').innerText());await page.screenshot({path:evidence+'/browser-failure.png',fullPage:true});throw error;}finally{await browser.close();await vite.close();}

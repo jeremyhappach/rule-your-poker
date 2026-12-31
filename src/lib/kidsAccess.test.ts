@@ -9,13 +9,33 @@ afterEach(()=>{vi.useRealTimers();vi.unstubAllGlobals();});
 const user='11111111-1111-4111-8111-111111111111';
 function network(kid=true){return vi.fn().mockResolvedValueOnce(Response.json({id:user})).mockResolvedValueOnce(Response.json({userId:user,enabled:true,kid,revision:2}));}
 it('keeps the product and database allowlists identical',()=>{
- const sql=readFileSync('supabase/migrations/20261226223842_kids_links.sql','utf8');
- expect(KIDS_GAMES).toEqual(['charlies-challenge','river-city-run','hill-country']);
+ const sql=readFileSync('supabase/migrations/20261231163049_kids_solo_sports.sql','utf8');
+ expect(KIDS_GAMES).toEqual(['charlies-challenge','river-city-run','hill-country','frolf','bowling','darts']);
  expect(sql).toContain("game in ('"+KIDS_GAMES.join("','")+"')");
 });
 it.each(['/game/'+user,'/arcade','/arcade/run21','/kids/../game/'+user,'/kids/run21','/kids/charlies-challenge/admin','/kids/river-city-run/run/'+user])('rejects unauthorized route %s',path=>expect(isKidsPath(path)).toBe(false));
 it.each(['/kids','/kids/','/kids/charlies-challenge','/kids/charlies-challenge/run/'+user,'/kids/river-city-run','/kids/hill-country'])('admits exact kid route %s',path=>expect(isKidsPath(path)).toBe(true));
-it.each(['/kids/hill-country/practice','/kids/frolf','/arcade/hill-country'])('rejects non-Kids Links routes %s',path=>expect(isKidsPath(path)).toBe(false));
+it.each(['/kids/hill-country/practice','/kids/frolf/live','/arcade/hill-country'])('rejects non-Kids Links routes %s',path=>expect(isKidsPath(path)).toBe(false));
+it.each(['frolf','bowling','darts'])('only allows solo %s paths and commands',game=>{
+ const root='/kids/'+game;
+ expect(isKidsPath(root)).toBe(true);
+ expect(isKidsPath(root+'/run/'+user)).toBe(true);
+ for(const suffix of ['/run/invalid','/run/'+user+'/edit','/practice','/async'])expect(isKidsPath(root+suffix)).toBe(false);
+ const disc=game==='frolf';
+ const allowed=(op:string,extra={})=>kidApiAllowed('/api/arcade',{...(disc?{game:'hill-country',frolf:true}:{game}),op,...extra});
+ const actions=disc?['lobby','read','begin','finish','abandon']:['start','leaderboard','state','throw','abandon'];
+ for(const op of actions){
+  expect(allowed(op)).toBe(true);
+  for(const flag of [{mode:'live'},{mode:'async'},{practice:true},{multiplayer:true},{stake:1},{realMoney:true}])expect(allowed(op,flag)).toBe(false);
+ }
+ expect(allowed('height')).toBe(game==='darts');
+ for(const op of ['action','review','defaults','commit','stroke','create','settings'])expect(allowed(op)).toBe(false);
+});
+it('admits Frolf via the course service only',()=>{
+ expect(kidApiAllowed('/api/arcade',{game:'hill-country',frolf:true,op:'create',mode:'arcade'})).toBe(true);
+ expect(kidApiAllowed('/api/arcade',{game:'frolf',op:'start'})).toBe(false);
+ expect(kidApiAllowed('/api/arcade',{game:'hill-country',frolf:'true',op:'begin'})).toBe(false);
+});
 const links=(body:Record<string,unknown>)=>middleware(new Request('https://app.test/api/arcade',{
  method:'POST',headers:{authorization:'Bearer jwt'},body:JSON.stringify({game:'hill-country',...body})
 }));
@@ -28,7 +48,7 @@ it.each([
  {op:'lobby',multiplayer:true},{op:'read',practice:true},{op:'access',frolf:true},
  {op:'stroke',multiplayer:true},{op:'stroke',practice:true},{op:'stroke',frolf:true},
  {op:'stroke',mode:'live'},{op:'stroke',mode:'async'},
- {op:'create',mode:'live'},{op:'create',mode:'async'},{op:'create',mode:'arcade',frolf:true},
+ {op:'create',mode:'live'},{op:'create',mode:'async'},{op:'create',mode:'arcade',frolf:true,multiplayer:true},
  {op:'create'},{op:'preview'},{op:'defaults'},{op:'action'},{op:'commit'},{op:['access']},
 ])('rejects unapproved Links request %j',async body=>{
  vi.stubGlobal('fetch',network());

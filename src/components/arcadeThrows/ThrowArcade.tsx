@@ -16,7 +16,7 @@ import {mountThrows} from './surface.mjs';
 import './throws.css';
 
 type Game='bowling'|'darts';
-type Props={game:Game;userId:string;runId?:string};
+type Props={game:Game;userId:string;runId?:string;kidsCorner?:'restricted'|'regular'};
 type Run={id:string;variant:string;seq:number;status:string;version:string};
 const throwRequest=<T,>(cmd:Record<string,unknown>)=>arcadeRequest<T>({...cmd,controls:2});
 type Board={
@@ -26,10 +26,10 @@ type Board={
   result:null|{id:string;score:number;record:{kind:string};card:{score:number;frames?:{total:number}[]}};
   rows:{name:string;score:number;self:boolean;rank:number}[];
 };
-const boardUrl=(game:Game,variant:string,result?:string)=>
-  '/arcade/'+game+'?variant='+encodeURIComponent(variant)+(result?'&result='+result:'');
+const boardUrl=(path:string,variant:string,result?:string)=>
+  path+'?variant='+encodeURIComponent(variant)+(result?'&result='+result:'');
 
-function Leaderboard({game}:{game:Game}){
+function Leaderboard({game,path,kidsCorner}:Pick<Props,'game'|'kidsCorner'>&{path:string}){
   const navigate=useNavigate();
   const [params]=useSearchParams();
   const formats:string[]=game==='darts'?dartFormats:bowlingFormats;
@@ -62,7 +62,7 @@ function Leaderboard({game}:{game:Game}){
     try {
       request.current??=crypto.randomUUID();
       const run=resume??await throwRequest<Run>({game,op:'start',variant,requestId:request.current});
-      navigate('/arcade/'+game+'/run/'+run.id);
+      navigate(path+'/run/'+run.id);
     } catch(e){setError((e as Error).message);setBusy(false);}
   }
   async function abandon(){
@@ -75,14 +75,14 @@ function Leaderboard({game}:{game:Game}){
     finally {setBusy(false);}
   }
   return <main className="arcade-page throw-leaderboard">
-    <div className="throw-nav"><Link className="arcade-back" to="/arcade"><ArrowLeft size={18}/>Arcade</Link>
-      <GameplaySoundButton/><NotificationBell/></div>
+    <div className="throw-nav"><Link className="arcade-back" to={kidsCorner?'/kids':'/arcade'}><ArrowLeft size={18}/>{kidsCorner?'Back to Kids Corner':'Arcade'}</Link>
+      <GameplaySoundButton localOnly={kidsCorner==='restricted'}/>{!kidsCorner&&<NotificationBell/>}</div>
     <header className="arcade-heading arcade-board-heading">
       <h1>{name}</h1><ArcadeInfo game={game} name={name} ruleset={resume?.version}/>
     </header>
     <img className="throw-art" alt="" {...bannerImage(APPROVED_TILE_ARTWORK[game]!)}/>
     {formats.length>1&&<div className="arcade-tabs" role="group" aria-label="Format">
-      {formats.map(v=><button key={v} disabled={busy} aria-pressed={v===variant} onClick={()=>navigate(boardUrl(game,v),{replace:true})}>{v}</button>)}
+      {formats.map(v=><button key={v} disabled={busy} aria-pressed={v===variant} onClick={()=>navigate(boardUrl(path,v),{replace:true})}>{v}</button>)}
     </div>}
     {recent&&<section role="status" className="arcade-result">
       <span>{recent.record.kind==='broken'?'Personal best!':'Game complete'}</span>
@@ -105,7 +105,7 @@ function Leaderboard({game}:{game:Game}){
     {board&&<>
       {board.version&&<div className="throw-edition">
         <strong>{original?'Original scores':'Current scores'}</strong>
-        <Link to={boardUrl(game,variant)+(original?'':'&previous=1')} replace>{original?'View current scores':'View original scores'}</Link>
+        <Link to={boardUrl(path,variant)+(original?'':'&previous=1')} replace>{original?'View current scores':'View original scores'}</Link>
       </div>}
       <div className="arcade-summary"><div><span>Your best</span><strong>{own?.score??'—'}</strong></div><div><span>Your rank</span><strong>{own?'#'+own.rank:'—'}</strong></div></div>
       <section className="arcade-leaderboard">
@@ -119,7 +119,7 @@ function Leaderboard({game}:{game:Game}){
   </main>;
 }
 
-function GameRun({game,runId,userId}:Required<Props>){
+function GameRun({game,runId,userId,kidsCorner,path}:Props&{runId:string;path:string}){
   const name=findGame(game)!.name;
   const root=useRef<HTMLDivElement>(null);
   const navigate=useNavigate();
@@ -130,9 +130,9 @@ function GameRun({game,runId,userId}:Required<Props>){
   const [version,setVersion]=useState<string>();
   useEffect(()=>{
     const request=(cmd:Record<string,unknown>)=>throwRequest({...cmd,id:runId,game});
-    const exit=(variant:string,completed:boolean)=>navigate(boardUrl(game,variant,completed?runId:undefined),{replace:true});
+    const exit=(variant:string,completed:boolean)=>navigate(boardUrl(path,variant,completed?runId:undefined),{replace:true});
     return mountThrows(root.current!,{game,request,runId,userId,platformAudio,exit,setFormat,setVersion,fast:()=>speed.current});
-  },[game,runId,userId,navigate]);
+  },[game,runId,userId,navigate,path]);
   function toggle(){
     speed.current=!fast;
     localStorage.setItem(fastKey,speed.current?'on':'off');
@@ -140,8 +140,10 @@ function GameRun({game,runId,userId}:Required<Props>){
   }
   return <main className="arcade-run" data-shell-presentation-mode="fullscreen">
     <FullscreenGameShell className="throw-shell" title={name} description={format} activeTab="cards" setActiveTab={()=>{}} panel={null}
+      gameplay={!kidsCorner} announcement={kidsCorner?<></>:undefined}
       navigation={<nav aria-label="Game controls">
-        <Link to={boardUrl(game,format)} aria-label="Back to leaderboard"><ArrowLeft size={19}/></Link>
+        {kidsCorner&&<GameplaySoundButton localOnly={kidsCorner==='restricted'}/>}
+        <Link to={kidsCorner?'/kids':boardUrl(path,format)} aria-label={kidsCorner?'Back to Kids Corner':'Back to leaderboard'}><ArrowLeft size={19}/></Link>
         <button onClick={toggle} aria-label="Fast Mode" aria-pressed={fast}><FastForward size={18}/></button>
         <ArcadeInfo game={game} name={name} ruleset={version}/>
       </nav>}>
@@ -150,6 +152,7 @@ function GameRun({game,runId,userId}:Required<Props>){
   </main>;
 }
 
-export default function ThrowArcade({game,runId,userId}:Props){
-  return runId?<GameRun {...{game,runId,userId}}/>:<Leaderboard game={game}/>;
+export default function ThrowArcade({game,runId,userId,kidsCorner}:Props){
+  const path=(kidsCorner?'/kids/':'/arcade/')+game;
+  return runId?<GameRun {...{game,runId,userId,kidsCorner,path}}/>:<Leaderboard {...{game,kidsCorner,path}}/>;
 }

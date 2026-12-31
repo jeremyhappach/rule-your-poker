@@ -1,3 +1,22 @@
+# Kids Corner · Frolf, Bowling and Bullseye · December 31, 2026 · owner smoke pending
+
+The six-game picker opens the existing solo Arcade screens and saved games
+under `/kids/frolf`, `/kids/bowling` and `/kids/darts`. Back returns to Kids
+Corner. Bowling keeps the P-Town Roll artwork. Restricted players use local
+sound controls and on-device Frolf bag defaults.
+
+The [access migration](../../supabase/migrations/20261231163049_kids_solo_sports.sql)
+passed the [rollback tests](../../dev/kid-access/sports-proof.mjs) before and
+after installation, including course isolation, ownership, replay, terminal
+scores, multiplayer denial and zero financial writes. The [browser fixture](../../dev/kid-access/sports-browser.mjs)
+exercised all three games on simulated phone, iPad and desktop with local
+storage fixtures and the real game services. It also covered a complete
+Bowling game and the results page for a regular account.
+
+On a signed-in kid account, try a throw, roll and dart, then leave each
+game and resume it from Kids Corner. Check that no stake prompt appears.
+Checkpoint `kids-solo-sports-20261231`.
+
 # Frolf · Lower Bradley park groups 887 · December 31, 2026 · owner smoke pending
 
 The [887 placements](../../src/components/frolf/lower/park-placements.mjs)

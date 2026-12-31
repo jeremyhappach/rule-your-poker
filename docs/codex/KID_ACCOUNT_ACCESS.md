@@ -1,12 +1,13 @@
-# Kid-account access — December 26, 2026
+# Kid-account access — December 31, 2026
 
 The authenticated user attribute is `public.account_access.kid`, alongside the
 existing approval authority. It is non-null with a false default; the signup
 trigger omits it and cannot adopt user metadata. Roles, approval, profile data,
 balances, existing obligations, rules and recovery are preserved.
 
-Jeremy selected **Charlie’s Challenge**, **River City Run** and **P-Town Links**.
-River City Run includes blackjack using earned game points. Links is solo only.
+Kids Corner offers **Charlie’s Challenge**, **River City Run**, **P-Town Links**,
+**P-Town Frolf**, **Bowling** (P-Town Roll) and **Bullseye**.
+River City Run includes blackjack using earned game points. All six are solo.
 None of these games writes wallets, stakes or multiplayer settlement. New games require
 an explicit allowlist change; no catalog category automatically admits a game.
 
@@ -19,8 +20,8 @@ Database enforcement combines the default-deny PostgREST request guard,
 restrictive RLS on application tables, Storage and private Realtime messages,
 fresh account locks on full-access commands, and explicit game checks on the
 service-only Arcade owners. The only direct reads
-for kids are a redacted access snapshot, their access revision, and their two
-allowlisted games’ revision notices. Auth update, identity-link and MFA triggers
+for kids are a redacted access snapshot, their access revision, and their own
+allowlisted game revision notices. Auth update, identity-link and MFA triggers
 protect account changes outside PostgREST. Voice transcription and push delivery
 also reject kid accounts. Server recovery keeps its existing service authority.
 
@@ -37,6 +38,19 @@ Realtime changes immediately restrict mounted content. A newer access revision
 also rejects an older initial response and schedules the pending refresh once.
 Focus/reconnect rechecks are event-driven. The shared game components accept
 navigation/chrome options; their rules and progression are unchanged.
+
+## December 31 · Frolf, Bowling and Bullseye
+
+The [solo sports migration](../../supabase/migrations/20261231163049_kids_solo_sports.sql)
+supersedes the golf-only access rule below. Frolf uses the existing course
+service with `frolf: true`. Every kid lookup checks the saved course family.
+Bowling and Bullseye use `arcade_throw_step` with their original game keys.
+Their solo route keys are `bowling` and `darts`. Restricted accounts keep
+sound changes local and use Frolf's on-device default bag. Full-account
+requirements for Live, Async and admin practice stay in effect.
+
+Run `node dev/kid-access/sports-proof.mjs installed` for the rollback SQL.
+Run `node dev/kid-access/browser.mjs` for the six-game browser fixture.
 
 ## December 26 · Links
 
@@ -82,6 +96,6 @@ which is no longer open to new games. Run the current browser fixture with
 `dev/kid-access/evidence/` and is excluded from source control.
 
 For owner smoke, enable Kid mode in Players, sign in or keep that session open,
-confirm only the three games and logout, try `/game/...`, `/arcade`, and an
-Async deep link, play all three games, then disable Kid mode and confirm
+confirm only the six games and logout, try `/game/...`, `/arcade`, and an
+Async deep link, play all six games, then disable Kid mode and confirm
 regular access and Kids Corner.
