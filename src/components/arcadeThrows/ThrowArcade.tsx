@@ -147,7 +147,7 @@ function GameRun({game,runId,userId,kidsCorner,path}:Props&{runId:string;path:st
         <button onClick={toggle} aria-label="Fast Mode" aria-pressed={fast}><FastForward size={18}/></button>
         <ArcadeInfo game={game} name={name} ruleset={version}/>
       </nav>}>
-      <div className="throw-surface" ref={root}/>
+      <div className="throw-surface" data-arcade-game={game} ref={root}/>
     </FullscreenGameShell>
   </main>;
 }

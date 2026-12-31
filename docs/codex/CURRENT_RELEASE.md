@@ -1,3 +1,20 @@
+# Bullseye · Solo tablet controls · December 31, 2026 · iPad smoke pending
+
+In Arcade and Kids Corner, full-width portrait play areas now reserve room for
+the throw controls before sizing the board. The board uses at most a square,
+leaving spare height below the buttons. Phone layouts, multiplayer, bowling,
+throw timing and scoring are unchanged.
+
+The [touch test](../../dev/throw-tuning/browser.mjs) checks three tablet and
+four phone layouts. In a separate Edge test at 110% zoom, Start Throw, Lock
+Height and Lock Aim and Throw stayed fully visible and accepted taps across
+301, 501 and Cricket at 768 × 1024, 820 × 1180 and 1024 × 1366. The original
+iPad's browser and zoom level are unknown.
+
+On the iPad in portrait, reopen Arcade → Bullseye, throw a dart without
+scrolling and check that the next Start Throw is fully visible.
+Checkpoint `bullseye-tablet-controls-20261231`.
+
 # Frolf · Lower Bradley 910, shot choices and park audio · December 31, 2026 · Phone smoke pending
 
 New Bradley rounds in Arcade, Live and Async use revision 910 once enabled.

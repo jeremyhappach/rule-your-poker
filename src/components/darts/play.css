@@ -1,4 +1,13 @@
 main{--control-height:clamp(52px,8.5cqh,84px)}
+/* Once the solo surface reaches its width cap, the round board needs at
+   most a square. Reserve the entire tray first and leave spare height below
+   it, including clearance when the visible area is shorter than the slot. */
+@container fullscreen-board (min-width:530px) and (orientation:portrait){
+  :host([data-arcade-game="darts"]) main{display:flex;flex-direction:column}
+  :host([data-arcade-game="darts"]) #score{flex:none}
+  :host([data-arcade-game="darts"]) #stage{flex:0 1 100cqw;min-height:0}
+  :host([data-arcade-game="darts"]) #tray{flex:none;padding-bottom:12cqh}
+}
 /* Keep the empty rows sized so locking either axis never moves the board. */
 #tray.locking{display:grid;grid-template-rows:auto auto var(--action-height)}
 #tray.locking #feedback{grid-area:1/1}

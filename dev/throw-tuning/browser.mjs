@@ -39,12 +39,17 @@ try{
     await launch.tap()
     await expect(action).toHaveText(start)
     const layouts=[]
-    for(const [width,height] of [[320,568],[375,667],[430,932],[390,844]]){
+    const sizes=[[320,568],[375,667],[430,932],[390,844]]
+    if(game==='darts')sizes.unshift([768,1024,1.1],[820,1180,1.1],[1024,1366,1.1])
+    for(const [width,height,scale=1] of sizes){
       await p.setViewportSize({width,height})
       const box=await action.boundingBox()
       const stage=await scene.boundingBox()
-      assert.ok(box.height>=44 && box.y+box.height<=height+1,JSON.stringify(box))
+      // At 110% page scale the visual viewport ends before the layout does.
+      // Check before tapping, since Playwright can scroll a control into view.
+      assert.ok(box.height>=44 && box.y+box.height<=height/scale+1,JSON.stringify({width,height,box}))
       assert.ok(stage.height>=175,JSON.stringify(stage))
+      if(scale>1)assert.ok(stage.height<=stage.width+1,JSON.stringify(stage))
       layouts.push({width,height,stage,box})
       await screen(game+'-'+width)
     }
