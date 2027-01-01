@@ -1,3 +1,12 @@
+## Async game names and counts
+
+[gameDisplay](../../src/lib/delayed/gameDisplay.ts) resolves the presentation
+key from the frozen configuration or the compact `displayGame` field from
+[`delayed_lobby` and `delayed_archive_page`](../../supabase/migrations/20270101182834_async_frolf_game_mix.sql).
+[`matchGameMix`](../../src/lib/delayed/lobbyPresentation.ts) counts keys in
+first appearance order. Run It Back retains the saved game and configuration
+for each individual entry.
+
 ## Frolf playable lies and committed throws
 
 [Lie clearance](../../src/lib/frolf/lie.mjs) serves the browser and

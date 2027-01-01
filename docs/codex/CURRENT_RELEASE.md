@@ -1,3 +1,18 @@
+# Async match summaries · January 1, 2027 · owner smoke pending
+
+The reported invitation stored Bradley Park Frolf third and Olmos Basin
+Links fourth. Both use `hill-country`. Compact cards dropped that distinction.
+The [read migration](../../supabase/migrations/20270101182834_async_frolf_game_mix.sql)
+adds a Frolf display key to the lobby and archive. No match rows changed.
+The [rollback check](../../dev/async-lobby/frolf-game-mix.sql) passed before
+and after installation as `20270101183400`. The same match was active on
+the second check and still returned the original four games in order.
+
+Reopen Async and check for Shootin’ Stick, Bullseye, P-Town Frolf and P-Town Links.
+When complete, check the summary and open Run It Back without sending it.
+Both games should retain their own settings. Repeated games count separately
+by title. Checkpoint `async-frolf-game-mix-20270101`.
+
 # P-Town Frolf · January 1, 2027 · Owner smoke pending
 
 Lower Bradley 910 hole 12 reproduced at 58.4 ft. An evergreen covered the

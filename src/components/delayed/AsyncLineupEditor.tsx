@@ -2,7 +2,7 @@ import {useState} from 'react';
 import {DartsFormat} from '../darts/DartsFormat';
 import {Plus,Minus} from 'lucide-react';
 import {findGame} from '@/lib/gameCatalog';
-import {gameName} from '@/lib/delayed/client';
+import {displayGame as entryGame,gameName} from '@/lib/delayed/gameDisplay';
 import {defaultInviteStake,validInviteStake,reviewConfiguration,type Capabilities,type InviteEntry} from '@/lib/delayed/runback';
 import {inviteGroups} from '@/lib/delayed/inviteGroups';
 import {AsyncGameArtwork,AsyncGameHeader,AsyncGameTitle,AsyncPickerArtwork} from './AsyncGameHeader';
@@ -15,7 +15,6 @@ import {MegaCompetitionSettings} from '@/components/megaCardGolf/MegaCompetition
 import type {MegaCompetitionConfig} from '@/lib/megaCardGolf/competition';
 
 export const inviteGameName=(id:string)=>findGame(id)?.name??gameName(id);
-const entryGame=(entry:InviteEntry)=>entry.game==='hill-country'&&(entry.config as RoundConfig)?.course===BRADLEY?'frolf':entry.game;
 type EditorProps={
   lineup:InviteEntry[];caps:Capabilities;reviews:ReturnType<typeof reviewConfiguration>[];lineupValid:boolean;
   editing:InviteEntry|null;setEditing:(entry:InviteEntry|null)=>void;

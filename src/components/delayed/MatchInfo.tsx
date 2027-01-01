@@ -1,13 +1,14 @@
 import {Info} from 'lucide-react';
 import {Dialog,DialogClose,DialogContent,DialogDescription,DialogTitle,DialogTrigger} from '@/components/ui/dialog';
 import type {Home} from '@/lib/delayed/client';
+import {displayGame,gameName} from '@/lib/delayed/gameDisplay';
 import {AsyncSessionName} from './AsyncSessionName';
 import {CurrentNet} from './CurrentNet';
 import {PushPreferences} from './PushPreferences';
 
 export function MatchInfo({home,userId,historical,hideProgress}:{home:Home;userId:string;historical:boolean;hideProgress:boolean}){
  const untimed=!home.realMoney&&home.lineup.length>0&&home.lineup.every(c=>c.game==='chess');
- const links=home.lineup.some(c=>c.game==='hill-country');
+ const courses=[...new Set(home.lineup.filter(c=>c.game==='hill-country').map(displayGame))];
  const standard=home.lineup.some(c=>c.game!=='hill-country'&&(home.realMoney||c.game!=='chess'));
  const status=home.status==='settled'?'Completed':home.status.charAt(0).toUpperCase()+home.status.slice(1);
  return <section className="async-match-info" aria-label="Match Info">
@@ -33,7 +34,7 @@ export function MatchInfo({home,userId,historical,hideProgress}:{home:Home;userI
    </Dialog>
   </div>
   {home.acceptedAt&&<CurrentNet home={home} userId={userId} hideUnsettled={hideProgress}/>}
-  {!historical&&<p className="async-match-timing">{untimed?'Untimed Chess':<>{standard&&<><strong>72h</strong> per turn · Last Call <strong>48h</strong></>}{links&&<>{standard?' · ':''}P-Town Links <strong>48h</strong> per hole · Last Call <strong>24h</strong></>}{!home.realMoney&&home.lineup.some(c=>c.game==='chess')?' · Chess is untimed':''}</>}</p>}
+  {!historical&&<p className="async-match-timing">{untimed?'Untimed Chess':<>{standard&&<><strong>72h</strong> per turn · Last Call <strong>48h</strong></>}{courses.length>0&&<>{standard?' · ':''}{courses.map(gameName).join(' and ')} <strong>48h</strong> per hole · Last Call <strong>24h</strong></>}{!home.realMoney&&home.lineup.some(c=>c.game==='chess')?' · Chess is untimed':''}</>}</p>}
   {!historical&&<PushPreferences key={userId+home.id} userId={userId} matchId={home.id}/>}
  </section>;
 }

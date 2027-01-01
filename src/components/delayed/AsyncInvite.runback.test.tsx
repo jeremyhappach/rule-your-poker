@@ -9,6 +9,8 @@ import {competitionConfig} from '@/lib/megaCardGolf/competition';
 import {INITIAL_COURSES} from '@/lib/megaCardGolf/config';
 import {RUN21_RULES} from '@/lib/run21/rulesets';
 import chess from '@/lib/chess/configuration.json';
+import {discConfig} from '@/lib/frolf/identity.mjs';
+import {configuration,OLMOS} from '@/lib/hillCountry/rounds.mjs';
 const mock=vi.hoisted(()=>({rpc:vi.fn(),timer:vi.fn(),home:null as any,closed:false,fail:false}));
 vi.mock('@/lib/delayed/client',()=>({delayedRpc:(...args:unknown[])=>mock.rpc(...args),gameName:(game:string)=>game,realChessTimer:()=>mock.timer()}));
 const games=['run21','ptown-words','boxdrop'],rules=games.map(id=>({version:id+'/1',rounds:3}));
@@ -68,6 +70,24 @@ it.each(catalog.map(g=>g.id))('opens a sealed %s rematch ready for one tap with 
  send();
  await waitFor(()=>expect(sends()).toHaveLength(1));
  expect(sends()[0][1]).toEqual({p_opponent:'other',p_request:id,p_real_money:true,p_lineup:expected});
+});
+it('keeps interleaved Frolf and Links distinct at the same stake and resends every saved round in order',async()=>{
+ const links=configuration(0,9,'front',OLMOS),disc=discConfig(9,'front');
+ const expected=[disc,links,disc,links].map(config=>({game:'hill-country',stake:5,config}));
+ const prior=mock.rpc.getMockImplementation()!;
+ mock.rpc.mockImplementation(async(name,args)=>name==='delayed_capabilities'
+  ?{enabled:true,fake_money_only:false,max_children:32,games:[{id:'hill-country',rules:links,stake:5,fixedStake:true,realQualified:true,frolfAsync:true}]}
+  :prior(name,args));
+ mock.home.policyVersion=SEALED_POLICY;
+ mock.home.lineup=expected.map((entry,i)=>({...structuredClone(entry),id:'game-'+i,ordinal:i+1})).reverse();
+ await mount();
+ expect(screen.getByRole('button',{name:/^Edit games/}).textContent).toContain('2× $5 P-Town Frolf, 2× $5 P-Town Links');
+ editGames();
+ expect(screen.getByRole('button',{name:'Edit P-Town Frolf, $5'})).toBeTruthy();
+ expect(screen.getByRole('button',{name:'Edit P-Town Links, $5'})).toBeTruthy();
+ done();send();
+ await waitFor(()=>expect(sends()).toHaveLength(1));
+ expect(sends()[0][1].p_lineup).toEqual(expected);
 });
 it('submits current exact server labels for equivalent rules, preserving duplicate games and ordinal order',async()=>{
  const expected=sealedLineup([...catalog.map(g=>g.id),'run21','crib-lab']);

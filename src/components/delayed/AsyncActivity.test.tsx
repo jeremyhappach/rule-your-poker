@@ -23,6 +23,16 @@ beforeEach(()=>{serverVersion=1000;badge.sync.mockReset();badge.value=undefined;
  return {data:{serverAt:Date.now(),matches:mock.homes,badge:badge.value??{basis:'actionable-matches/1',count:mock.homes.filter(h=>matchLobbyStatus(h,'me',Date.now()).actionable).length,version:++serverVersion}},error:null};
 });});afterEach(cleanup);
 function Fixture({userId='me'}:{userId?:string}){return <MemoryRouter initialEntries={['/delayed']}><AsyncActivityProvider userId={userId}><LobbyBanner/><MatchList userId={userId}/></AsyncActivityProvider></MemoryRouter>;}
+it.each(['invited','active','settled'])('shows the mixed four-game %s card in saved order without a detail request',async status=>{
+ const lineup=['shootin-stick','darts','hill-country','hill-country'].map((game,i)=>
+  child({game,ordinal:i+1,id:'entry-'+i,terminal:status==='settled',...(i===2?{displayGame:'frolf'}:{})}));
+ mock.homes=[home('mixed',{status,realMoney:true,lineup,completed:status==='settled'?4:0,
+  attention:{invitation:false,turnChildIds:[],reviewCount:0,finale:status==='settled'}})];
+ render(<Fixture/>);
+ expect((await screen.findByLabelText('Match game mix')).textContent).toBe('Shootin’ Stick, Bullseye, P-Town Frolf, P-Town Links');
+ if(status==='invited')expect(screen.getByText('Pending acceptance')).toBeTruthy();
+ expect(mock.rpc.mock.calls.map(([name])=>name)).toEqual(['delayed_lobby']);
+});
 it.each(['me','different-user'])('admits prepared lobby cards only for their account (%s)',async seedUser=>{
  mock.rpc.mockImplementation(()=>new Promise(()=>{}));
  const prepared={userId:seedUser,matchId:'match',home:home('match'),lobby:{matches:[home('prepared')],serverAt:Date.now(),badge:{basis:'actionable-matches/1',count:0,version:1}}};

@@ -2,6 +2,8 @@
 import {describe,it,expect} from 'vitest';
 import {orderedLobbyGames,lobbyGameGroup,matchGameMix,matchLobbyStatus} from './lobbyPresentation';
 import type {ChildSummary,Home} from './client';
+import {discConfig} from '@/lib/frolf/identity.mjs';
+import {configuration,OLMOS} from '@/lib/hillCountry/rounds.mjs';
 const now=1800000000000;
 const child=(game:ChildSummary['game'],patch:Partial<ChildSummary>={}):ChildSummary=>({
  id:game,ordinal:1,game,stake:5,config:{},starter:'a',actor:'b',segment:1,revision:1,terminal:false,
@@ -98,6 +100,28 @@ describe('sealed rounds use independent player deadlines and actual eligible rec
   const c=child('run21',{flowVersion:'delayed/sealed/1',playable:false,opponentPlayable:true,playableDeadline:new Date(now-1).toISOString(),opponentPlayableDeadline:undefined});
   expect(matchLobbyStatus(home([c]),'a',now)).toMatchObject({own:0,other:1,nextDeadline:now+3600000});
  });
+});
+it.each([
+ ['FL','P-Town Frolf, P-Town Links'],
+ ['LF','P-Town Links, P-Town Frolf'],
+ ['LL','2x P-Town Links'],
+ ['FF','2x P-Town Frolf'],
+ ['LFL','2x P-Town Links, P-Town Frolf'],
+ ['FLF','2x P-Town Frolf, P-Town Links'],
+ ['FLLFF','3x P-Town Frolf, 2x P-Town Links'],
+])('counts %s identically from compact cards and frozen match details', (order,label)=>{
+ const full=[...order].map((kind,i)=>child('hill-country',{id:String(i),ordinal:i+1,terminal:i===0,
+  config:kind==='F'?discConfig():configuration(0,9,'front',OLMOS)})).reverse();
+ const compact=full.map(({game,ordinal})=>({game,ordinal,...(order[ordinal-1]==='F'?{displayGame:'frolf' as const}:{})}));
+ expect(matchGameMix(compact)).toBe(label);
+ expect(matchGameMix(full)).toBe(label);
+ expect(full[0].ordinal).toBe(order.length);
+});
+it('requires the shared transport and a valid Bradley round when settings are present',()=>{
+ const wrongCourse={...discConfig(),course:OLMOS};
+ const wrongVersion={...discConfig(),version:'ptown-golf/1'};
+ expect(matchGameMix([child('hill-country',{config:wrongCourse}),child('hill-country',{ordinal:2,config:wrongVersion}),
+  child('darts',{ordinal:3,config:discConfig()})])).toBe('2x P-Town Links, Bullseye');
 });
 it('summarizes the complete current lineup in ordinal order, including completed games',()=>{
  const lineup=[child('ptown-words',{ordinal:5}),child('run21',{ordinal:2,terminal:true}),child('tri-towers',{ordinal:3}),child('run21',{ordinal:1}),child('tri-towers',{ordinal:4})];

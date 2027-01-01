@@ -729,6 +729,16 @@ it('Words keeps the reviewed actor through countup/hold, then admits the actual 
  await advance(2100);fireEvent.click(screen.getByRole('button',{name:'OK'}));await flush();expect(active(viewer)).toBe('true');expect(active(opponent)).toBe('false');expect(mock.rpc.mock.calls.filter(c=>c[0]==='delayed_review_ack')).toHaveLength(1);
 });
 
+it('names each completed game from its frozen configuration in the finale',async()=>{
+ const {configuration}=await import('@/lib/hillCountry/rounds.mjs');
+ const {discConfig}=await import('@/lib/frolf/identity.mjs');
+ mock.home.lineup=[{game:'shootin-stick'},{game:'darts'},{game:'hill-country',config:discConfig()},{game:'hill-country',config:configuration()}]
+  .map((entry,i)=>({...mock.home.lineup[0],...entry,id:'child-'+i,ordinal:i+1}));
+ const ui=mount(<MatchFinale matchId='match' userId='me'/>);await flush();
+ fireEvent.load(screen.getByRole('img'));await advance(7600);
+ expect([...ui.container.querySelectorAll('.async-finale-breakdown li')].map(li=>li.textContent?.split(' · ')[0]))
+  .toEqual(['1. Shootin’ Stick','2. Bullseye','3. P-Town Frolf','4. P-Town Links']);
+});
 it.each([false,true])('final match results persist until Return to Lobby, reduced=%s',async reduced=>{
  window.matchMedia=vi.fn().mockReturnValue({matches:reduced});const ui=mount(<MatchFinale matchId='match' userId='me'/>);await flush();fireEvent.load(screen.getByRole('img'));await advance(7600);
  expect(screen.getByRole('link',{name:'Return to Lobby'})).toBeTruthy();expect(ui.container.querySelector('.async-finale-breakdown')).toBeTruthy();await advance(60000);

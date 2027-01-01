@@ -17,6 +17,14 @@ it('shows completed lobby game quantities through the existing read projection',
  expect(rpc).toHaveBeenCalledTimes(1);
  expect(rpc.mock.calls[0][0]).toBe('delayed_archive_page');
 });
+it('counts Frolf separately from Links on the Completed tab, including sealed results',async()=>{
+ const lineup=[1,2,3,4].map(ordinal=>({ordinal,game:'hill-country',...(ordinal%2?{displayGame:'frolf'}:{})}));
+ rpc.mockResolvedValue({more:false,rows:[{id:'mixed',completedAt:'2027-01-01',viewer:'Me',opponent:'Other',count:4,net:null,lineup}]});
+ render(<MemoryRouter><AsyncHistory profileId="me" showGameMix/></MemoryRouter>);
+ expect(await screen.findByText('2x P-Town Frolf, 2x P-Town Links')).toBeTruthy();
+ expect(screen.getByText('Result sealed')).toBeTruthy();
+ expect(rpc).toHaveBeenCalledTimes(1);
+});
 it('marks real-money archived session names before their text',async()=>{
  rpc.mockResolvedValue([{id:'match',opponent:'Other',completedAt:'2026-10-29T12:00:00Z',startedAt:'2026-10-28T12:00:00Z',count:5,net:5,realMoney:true}]);
  render(<MemoryRouter><AsyncHistory viewerName="Hap"/></MemoryRouter>);

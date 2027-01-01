@@ -2,7 +2,8 @@ import {ChessHistoryButton} from '@/components/chess/ChessHistory';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {Link,useLocation} from 'react-router-dom';
 import {RunbackLink} from './RunbackLink';
-import {delayedRpc,type ChildSummary} from '@/lib/delayed/client';
+import {delayedRpc} from '@/lib/delayed/client';
+import type {CompactGame} from '@/lib/delayed/gameDisplay';
 import {matchGameMix} from '@/lib/delayed/lobbyPresentation';
 import {money} from '@/lib/delayed/reviews';
 import {matchRecordPath} from '@/lib/delayed/matchRecord';
@@ -13,7 +14,7 @@ import {MatchActionSummary} from './MatchActionSummary';
 import '@/lib/delayed/delayed.css';
 
 type Entry={id:string;opponent:string;startedAt:string;completedAt:string;count:number;net:number|null;realMoney:boolean};
-type ArchiveRow=Omit<Entry,'net'|'startedAt'>&{viewer:string;net:number|null;lineup:Pick<ChildSummary,'ordinal'|'game'>[]};
+type ArchiveRow=Omit<Entry,'net'|'startedAt'>&{viewer:string;net:number|null;lineup:CompactGame[]};
 type Page={rows:ArchiveRow[];more:boolean};
 
 function Archive({profileId}:{profileId?:string}){

@@ -9,7 +9,8 @@ import {Link} from 'react-router-dom';
 import {ChessFinalPosition,type ChessSavedPosition} from '@/components/chess/ChessHistory';
 import {AsyncGameHeader} from './AsyncGameHeader';
 import {AsyncSessionName} from './AsyncSessionName';
-import {delayedRpc,gameName,type ChildSummary,type Home} from '@/lib/delayed/client';
+import {delayedRpc,type ChildSummary,type Home} from '@/lib/delayed/client';
+import {gameTitle} from '@/lib/delayed/gameDisplay';
 import {money} from '@/lib/delayed/reviews';
 import {matchRecordPath,validateMatchRecord,type MatchRecord,type GameRecord} from '@/lib/delayed/matchRecord';
 import {ownRoundProjection,FIVE_ALIVE_RULES} from '../../../server/fiveAlive/rules';
@@ -53,17 +54,17 @@ export function CompletedMatchRecord({matchId,userId,childId}:{matchId:string;us
   {error?<div role="alert"><p>{error}</p><button onClick={()=>setRetry(n=>n+1)}>Retry</button></div>:!home?<p role="status">Loading completed record…</p>:<>
    <h2><AsyncSessionName realMoney={home.realMoney}>{home.players.map(p=>p.name).join(' vs. ')}</AsyncSessionName></h2>
    <p>Read-only match record{home.settledAt?' · '+new Date(home.settledAt).toLocaleString():''}</p>
-   {child&&record.detail?<section aria-label={gameName(child.game)+' completed record'}>
-    <AsyncGameHeader game={child.game} name={gameName(child.game)} stake={child.stake}/>
+   {child&&record.detail?<section aria-label={gameTitle(child).name+' completed record'}>
+    <AsyncGameHeader {...gameTitle(child)} stake={child.stake} realMoney={home.realMoney}/>
     <Scores home={home} child={child}/><p><Outcome home={home} child={child}/></p>
     {child.game==='ptown-words'&&<AdminBoardUndo userId={userId} mode="async" game={child.game} id={child.id}/>}
     <GameDetails record={record.detail} home={home} userId={userId}/>
    </section>:<ul className="delayed-lineup" aria-label="Completed match games">
     {[...home.lineup].sort((a,b)=>a.ordinal-b.ordinal).map(c=><li key={c.id} className="delayed-game-card" data-completed>
-     <AsyncGameHeader game={c.game} name={gameName(c.game)} stake={c.stake}/>
+     <AsyncGameHeader {...gameTitle(c)} stake={c.stake} realMoney={home.realMoney}/>
      <Scores home={home} child={c}/><p><Outcome home={home} child={c}/></p>
      {c.game==='ptown-words'&&<AdminBoardUndo userId={userId} mode="async" game={c.game} id={c.id}/>}
-     <Link className="delayed-secondary" to={matchRecordPath(matchId,c.id)}>View completed {gameName(c.game)}</Link>
+     <Link className="delayed-secondary" to={matchRecordPath(matchId,c.id)}>View completed {gameTitle(c).name}</Link>
     </li>)}
    </ul>}
   </>}
@@ -149,7 +150,7 @@ export function GameDetails({record,home,userId}:{record:GameRecord;home:Home;us
  const label=(round:number)=>record.game==='hill-country'?holeNumber(record.config,round):round;
  const rounds=[...new Set(record.attempts.map(a=>a.round))].sort((a,b)=>a-b),unit=record.game==='mega-card-golf'||record.game==='hill-country'?'Hole':'Round';
  return <><h3>{unit}-by-{unit.toLowerCase()} results</h3>
-  {rounds.length?<div className="record-table-wrap"><table><caption>{gameName(record.game)} scores by {unit.toLowerCase()}</caption><thead><tr><th>{unit}</th>{home.players.map(p=><th key={p.id}>{p.name}</th>)}</tr></thead><tbody>
+  {rounds.length?<div className="record-table-wrap"><table><caption>{gameTitle(record).name} scores by {unit.toLowerCase()}</caption><thead><tr><th>{unit}</th>{home.players.map(p=><th key={p.id}>{p.name}</th>)}</tr></thead><tbody>
    {rounds.map(round=><tr key={round}><th scope="row">{label(round)}</th>{home.players.map(p=><td key={p.id}>{number(record.attempts.find(a=>a.round===round&&a.actor===p.id)?.score)}</td>)}</tr>)}
   </tbody></table></div>:<p>No completed {unit.toLowerCase()} scores were recorded.</p>}
   {record.attempts.map(a=><details key={a.actor+':'+a.round} className="record-attempt"><summary>{home.players.find(p=>p.id===a.actor)?.name??'Player'} · {unit} {label(a.round)} · {number(a.score)} {record.game==='hill-country'?'strokes':'points'}</summary>

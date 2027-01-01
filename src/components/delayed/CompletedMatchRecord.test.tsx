@@ -5,6 +5,8 @@ import {MemoryRouter,Routes,Route,useLocation} from 'react-router-dom';
 import {recordFixture,recordGames} from '@/lib/delayed/matchRecord.fixture';
 import {matchRecordPath} from '@/lib/delayed/matchRecord';
 import {gameName} from '@/lib/delayed/client';
+import {discConfig} from '@/lib/frolf/identity.mjs';
+import {configuration} from '@/lib/hillCountry/rounds.mjs';
 import {installBrowserMedia} from '@/test/browserMedia';
 const mock=vi.hoisted(()=>({rpc:vi.fn(),request:vi.fn(),celebrate:vi.fn(),mounted:vi.fn()}));
 vi.mock('@/hooks/useIsAdmin',()=>({useIsAdmin:()=>({isAdmin:false,loading:false})}));
@@ -46,6 +48,20 @@ it('opens completed history into the full lineup, details and back without live 
  await screen.findByRole('list',{name:'Completed match games'});
  expect(mock.rpc.mock.calls.every(([name])=>['delayed_history','delayed_match_record'].includes(name))).toBe(true);
  expect(mock.request).not.toHaveBeenCalled();expect(mock.mounted).not.toHaveBeenCalled();expect(mock.celebrate).not.toHaveBeenCalled();
+});
+it('keeps completed Links and Frolf record names, links and score captions distinct',async()=>{
+ const record=recordFixture('hill-country');
+ record.home.lineup=[discConfig(),configuration()].map((config,i)=>({
+  ...record.home.lineup[i],game:'hill-country',id:'course-'+i,ordinal:i+1,config,
+ }));
+ record.detail={...record.detail!,id:'course-0',config:discConfig()};
+ mock.rpc.mockResolvedValueOnce({...record,detail:null}).mockResolvedValueOnce(record);
+ mount();
+ const disc=await screen.findByRole('link',{name:'View completed P-Town Frolf'});
+ expect(screen.getByRole('link',{name:'View completed P-Town Links'}).getAttribute('href')).toBe(matchRecordPath('match','course-1'));
+ fireEvent.click(disc);
+ expect(await screen.findByRole('region',{name:'P-Town Frolf completed record'})).toBeTruthy();
+ expect(screen.getByText('P-Town Frolf scores by hole')).toBeTruthy();
 });
 it.each(recordGames)('opens and reloads the completed %s detail without actions',async game=>{
  let view=mount(matchRecordPath('match',game));await screen.findByRole('region',{name:gameName(game)+' completed record'});

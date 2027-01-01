@@ -151,17 +151,26 @@ it('refreshes the game mix and opponent counts from the new lineup without dropp
  mock.home.lineup=mock.home.lineup.map((c:any)=>({...c,playable:c.actor==='me'}));
  mount('/delayed');
  await screen.findByText('Turns - You: 1, Opponent: 2');
- expect(screen.getByLabelText('Match game mix').textContent).toBe('Run21, Tri-Towers, quintzee');
+ expect(screen.getByLabelText('Match game mix').textContent).toBe('Run21, Tri-Towers, Quintzee');
  mock.home={...mock.home,revision:2,completed:1,lineup:[{...mock.home.lineup[0],terminal:true},...mock.home.lineup.slice(1),{...mock.home.lineup[1],id:'added',ordinal:4}]};
  await act(async()=>mock.changed());
  await screen.findByText('Turns - You: 0, Opponent: 3');
- expect(screen.getByLabelText('Match game mix').textContent).toBe('Run21, 2x Tri-Towers, quintzee');
+ expect(screen.getByLabelText('Match game mix').textContent).toBe('Run21, 2x Tri-Towers, Quintzee');
  mock.home={...mock.home,revision:3,lineup:mock.home.lineup.filter((c:any)=>c.id!=='added')};
  await act(async()=>mock.changed());
  await screen.findByText('Turns - You: 0, Opponent: 2');
- expect(screen.getByLabelText('Match game mix').textContent).toBe('Run21, Tri-Towers, quintzee');
+ expect(screen.getByLabelText('Match game mix').textContent).toBe('Run21, Tri-Towers, Quintzee');
 });
 
+it('identifies both saved games in the invitation and per-hole timing',async()=>{
+ const {configuration}=await import('@/lib/hillCountry/rounds.mjs');
+ const {discConfig}=await import('@/lib/frolf/identity.mjs');
+ mock.home.lineup=[discConfig(),configuration()].map((config,i)=>({...mock.home.lineup[i],game:'hill-country',config}));
+ mount();await screen.findByRole('button',{name:'Accept lineup and stakes'});
+ expect([...document.querySelectorAll('.delayed-game-heading')].map(h=>h.getAttribute('data-brand'))).toEqual(['frolf','hill-country']);
+ expect(document.querySelector('.async-match-timing')?.textContent).toContain('P-Town Frolf and P-Town Links 48h per hole');
+ expect(responses()).toHaveLength(0);
+});
 it('shows only disclosed Links scores to par in the lobby and keeps late review before the next tee',async()=>{
  const {configuration}=await import('@/lib/hillCountry/rounds.mjs');
  Object.assign(mock.home,{status:'active',acceptedAt:new Date().toISOString(),policyVersion:'delayed/sealed/1'});

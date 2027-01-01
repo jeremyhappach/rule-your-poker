@@ -1,7 +1,7 @@
 import {simultaneousCard} from './sealedRounds';
 import type {ChildSummary,Home} from './client';
 import {needsChildReview,pendingReviewCount,hasPendingReview,mayViewFinale} from './reviews';
-import {gameName} from './client';
+import {displayGame,matchGameName,type CompactGame} from './gameDisplay';
 import {isAvailableTurn,turnDeadline,opponentTurnDeadline} from './notifications';
 
 // Only an explicit server-projected ACK admits the compact presentation.
@@ -44,7 +44,7 @@ export function orderedLobbyGames(home:Home,userId:string,now:number){
  });
 }
 
-type CardChild=Pick<ChildSummary,'id'|'ordinal'|'game'|'terminal'|'actor'|'flowVersion'|'untimed'|'bonusAvailable'|'opponentPlayable'|'playableDeadline'|'opponentPlayableDeadline'|'viewed'> & {expiresAt?:string|null};
+type CardChild=CompactGame & Pick<ChildSummary,'id'|'terminal'|'actor'|'flowVersion'|'untimed'|'bonusAvailable'|'opponentPlayable'|'playableDeadline'|'opponentPlayableDeadline'|'viewed'> & {expiresAt?:string|null};
 export type LobbyCard=Pick<Home,'id'|'revision'|'status'|'realMoney'|'held'|'invitationExpiresAt'|'players'|'completed'|'removedAt'>&{
  attention:NonNullable<Home['attention']>;lineup:CardChild[];
 };
@@ -91,13 +91,13 @@ export function matchLobbyStatus(home:Home|LobbyCard,userId:string,now:number){
   actionable:accepts||own>0||results>0||finale,nextDeadline:Math.min(...ownTurns.map(turnDeadline),...otherTurns.map(opponentTurnDeadline),accepts?Date.parse(home.invitationExpiresAt):Infinity)};
 }
 
-export function matchGameMix(lineup:Pick<ChildSummary,'game'|'ordinal'>[]){
+export function matchGameMix(lineup:readonly (CompactGame & {config?:unknown})[]){
  const counts=new Map<string,number>();
- for(const child of [...lineup].sort((a,b)=>a.ordinal-b.ordinal))counts.set(child.game,(counts.get(child.game)??0)+1);
- return [...counts].map(([game,count])=>{
-  const name=game==='run21'?'Run21':game==='tri-towers'?'Tri-Towers':game==='ptown-words'?'P-Town Words':gameName(game);
-  return (count>1?count+'x ':'')+name;
- }).join(', ');
+ for(const child of [...lineup].sort((a,b)=>a.ordinal-b.ordinal)){
+  const game=displayGame(child);
+  counts.set(game,(counts.get(game)??0)+1);
+ }
+ return [...counts].map(([game,count])=>(count>1?count+'x ':'')+matchGameName(game)).join(', ');
 }
 
 export function localInvitationTime(value:string){

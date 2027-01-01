@@ -1,5 +1,7 @@
 import {Link} from 'react-router-dom';
 import {matchGameMix} from '@/lib/delayed/lobbyPresentation';
+import {displayGame} from '@/lib/delayed/gameDisplay';
+import {FrolfMark} from '@/components/frolf/FrolfMark';
 import {GameArtwork} from '@/components/midnight/GameArtwork';
 import {AsyncHistory} from '@/components/delayed/AsyncHistory';
 import {MatchActionSummary} from '@/components/delayed/MatchActionSummary';
@@ -20,7 +22,8 @@ function MatchListContent({userId}:{userId:string}){
   {error&&<p role="alert">{error} <button onClick={refresh}>Retry</button></p>}{!loaded&&!error&&<p role="status">Loading matches…</p>}
   {loaded&&!error&&!matches.length&&<p>No active async matches.</p>}
   <ul className="delayed-lineup">{(loaded?matches:[]).map(status=>{const {home:row,opponent,own,other,invitation,accepts,actionable}=status;return <li className="midnight-match" key={row.id} data-match-id={row.id} data-turn={actionable?'own':'opponent'} data-acceptance={invitation?(accepts?'own':'opponent'):undefined}>
-   <GameArtwork game={row.lineup[0]?.game??'holm-game'}/><Link className="delayed-card-link" to={'/delayed/'+row.id}><strong><AsyncSessionName realMoney={row.realMoney}>vs. {opponent}</AsyncSessionName></strong></Link>
+   {row.lineup[0]&&displayGame(row.lineup[0])==='frolf'?<span className="midnight-art"><FrolfMark/></span>:<GameArtwork game={row.lineup[0]?.game??'holm-game'}/>}
+   <Link className="delayed-card-link" to={'/delayed/'+row.id}><strong><AsyncSessionName realMoney={row.realMoney}>vs. {opponent}</AsyncSessionName></strong></Link>
    <p>{!status.hideProgress&&<>{!invitation&&<>{row.status} · </>}{row.completed}/{row.lineup.length} complete · </>}{row.realMoney?'Real money':'Play money'}</p>
    <p className="delayed-game-mix" aria-label="Match game mix">{matchGameMix(row.lineup)}</p>
    {invitation?<strong className="midnight-pending">Pending acceptance</strong>:

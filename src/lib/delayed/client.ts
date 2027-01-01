@@ -25,7 +25,7 @@ export async function realChessTimer(){
  if(error||!data||typeof data.chess_timer_enabled!=='boolean'||!validChessTurnSeconds(data.chess_turn_seconds))throw Error('Chess timer unavailable.');
  return {version:'ptown-chess/2',timerEnabled:data.chess_timer_enabled,turnMs:data.chess_turn_seconds*1000};
 }
-export const gameName=(game:string)=>game==='shootin-stick'?'Shootin’ Stick':game==='darts'?'Bullseye':game==='hill-country'?'P-Town Links':game==='357-drop'?'357 Drop':game==='five-alive'?'Five Alive':game==='backgammon'?'Backgammon':game==='chess'?'P-Town Chess':game==='crib-lab'?'Crib Lab':game==='chucky-showdown'?'Chucky Showdown':game==='take-two'?'Take 2':game==='mega-card-golf'?'Mega Card Golf':game==='ptown-words'?'Ptown Words':game==='run21'?'Run 21':game==='tri-towers'?'Tri Towers':game==='quintzee'?'Quintzee':game==='boxdrop'?'Box Drop':game;
+export {gameName} from './gameDisplay';
 export const signed=(amount:number)=>amount>0?'+'+amount:amount<0?'−'+Math.abs(amount):'0';
 
 export class DelayedRequestError extends Error {constructor(message:string,readonly status:number){super(message);}}
