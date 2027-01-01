@@ -155,6 +155,9 @@ the submitted replay. Neither player can edit a committed call.
 **Approved P-Town house rule.** Declared route details are binding.
 Check the ordered contacts that delivered the called ball to the pocket.
 A direct call cannot succeed through an undeclared bank or deflection.
+The called ball can clip either jaw of the named pocket as it drops.
+Those final jaw contacts neither require nor satisfy a bank call. Any earlier
+bank, contact with another pocket's jaw or intervening deflection still counts.
 An incorrect intermediate ball, missing rail or reversed bank order misses
 the call even when the ball falls in the named pocket. Ignore unrelated
 collisions and motion after the called ball falls. In competitive play,

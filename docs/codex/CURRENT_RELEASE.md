@@ -1,3 +1,20 @@
+# Shootin’ Stick · Pocket jaws · January 1, 2027 · owner smoke pending
+
+The [shared referee](../../src/lib/stick/engine.mjs) distinguishes a rounded
+jaw from a flat cushion. A ball can rattle into its called pocket after the
+declared route. Those last jaw contacts neither require nor satisfy a bank.
+The admitted table versions, motion, foul checks and saved results stay intact.
+
+The [regression](../../src/lib/stick/engine.test.ts) reproduces the direct 12
+into the top right. It now earns another shot in both Live and Async when
+run through the server locally. All six pockets passed. Comparing 128 shots
+per table version preserved every frame, contact time and final position.
+No recorded turn was replayed into the database.
+
+On a phone, call a direct shot that catches the pocket lip and check that
+play continues. An uncalled bank off the flat cushion should still pass play.
+Checkpoint `stick-pocket-jaws-20270101`.
+
 # Bullseye · Timely taps during delivery · January 1, 2027 · owner smoke pending
 
 An Async Cricket dart with height 822 ms and aim 1,418 ms was converted

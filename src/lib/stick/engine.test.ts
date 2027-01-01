@@ -50,6 +50,51 @@ describe('Shootin’ Stick shared rules',()=>{
   expect(trace([[500,1000]],0)).toEqual([['pot',0,3]]);
   expect(trace([[500,1045]],0)[0]).toEqual(['rail',0,'R']);
  });
+ it('credits the direct 12 after grazing the top-right jaw, with the original motion and timing',()=>{
+  const board={...open(),groups:['STRIPES','SOLIDS'],balls:[
+   [513.95,1328.19566],[814.96954,33.04153],[482.54457,256.9959],[680.98932,398.90004],
+   [537.796,488.92078],[102.80789,1835.35293],null,null,[478.59404,440.13228],
+   [893.35177,379.83757],[958.03185,327.46896],[441.68624,505.98577],[780.90454,454.71894],
+   null,[580.76061,1769.30941],[490.7034,1425.11763],
+  ]};
+  const input={action:'shot',angle:-1.2853808405939127,power:.20634284051680057,
+   spin:[.005218525766470972,.9517286366601435],call:{ball:12,pocket:1,route:[12]}};
+  const result=play(board,0,input,'12345678');
+  expect(result).toMatchObject({label:'Made 12 · shoot again',pass:false,won:null,ticks:916});
+  expect(result.events).toEqual([['hit',0,12,423],['rail',12,'R',745,1],['pot',12,1,794]]);
+  expect(result.board.balls[0]).toEqual([635.09562,596.22641]);
+  expect(result.board.balls[12]).toBeNull();
+  const replay=simulate(board.balls,input,true);
+  expect(replay.events).toEqual(result.events);
+  expect(replay.film.at(-1)).toEqual(result.board.balls);
+  expect(made(result.events,{...input.call,route:[12,'R']})).toBe(false);
+ });
+ it('ignores only the called ball rattling into its own pocket after the declared route',()=>{
+  const jaw=['rail',3,'L',70,0],otherJaw=['rail',3,'L',70,2],bank=['rail',3,'L',65];
+  const finish=[jaw,['hit',1,9,73],['rail',3,'T',75,0],pot];
+  expect(made([hit,...finish],direct)).toBe(true);
+  expect(made([hit,bank,...finish],direct)).toBe(false);
+  expect(made([hit,bank,...finish],{...direct,route:[3,'L']})).toBe(true);
+  expect(made([hit,otherJaw,...finish],direct)).toBe(false);
+  expect(made([hit,jaw,['hit',1,3],pot],direct)).toBe(false);
+  expect(made([hit,jaw,['hit',1,3],pot],{...direct,route:[3,'o1']})).toBe(false);
+  expect(made([['rail',0,'L',10,0],hit,...finish],direct)).toBe(false);
+  expect(made([hit,jaw,['pot',3,2]],direct)).toBe(false);
+  expect(outcome([hit,...finish,['pot',0,1]])).toMatchObject({pass:true,board:{hand:'any'}});
+ });
+ it('credits a side-pocket jaw on a legal 8 but still enforces banks and late scratches',()=>{
+  const board={...open(),groups:['STRIPES','SOLIDS']};
+  board.balls.fill(null);
+  board.balls[0]=[650,1040];
+  board.balls[8]=[350,1040];
+  const eight={ball:8,pocket:2,route:[8]};
+  const result=play(board,0,{...shot,angle:Math.PI,power:.24,call:eight},'12345678');
+  expect(result.won).toBe(0);
+  expect(result.events).toEqual([['hit',0,8,89],['rail',8,'L',228,2],['pot',8,2,240]]);
+  const [first,...entry]=result.events;
+  expect(outcome([first,['rail',8,'L',150],...entry],eight,board).won).toBe(1);
+  expect(outcome([first,...entry,['pot',0,1]],eight,board).won).toBe(1);
+ });
  it('uses the saved rules for both clients and upgrades practice only on an explicit rerack',async()=>{
   const uid=crypto.randomUUID(),id=crypto.randomUUID(),seed='12345678';
   const state={id,users:[uid],seed,mode:'practice',rules:{version:nine.version},turn:0,phase:'play'};

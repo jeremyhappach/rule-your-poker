@@ -1,7 +1,9 @@
+export type ShotEvent=[kind:string,ball:number,contact:number|string,tick:number,jawPocket?:number];
+
 type RecordedShot={
  actor:string;won?:number|null;label:string;
  input:{call?:{ball:number;pocket:number}};
- events?:[string,number,number,number][];
+ events?:ShotEvent[];
 };
 
 // Explain a losing stroke only after the server has awarded the rack.

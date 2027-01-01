@@ -8,7 +8,7 @@ import {arcadeRequest} from '@/lib/arcade/client';
 import {describe,free,guide,simulate,tableFor,version,validCall,pockets,pocketNames,rails,W,H} from '@/lib/stick/engine.mjs';
 import {colors,draw,edge} from './table.mjs';
 import {RackOutcome} from './RackOutcome';
-import {rackDetail} from '@/lib/stick/outcome';
+import {rackDetail,type ShotEvent} from '@/lib/stick/outcome';
 import {shotSound} from './shotSound';
 import {stickStake} from '@/lib/stick/stake';
 import {maxZoom,useTableView} from './tableView';
@@ -17,7 +17,7 @@ import './stick.css';
 type Point=[number,number];
 type Board={balls:(Point|null)[];groups:string[]|null;hand:string|null;breaking:boolean;choice?:string};
 type Call={ball:number;pocket:number;route:(string|number)[]};
-type Shot={actor:string;key:string;seq:number;label:string;won?:number|null;events?:[string,number,number,number][];before:Board;board:Board;input:{action:string;angle:number;spin:Point;place?:Point;call?:Call}};
+type Shot={actor:string;key:string;seq:number;label:string;won?:number|null;events?:ShotEvent[];before:Board;board:Board;input:{action:string;angle:number;spin:Point;place?:Point;call?:Call}};
 type View={id:string;version:string;seq:number;turn:number;side:number;visit:number;shots:number;mode:string;paused:boolean;waiting:boolean;submit:boolean;
  board:Board;replay:Shot[];watched:number;delivery?:Shot;latest?:Shot;finalShot?:Shot;matchId?:string;stake:number;result?:string;reason?:string;
  table?:{finished:boolean;deadline?:number;pauseVersion:number;players:{name:string}[]}};
@@ -161,7 +161,7 @@ export function StickBoard(props:Props){
     if(!controls.skip)await animate(Math.max(350,(film.length-1)*1000/60),t=>{
      const index=Math.floor(t*(film.length-1));
      draw(canvas.current,{table:geometry,balls:film[index],call:input.call});
-     while(!practice&&!controls.skip&&event<events.length&&events[event].at(-1)<=index*10){
+     while(!practice&&!controls.skip&&event<events.length&&events[event][3]<=index*10){
       const kind=events[event][0];
       if(kind==='hit'||kind==='pot')shotSound(userId,shot.key,event,kind);
       event++;

@@ -72,7 +72,7 @@ function barPocket(p,v,rail){
  const x=right?W-p[0]:p[0],y=bottom?H-p[1]:p[1]
  if(x>=R&&y>=R)return -1
  const sx=right?-1:1,sy=bottom?-1:1
- function jaw(dx,dy,name){
+ function jaw(dx,dy,name,pocket){
   const dist=len(dx,dy)
   if(dist>=R||!dist)return
   const nx=sx*dx/dist,ny=sy*dy/dist
@@ -80,16 +80,18 @@ function barPocket(p,v,rail){
   const normal=v[0]*nx+v[1]*ny
   if(normal<0){
    v[0]-=1.78*normal*nx;v[1]-=1.78*normal*ny
-   rail(name)
+   rail(name,pocket)
   }
  }
  if(x<corner&&y<corner){
-  if(x<R)jaw(x,y-corner,right?'R':'L')
-  if(y<R)jaw(x-corner,y,bottom?'B':'T')
-  if(x+y<corner-R*.65)return (bottom?4:0)+Number(right)
+  const pocket=(bottom?4:0)+Number(right)
+  if(x<R)jaw(x,y-corner,right?'R':'L',pocket)
+  if(y<R)jaw(x-corner,y,bottom?'B':'T',pocket)
+  if(x+y<corner-R*.65)return pocket
  }else if(x<R&&H/2-y<side){
-  jaw(x,y-(H/2-side),right?'R':'L')
-  if(x<=0)return 2+Number(right)
+  const pocket=2+Number(right)
+  jaw(x,y-(H/2-side),right?'R':'L',pocket)
+  if(x<=0)return pocket
  }
  return -1
 }
@@ -105,7 +107,9 @@ export function simulate(balls,input,frames=false,table=seven){
  const speed=(80+5100*power)*scale,dt=1/600
  vel[0]=[speed*Math.cos(angle),speed*Math.sin(angle)]
  let side=spin[0],follow=-spin[1],time=0,hit=false
- const event=(...data)=>events.push([...data,time])
+ // Keep the tick at index 3 for replay. Only rounded jaw contacts
+ // append a pocket number to the existing physical rail event.
+ const event=(kind,ball,contact,...detail)=>events.push([kind,ball,contact,time,...detail])
  const snap=()=>film.push(b.map(p=>p&&p.slice()))
  for(;time<9600;time++){
   if(frames&&time%10===0)snap()
@@ -123,7 +127,7 @@ export function simulate(balls,input,frames=false,table=seven){
     const dx=Math.abs(p[0]-x),dy=Math.abs(p[1]-y)
     if(y===1000)return dx<R&&dy<44||len(dx,dy)<37
     return Math.min(dx,dy)<R&&Math.max(dx,dy)<60||len(dx,dy)<43
-   }):barPocket(p,v,rail=>event('rail',i,rail))
+   }):barPocket(p,v,(rail,pocket)=>event('rail',i,rail,pocket))
    if(hole>=0){event('pot',i,hole);b[i]=null;continue}
    for(let axis=0;axis<2;axis++){
     const high=axis?H:W,positive=p[axis]>high-R
@@ -205,22 +209,36 @@ export function validCall(board,actor,call){
  }
  return moving===ball
 }
+// Work back from the actual pot. Only the final run of jaw contacts at
+// this pocket is part of entry. Any other contact by this ball ends it.
+function pocketEntry(events,{ball,pocket}){
+ let end=events.findIndex(([kind,a,b])=>kind==='pot'&&a===ball&&b===pocket)
+ while(end>0){
+  const [kind,a,b,,jawPocket]=events[end-1]
+  if(kind==='hit'&&b===ball)break
+  if(a===ball&&(kind!=='rail'||jawPocket!==pocket))break
+  end--
+ }
+ return end
+}
 // Follow the declared moving ball. A number transfers the route to that
 // ball, "o5" keeps following the current ball after contact with five.
 export function made(events,call){
+ const end=pocketEntry(events,call)
+ if(end<0)return false
  let moving=0,index=0
- for(const [type,a,b] of events){
+ for(let i=0;i<end;i++){
+  const [type,a,b]=events[i]
   if(type==='hit'){
    if(a!==moving&&b!==moving)continue
    const other=a===moving?b:a,step=call.route[index++]
    if(step===other)moving=other
    else if(step!=='o'+other)return false
   }else if(a===moving){
-   if(type==='pot')return moving===call.ball&&b===call.pocket&&index===call.route.length
-   if(call.route[index++]!==b)return false
+   if(type!=='rail'||call.route[index++]!==b)return false
   }
  }
- return false
+ return moving===call.ball&&index===call.route.length
 }
 export function judge(board,side,call,{balls,events}){
  const first=events.findIndex(e=>e[0]==='hit'&&e[1]===0)
