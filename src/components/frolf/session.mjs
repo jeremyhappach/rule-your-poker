@@ -83,6 +83,7 @@ export function session({id,userId,send,asyncBoard,liveBoard,onAbandoned}){
     const entry=journal.pending
     let v=cmd.op==='throw'?latest:await read()
     if(!current())return latest
+    if(v.id===id&&v.phase==='submitted'&&asyncBoard?.afterHole)return v
     v=accept(v)
     if(entry&&!v.review){
       const reply=await journal.reconcile(v,entry,current)
@@ -97,6 +98,7 @@ export function session({id,userId,send,asyncBoard,liveBoard,onAbandoned}){
   }
   async function request(cmd){
     const v=await command(cmd)
+    if(v.phase==='submitted')return {v}
     const {h,me,prior=[]}=v
     const {rounds,side,number}=h.round
     const layout=h.hash===BRADLEY?bradleyLayout(h.round.woods):timber

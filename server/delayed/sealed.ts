@@ -1,4 +1,4 @@
-import {BRADLEY} from '../../src/lib/frolf/identity.mjs';
+import {BRADLEY,isBradleyRound} from '../../src/lib/frolf/identity.mjs';
 import {drop357State} from '../drop357Fast.js';
 import {transition,project,gameplayDue,type Child,type Rpc,type Intent,type Transition} from './adapter.js';
 import {triFastEnvelope} from './triFast.js';
@@ -72,9 +72,9 @@ export async function recoverSealed(rpc:Rpc,row:Child){
 }
 export async function sealedOperation(rpc:Rpc,userId:string,body:Record<string,any>,loaded?:Row){
  const value=await sealedOperationCore(rpc,userId,body,loaded);
- // A Links shot needs the score of each prior hole and at most the latest
+ // A course shot needs the score of each prior hole and at most the latest
  // completed card for a lost hole-out. Replay stays on the review RPC.
- if(body.linksCard===true&&value.game==='hill-country'&&(value.config as {version?:string}).version==='ptown-golf/1'){
+ if(body.linksCard===true&&value.game==='hill-country'&&((value.config as {version?:string}).version==='ptown-golf/1'||isBradleyRound(value.config))){
   const ownResults=value.ownResults.map(({round,score,board},i)=>({round,score,...(i===value.ownResults.length-1?{board}:{})}));
   return {...value,ownResults};
  }

@@ -20,7 +20,7 @@ export function AsyncGameHeader({game,name,ordinal,stake,realMoney,disclosure}:{
     <h3>{disclosure?<button type="button" className="async-completed-toggle" aria-expanded={disclosure.expanded} aria-controls={disclosure.controls} onClick={disclosure.onToggle}>
       {titleContent}{disclosure.summary}<ChevronDown aria-hidden="true" size={18}/>
     </button>:<>{ordinal!==undefined&&<span className="async-brand-ordinal">{ordinal}.</span>}{titleContent}</>}</h3>
-    {stake!==undefined&&<span className="async-brand-stake">Stake <strong>{game==='hill-country'&&!realMoney?stake+' chips':'$'+stake}</strong></span>}
+    {stake!==undefined&&<span className="async-brand-stake">Stake <strong>{(game==='hill-country'||game==='frolf')&&!realMoney?stake+' chips':'$'+stake}</strong></span>}
   </div>;
 }
 
@@ -39,6 +39,7 @@ export function AsyncPickerArtwork({game,name}:{game:string;name:string}){
 
 /** Decorative art for headers, review and picker tiles with separate titles. */
 export function AsyncGameArtwork({game}:{game:string}){
+  if(game==='frolf')return <span className="async-brand-motif"><FrolfMark/></span>;
   if(game==='five-alive'||game==='ptown-words'||!ASYNC_GAME_BRANDING[game])return null;
   return <GameArtwork game={game} surface={['crib-lab','chess'].includes(game)?'picker':'motif'}/>;
 }

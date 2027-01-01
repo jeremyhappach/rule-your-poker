@@ -51,8 +51,8 @@ it('posts a final putt in one action, retaining its sealed receipt through a pee
  expect(commits.length).toBe(2)
 })
 
-it.each(['front','back'].flatMap(side=>[3,6,9,18].map(length=>configuration(2,length,side))))(
- 'restores only paired, unseen Links holes and excludes ahead or partial scores for %j',async config=>{
+it.each(['front','back'].flatMap(side=>[3,6,9,18].flatMap(length=>[configuration(2,length,side),discConfig(length,side)])))(
+ 'restores only paired, unseen course holes and excludes ahead or partial scores for %j',async config=>{
  const viewer=randomUUID(),peer=randomUUID(),id=randomUUID();
  const row:Child={id,match_id:randomUUID(),game_type:'hill-country',config,starter:viewer,organizer:viewer,
   actor:viewer,opponent:peer,segment:1,revision:1,terminal:false,sealed:true,server_at:1,
@@ -81,6 +81,15 @@ it.each(['terrain/2','terrain/3','terrain/4','terrain/5'])('offers a new draw fo
  const result=reviewConfiguration({key:'test',game,config,stake:'5'},
   {games:[{id:game,rules}],enabled:true,fake_money_only:true,max_children:1},false);
  expect(result).toEqual({issue:null,rules});
+});
+
+it('retains an edited Frolf rematch stake without changing Links or forwarding frozen flight settings',()=>{
+ const caps={enabled:true,fake_money_only:false,max_children:10,games:[{id:'hill-country',stake:5,fixedStake:true,realQualified:true,frolfAsync:true,rules:{version:'ptown-golf/1'}}]};
+ const rules=discConfig(6,'front');
+ const entry={key:'test',game:'hill-country',stake:'13',config:{...rules,discFlight:'bag/7',difficulty:'medium',woods:'park/lower-910'}};
+ expect(reviewConfiguration(entry,caps,true)).toEqual({issue:null,rules});
+ expect(reviewConfiguration({...entry,config:configuration(1,3)},caps,true).issue).toContain('$5');
+ expect(reviewConfiguration(entry,{...caps,games:[{...caps.games[0],frolfAsync:false}]},true).issue).toBeTruthy();
 });
 
 it('offers a new Frolf round without forwarding server-owned flight settings',()=>{

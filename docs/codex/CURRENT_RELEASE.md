@@ -1,3 +1,45 @@
+# Frolf Async · January 1, 2027 · owner smoke pending
+
+Bradley Park uses the Links hole review flow. Both players must finish
+the same hole before either can review it. Watch or skip reveals one
+opponent score for that viewer. The default is $5 or five play chips
+per game. Hosts can change the stake before sending the invitation.
+Links stays fixed at five. Live and Arcade are unchanged.
+
+**Async financial gate PASS** for both money modes. The
+[migration](../../supabase/migrations/20270101172729_frolf_async_stakes_and_hole_review.sql)
+was installed as `20270101173147`. The
+[transaction proof](../../dev/frolf/async-proof.mjs) ran on the hosted
+database before and after installation, with zero fixture profiles left.
+The [activation](../../supabase/hill-country/activate-frolf-async.sql)
+requires the matching production client. Closing `frolf_async` preserves
+accepted matches and the previous five-chip option.
+
+* The winner gained 9 play chips or $13 and the loser lost the same
+  amount, including on one-sided expiry. Ties and double expiry moved
+  zero. Each parent settled once, with one game result, two matching
+  snapshots and one balanced transfer for a win. Only cash posted to
+  both accounts. Mixed lineups waited for the other game.
+* The proof checks authorization, invalid stakes, paired and unpaired
+  reviews, history, checkpoint recovery, retries, rollback after a chip
+  write and late replay after fresh consent.
+  [Independent local connections](../../dev/frolf/async-races.mjs)
+  raced each of six submissions per mode. Each pair returned one commit
+  and one duplicate. The disposable Links clone used synthetic players,
+  fixture cards and a local recovery heartbeat.
+* The [mobile route check](../../dev/frolf/async-browser.mjs) passed
+  with a saved Bradley putt and simulated transport. It covered both
+  finishing orders, lost response recovery, Skip, watched playback,
+  disclosure after reload and the next tee. All 251 focused cases passed
+  across the first run and the isolated invitation rerun.
+* On two phones, edit a three-hole Back round to a non-default stake,
+  confirm the offer on both devices and alternate who finishes first.
+  Check the sealed score, View hole results, one skip, one watched replay,
+  reload and the next tee. Verify the agreed amount once at settlement
+  and fresh consent on Run It Back.
+
+Checkpoint `frolf-async-stakes-20270101`.
+
 # P-Town Roll and Frolf · December 31, 2026 · owner smoke pending
 
 New bowling/3 games use variable lane grip and pin response. Ten-pin scoring

@@ -700,6 +700,7 @@ function ready(puttTimedOut=false){
   if(card.done){
     const shot=card.shots.at(-1)
     if(!shot?.whiff)return settled(shot)
+    if(reviewHole(v))return
     return waitForTurn('Hole complete',card.score+' strokes')
   }
   if(v.me.ready>v.now)return waitForTurn(puttTimedOut?'Putt timed out':'Throw recorded',card.score+' strokes')
@@ -713,6 +714,13 @@ function ready(puttTimedOut=false){
   }
   fresh()
   if(card.shots.at(-1)?.whiff)$('hint').textContent=puttTimedOut?'Putt timed out · +1 stroke':'Missed release · +1 stroke'
+}
+function reviewHole(v){
+  if(leaving||!host?.asyncBoard?.afterHole||!v?.completedHole)return false
+  leaving=true
+  clearTimeout(alarm)
+  host.asyncBoard.afterHole(v.completedHole)
+  return true
 }
 async function acknowledge(skipped){
   if(leaving)return
@@ -841,6 +849,7 @@ async function submit(cmd){
     if(registry.signal.aborted||ticket!==generation)return
     if(!host&&card&&(card.id!==data.id||card.index!==data.index)){location.reload();return}
     failures=0
+    if(data.v?.phase==='submitted'&&reviewHole(data.v))return
     return present(data,cmd)
   }catch(err){
     if(registry.signal.aborted||ticket!==generation)return
@@ -1083,6 +1092,7 @@ function restore(){
   }
 }
 function settled(shot,landed=false){
+  if(card.done&&reviewHole(card.v))return
   setMode('result')
   readDistance(shot.remaining)
   render(shot,shot.ms,false,false)

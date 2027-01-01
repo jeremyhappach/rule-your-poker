@@ -1,6 +1,7 @@
+import {isBradleyRound} from '../frolf/identity.mjs';
 import type {ChildSummary,Home} from './client';
 export const SEALED_POLICY='delayed/sealed/1';
-export const isLinksRound=(child?:Pick<ChildSummary,'game'|'config'>)=>child?.game==='hill-country'&&child.config?.version==='ptown-golf/1';
+export const isHoleReviewRound=(child?:Pick<ChildSummary,'game'|'config'>)=>child?.game==='hill-country'&&(child.config?.version==='ptown-golf/1'||isBradleyRound(child.config));
 export const asyncRoundTitle=(round?:number)=>round?`Your Turn: Round ${round}`:'Your turn!';
 export const postRoundPath=(matchId:string,childId:string,round:number)=>`/delayed/${matchId}?review=${childId}&postRound=${round}`;
 export const returnToLobbyPath=(home:Pick<Home,'id'|'lineup'>)=>home.lineup.length===1?'/delayed':'/delayed/'+home.id;
