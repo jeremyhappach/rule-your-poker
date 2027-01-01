@@ -1,4 +1,4 @@
-import {catalog,profile,role,TILT_FLIGHT} from '../../lib/frolf/discs.mjs'
+import {catalog,profile,role,rollerFlight,TILT_FLIGHT} from '../../lib/frolf/discs.mjs'
 import {simulate} from '../../lib/frolf/flight.mjs'
 import {discStamp} from './discStamp.mjs'
 
@@ -7,27 +7,27 @@ import {discStamp} from './discStamp.mjs'
 const range={...profile('medium',TILT_FLIGHT),pin:[0,300],trees:[],height:()=>0,slope:()=>[0,0],
   bounds:[[-400,-400],[400,-400],[400,400],[-400,400]],rough:()=>false}
 const paths=new Map()
-function levelShot(disc,power,version){
+function levelShot(disc,power,version,style='backhand'){
   const field={...range,discFlight:version}
-  return simulate([0,0],[0,0],{disc,style:'backhand',angle:0,aim:0,power},[],field)
+  return simulate([0,0],[0,0],{disc,style,angle:0,aim:0,power},[],field,rollerFlight(field)?()=>.5:undefined)
 }
 // Cache only whole-percent readings for the moving meter. A locked
 // fractional power is resolved exactly, never rounded before simulation.
 const readings=new Map()
-export function referenceFeet(disc,power,field=range){
-  if(power===1)return fullFlight(disc,field).total
-  const key=field.discFlight+':'+disc
+export function referenceFeet(disc,power,field=range,style='backhand'){
+  if(power===1)return fullFlight(disc,field,style).total
+  const key=field.discFlight+':'+disc+':'+style
   if(!(power>0))return 0
   const percent=Math.round(power*100)
-  const distance=()=>Math.round(3*levelShot(disc,power,field.discFlight).travel)
+  const distance=()=>Math.round(3*levelShot(disc,power,field.discFlight,style).travel)
   if(percent/100!==power)return distance()
   if(!readings.has(key))readings.set(key,[])
   return readings.get(key)[percent]??=distance()
 }
-export function fullFlight(disc,field=range){
-  const key=field.discFlight+':'+disc
+export function fullFlight(disc,field=range,style='backhand'){
+  const key=field.discFlight+':'+disc+':'+style
   if(!paths.has(key)){
-    const shot=levelShot(disc,1,field.discFlight)
+    const shot=levelShot(disc,1,field.discFlight,style)
     const land=shot.trace.findIndex(frame=>frame[0]===shot.events[0].ms)
     const carry=Math.round(3*Math.hypot(...shot.events[0].p))
     paths.set(key,{...shot,land,carry,total:Math.round(3*shot.travel)})

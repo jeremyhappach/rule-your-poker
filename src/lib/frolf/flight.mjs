@@ -267,9 +267,24 @@ export function simulate(lie,wind,{disc,style,angle,aim,power,error=0,loft,shotM
     for(const tree of nearby(y,forest)){
       const [a,b,r,high]=tree
       const reach=r>1?r+.6:1.2
-      if(Math.abs(a-x)>reach||Math.abs(b-y)>reach||tree===treeHit)continue
+      if(Math.abs(a-x)>reach||Math.abs(b-y)>reach)continue
       const R=r+discRadius
-      if(near(x,y,dx,dy,tree)[0]>R||z>height(a,b)+high)continue
+      if(tree===treeHit&&Math.hypot(x-a,y-b)<=R+.0001)continue
+      if(near(x,y,dx,dy,tree)[0]>R)continue
+      const top=height(a,b)+high
+      if(z>top){
+        if(z+dz>top)continue
+        const f=(top-z)/dz
+        if(Math.hypot(x+f*dx-a,y+f*dy-b)<=R){
+          // Descending onto a short column can miss the inward side test.
+          const u=x+f*dx-a,w=y+f*dy-b,n=Math.hypot(u,w)
+          x=a+(n?u/n:-ux)*(R+.01);y=b+(n?w/n:-uy)*(R+.01);z=top
+          vx*=.18;vy*=.18;vz=0;rolling=false;bounced=true;hit=true
+          event('tree')
+          break
+        }
+        if(Math.hypot(x+dx-a,y+dy-b)>R)continue
+      }
       const length=Math.hypot(x-a,y-b)||1
       const nx=(x-a)/length,ny=(y-b)/length,normal=dot(vx,vy,nx,ny)
       if(normal>=0)continue

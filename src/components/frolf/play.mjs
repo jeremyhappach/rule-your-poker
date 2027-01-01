@@ -1,9 +1,10 @@
+import {playableLie} from '../../lib/frolf/lie.mjs'
 import {courses,paper} from './scorecard.mjs'
 import {fieldFor,withRoundRules} from '../../lib/frolf/field.mjs'
 import {ADJUSTABLE_LOFT,BRADLEY,FIXED_PUTT,FULL_PUTT_FEET} from '../../lib/frolf/identity.mjs'
 import {classic,lower,lower910} from '../../lib/frolf/rounds.mjs'
 import {tiltDefaults} from './tiltDefaults.mjs'
-import {shaped,discFor,modern,starterBag,tiltable,throwStyles,specialty,fourThrows,shotModes} from '../../lib/frolf/discs.mjs'
+import {committedThrows,shaped,discFor,modern,starterBag,tiltable,throwStyles,specialty,fourThrows,shotModes} from '../../lib/frolf/discs.mjs'
 import {preferences} from './bags.mjs'
 import {discStamp} from './discStamp.mjs'
 import {mountComparison} from './comparison.mjs'
@@ -214,7 +215,7 @@ function showRange(id,shot){
     $(id).setAttribute('aria-label',shot.optimal)
     return
   }
-  const range=(putting()?FULL_PUTT_FEET:referenceFeet(disc,1,field))+' ft'
+  const range=(putting()?FULL_PUTT_FEET:referenceFeet(disc,1,field,shot.style))+' ft'
   $(id).textContent=range
   $(id).setAttribute('aria-label','Full power distance '+range)
 }
@@ -558,7 +559,7 @@ function pick(title,key,choices,current,select){
 button('discChoice',()=>pick('Choose a disc','disc',bag.map(d=>({
   value:d.id,name:d.name,color:d.color,icon:d.demand?discStamp(d):$('discChoice').querySelector('.puck').cloneNode(true),
   path:d.demand?thumbnail(d,field):null,
-  ratings:d.demand?(tiltable(field)?referenceFeet(d.id,1,field)+' ft · ':'')+d.demand+' · '+d.description:'Speed '+d.speed+' · Glide '+d.glide+' · Turn '+d.turn+' · Fade '+d.fade
+  ratings:d.demand?(tiltable(field)?referenceFeet(d.id,1,field,selection().style)+' ft · ':'')+d.demand+' · '+d.description:'Speed '+d.speed+' · Glide '+d.glide+' · Turn '+d.turn+' · Fade '+d.fade
 })),disc,chooseDisc))
 courseButton('angleChoice',()=>{
   if(!canPlan()||!tiltable(field)||putting()&&!shaped(field))return
@@ -767,6 +768,7 @@ function present(data,cmd){
     root.querySelector('.course small').textContent=(field.inventory?'Bradley Park ’98':card.data?'Bradley Park':'Timber Hollow')+' · Par '+par
     render=createView($('game'),$('guide'),field,registry.signal,audio)
   }
+  if(!card.review&&!card.done)card.lie=playableLie(field,card.lie)
   if(modern(field)){
     const chosen=card.bag??card.config.chosen
     if(chosen){
@@ -872,6 +874,9 @@ function startMeter(){
 }
 async function incompleteMeter(){
   const current=meter
+  if(current.locked){
+    return finishMeter({...selection(),aim,powerMs:current.powerMs,releaseMs:current.endMs})
+  }
   meter=null
   const reason=current.powerMs?'Missed accuracy':'Missed power'
   if(!host?.liveBoard){
@@ -950,6 +955,14 @@ function tap(stamp){
     $('percent').textContent=pct(locked)
     $('fill').style.width=pct(locked)
     if(!meter.putt){
+      if(host&&committedThrows(field)){
+        meter.locked=host.request.lock(meter.plan,t,meter.endMs,meter.command?{...meter.command,begin:meter.begin}:null)
+        if(!meter.locked){
+          meter=null
+          cancelAnimationFrame(raf)
+          return void submit({op:'read'})
+        }
+      }
       // Actual strength now supersedes the Explore setting.
       preview=projection(locked)
       $('fullRange').style.visibility='hidden'
@@ -1012,6 +1025,7 @@ function trackingPanel(shot){
   }
 }
 function play(shot,kind){
+  if(shot.releaseFrom)shot={...shot,before:shot.releaseFrom}
   audio.unlock()
   if(mode==='plan')$('dock').style.setProperty('--locked',$('dock').getBoundingClientRect().height+'px')
   previousView={mode,map}
@@ -1023,7 +1037,7 @@ function play(shot,kind){
   $('count').textContent=shot.seq??'–'
   refreshWind(shot.wind,shot.aim)
   const name=shot.putting?'Putt':tiltable(field)?label(shot.disc):label(shot.disc)+' · '+angleName(shot.angle)+(shot.loft?' · '+loftName(shot.loft):'')
-  message(name,handName(shot.style)+' · '+pct(shot.power)+' power')
+  message(name,handName(shot.style)+' · '+pct(shot.power)+' power'+(shot.accuracyExpired?' · Missed accuracy':''))
   const ribbon=trackingPanel(shot)
   if(kind!=='live'&&kind!=='peer'){
     const stop=document.createElement('button')
@@ -1089,7 +1103,9 @@ function settled(shot,landed=false){
   refreshWind(shot.wind,shot.aim)
   $('countLabel').textContent='Strokes'
   $('count').textContent=card.score
-  const title=card.done?scoreName(card.score,par):shot.events.map(e=>eventName[e.kind]).filter(Boolean).join(' · ')
+  const contacts=shot.events.map(e=>eventName[e.kind]).filter(Boolean)
+  if(shot.accuracyExpired)contacts.unshift('Missed accuracy · Throw counted')
+  const title=card.done?scoreName(card.score,par):contacts.join(' · ')
   const stats=card.done?[[field.number,'Hole'],[par,'Par'],[card.score,'Strokes']]:
     [[feet(shot.travel)+' ft','Thrown'],[feet(shot.remaining)+' ft','Remaining']]
   const nextShot=host?.liveBoard||!card.done
@@ -1243,8 +1259,9 @@ function flights(){
   add('h3','How to play')
   if(fourThrows(field))add('p','Tomahawk climbs over obstacles and turns upside down. Tilt right for earlier turnover. Roller lands on its edge. Tilt right to stand it up sooner. Short grass runs fast, rough slows the roll and a side slope bends it downhill.')
   if(shaped(field))add('p','On putts, tilt sideways to bank or up and down for a slope. Make default saves both angles for this disc. Lock tilt changes just this shot.')
-  if(tiltable(field))add('p','Tap the tilted disc to shape your throw. Drag sideways for hyzer or anhyzer and up or down for height. Preview the path, then lock the tilt. Optimal shows a clean roller in the current conditions. Other distances above the meter use a flat backhand or putt in calm air on level ground. Explore shows how the actual line meets trees and terrain.')
+  if(tiltable(field))add('p','Tap the tilted disc to shape your throw. Drag sideways for hyzer or anhyzer and up or down for height. Preview the path, then lock the tilt. Full power uses the chosen disc and throw with neutral tilt in calm air on open, level ground. Explore shows how the actual line meets trees and terrain.')
   else if(field.loft===ADJUSTABLE_LOFT)add('p','Tap Loft and drag up for a higher arc or down for a lower throw. Normal resets the angle. For a soft approach, raise loft and try less power in Explore.')
+  if(committedThrows(field))add('p','Locking power commits your throw. Missing accuracy releases at the end of the meter, even if you exit.')
   add('p','Drag or tap the arrows to aim. Double-tap for an overhead view. Explore lets you follow the dotted line and try different powers. Tap to start, lock power, then release in teal.')
   add('p',shotModes(field)?'At 50 ft or closer, Putt starts selected. Tap once for power after starting. Switch to Approach for a full throw with the same disc.':'Inside 42 ft choose the putter, start the meter and tap once at your chosen power.')
   add('p','Right-handed throws. Hyzer banks toward the fade, anhyzer away. The wind arrow points where the air moves. Marked OB adds one stroke. Timber Hollow has no OB.')

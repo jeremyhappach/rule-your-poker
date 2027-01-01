@@ -732,6 +732,69 @@ async function fourThrows(mode,style){
   await page.clock.resume()
   console.log('PASS',mode,style,shot.trace.length,'frames')
 }
+// The saved Lower 910 hole 12 lie. No account IDs, raw taps or replay
+// fixtures are needed to reload the position after the first roller.
+async function playable(mode,width,height,scenario){
+  open(mode,'four')
+  config={...discConfig(18),difficulty:'medium',woods:LOWER_910,discFlight:'bag/8',loft:'angle/1',putt:'fixed/2'}
+  prior=Array(11).fill(3)
+  game=create(uuid(),user,mode,bradley,0,0,now-12000,11,config)
+  if(mode==='live')apply(game,uuid(),{id:game.id,op:'accept',join:game.invite,key:uuid()},now-12000)
+  game.history=prior.map(score=>({cards:[{score}]}))
+  board=mode==='async'?linksStep(null,config,game.id,user,{type:'start'},now-12000,now+86400000,12):null
+  const after=[12.2092,110.1578]
+  Object.assign(card(),{ball:{p:after},bag:['xclone','cheetah','panther','anchor'],score:1,
+    shots:[{seq:1,score:1,disc:'xclone',style:'roller',after}]})
+  await page.setViewportSize({width,height})
+  await page.goto(url)
+  await at('explore').waitFor()
+  await page.reload()
+  await at('explore').waitFor()
+  if(!(await at('handChoice').innerText()).toLowerCase().includes('roller')){
+    await tap('handChoice')
+    await page.tap('[data-style="roller"]')
+  }
+  const box=await at('scene').boundingBox(),x=box.x+box.width*.65,y=box.y+box.height*.57
+  const swipe=(type,...touchPoints)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints})
+  await swipe('touchStart',{x,y,id:1})
+  await swipe('touchMove',{x:x-10.7*box.width/42,y,id:1})
+  await swipe('touchEnd')
+  assert.equal(await at('distance').innerText(),'58 ft to basket')
+  assert.equal(await at('fullRange').innerText(),'Optimal 125 ft')
+  assert.equal(await at('hint').innerText(),'Tree at 0.5 ft')
+  await tap('explore')
+  await at('power').evaluate(input=>{input.value=42;input.dispatchEvent(new Event('input'))})
+  assert.equal(await at('scoutRange').innerText(),'Optimal 125 ft')
+  await at('power').evaluate(input=>{input.value=100;input.dispatchEvent(new Event('input'))})
+  await tap('return')
+  await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now()+500)))
+  assert.equal(await at('percent').innerText(),'100%')
+  await page.screenshot({path:'test-results/frolf-playable-'+mode+'-'+width+'.png'})
+  const click=()=>at('action').evaluate(b=>b.click())
+  await click()
+  await page.clock.fastForward(1296)
+  await click()
+  assert.equal(await at('percent').innerText(),'100%')
+  if(scenario==='exit'){
+    await page.clock.resume()
+    await page.reload()
+  }else if(scenario==='timeout')await page.clock.fastForward(1600)
+  else{
+    await page.clock.fastForward(360)
+    await click()
+  }
+  await page.locator('#result .telemetry').waitFor()
+  assert.equal(card().score,2)
+  assert.equal(card().shots.length,2)
+  assert.equal(card().shots[1].error,scenario==='tap'?1:-1)
+  assert.deepEqual(card().shots[0].after,after)
+  assert.equal(commands.filter(c=>c.op==='stroke').length,1)
+  if(scenario!=='exit')await page.clock.resume()
+  await page.reload()
+  await page.locator('#count').waitFor()
+  assert.equal(card().score,2)
+  console.log('PASS',mode,width,height,scenario,'one stroke, original drive preserved')
+}
 try{
   await page.clock.install()
   await context.route('**/*',async route=>{
@@ -767,7 +830,14 @@ try{
       return route.fulfill({contentType:path.endsWith('css')?'text/css':'text/javascript',body:readFileSync(path)})
     return route.abort()
   })
-  if(process.argv.includes('--balance')){
+  if(process.argv.includes('--playable')){
+    for(const mode of ['arcade','async','live']){
+      for(const [width,height,scenario] of [[393,780,'timeout'],[820,1100,'exit'],[1440,900,'tap']]){
+        await playable(mode,width,height,scenario)
+      }
+    }
+    assert.deepEqual(errors,[])
+  }else if(process.argv.includes('--balance')){
     for(const mode of ['arcade','async','live'])await fourThrows(mode,'roller')
     assert.deepEqual(errors,[])
   }else{

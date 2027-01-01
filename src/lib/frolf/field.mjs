@@ -1,3 +1,4 @@
+import {playableLie} from './lie.mjs'
 import {modern,profile} from './discs.mjs'
 import {inside,check,elevation,grade} from '../hillCountry/rules.mjs'
 import {dist,pin,trees,bounds,tee,height,slope,rough,par,clamp,courseId} from './course.mjs'
@@ -98,6 +99,13 @@ export function fieldFor(data){
 // Preserve the actual resting point in the replay. Apply relief to the next
 // lie once, from the last legal part of the flight, including ground travel.
 export function finishLie(field,shot){
+  const result=boundaryLie(field,shot)
+  if(result.holed)return result
+  const after=playableLie(field,result.after)
+  if(after===result.after)return result
+  return {...result,landing:result.landing??result.after,after,remaining:dist(after,field.pin)}
+}
+function boundaryLie(field,shot){
   if(shot.holed||!field.hazard)return shot
   const hazard=field.hazard(shot.after)
   if(!hazard)return shot

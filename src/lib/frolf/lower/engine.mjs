@@ -63,7 +63,7 @@ function birchSweep(inventory,height){
     }
   }
   if(!sections.length)return
-  return (x,y,z,dx,dy,dz,r)=>{
+  function sweep(x,y,z,dx,dy,dz,r){
     let first
     for(const {cx,cy,low,high,radius,sx,sy,sr} of sections){
       if(Math.max(z,z+dz)<low||Math.min(z,z+dz)>high)continue
@@ -83,6 +83,12 @@ function birchSweep(inventory,height){
     }
     return first
   }
+  sweep.blocked=(x,y,z,r)=>sections.some(({cx,cy,low,high,radius,sx,sy,sr})=>{
+    if(z+r<low||z-r>high)return false
+    const at=Math.max(0,Math.min(high,z)-low)
+    return Math.hypot(x-cx-sx*at,y-cy-sy*at)<radius+sr*at+r
+  })
+  return sweep
 }
 
 // Unedited survey trees have a measured crown center and width but no
@@ -153,7 +159,8 @@ function foliageTest(field){
     let key=field.number
     for(const c of JSON.stringify(shot))key=Math.imul(key,31)+c.charCodeAt(0)
     const roll=seed(key>>>0)
-    const tested=new Set()
+    const tested=new Set(),leaving=new Set()
+    let initial=true
     return (x,y,z,dx,dy,dz,r)=>{
       // Trace in travel order at sub-disc spacing, including throws
       // crossing a thin branch between the 10 ms physics samples.
@@ -164,10 +171,16 @@ function foliageTest(field){
           const t=entry.t
           if(tested.has(t.id))continue
           const part=entry.part(x+dx*fraction,b,z+dz*fraction,r)
-          if(!part)continue
+          // A legal lie can be under a low canopy. Allow departure only
+          // through the foliage already touching the release. Solid stems
+          // still collide, as does re-entry after clearing these leaves.
+          if(!part){leaving.delete(t.id);continue}
+          if(initial&&i===0)leaving.add(t.id)
+          if(leaving.has(t.id))continue
           tested.add(t.id)
           if(roll()<knockdownChance(t,part)/100)return {part,treeId:t.id,fraction}
         }
+        initial=false
       }
     }
   }
@@ -250,7 +263,17 @@ export function lowerField({project,number:n,revision}){
     }
   }
   if(shapes.some(f=>f.manual&&['building','shelter'].includes(f.kind)))addSweep(structureFaces(shapes,height))
-  addSweep(birchSweep(inventory,height))
+  const birch=birchSweep(inventory,height)
+  addSweep(birch)
+  const buildings=shapes.filter(f=>f.manual&&['building','shelter'].includes(f.kind))
+  field.blocked=(x,y,z,r)=>birch?.blocked(x,y,z,r)||buildings.some(f=>{
+    if(f.kind==='shelter')return f.points.some(([u,v])=>Math.hypot(x-u,y-v)<.14+r)
+    return inside(f.points,[x,y])||f.points.some(([u,v],i)=>{
+      const [a,b]=f.points[(i+1)%f.points.length],dx=a-u,dy=b-v
+      const t=Math.min(1,Math.max(0,((x-u)*dx+(y-v)*dy)/(dx*dx+dy*dy||1)))
+      return Math.hypot(x-u-t*dx,y-v-t*dy)<r
+    })
+  })
   const shelters=shapes.filter(f=>f.kind==='pergola').map(f=>pergola(f,height,angle))
   if(shelters.length){
     for(const structure of shelters)addSweep(structure.sweep)

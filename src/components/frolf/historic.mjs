@@ -42,7 +42,7 @@ function drawPassage(m,{x,base,front,back,outer,walls,ceiling,eave,ridge}){
 // The normal grass, survey surface, tee and path rasterization, with a
 // separate measured canopy instead of the game's illustrative tree model.
 export function classicMesh(field){
-  const {vertices,pin}=woods({...field,trees:[]})
+  const {vertices,pin,terrainEnd}=woods({...field,trees:[]})
   const m=mesh(),forest=[],rng=seed(199800+field.number)
   const choose=colors=>rgb(colors[Math.floor(rng()*colors.length)])
   const shade=new Map()
@@ -133,7 +133,7 @@ export function classicMesh(field){
   }
   const all=new Float32Array(vertices.length+m.data.length)
   all.set(vertices);all.set(m.data,vertices.length)
-  return {vertices:all,forest,pin}
+  return {vertices:all,forest,pin,terrainEnd}
 }
 
 // Keep the chase camera on the same side of the wall as the disc. The

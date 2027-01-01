@@ -36,7 +36,30 @@ export function session({id,userId,send,asyncBoard,liveBoard,onAbandoned}){
     ?{recoverAttempt:ledger.pending.body.key}:{})})
   const ledger=shotJournal({slot,storage,send:body=>body.op==='read'?read():send(body),asyncBoard,liveBoard})
   const prior=shotJournal({slot,storage:legacy,send,asyncBoard,liveBoard})
+  let locking
+  function lock(plan,powerTap,endMs,prior){
+    if(ledger.pending)return false
+    const key=crypto.randomUUID(),attempt=prior?.body?.key
+    const start={id,op:'begin',key,seq:latest.me.shots.length,...plan,powerTap,
+      ...(attempt?{attempt}:{}),...(asyncBoard?asyncBoard.stamp():{hole:latest.h.number})}
+    const fields={...plan,powerTap,attempt:key,accuracyTap:endMs}
+    const release=crypto.randomUUID()
+    let entry
+    try{entry=ledger.stageStroke(latest,release,fields,true,start)}
+    catch{entry=ledger.stageStroke(latest,release,fields,false,start)}
+    if(!entry)return false
+    // Journal before sending. A real tap replaces the endpoint synchronously.
+    locking=(async()=>{
+      if(prior)await prior.begin
+      return send(start)
+    })().catch(()=>null)
+    return true
+  }
   function stage(cmd){
+    if(ledger.pending?.lock){
+      if(cmd.input.powerMs!==ledger.pending.lock.powerTap)return null
+      return ledger.updateLocked(ledger.pending,{accuracyTap:cmd.input.releaseMs})
+    }
     const {club,aim}=cmd.plan
     const {powerMs,releaseMs}=cmd.input
     const fields={club,aim,powerTap:powerMs,...(releaseMs===undefined?{}:{accuracyTap:releaseMs}),
@@ -80,8 +103,24 @@ export function session({id,userId,send,asyncBoard,liveBoard,onAbandoned}){
       return current()?accept(v):latest
     }
     const journal=ledger.pending?ledger:prior
-    const entry=journal.pending
+    let entry=journal.pending
     let v=cmd.op==='throw'?latest:await read()
+    if(entry?.lock&&current()){
+      const receipt=await locking
+      locking=null
+      v=accept(receipt??(cmd.op==='throw'?await read():v))
+      const lock=entry.lock
+      const sameSlot=()=>v.phase==='play'&&v.h.hash===entry.hash&&v.h.number===entry.hole&&
+        v.me.shots.length===lock.seq&&!v.me.done&&(!asyncBoard||asyncBoard.stamp()?.segment===entry.segment)
+      if(sameSlot()&&!v.me.attempt?.powerTap&&!v.paused&&(!liveBoard||v.mine)){
+        try{v=accept(await send(lock))}
+        catch{v=accept(await read())}
+      }
+      if(sameSlot()&&v.me.attempt?.key===lock.key&&asyncBoard&&entry.body.revision<v.revision){
+        entry=journal.updateLocked(entry,{revision:v.revision})
+        if(!entry)throw Error('Release changed')
+      }
+    }
     if(!current())return latest
     v=accept(v)
     if(entry&&!v.review){
@@ -89,7 +128,7 @@ export function session({id,userId,send,asyncBoard,liveBoard,onAbandoned}){
       if(!current())return latest
       v=accept(reply)
       const key=entry.body?.op==='stroke'?entry.body.key:entry.body?.attempt
-      if(key&&v.h.hash===entry.hash&&v.h.number===entry.hole&&v.me.lastAttempt===key&&
+      if(key&&v.h.hash===entry.hash&&v.h.number===entry.hole&&(v.me.lastAttempt===key||entry.lock&&v.me.lastAttempt===entry.lock.key)&&
          v.me.shots.length===entry.seq&&!v.me.shots.at(-1)?.whiff)cmd.recovered=entry.seq
       if(journal.pending)throw Error('Release unconfirmed')
     }
@@ -109,6 +148,7 @@ export function session({id,userId,send,asyncBoard,liveBoard,onAbandoned}){
     return {...me,id,config,data,index,lie:me.ball?.p??[0,0],scores,totals:total(config,scores),
       wind:windOptions[0],review,v}
   }
+  request.lock=lock
   request.stage=stage
   request.pending=()=>!!(ledger.pending||prior.pending)
   request.available=()=>{

@@ -4,8 +4,8 @@ import {devices} from '@playwright/test'
 import {hillArcade} from '../../server/hillCountry/arcade.mjs'
 import {arcadeThrows} from '../../server/arcade/throws.mjs'
 import {bradley,freezeDisc} from '../../server/frolf/competition.mjs'
-import {LOWER_855} from '../../src/lib/frolf/identity.mjs'
-import {TILT_FLIGHT} from '../../src/lib/frolf/discs.mjs'
+import {LOWER_910} from '../../src/lib/frolf/identity.mjs'
+import {COMMITTED_FLIGHT} from '../../src/lib/frolf/discs.mjs'
 
 // Real routes, gate, commands and game engines with per-browser storage.
 // sports-proof.mjs separately replays the database transactions.
@@ -21,14 +21,14 @@ function fixture(owner){
    const {difficulty,...state}=p.p_state
    assert.equal(state.mode,'arcade')
    assert.deepEqual(state.users,[owner])
-   state.h=freezeDisc(bradley,0,0,state.h.number-1,{...state.h.round,difficulty,discFlight:TILT_FLIGHT,putt:'fixed/2',loft:'angle/1',woods:LOWER_855})
+   state.h=freezeDisc(bradley,0,0,state.h.number-1,{...state.h.round,difficulty:difficulty??'medium',discFlight:COMMITTED_FLIGHT,putt:'fixed/2',loft:'angle/1',woods:LOWER_910})
    run={state,revision:0}
    runs.set('frolf',run)
   }
   assert.equal(p.p_run,run.state.id)
-  if(p.p_action==='commit'||p.p_action==='abandon'){
+  if(['commit','stroke','abandon'].includes(p.p_action)){
    assert.equal(p.p_revision,run.revision++)
-   run.state=p.p_action==='commit'?p.p_state:{...run.state,phase:'abandoned'}
+   run.state=p.p_action==='abandon'?{...run.state,phase:'abandoned'}:p.p_state
   }
   return structuredClone({...run,now:Date.now(),board:[]})
  }
@@ -63,6 +63,7 @@ function fixture(owner){
 }
 
 export async function checkSports(browser,owner,allowed,evidence,baseURL){
+ const frolfOnly=process.argv.includes('--frolf')
  for(const [device,options] of Object.entries({phone:devices['iPhone 13'],ipad:devices['iPad Pro 11'],desktop:{viewport:{width:1366,height:900}}})){
   assert.ok(options)
   const page=await browser.newPage({...options,deviceScaleFactor:1,baseURL})
@@ -105,7 +106,7 @@ export async function checkSports(browser,owner,allowed,evidence,baseURL){
    await snap('selection')
    await page.locator('.kids-darts').scrollIntoViewIfNeeded()
    await snap('sports')
-   for(const game of ['bowling','darts','frolf']){
+   for(const game of frolfOnly?['frolf']:['bowling','darts','frolf']){
     const tile=page.locator('.kids-'+game)
     await press(tile)
     await page.waitForURL('**/kids/'+game)
@@ -133,14 +134,22 @@ export async function checkSports(browser,owner,allowed,evidence,baseURL){
      await page.setViewportSize({width,height})
     }
     if(game==='frolf'){
+     for(const flag of ['stake','multiplayer','realMoney','practice']){
+      assert.ok(!allowed('/api/arcade',{game:'hill-country',op:'stroke',frolf:true,[flag]:true}))
+     }
      await press(action)
      await button('Lock power').waitFor()
      await page.waitForTimeout(600)
      await press(action)
-     await page.waitForTimeout(840)
-     await press(action)
+     await button('Release').waitFor()
+     if(device!=='ipad'){
+      await page.waitForTimeout(840)
+      await press(action)
+     }
      await press(page.locator('#next'))
-     assert.equal(runs.get(game).state.cards[0].shots.length,1)
+     const shots=runs.get(game).state.cards[0].shots
+     assert.equal(shots.length,1)
+     if(device==='ipad')assert.equal(shots[0].accuracyExpired,true)
     }else if(game==='darts'){
      await press(button('Start throw'))
      await press(button('Lock Height'))
@@ -172,7 +181,7 @@ export async function checkSports(browser,owner,allowed,evidence,baseURL){
     assert.deepEqual(errors,[])
     console.log('PASS',device,game,'play, back, resume, abandon')
    }
-   if(device==='desktop'){
+   if(!frolfOnly&&device==='desktop'){
     // A normal account entering Kids Corner also stays in the solo shell.
     await page.evaluate(()=>window.kidFixture.toggle(false))
     await page.getByRole('link',{name:'Back to Arcade'}).waitFor()

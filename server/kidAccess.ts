@@ -34,7 +34,7 @@ export function kidApiAllowed(path:string,body:unknown):boolean{
  if(input.game==='hill-country'){
   if(input.frolf!==undefined&&input.frolf!==true)return false;
   if(input.op==='create')return input.mode==='arcade';
-  if(input.frolf===true)return input.mode===undefined&&['lobby','read','begin','finish','abandon'].includes(input.op);
+  if(input.frolf===true)return input.mode===undefined&&['lobby','read','begin','finish','stroke','abandon'].includes(input.op);
   return input.mode===undefined&&['access','lobby','read','begin','finish','stroke','abandon'].includes(input.op);
  }
  if(input.game==='bowling'||input.game==='darts'){

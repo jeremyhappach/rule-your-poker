@@ -1,5 +1,7 @@
 import {isDisc} from '../../src/lib/frolf/identity.mjs'
 import {version as discVersion} from '../../src/lib/frolf/course.mjs'
+import {committedThrows} from '../../src/lib/frolf/discs.mjs'
+import {timingFor,strength} from '../../src/lib/frolf/throws.mjs'
 import {beginDisc,throwDisc} from '../frolf/competition.mjs'
 import {randomInt,randomBytes,createHash,createHmac} from 'node:crypto'
 import {check,checkSpin,legal,rest,strike,dist,version,powerOnly,swingDuration} from '../../src/lib/hillCountry/rules.mjs'
@@ -92,14 +94,20 @@ function discStroke(s,i,r,now){
   const start=Math.max(s.created??0,c?.ready??0,s.notBefore??0)
   check(c&&s.phase==='play'&&!c.done&&s.pausedAt==null&&now>=start&&(!s.expires||now<s.expires)&&
     r.hole===s.h.number&&r.seq===c.shots.length,'Shot changed')
+  const locked=a?.powerTap!==undefined
+  if(committedThrows(s.h.round)&&r.club?.shotMode!=='putt'){
+    check(locked&&a.key===r.attempt&&a.powerTap===r.powerTap&&now<a.due,'Power changed')
+  }else check(!locked,'Power changed')
   if(s.mode==='live'){
     check(s.turn===i&&uid(r.attempt)&&r.attempt!==r.key,'Wait for your turn')
     if(a)check(a.key===r.attempt&&now<a.due,'Attempt changed')
     else check(now<s.turnDue,'Turn expired')
-  }else check(!a&&r.attempt===undefined,'Attempt changed')
+  }else check(locked||!a&&r.attempt===undefined,'Attempt changed')
   const plan=beginDisc(s.h,c,r,start,a?.bag??priorBag(s,i))
   if(a)check(a.aim===plan.aim&&['disc','style','angle','loft','shotMode'].every(k=>a.club[k]===plan.club[k]),'Release changed')
-  commit(s,i,throwDisc(s.h,c,plan,r,now,rollerDraw(s,i)),now)
+  const event=throwDisc(s.h,c,plan,r,now,rollerDraw(s,i))
+  if(locked&&r.accuracyTap===timingFor(s.h.round,a.club.disc).endMs)event.accuracyExpired=true
+  commit(s,i,event,now)
   c.lastAttempt=r.key
 }
 function stroke(s,i,r,now){
@@ -139,7 +147,13 @@ export function recover(s,now) {
     for(const [i,c] of s.cards.entries())if(c.attempt?.due===at){
       // Delivery failure is not evidence of a missed tap. Leave the prior
       // card untouched, including consecutive misses and the last ready time.
-      if(c.attempt.inputDue!==undefined)c.attempt=null
+      const a=c.attempt
+      if(a.powerTap!==undefined&&committedThrows(s.h.round)){
+        if(a.bag)c.bag=a.bag
+        const accuracyTap=timingFor(s.h.round,a.club.disc).endMs
+        const shot=throwDisc(s.h,c,a,{powerTap:a.powerTap,accuracyTap},at,rollerDraw(s,i))
+        commit(s,i,{...shot,accuracyExpired:true},at)
+      }else if(a.inputDue!==undefined)c.attempt=null
       else whiff(s,i,at)
     }
     if(s.phase!=='play')break
@@ -161,8 +175,7 @@ export function apply(s,user,r,now){
   if(!disc&&Object.hasOwn(r,'spin'))checkSpin(s.h,r.club,r.spin)
   const hash=digest(JSON.stringify([user,r]))
   if(s.receipts[r.key]){check(s.receipts[r.key]===hash,'Duplicate request changed');return false}
-  // Preserve old receipts, but an incomplete meter is never a new shot.
-  // Only the independent Live turn clock can charge a modern timeout.
+  // An arbitrary client-supplied miss cannot replace a stored decision.
   check(r.missed===undefined,'Incomplete shot')
   if((s.h.frontNine&&s.mode==='live'||s.h.round&&s.mode!=='async')&&['begin','finish'].includes(r.op))check(r.hole===s.h.number,'Hole changed')
   const i=s.users.indexOf(user),c=s.cards[i]
@@ -187,15 +200,30 @@ export function apply(s,user,r,now){
     check(i===0&&s.phase==='invitation')
     s.phase='expired';delete s.invite
   }else if(r.op==='begin'){
-    check(c&&!c.done&&s.phase==='play'&&s.pausedAt==null&&!c.attempt&&c.shots.length===r.seq,'Shot already started or finished')
-    check(s.mode!=='live'||(i===s.turn&&now<s.turnDue&&now>=(s.notBefore??0)),'Wait for your turn')
+    const modern=disc&&committedThrows(s.h.round)
+    const lock=modern&&r.powerTap!==undefined
+    const prior=c?.attempt
+    check(c&&!c.done&&s.phase==='play'&&s.pausedAt==null&&c.shots.length===r.seq,'Shot already started or finished')
+    check(lock||r.powerTap===undefined&&r.attempt===undefined&&(!modern||s.mode==='live'))
+    if(prior){
+      check(lock&&s.mode==='live'&&prior.key===r.attempt&&prior.powerTap===undefined&&now<prior.due,'Attempt changed')
+    }else check(r.attempt===undefined)
+    check(s.mode!=='live'||(i===s.turn&&(prior||now<s.turnDue)&&now>=(s.notBefore??0)),'Wait for your turn')
     check(now>=(c.ready??0)&&(!s.expires||now<s.expires),'Outside play window')
     if(s.mode==='arcade'&&s.h.round)check(now>=(s.notBefore??0),'Wait for the previous shot')
     if(disc){
       // A Live reservation may change only the attempt. Lock the first
       // bag on the scored card, never on an abandoned meter.
-      const target=s.mode==='live'?{...c}:c
-      c.attempt=beginDisc(s.h,target,r,now,priorBag(s,i))
+      const target=s.mode==='live'||lock?{...c}:c
+      const start=lock?Math.max(now-r.powerTap,s.created??0,c.ready??0,s.notBefore??0):now
+      c.attempt=beginDisc(s.h,target,r,start,prior?.bag??priorBag(s,i))
+      if(lock){
+        const a=c.attempt
+        const {passMs}=timingFor(s.h.round,a.club.disc)
+        check(a.club.shotMode==='approach'&&strength(r.powerTap,false,passMs)>0&&r.powerTap<=now-start+clockTolerance)
+        if(prior)check(prior.aim===a.aim&&['disc','style','angle','loft','shotMode'].every(k=>prior.club[k]===a.club[k]))
+        a.powerTap=r.powerTap
+      }
       if(target!==c&&target.bag)c.attempt.bag=target.bag
     }
     else{
@@ -203,13 +231,14 @@ export function apply(s,user,r,now){
       c.attempt={key:r.key,at:now,club:r.club,aim:r.aim,...(r.spin?{spin:r.spin}:{}),due:now+swingDuration(s.h,r.club)+clockTolerance}
     }
     const a=c.attempt
-    // Mark a modern reservation so recovery can release it without a shot.
+    // Keep the input clock separate from the bounded delivery window.
     a.inputDue=a.due
-    a.due=Math.max(a.inputDue,now+saveWindow)
+    a.due=prior?.due??Math.max(a.inputDue,now+saveWindow)
   }else if(r.op==='finish'){
     const a=c?.attempt
     check(s.phase==='play'&&a&&a.key===r.attempt&&now<a.due,'Attempt unavailable')
     if(disc){
+      check(!committedThrows(s.h.round),'Use committed release')
       if(a.bag)c.bag=a.bag
       commit(s,i,throwDisc(s.h,c,a,r,now,rollerDraw(s,i)),now)
     }

@@ -5,7 +5,7 @@ const actions={
   lobby:[],read:[],create:['mode','peer','course','tee','pin','previous'],
   accept:[],decline:[],cancel:[],pause:[],resume:[],
   stroke:['seq','club','aim','spin','hole','attempt','powerTap','accuracyTap','missed'],
-  begin:['seq','club','aim','spin','hole'],finish:['attempt','powerTap','accuracyTap','missed','hole'],
+  begin:['seq','powerTap','attempt','club','aim','spin','hole'],finish:['attempt','powerTap','accuracyTap','missed','hole'],
   open:[],viewed:[],checkpoint:['offset']
 }
 function requireValid(v){

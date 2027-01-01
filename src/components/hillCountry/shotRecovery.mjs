@@ -1,5 +1,5 @@
 // Only save the meter decision. The server owns the lie, outcome and score.
-// In particular, never resend a begin from storage or guess the next revision.
+// The journal never guesses a revision. Frolf reconciles its committed power first.
 export function shotJournal({slot,storage,send,asyncBoard,liveBoard}){
   let pending,inFlight
   try{pending=JSON.parse(storage?.getItem(slot))}catch{/* Storage can be disabled. */}
@@ -24,9 +24,9 @@ export function shotJournal({slot,storage,send,asyncBoard,liveBoard}){
   }
   // Persist the entire decision before showing its path. It can be delivered
   // directly from a new mount, even if a Live start reply never arrived.
-  function stageStroke(v,key,fields,persist=true){
+  function stageStroke(v,key,fields,persist=true,lock){
     const body={id:v.id,op:'stroke',key,seq:v.me.shots.length,hole:v.h.number,...asyncBoard?.stamp(),...fields}
-    const entry={body,seq:body.seq+1,hash:v.h.hash,hole:body.hole,segment:body.segment,revision:v.revision}
+    const entry={body,seq:body.seq+1,hash:v.h.hash,hole:body.hole,segment:body.segment,revision:v.revision,...(lock?{lock}:{})}
     if(storage&&persist){
       const previous=storage.getItem(slot)
       if(previous){
@@ -37,6 +37,15 @@ export function shotJournal({slot,storage,send,asyncBoard,liveBoard}){
     }
     pending=entry
     return entry
+  }
+  // Only this pending Frolf decision can replace its default endpoint.
+  function updateLocked(entry,changes){
+    if(!entry?.lock||pending!==entry||inFlight?.entry===entry)return null
+    try{
+      const saved=JSON.parse(storage?.getItem(slot)??'null')
+      if(saved&&saved.body?.key!==entry.body.key)return null
+    }catch{/* Storage may have been revoked after lock. */}
+    return remember({...entry,body:{...entry.body,...changes}})
   }
   function disposition(v,entry){
     const {body,hash,hole,seq,segment}=entry
@@ -112,7 +121,7 @@ export function shotJournal({slot,storage,send,asyncBoard,liveBoard}){
     if(current()&&!active())clear(entry)
     return v
   }
-  return {stage,stageStroke,reconcile,clear,get pending(){return pending}}
+  return {stage,stageStroke,updateLocked,reconcile,clear,get pending(){return pending}}
 }
 
 export function olderCard(old,v){

@@ -37,7 +37,8 @@ export function linksStep(board,config,id,user,intent,now,expiry,round=1,openedA
   }
   const next=snapshot(h,c,expires)
   if(c.attempt){
-    // The worker releases unconfirmed input without inventing a shot.
+    // Persist the private deadline result. A committed Frolf power tap
+    // resolves even with zero browsers. Unconfirmed starts remain unplayed.
     const missed=structuredClone(state)
     recover(missed,c.attempt.due)
     next.timeout=snapshot(h,missed.cards[0],expires)

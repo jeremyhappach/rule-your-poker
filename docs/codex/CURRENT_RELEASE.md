@@ -1,3 +1,25 @@
+# P-Town Frolf · January 1, 2027 · Owner smoke pending
+
+Lower Bradley 910 hole 12 reproduced at 58.4 ft. An evergreen covered the
+release and the view. An Anchor Roller at −10.7° now shows 125 ft at full
+power with a separate trunk warning at 0.5 ft. Overlapping leaves allow
+departure. Solid contacts, root effects and OB penalties still apply.
+Relief is automatic for an invalid new or saved lie. Previous throws,
+replays, abandoned rounds and completed scores remain intact.
+
+New bag/8 rounds commit power before accuracy. The
+[migration](../../supabase/migrations/20270101172143_frolf_playable_throws.sql)
+keeps admission closed until [activation](../../supabase/hill-country/activate-frolf-committed.sql).
+[Rollback proof](../../dev/frolf/playable-proof.mjs) and
+[engine tests](../../dev/frolf/playable.test.mjs) cover duplicate delivery,
+offline expiry and authorization. Run the Frolf recovery browser with
+--playable and the Kids Corner browser with --frolf for device layouts.
+
+On a phone, try a roller under trees, change aim and Explore power, then
+leave after locking power. Reopen and check for one counted throw. Check a
+normal release, an off-target release and one replay on the same hole.
+Checkpoint `frolf-playable-throws-20270101`.
+
 # P-Town Roll and Frolf · December 31, 2026 · owner smoke pending
 
 New bowling/3 games use variable lane grip and pin response. Ten-pin scoring

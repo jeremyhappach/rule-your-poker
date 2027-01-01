@@ -1,3 +1,16 @@
+# January 1, 2027 · Frolf power commits the throw
+
+New bag/8 games freeze the existing bag/7 flight and meter settings. A
+validated power tap on an approach commits that plan. The private fallback
+uses the return endpoint, the locked power and the same private roller draw.
+A valid release replaces the fallback in the same shot slot. A missing power
+tap and a missing single putt tap remain unplayed. Older cards retain their
+admitted meter rules. Live turn and Async availability limits still apply.
+
+The stored origin of a completed stroke is immutable. When a saved lie
+overlaps a solid, both preview and server use the same relief point. The
+next stroke stores its physical release separately from the ledger origin.
+
 # December 31, 2026 · Bullseye timed throws
 
 Each darts/3 meter has one server-owned window. Start throw saves the sight

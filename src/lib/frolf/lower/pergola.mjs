@@ -143,5 +143,11 @@ export function pergola(f,ground,heading=0){
     }
     if(first)return {...first,normal:normal(...first.normal)}
   }
-  return {id:f.id,point,local,scale,floor,base,bottom:(bottom-base)/sz-.02,contains,sweep}
+  function blocked(x,y,z,r){
+    const [u,v]=local(x,y)
+    if(Math.abs(u)>w+r||Math.abs(v)>l+r)return false
+    if(!contains(x,y)&&z<floor)return true
+    return wood.some(({planes})=>planes.every(([a,b,c,d])=>a*u+b*v+c*(z-base)<=d+r))
+  }
+  return {id:f.id,point,local,scale,floor,base,blocked,bottom:(bottom-base)/sz-.02,contains,sweep}
 }

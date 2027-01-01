@@ -58,6 +58,7 @@ await page.route('**/api/arcade',async route=>{const b=route.request().postDataJ
 });
 try{
  await checkSports(browser,owner,kidApiAllowed,evidence,vite.resolvedUrls.local[0]);
+ if(!process.argv.includes('--frolf')){
  await page.goto('/game/'+owner);await page.getByRole('heading',{name:/Ready, set,/}).waitFor();assert.equal(new URL(page.url()).pathname,'/kids');
  for(const name of ['Settings','Preferences','Wallet','Notifications','Back to Arcade'])assert.equal(await page.getByRole('button',{name,exact:true}).count()+await page.getByRole('link',{name,exact:true}).count(),0);
  assert.equal(await page.locator('.kids-games>a').count(),6);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
@@ -108,4 +109,5 @@ try{
  await page.screenshot({path:evidence+'/kids-lobby-desktop.png',fullPage:true});
  await page.route('**/auth',route=>route.fulfill({contentType:'text/html',body:'<h1>Signed out</h1>'}));await page.getByRole('button',{name:'Log out',exact:true}).click();await page.getByRole('heading',{name:'Signed out'}).waitFor();assert.equal(await page.evaluate(()=>sessionStorage.getItem('kid-fixture-signout')),'yes');
  assert.equal(failures.length,0,failures.join('\n'));fs.writeFileSync(evidence+'/browser.json',JSON.stringify({passed:true,checks:['kid deep-link redirect','six-game allowlist','no account/settings/balance/notification controls','Charlie launch','River launch','Links solo swing, resume, abandon and return','Frolf, Bowling and Bullseye launch, play, resume and return on phone, iPad and desktop','live kid removal and enable','phone and desktop fit','logout clears page session and signs out'],errors:failures},null,2));console.log('PASS Kids Arcade browser qualification');
+ }
 }catch(error){console.error('PAGE',await page.locator('body').innerText());await page.screenshot({path:evidence+'/browser-failure.png',fullPage:true});throw error;}finally{await browser.close();await vite.close();}

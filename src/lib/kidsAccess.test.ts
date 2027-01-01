@@ -23,13 +23,14 @@ it.each(['frolf','bowling','darts'])('only allows solo %s paths and commands',ga
  for(const suffix of ['/run/invalid','/run/'+user+'/edit','/practice','/async'])expect(isKidsPath(root+suffix)).toBe(false);
  const disc=game==='frolf';
  const allowed=(op:string,extra={})=>kidApiAllowed('/api/arcade',{...(disc?{game:'hill-country',frolf:true}:{game}),op,...extra});
- const actions=disc?['lobby','read','begin','finish','abandon']:['start','leaderboard','state','throw','abandon'];
+ const actions=disc?['lobby','read','begin','finish','stroke','abandon']:['start','leaderboard','state','throw','abandon'];
  for(const op of actions){
   expect(allowed(op)).toBe(true);
   for(const flag of [{mode:'live'},{mode:'async'},{practice:true},{multiplayer:true},{stake:1},{realMoney:true}])expect(allowed(op,flag)).toBe(false);
  }
  expect(allowed('height')).toBe(game==='darts');
- for(const op of ['action','review','defaults','commit','stroke','create','settings'])expect(allowed(op)).toBe(false);
+ expect(allowed('stroke')).toBe(disc);
+ for(const op of ['action','review','defaults','commit','create','settings'])expect(allowed(op)).toBe(false);
 });
 it('admits Frolf via the course service only',()=>{
  expect(kidApiAllowed('/api/arcade',{game:'hill-country',frolf:true,op:'create',mode:'arcade'})).toBe(true);
@@ -44,9 +45,13 @@ it.each(['access','lobby','create','read','begin','finish','stroke','abandon'])(
  const response=await links({op,mode:op==='create'?'arcade':undefined});
  expect(response.headers.get('x-middleware-next')).toBe('1');
 });
+it('accepts an atomic solo Frolf stroke through the kid API gate',async()=>{
+ vi.stubGlobal('fetch',network());
+ expect((await links({op:'stroke',frolf:true})).headers.get('x-middleware-next')).toBe('1');
+});
 it.each([
  {op:'lobby',multiplayer:true},{op:'read',practice:true},{op:'access',frolf:true},
- {op:'stroke',multiplayer:true},{op:'stroke',practice:true},{op:'stroke',frolf:true},
+ {op:'stroke',multiplayer:true},{op:'stroke',practice:true},{op:'stroke',frolf:true,stake:5},
  {op:'stroke',mode:'live'},{op:'stroke',mode:'async'},
  {op:'create',mode:'live'},{op:'create',mode:'async'},{op:'create',mode:'arcade',frolf:true,multiplayer:true},
  {op:'create'},{op:'preview'},{op:'defaults'},{op:'action'},{op:'commit'},{op:['access']},

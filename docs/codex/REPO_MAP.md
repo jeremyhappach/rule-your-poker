@@ -1,3 +1,12 @@
+## Frolf playable lies and committed throws
+
+[Lie clearance](../../src/lib/frolf/lie.mjs) serves the browser and
+[authoritative release](../../server/frolf/competition.mjs). The
+[session](../../src/components/frolf/session.mjs) journals power and accuracy.
+[Recovery](../../server/hillCountry/game.mjs) precomputes the missed accuracy
+stroke for all three game adapters. [Scene depth](../../src/components/frolf/mesh.mjs)
+controls foreground visibility without changing physics.
+
 ## P-Town Roll and Frolf balance
 
 [The Arcade service](../../server/arcade/throws.mjs) supplies the private

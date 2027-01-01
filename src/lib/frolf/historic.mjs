@@ -79,7 +79,10 @@ export function crestPassage(height){
     }
     return first
   }
-  return {x,y,base,front,back,half,outer,walls,ceiling,eave,ridge,sweep}
+  function blocked(u,v,z,r){
+    return solids.some(({planes})=>planes.every(([a,b,c,d])=>a*u+b*v+c*z<=d+r))
+  }
+  return {x,y,base,front,back,half,outer,walls,ceiling,eave,ridge,sweep,blocked}
 }
 
 export function passageResult({passage},shot){
@@ -187,6 +190,8 @@ export function historicField(data){
     const scale=Math.hypot(a-u,b-v),cos=(a-u)/scale,sin=(b-v)/scale
     structure.project=project
     const rotate=(x,y)=>[(x*cos+y*sin)/scale,(y*cos-x*sin)/scale]
+    const blocked=structure.blocked
+    structure.blocked=(x,y,z,r)=>blocked(...rotate(x-u,y-v),z,r)
     sweep=(x,y,z,dx,dy,dz,r)=>{
       const hit=structure.sweep(...rotate(x-u,y-v),z,...rotate(dx,dy),dz,r)
       if(!hit)return

@@ -7,8 +7,8 @@ import {exercise} from './practice.mjs'
 
 const args={
   access:[],lobby:[],read:['id'],abandon:['id','revision'],create:['id','key','course','tee','pin','mode','rounds','side','number'],
-  stroke:['id','key','hole','seq','club','aim','spin','powerTap','accuracyTap','missed'],
-  begin:['id','key','seq','club','aim','spin','hole'],finish:['id','key','attempt','powerTap','accuracyTap','missed','hole']
+  stroke:['id','key','attempt','hole','seq','club','aim','spin','powerTap','accuracyTap','missed'],
+  begin:['id','key','powerTap','seq','club','aim','spin','hole'],finish:['id','key','attempt','powerTap','accuracyTap','missed','hole']
 }
 function requireValid(value){
   if(!value)throw Error('arcade:invalid_action')
@@ -78,7 +78,7 @@ export async function hillArcade(rpc,user,body,practiceKey){
       s.h=resolveHole(ref)
       requireValid(s.mode==='arcade'&&s.users.length===1&&s.users[0]===user)
       if(apply(s,user,cmd,row.now)){
-        // Freeze the uncharged recovery card alongside the pending attempt.
+        // Freeze the private deadline result alongside the pending attempt.
         let fallback=null
         if(due(s)!==null){
           fallback=structuredClone(s)

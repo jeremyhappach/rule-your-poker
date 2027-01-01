@@ -71,7 +71,7 @@ function shader(gl,type,source){
   if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s))
   return s
 }
-export function display(canvas,{vertices,forest,pin}){
+export function display(canvas,{vertices,forest,pin,terrainEnd=vertices.length/6}){
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
   if(!gl)throw Error('Turn on WebGL 2 to play this hole.')
   const prog=gl.createProgram()
@@ -81,6 +81,8 @@ export function display(canvas,{vertices,forest,pin}){
     uniform vec3 eye, right, topAxis, forward;
     uniform vec2 lens, pin;
     uniform float ortho;
+    uniform int sceneryStart;
+    out float viewDepth;
     out vec3 shade;
     out vec3 world;
     void main(){
@@ -89,6 +91,7 @@ export function display(canvas,{vertices,forest,pin}){
       float w=ortho>0.0?ortho:depth;
       gl_Position=vec4(vec2(dot(delta,right),dot(delta,topAxis))*lens,
         ortho>0.0?(depth/120.-1.)*w:depth*1.0008-.16,w);
+      viewDepth=gl_VertexID>=sceneryStart?depth:10000.;
       world=point;
       float fog=ortho>0.0?0.:smoothstep(7.,128.,depth)*.86;
       if(length(point.xy-pin)<.49) fog*=.24;
@@ -99,8 +102,11 @@ export function display(canvas,{vertices,forest,pin}){
     in vec3 shade;
     in vec3 world;
     uniform vec3 disc;
+    uniform float clearDepth;
+    in float viewDepth;
     out vec4 frag;
     void main(){
+      if(viewDepth<clearDepth)discard;
       float dz=disc.z-world.z;
       float gap=length(world.xy-disc.xy-vec2(.55,.24)*dz);
       float s=dz>.01?(1.-smoothstep(.07,.15+dz*.07,gap))*.46/(1.+dz*.22):0.;
@@ -110,7 +116,7 @@ export function display(canvas,{vertices,forest,pin}){
   if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog))
   gl.useProgram(prog)
   gl.uniform2fv(gl.getUniformLocation(prog,'pin'),pin)
-  const uniforms=Object.fromEntries(['eye','right','topAxis','forward','lens','ortho','disc'].map(k=>[k,gl.getUniformLocation(prog,k)]))
+  const uniforms=Object.fromEntries(['eye','right','topAxis','forward','lens','ortho','disc','sceneryStart','clearDepth'].map(k=>[k,gl.getUniformLocation(prog,k)]))
   const fixed=gl.createBuffer(),live=gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER,fixed)
   gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW)
@@ -130,7 +136,7 @@ export function display(canvas,{vertices,forest,pin}){
         const dx=tree.x-cam.eye[0],dy=tree.y-cam.eye[1]
         const across=Math.abs(rx*dx+ry*dy),along=rx*dy-ry*dx
         if(along>cam.cutaway||along<-.3*tree.h||across>.29*tree.h)continue
-        const stop=across<tree.r+.26?tree.start:tree.crown
+        const stop=along<(cam.clearDepth??Infinity)&&across<tree.r+.26?tree.start:tree.crown
         gl.drawArrays(gl.TRIANGLES,first,stop-first)
         first=tree.end
       }
@@ -144,7 +150,10 @@ export function display(canvas,{vertices,forest,pin}){
     for(const k of ['eye','right','forward','topAxis'])gl.uniform3fv(uniforms[k],cam[k])
     gl.uniform2fv(uniforms.lens,cam.lens)
     gl.uniform1f(uniforms.ortho,cam.ortho)
+    gl.uniform1f(uniforms.clearDepth,cam.clearDepth??0)
+    gl.uniform1i(uniforms.sceneryStart,terrainEnd)
     draw(fixed,vertices.length,cam)
+    gl.uniform1i(uniforms.sceneryStart,cam.actorEnd??body.data.length/6)
     gl.bindBuffer(gl.ARRAY_BUFFER,live)
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(body.data),gl.DYNAMIC_DRAW)
     draw(live,body.data.length)

@@ -93,7 +93,7 @@ export function woods(field=timberField){
     }
     last=row
   }
-  const forest=[]
+  const terrainEnd=m.data.length/6,forest=[]
   for(const [x,y,r,h,oak] of trees){
     const tree={x,y,r,h,start:m.data.length/6}
     const detailed=Math.abs(x)<19&&y<length+21&&y>-9
@@ -169,7 +169,7 @@ export function woods(field=timberField){
   tube(stake,add(stake,[0,0,1.04]),.061,.061,'#674938',6)
   tube(add(stake,[0,0,.73]),add(stake,[0,0,1.19]),.255,.255,'#124339',8,.26)
   tube(add(stake,[0,0,1.19]),add(stake,[0,0,1.23]),.27,.27,'#ffbb34',8,.3)
-  return {vertices:new Float32Array(m.data),forest,pin}
+  return {vertices:new Float32Array(m.data),forest,pin,terrainEnd}
 }
 
 export const basketPoint=field=>[...field.pin,field.height(...field.pin)]

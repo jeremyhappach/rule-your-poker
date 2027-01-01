@@ -109,7 +109,7 @@ export function camera(shot,ms,w,h,map,scout,field=timberField,tour,hudBottom=0)
     const distance=putting?3.65:4.65
     const normal=add(base,add(mul(dir,-distance),[0,0,putting?1.48:1.63]))
     const release=trace[0].slice(1,4)
-    const start=lift<1?clearTerrain(field,release,normal):normal
+    const start=lift<1?clearTerrain(field,base,clearTerrain(field,release,normal)):normal
     const back=putting?mix(3.9,2.6,land):mix(9,5.8,land)
     const follow=add(add(now,mul(dir,-back)),add(mul(right,putting?.54:1.52),[0,0,putting?.64:mix(2.15,2.58,land)]))
     // Keep the entire handoff in view, even on a long drive. Follow the
@@ -263,6 +263,14 @@ export function createView(canvas,overlay,field=timberField,signal,audio){
     const bank=ms<contactMs?releaseBank(style,angle):frame[3]
     discMesh(body,pos,bank,frame[4]??aim,col,ms,frame[5],frame[6])
     if(field.passage&&!tour&&!map&&!scout&&ms>contactMs)followPassage(cam,field.passage,shot,pos,field)
+    // Cull only scenery between the eye and the subject. All overlays,
+    // the basket, player and disc stay in their original projections.
+    const focus=ms<contactMs&&!scout?trace[0].slice(1,4):pos
+    if(!map&&!tour){
+      cam.clearDepth=Math.max(0,dot(sub(focus,cam.eye),cam.forward)+.04)
+      cam.actorEnd=body.data.length/6
+      if(!scout)cam.cutaway=dist(cam.eye,focus)+.7
+    }
     for(const [x,y,r,h] of field.rocks??[])body.oval([x,y,height(x,y)],r,r,h,'#867c6f',12,6)
     groups?.flight(plan||tour||scout||map?null:shot,ms)
     render(cam,body,pos)
@@ -298,7 +306,7 @@ export function createView(canvas,overlay,field=timberField,signal,audio){
       }
       if(map){
         if(start)ring(c,start[0],start[1],6,'#fff')
-        if(end&&marker&&Math.hypot(end[0]-marker[0],end[1]-marker[1])>38)tags.push([end,shot.optimal??(shot.penalty?'OB +1':feet(shot.travel)+' ft'),shot.penalty?'#ff957a':col,'#082921'])
+        if(end&&marker&&Math.hypot(end[0]-marker[0],end[1]-marker[1])>38)tags.push([end,shot.penalty?'OB +1':feet(shot.travel)+' ft projected',shot.penalty?'#ff957a':col,'#082921'])
       }
     }
     if(!plan&&ms>=contactMs){

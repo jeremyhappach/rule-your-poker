@@ -7,7 +7,9 @@ export const FOUR_FLIGHT='bag/3'
 export const SHAPED_FLIGHT='bag/4',SHAPED_FOUR='bag/5'
 export const SHOT_MODES='bag/6'
 export const ROLLER_FLIGHT='bag/7'
-export const rollerFlight=field=>field?.discFlight===ROLLER_FLIGHT
+export const COMMITTED_FLIGHT='bag/8'
+export const committedThrows=field=>field?.discFlight===COMMITTED_FLIGHT
+export const rollerFlight=field=>committedThrows(field)||field?.discFlight===ROLLER_FLIGHT
 export const shotModes=field=>rollerFlight(field)||field?.discFlight===SHOT_MODES
 export const shaped=field=>shotModes(field)||field?.discFlight===SHAPED_FLIGHT||field?.discFlight===SHAPED_FOUR
 export const fourThrows=field=>shotModes(field)||field?.discFlight===FOUR_FLIGHT||field?.discFlight===SHAPED_FOUR
