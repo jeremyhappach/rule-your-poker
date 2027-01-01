@@ -1,3 +1,22 @@
+# Async match and replay latency · January 1, 2027 · owner smoke pending
+
+The [read migration](../../supabase/migrations/20270101231000_async_review_latency.sql)
+checks viewer receipts before rebuilding reviewed results and finales. Links
+and Frolf identify paired holes once per course read. The replay gate still
+requires both players to finish that hole. Installed as `20270101231603`.
+
+The [same-snapshot comparison](../../dev/async-performance/review-latency.sql)
+matched both viewers' active and settled results, apart from clock fields.
+For the mixed match, database time went from 2,498–2,588 to 143–161 ms for
+home and 4,195–4,380 to 331–401 ms for activity. These exclude device and
+network time. The [rollback scenarios](../../dev/async-performance/review-proof.mjs)
+passed before and after installation in both money modes. No match repair.
+
+On a phone, reopen the mixed match, enter a game and watch an opponent replay.
+Check that an unpaired hole stays hidden, watching reveals one score and
+returning to Async clears only the acknowledged work.
+Checkpoint `async-review-latency-20270101`.
+
 # Shootin’ Stick · Pocket jaws · January 1, 2027 · owner smoke pending
 
 The [shared referee](../../src/lib/stick/engine.mjs) distinguishes a rounded
