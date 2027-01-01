@@ -26,7 +26,7 @@ type Snapshot={
 // Persist the original revision with the request key for lost-response retries.
 export function linksHost({userId,matchId,childId,event,offset,disc,expectedRound}:Props,leave:()=>void,done:(skipped:boolean)=>Promise<void>,afterHole?:AsyncBoard['afterHole']):AsyncBoard{
  let current:Snapshot|undefined;
- const base={childId,game:'hill-country',flowVersion:SEALED_POLICY,...(!disc?{linksCard:true}:{})};
+ const base={childId,game:'hill-country',flowVersion:SEALED_POLICY,linksCard:true};
  const send=async(body:Record<string,unknown>)=>{
   const fresh=await delayedRequest<Snapshot>({...base,...body});
   if(fresh.id!==childId||fresh.matchId!==matchId||fresh.game!==base.game||fresh.held)throw Error('Match unavailable');
@@ -35,7 +35,7 @@ export function linksHost({userId,matchId,childId,event,offset,disc,expectedRoun
   return current;
  };
  return {
-  childId,matchId,exit:leave,replayId:event?.id,afterHole:disc||event?undefined:afterHole,
+  childId,matchId,exit:leave,replayId:event?.id,afterHole:event?undefined:afterHole,
   stamp:()=>current?{revision:current.revision,segment:current.segment}:undefined,
   async request({op,id,revision,segment,...fields}){
    if(id!==childId)throw Error('Match changed');
@@ -63,10 +63,10 @@ export function linksHost({userId,matchId,childId,event,offset,disc,expectedRoun
        expires:Date.parse(state.expiresAt),now:state.serverAt};
      }
     }
-    if(!disc&&afterHole){
+    if(afterHole){
      const last=state.ownResults.filter(a=>a.board?.card.done).at(-1);
      if(last&&(state.hasHoleReview||expectedRound!==undefined&&last.round>=expectedRound)){
-      // A lost finish response can leave the foreground putt waiting for
+      // A lost finish response can leave the foreground shot waiting for
       // confirmation. Recover its saved trace only for that same attempt.
       if(!state.board&&fields.recoverAttempt&&last.board.card.lastAttempt===fields.recoverAttempt&&
          (expectedRound===undefined||last.round===expectedRound)){

@@ -11,6 +11,7 @@ import {simulate} from '../../src/lib/frolf/flight.mjs'
 import {bearing,discRadius,dist} from '../../src/lib/frolf/course.mjs'
 import {finishLie} from '../../src/lib/frolf/field.mjs'
 import {clearLie,playableLie} from '../../src/lib/frolf/lie.mjs'
+import {session} from '../../src/components/frolf/session.mjs'
 import {forecast,contactHint} from '../../src/components/frolf/projection.mjs'
 import {referenceFeet} from '../../src/components/frolf/flightPreview.mjs'
 import {comparison} from '../../src/components/frolf/range.mjs'
@@ -98,6 +99,29 @@ test('recover a historical lie once without editing its drive, including overlap
     assert.ok(clearLie(f,q))
     assert.deepEqual(q,playableLie(f,lie))
     assert.ok(dist(q,f.pin)>=dist(lie,f.pin))
+  }
+})
+
+test('a deadline hole-out returns to Async review without resending a locked throw on reentry',async()=>{
+  const id=uuid(),userId=uuid(),key=uuid()
+  const entry={body:{id,op:'stroke',key},lock:{key:uuid(),seq:2,powerTap:900},revision:3}
+  const slot=['frolf-finish',userId,'async',id].join(':')
+  const previous=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
+  let saved=JSON.stringify(entry)
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+    getItem:k=>k===slot?saved:null,removeItem:k=>{if(k===slot)saved=null}
+  }})
+  try{
+    const submitted={id,phase:'submitted',completedHole:1,now:7000}
+    const calls=[]
+    const request=session({id,userId,asyncBoard:{afterHole(){}},send:async cmd=>{calls.push(cmd);return submitted}})
+    assert.deepEqual(await request({op:'read'}),{v:submitted})
+    assert.deepEqual(calls,[{op:'read',id,recoverAttempt:key}])
+    assert.equal(request.pending(),false)
+    assert.equal(saved,null)
+  }finally{
+    if(previous)Object.defineProperty(globalThis,'localStorage',previous)
+    else delete globalThis.localStorage
   }
 })
 

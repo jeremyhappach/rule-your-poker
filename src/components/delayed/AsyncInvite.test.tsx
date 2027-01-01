@@ -154,6 +154,34 @@ it('requires course selection before configuring an Async Frolf invitation',asyn
  expect(sends()[0][1]).toMatchObject({p_real_money:false,p_lineup:[{game:'hill-country',stake:5,config:discConfig(18,'back')}]});
 });
 
+it.each([true,false])('lets the host edit the default Frolf stake and sends the reviewed amount (real=%s)',async cash=>{
+ const prior=mock.rpc.getMockImplementation()!;
+ mock.rpc.mockImplementation(async(name:string,args:any)=>name==='delayed_capabilities'?
+  {enabled:true,fake_money_only:false,max_children:32,games:[{id:'run21',stake:5},
+   {id:'hill-country',stake:5,fixedStake:true,realQualified:true,frolfAsync:true,rules:{version:'ptown-golf/1'}}]}:prior(name,args));
+ await mount();
+ if(!cash)switchMoney();
+ fireEvent.click(button('P-Town Frolf'));
+ fireEvent.click(button(/Bradley Park Lower/));
+ const stake=screen.getByLabelText('Stake 1') as HTMLInputElement;
+ expect(stake.disabled).toBe(false);
+ expect(stake.value).toBe('5');
+ fireEvent.change(stake,{target:{value:'0'}});
+ expect(button('OK').disabled).toBe(true);
+ fireEvent.change(stake,{target:{value:'13'}});
+ fireEvent.click(button('6'));
+ fireEvent.click(button('Back'));
+ ok();
+ fireEvent.click(button(cash?'Edit P-Town Frolf, $13':'Edit P-Town Frolf, 13 chips'));
+ expect((screen.getByLabelText('Stake 1') as HTMLInputElement).value).toBe('13');
+ ok();opponent();
+ fireEvent.click(button('Send Invite'));
+ if(!cash)fireEvent.click(button('Send Fake Money Invitation'));
+ await waitFor(()=>expect(sends()).toHaveLength(1));
+ const {discConfig}=await import('@/lib/frolf/identity.mjs');
+ expect(sends()[0][1]).toMatchObject({p_real_money:cash,p_lineup:[{game:'hill-country',stake:13,config:discConfig(6,'back')}]});
+});
+
 it('sends the frozen 8-ball rules and stake from the Async picker',async()=>{
  const prior=mock.rpc.getMockImplementation()!;
  const rules={version:'shootin-stick/1',bindingRoutes:true,variant:'8-ball'};

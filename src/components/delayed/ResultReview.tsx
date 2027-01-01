@@ -1,14 +1,12 @@
 import {LinksScorecard} from '@/components/hillCountry/LinksScorecard';
 import {stickStake} from '@/lib/stick/stake';
-import {AsyncScorecard} from '@/components/frolf/AsyncScorecard';
-import {BRADLEY} from '@/lib/frolf/identity.mjs';
 import {holeNumber} from '@/lib/hillCountry/rounds.mjs';
 import {lazy,Suspense} from 'react';
 const StickReview=lazy(()=>import('../stick/Stick'));
 import {AsyncTurnPause} from './AsyncTurnPause';
 import {prepareReview,prepareFinaleArt,prepareAsyncTransition,prepareLobbyReturn,preparedTransition,type PreparedReviews} from '@/lib/delayed/preparedTransition';
 import {usePresentedScoreAudio} from '@/hooks/usePresentedScoreAudio';
-import {isLinksRound,SEALED_POLICY,finalReviewAvailable,bonusRoundAvailable,postRoundPath,returnToLobbyPath} from '@/lib/delayed/sealedRounds';
+import {isHoleReviewRound,SEALED_POLICY,finalReviewAvailable,bonusRoundAvailable,postRoundPath,returnToLobbyPath} from '@/lib/delayed/sealedRounds';
 import {Drop357Replay} from './Drop357Replay';
 import {AsyncScorePills} from './AsyncScorePills';
 import {gameplayOpponent} from '@/lib/delayed/gameplayOpponent';
@@ -121,7 +119,7 @@ function AttemptReview({initialPrior,event,events,home,onDone,childId,matchId,us
  const [playNow,setPlayNow]=useState(false),[interrupted,setInterrupted]=useState<Completion|null>(null);
  const [prior,setPrior]=useState<number|null>(initialPrior??null),activeView=useVisible(),busy=useRef(false),[error,setError]=useState(''),[beginRetry,setBeginRetry]=useState(0);
  const {acknowledge,skipToMatch}=useReviewReceipts(userId,matchId,childId);
- const shotReplay=event.receipt.game==='hill-country',links=shotReplay&&isLinksRound(reviewChild);
+ const shotReplay=event.receipt.game==='hill-country',links=shotReplay&&isHoleReviewRound(reviewChild);
  const status=triAttemptStatus(event);
  const schedule=reviewSchedule(event,true),reduced=useReduced(),intro=event.receipt.game==='ptown-words'||playNow||shotReplay&&prior>0?0:3000;
  // OK starts at the first frame even when the introduction was almost over.
@@ -255,7 +253,7 @@ export function ChildResults({childId,matchId,userId}:Identity){
  const [admittedBonus,setAdmittedBonus]=useState<string|null>(null);
  const [query]=useSearchParams();
  const initialChild=prepared?.home.lineup.find(c=>c.id===childId);
- const initialReviews=isLinksRound(initialChild)?undefined:prepared?.reviews,initialEvent=initialReviews&&latestTurnReview(initialReviews,initialReviews.orderedReviews?initialChild?.game==='hill-country'&&initialChild.terminal?Infinity:initialChild?.completedRounds?.[userId]??Infinity:Infinity);
+ const initialReviews=isHoleReviewRound(initialChild)?undefined:prepared?.reviews,initialEvent=initialReviews&&latestTurnReview(initialReviews,initialReviews.orderedReviews?initialChild?.game==='hill-country'&&initialChild.terminal?Infinity:initialChild?.completedRounds?.[userId]??Infinity:Infinity);
  const initialOverlay=!!initialReviews&&!query.has('replay')&&!prepared?.chessFinal&&(initialReviews.orderedReviews?!initialEvent&&!!initialChild?.terminal&&!initialChild.bonusAvailable:query.has('finished')||!initialReviews.events.some(e=>e.kind==='attempt'));
  const [home,setHome]=useState<Home|null>(prepared?.home??null),[state,setState]=useState<PreparedReviews|null>(prepared?.reviews??null),[error,setError]=useState(''),[overlay,setOverlay]=useState(initialOverlay),navigate=useNavigate();
  const requestedRound=Number(query.get('postRound')),postRound=Number.isInteger(requestedRound)&&requestedRound>0?requestedRound:null;
@@ -270,7 +268,7 @@ export function ChildResults({childId,matchId,userId}:Identity){
  const replayed=useRef(new Set<string>()),replayFrom=query.has('replay')?Math.max(1,Number(query.get('replay'))||1):null;
  const reviewQueue=useCallback((r:Reviews,h:Home)=>{
   const reviewChild=h.lineup.find(c=>c.id===childId);
-  const through=isLinksRound(reviewChild)?reviewChild?.completedRounds?.[userId]??0:
+  const through=isHoleReviewRound(reviewChild)?reviewChild?.completedRounds?.[userId]??0:
    reviewChild?.game==='hill-country'&&reviewChild.terminal?Infinity:reviewChild?.completedRounds?.[userId]??postRound??Infinity;
   return r.orderedReviews&&replayFrom!==null?r.events.filter(e=>e.kind==='attempt'&&e.round>=replayFrom&&e.round<=through&&!replayed.current.has(e.id)).sort((a,b)=>a.round-b.round):pendingTurnReviews(r,r.orderedReviews?through:Infinity);
  },[replayFrom,childId,userId,postRound]);
@@ -290,12 +288,12 @@ export function ChildResults({childId,matchId,userId}:Identity){
   const childGame=h.lineup.find(c=>c.id===childId)?.game,words=childGame==='ptown-words';
    let holdChess=false;if(childGame==='chess'&&!query.has('chess-reviewed')){const saved=await delayedRpc<any[]>('chess_history',{p_mode:'async',p_match:matchId,p_id:childId});if(saved[0]?.state.phase==='complete'){const v=saved[0].state;setChessReview({...v,id:childId,serverAt:h.serverAt,canAct:false,paused:false,pausedAt:null,finished:true,settled:true,settlement:null,financial:{balances:{},resultId:null,batch:null}});holdChess=true;}}
   if(words){const snapshot=r.finalBoard??await delayedRpc<WordsSnapshot>('delayed_words_inspect',{p_child:childId});setWordsFinal(snapshot);setWordsReview(wordsFinalReview(r.events,snapshot,childId,matchId,userId));}
-  if(isLinksRound(current)&&!next&&!current.terminal&&!current.playable){
+  if(isHoleReviewRound(current)&&!next&&!current.terminal&&!current.playable){
    navigate('/delayed/'+matchId,{replace:true,state:{asyncPrepared:{userId,matchId,home:h}}});
    return;
   }
   if(r.orderedReviews&&!next&&!current.terminal&&!current.playable&&!current.bonusAvailable&&!r.bonusAvailable){const prepared=await prepareLobbyReturn(h,userId);if(ticket===generation.current)navigate(prepared.asyncDestination,{replace:true,state:prepared});return;}
-  const ready=next&&!isLinksRound(current)?await prepareReview(r,next.round):r;if(ticket!==generation.current)return;setHome(h);setState(ready);setError('');
+  const ready=next&&!isHoleReviewRound(current)?await prepareReview(r,next.round):r;if(ticket!==generation.current)return;setHome(h);setState(ready);setError('');
    if(r.orderedReviews){
     // Certain-winner settlement can precede the optional bonus. Finish the
     // opponent review, then honor the viewer's server-owned choice before ACK.
@@ -359,14 +357,13 @@ export function ChildResults({childId,matchId,userId}:Identity){
   onDone={skipped=>{
    played.current=true;
    if(skipped&&wordsReview)setWordsAdjusted(true);
-   if(replayFrom!==null)for(const item of skipped&&!isLinksRound(child)?queue:[event])replayed.current.add(item.id);
+   if(replayFrom!==null)for(const item of skipped&&!isHoleReviewRound(child)?queue:[event])replayed.current.add(item.id);
    return load(true);
   }}/>;
  // An unfinished child with no review or continuation is a lobby return, never a tie.
  if(state.orderedReviews&&!child.terminal&&!event&&!child.playable&&!child.bonusAvailable&&!state.bonusAvailable)return <Navigate replace to={returnToLobbyPath(home)}/>;
  if(state.orderedReviews&&!finalReviewAvailable(child)&&child.playable)return <AsyncTurnStage matchId={matchId}>
-  {isLinksRound(child)&&<LinksScorecard {...{home,child,userId}}/>}
-  {child.game==='hill-country'&&child.config.course===BRADLEY&&<AsyncScorecard {...{home,child,userId}}/>}
+  {isHoleReviewRound(child)&&<LinksScorecard {...{home,child,userId}}/>}
   <div className="async-round-actions">
    <Link className="delayed-primary async-round-action" to={'/delayed/'+matchId+'/play/'+childId+'?round='+child.round}>{child.game==='hill-country'?'Play hole '+holeNumber(child.config,child.round):'Play Round '+child.round}</Link>
    <button type="button" className="delayed-secondary async-round-action" onClick={()=>navigate(returnToLobbyPath(home))}>Back to Lobby</button>
@@ -384,7 +381,7 @@ export function ChildResults({childId,matchId,userId}:Identity){
  if(wordsFinal&&!wordsAdjusted)return <div className="async-words-turn"><button type="button" className="async-result-ok async-review-skip" onClick={()=>setWordsAdjusted(true)}>Skip</button><PtownWordsView gameplay={false} view={wordsFinal} displayScores={Object.keys(wordsScores).length?wordsScores:wordsFinal.preAdjustmentScores??wordsFinal.scores} terminalContent={<WordsEndSequence view={wordsFinal} mode="async" active={wordsTab==='cards'} onScores={setWordsScores} onComplete={()=>setWordsAdjusted(true)}/>} now={wordsFinal.serverAt} pending={false} connected error="" activeTab={wordsTab} setActiveTab={setWordsTab} panel={<p>Remaining tiles and final score adjustments</p>} navigation={<Link to={'/delayed/'+matchId}>Match home</Link>} sessionEnded={false} onIntent={async()=>false} onReconnect={noop}/></div>;
  return <div className="arcade-run" data-shell-presentation-mode="fullscreen"><FullscreenGameShell gameplay={false} title="Game result" description="" activeTab="cards" setActiveTab={noop} navigation={<>{child.game==='chess'&&<ChessHistoryButton mode="async" matchId={matchId} onOpenChange={setHistoryOpen}/>}<Link aria-label="Match home" to={'/delayed/'+matchId}><AsyncSessionName realMoney={home.realMoney}>{home.players.map(p=>p.name).join(' vs. ')}</AsyncSessionName></Link></>} panel={<p>Saved game result</p>} announcement={false}><div className="async-winner-overlay" data-winner={won||undefined}>
   {!stick&&!confirmed&&won&&!reduced&&play.elapsed<3000&&<Confetti identity={'child:'+childId+(final?.seen?':replay:'+playId:'')} userId={userId} winner={winner!}/>}<strong>Game Complete</strong>{(child.game==='chess'||child.game==='tri-towers')&&(final?.receipt.reason??child.result?.reason)==='timeout_forfeit'&&<p>{home.players.find(p=>p.id!==winner)?.name??'Player'} timed out</p>}
-  {isLinksRound(child)&&<LinksScorecard {...{home,child,userId}}/>}
+  {isHoleReviewRound(child)&&<LinksScorecard {...{home,child,userId}}/>}
   {child.game==='hill-country'&&<p>{home.players.map(p=>p.name+' '+(child.scores?.[p.id]||'—')).join(' · ')}{final?.receipt.reason==='timeout_forfeit'?' · Forfeit':''}</p>}
   <strong>{stick&&winner?stickStake(won,child.stake,home.realMoney):
     child.game==='tri-towers'&&(final?.receipt.reason??child.result?.reason)==='void'?'Game voided · $0':

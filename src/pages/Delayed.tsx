@@ -9,7 +9,7 @@ import {useNavigationType} from 'react-router-dom';
 import {AsyncTurnPause,turnLabel} from '@/components/delayed/AsyncTurnPause';
 import {AsyncResultLink,TurnReviewLink} from '@/components/delayed/AsyncResultLink';
 import {preparedTransition} from '@/lib/delayed/preparedTransition';
-import {isLinksRound,postRoundPath,returnToLobbyPath,SEALED_POLICY,simultaneousCard,newSimultaneousCard,finalReviewAvailable,finalReviewLabel,bonusRoundAvailable} from '@/lib/delayed/sealedRounds';
+import {isHoleReviewRound,postRoundPath,returnToLobbyPath,SEALED_POLICY,simultaneousCard,newSimultaneousCard,finalReviewAvailable,finalReviewLabel,bonusRoundAvailable} from '@/lib/delayed/sealedRounds';
 import {AdminBoardUndo} from '@/components/admin/AdminBoardUndo';
 import {ChessHistoryButton} from '@/components/chess/ChessHistory';
 import {CompletedMatchRecord} from '@/components/delayed/CompletedMatchRecord';
@@ -104,17 +104,17 @@ function MatchHome({id,userId}:{id:string;userId:string}){
    const reviewed=isReviewedGame(c,userId),expanded=expandedGame===c.id,panelId='completed-game-'+c.id;
    const timeoutLabel=c.result?.reason==='timeout_forfeit'?(c.game==='chess'?(home.players.find(p=>p.id!==c.result?.winner)?.name??'Player')+' timed out':'Forfeit'):'';
    const frolf=c.game==='hill-country'&&c.config.course===BRADLEY;
-   const links=isLinksRound(c);
+   const links=isHoleReviewRound(c);
    const holeReview=links&&!c.terminal&&!historical&&!home.removedAt&&!home.held&&hasPendingReview(c,userId);
    const card=frolf&&home.acceptedAt&&!historical&&!home.removedAt&&<MatchScorecard home={home} child={c} userId={userId}/>;
    const scores=links&&home.acceptedAt?<LinksLobbyScores home={home} child={c} userId={userId}/>:c.game!=='chess'&&c.game!=='five-alive'&&c.game!=='shootin-stick'&&home.acceptedAt&&c.scores&&<div className="delayed-scoreboard" aria-label="Game scores">{cardPlayers.map(p=><div key={p.id} data-player-id={p.id}><span>{p.name}{simultaneous&&(p.id===userId?' · You':' · Opponent')}{c.game!=='ptown-words'&&<small>{c.completedRounds?<>{c.completedRounds[p.id]??0} {frolf?'of '+c.config.rounds+' holes':(c.completedRounds[p.id]??0)===1?'round':'rounds'} completed</>:c.progress?.[p.id]??(c.terminal?'Complete':'')}</small>}</span><div className="async-score-value"><strong data-pending={c.scores?.[p.id]===null||undefined}>{c.scores?.[p.id]===null?'—':c.scores?.[p.id]?.toLocaleString()??'—'}</strong>{!!c.pendingResults?.[p.id]&&<em className="async-pending">{simultaneous?'Result sealed':'Pending'}</em>}</div></div>)}</div>;
    return <li className="delayed-game-card" data-child-id={c.id} data-group={lobbyGameGroup(c,home,userId,now)} data-completed={reviewed||undefined} data-unviewed={!turnReview&&needsChildReview(c,userId)||undefined} data-reviewable={!turnReview&&hasPendingReview(c,userId)||undefined} key={c.id}>
-    {reviewed?<><AsyncGameHeader game={c.game} name={c.game==='hill-country'&&c.config.course===BRADLEY?'P-Town Frolf':gameName(c.game)} disclosure={{expanded,controls:panelId,onToggle:()=>setExpandedGame(old=>old===c.id?null:c.id),summary:
+    {reviewed?<><AsyncGameHeader game={frolf?'frolf':c.game} name={frolf?'P-Town Frolf':gameName(c.game)} disclosure={{expanded,controls:panelId,onToggle:()=>setExpandedGame(old=>old===c.id?null:c.id),summary:
      <span className={'async-completed-outcome '+(c.result&&c.result.delta>0?'delayed-win':c.result&&c.result.delta<0?'delayed-loss':'')}>
       {c.result?<>{c.result.delta>0?'W':c.result.delta<0?'L':'T'} {money(Math.abs(c.result.delta)).replace('+','')}</>:'Result unavailable'}
      </span>}}/>
      <div id={panelId} hidden={!expanded} className="async-completed-details">{scores}{expanded&&card}{c.game==='backgammon'&&c.result&&<p>{backgammonOutcome(c.stake,c.result.delta,c.result.reason)}</p>}{c.game==='five-alive'&&expanded&&<FiveAliveMatchWords key={c.id} childId={c.id} revision={c.revision} opponentName={home.players.find(p=>p.id!==userId)?.name??'Opponent'}/>}{c.game==='chess'&&<ChessHistoryButton mode="async" matchId={id} id={c.id}/>} {timeoutLabel&&<p>{timeoutLabel}</p>}</div>
-    </>:<><AsyncGameHeader game={c.game} name={c.game==='hill-country'&&c.config.course===BRADLEY?'P-Town Frolf':gameName(c.game)} stake={c.stake} realMoney={home.realMoney}/>
+    </>:<><AsyncGameHeader game={frolf?'frolf':c.game} name={frolf?'P-Town Frolf':gameName(c.game)} stake={c.stake} realMoney={home.realMoney}/>
     {c.game==='shootin-stick'&&<p>8-ball · Called routes · 72 hours per turn</p>}
     {c.game==='darts'&&<p>{String(c.config.variant)} · Up to three darts per visit · 72 hours</p>}
     {c.game==='backgammon'&&!c.terminal&&<p>Maximum loss {home.realMoney?'$':''}{3*c.stake} · No doubling cube</p>}
@@ -151,7 +151,8 @@ function MatchHome({id,userId}:{id:string;userId:string}){
    <p><AsyncSessionName realMoney={home.realMoney}>{home.players.map(p=>p.name).join(' vs. ')}</AsyncSessionName></p>
    <p>{home.lineup.length} {home.lineup.length===1?'game':'games'} · Maximum loss per player: <strong>${home.exposure}</strong>. Per-game stakes are shown in the invitation.</p>
    <p>No funds are reserved. One net amount is posted to both players’ actual balances after all games finish.</p>
-   <p>For timed turns, Last Call is at 48 hours. Missing a 72-hour turn deadline forfeits one base stake for that game. Other games continue.</p>
+   {home.lineup.some(c=>c.game==='hill-country')&&<p>Links and Frolf allow 48 hours per hole. If only one player finishes in time, that player wins one stake. If neither finishes, the game is a draw.</p>}
+   {home.lineup.some(c=>c.game!=='hill-country')&&<p>For timed turns, Last Call is at 48 hours. Missing a 72-hour turn deadline forfeits one base stake for that game. Other games continue.</p>}
   </RealMoneyWarningDialog>
   {!historical&&!home.realMoney&&home.organizer===userId&&<RemoveMatch id={id} refresh={refresh}/>}
   {!hideProgress&&home.receipt&&home.realMoney&&<p>Balances have been settled</p>}

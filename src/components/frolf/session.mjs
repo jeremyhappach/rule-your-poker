@@ -72,6 +72,9 @@ export function session({id,userId,send,asyncBoard,liveBoard,onAbandoned}){
     }
   }
   function accept(v){
+    // A sealed hole can finish on the deadline while the browser is away.
+    // Submitted has no active card. Let the exact journal entry retire first.
+    if(v.id===id&&v.phase==='submitted'&&asyncBoard?.afterHole)return v
     if(v.id===id&&v.phase==='abandoned'&&!asyncBoard&&!liveBoard){
       ledger.clear(ledger.pending)
       prior.clear(prior.pending)
@@ -127,6 +130,7 @@ export function session({id,userId,send,asyncBoard,liveBoard,onAbandoned}){
       const reply=await journal.reconcile(v,entry,current)
       if(!current())return latest
       v=accept(reply)
+      if(v.phase==='submitted')return v
       const key=entry.body?.op==='stroke'?entry.body.key:entry.body?.attempt
       if(key&&v.h.hash===entry.hash&&v.h.number===entry.hole&&(v.me.lastAttempt===key||entry.lock&&v.me.lastAttempt===entry.lock.key)&&
          v.me.shots.length===entry.seq&&!v.me.shots.at(-1)?.whiff)cmd.recovered=entry.seq
@@ -136,6 +140,7 @@ export function session({id,userId,send,asyncBoard,liveBoard,onAbandoned}){
   }
   async function request(cmd){
     const v=await command(cmd)
+    if(v.phase==='submitted')return {v}
     const {h,me,prior=[]}=v
     const {rounds,side,number}=h.round
     const layout=h.hash===BRADLEY?bradleyLayout(h.round.woods):timber

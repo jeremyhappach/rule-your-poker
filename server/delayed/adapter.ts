@@ -1,4 +1,4 @@
-import {BRADLEY} from '../../src/lib/frolf/identity.mjs';
+import {isBradleyRound} from '../../src/lib/frolf/identity.mjs';
 import {sealHole,replaySteps} from '../megaCardGolf/fast.js';
 import {emptyBoard,startBoardClock,presentBoardCard,boardActionError,moveBoardCard,type BoardAction} from '../../src/lib/run21/board.js';
 import {scoreBoard} from '../../src/lib/run21/rules.js';
@@ -168,13 +168,14 @@ export async function transition(row:Child,intent:Intent,rpc:Rpc):Promise<Transi
 export async function project(row:Child,viewer:string,rpc:Rpc,prepared?:{visible:unknown;ownBoards:unknown[]},cachedHole?:number){
  const s=row.state??initial(row),paired=Math.min(...s.players.map(p=>s.attempts.filter(a=>a.actor===p).length));
  const shared=s.game==='take-two'||s.game==='crib-lab'&&!!(row.config as Record<string,unknown>).sharedDeck;
- const links=row.sealed&&s.game==='hill-country'&&(row.config as {version?:string}).version==='ptown-golf/1';
+ const frolf=row.sealed&&s.game==='hill-country'&&isBradleyRound(row.config);
+ const links=frolf||row.sealed&&s.game==='hill-country'&&(row.config as {version?:string}).version==='ptown-golf/1';
  const completed=(a:Attempt)=>(a.board as {card?:{done?:boolean}}).card?.done===true;
  const ownHoles=links?new Set(s.attempts.filter(a=>a.actor===viewer&&completed(a)).map(a=>a.round)):null;
  const pairedHole=(a:Attempt)=>ownHoles?.has(a.round)&&completed(a);
- const disclosed=(p:string,a:Attempt)=>p===viewer||(row.sealed?!(a as Attempt&{nonCompetitive?:boolean}).nonCompetitive&&(links?pairedHole(a):a.round<s.round)&&!!row.reviewed?.includes(p+':'+a.round):((!shared||row.terminal||s.attempts.some(own=>own.actor===viewer&&own.round===a.round))&&(row.reviewed?row.reviewed.includes(p+':'+a.round):row.terminal||a.round<=paired)));
+ const disclosed=(p:string,a:Attempt)=>p===viewer?(!frolf||completed(a)):(row.sealed?!(a as Attempt&{nonCompetitive?:boolean}).nonCompetitive&&(links?pairedHole(a):a.round<s.round)&&!!row.reviewed?.includes(p+':'+a.round):((!shared||row.terminal||s.attempts.some(own=>own.actor===viewer&&own.round===a.round))&&(row.reviewed?row.reviewed.includes(p+':'+a.round):row.terminal||a.round<=paired)));
  const totals=Object.fromEntries(s.players.map(p=>[p,s.attempts.filter(a=>a.actor===p&&disclosed(p,a)).reduce((n,a)=>n+a.score,0)]));
- const pendingResults=Object.fromEntries(s.players.map(p=>[p,s.attempts.filter(a=>a.actor===p&&!disclosed(p,a)&&!(a as Attempt&{nonCompetitive?:boolean}).nonCompetitive).length]));
+ const pendingResults=Object.fromEntries(s.players.map(p=>[p,s.attempts.filter(a=>a.actor===p&&!disclosed(p,a)&&(!frolf||completed(a)&&(!row.terminal||pairedHole(a)))&&!(a as Attempt&{nonCompetitive?:boolean}).nonCompetitive).length]));
  let board:unknown=null;
  if(viewer===row.actor&&s.board)board=prepared?prepared.visible:s.game==='mega-card-golf'?projectPlayerHole(s.board as MegaRun,Number(row.server_at)):s.game==='run21'?structuredClone(s.board):await sqlBoard(s,'visible',row.config,row.server_at,rpc);
  return {id:row.id,matchId:row.match_id,game:row.game_type,config:row.config,revision:row.revision,segment:row.segment,...(row.sealed?{flowVersion:'delayed/sealed/1'}:{}),
@@ -186,7 +187,7 @@ export async function project(row:Child,viewer:string,rpc:Rpc,prepared?:{visible
   actor:row.actor,round:s.round,board,totals,pendingResults,reviewRevision:row.reviewed?.length??0,terminal:row.terminal,...(row.sealed?{bonusAvailable:row.bonusAvailable===true}:{}),held:!!row.held,expiresAt:row.expires_at,serverAt:Number(row.server_at),
   // A restored play URL must not start a new tee ahead of an unviewed pair.
   ...(links?{hasHoleReview:s.attempts.some(a=>a.actor!==viewer&&pairedHole(a)&&!disclosed(a.actor,a))}:{}),
-  holeResults:s.game==='mega-card-golf'||(s.game==='hill-country'&&row.sealed&&(row.config as {course?:string}).course===BRADLEY)?s.attempts.filter(a=>disclosed(a.actor,a)).map(a=>({actor:a.actor,hole:a.round,score:a.score,at:a.at})):[],
+  holeResults:s.game==='mega-card-golf'||frolf?s.attempts.filter(a=>disclosed(a.actor,a)).map(a=>({actor:a.actor,hole:a.round,score:a.score,at:a.at})):[],
   ownResults:await Promise.all(s.attempts.filter(a=>a.actor===viewer).map(async (a,index)=>({round:a.round,score:a.score,at:a.at,result:s.game==='mega-card-golf'?completedHole(a.board as MegaRun):a.board.result,
    board:prepared?prepared.ownBoards[index]:s.game==='mega-card-golf'?projectPlayerHole(a.board as MegaRun,Number(row.server_at)):s.game==='run21'?a.board:await sqlBoard({...s,board:a.board},'visible',row.config,row.server_at,rpc)}))),
   winner:row.terminal&&s.game!=='hill-country'?row.outcome?.winner??null:null,

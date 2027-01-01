@@ -7,6 +7,19 @@
 stroke for all three game adapters. [Scene depth](../../src/components/frolf/mesh.mjs)
 controls foreground visibility without changing physics.
 
+## Frolf Async · stakes and paired reviews
+
+[AsyncLineupEditor](../../src/components/delayed/AsyncLineupEditor.tsx)
+and [Run It Back](../../src/lib/delayed/runback.ts) use the `frolfAsync`
+capability on the shared hill-country entry. The
+[Async-only migration](../../supabase/migrations/20270101172729_frolf_async_stakes_and_hole_review.sql)
+checks the Bradley course and version and keeps Live admission separate.
+[AsyncLinks](../../src/components/hillCountry/AsyncLinks.tsx) hands the saved
+hole to [ResultReview](../../src/components/delayed/ResultReview.tsx).
+[LinksScorecard](../../src/components/hillCountry/LinksScorecard.tsx)
+uses the saved Bradley layout for par, and the existing Flights card
+keeps partial throws private.
+
 ## P-Town Roll and Frolf balance
 
 [The Arcade service](../../server/arcade/throws.mjs) supplies the private

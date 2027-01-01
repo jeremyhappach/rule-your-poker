@@ -2,6 +2,7 @@
 // the route, selects a game's rules on every read and replay.
 export const BRADLEY='0504592c7e5982a869fd16e22611f7605e8acbb0265127a0acb4912c3e7fa530'
 export const TIMBER='336a04f44937d7071c8bc59852510186da7f46976404359a4987c11094d57f3c'
+export const isBradleyRound=cfg=>cfg?.version==='ptown-frolf/1'&&cfg.course===BRADLEY
 export const isDisc=hash=>hash===BRADLEY||hash===TIMBER
 // Bradley's admission hash identifies the family. The frozen woods revision
 // selects the complete layout, including pin, terrain and obstacles.

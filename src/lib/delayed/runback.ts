@@ -1,6 +1,6 @@
 import type {Home} from './client';
 import {SEALED_POLICY} from './sealedRounds';
-import {ADJUSTABLE_LOFT,isHistoricBradley,BRADLEY,discConfig,FIXED_PUTT,PARK_WOODS} from '@/lib/frolf/identity.mjs';
+import {ADJUSTABLE_LOFT,isHistoricBradley,BRADLEY,isBradleyRound,discConfig,FIXED_PUTT,PARK_WOODS} from '@/lib/frolf/identity.mjs';
 import {isGolfRound,configuration,lengths,golfTees} from '@/lib/hillCountry/rounds.mjs';
 import {modern as hasDiscProfile} from '@/lib/frolf/discs.mjs';
 import {isTerrainFlight} from '@/lib/hillCountry/rules.mjs';
@@ -9,7 +9,7 @@ import {MEGA_RULESET,MEGA_SEQUENTIAL_RULESET,MEGA_STAND_PAT_RULESET,type CourseC
 
 export type InvitePerson={id:string;name:string;isHuman:boolean};
 export type InviteEntry={key:string;game:string;stake:string;config?:unknown;triMode?:import('@/lib/triTowers/fastMode').TriMode};
-export type Capabilities={enabled:boolean;fake_money_only:boolean;max_children:number;games:{id:string;stake?:number;fixedStake?:boolean;realOnly?:boolean;realQualified?:boolean;rules?:unknown;courses?:CourseConfig[]}[]};
+export type Capabilities={enabled:boolean;fake_money_only:boolean;max_children:number;games:{id:string;stake?:number;fixedStake?:boolean;frolfAsync?:boolean;realOnly?:boolean;realQualified?:boolean;rules?:unknown;courses?:CourseConfig[]}[]};
 export type RunbackDraft={source:string;lineup:InviteEntry[];opponent:InvitePerson;realMoney:boolean;policyVersion:string;submission?:Record<string,unknown>;sent?:boolean};
 // Async uses a positive whole stake in both modes. The parent determines its units.
 export const defaultInviteStake=(game:string,caps:Capabilities)=>String(caps.games.find(g=>g.id===game)?.stake??5);
@@ -98,8 +98,10 @@ export function reviewConfiguration(entry:InviteEntry,caps:Capabilities,realMone
  const supported=caps.games.find(g=>g.id===entry.game);
  if(!supported)return {issue:'This game is no longer available. Choose another game or remove it.'};
  if(!realMoney&&supported.realOnly)return {issue:'This game requires Real Money. Switch modes or remove it.'};
- if(realMoney&&supported.realQualified===false)return {issue:'This game is unavailable for real money. Change money mode or remove it.'};
- if(supported.fixedStake&&entry.stake!==String(supported.stake))return {issue:'This game requires '+(realMoney?'$'+supported.stake:supported.stake+' play chips')+'.'};
+ const disc=entry.game==='hill-country'&&isBradleyRound(entry.config);
+ const variableDisc=disc&&supported.frolfAsync===true;
+ if(realMoney&&(disc?!variableDisc:supported.realQualified===false))return {issue:'This game is unavailable for real money. Change money mode or remove it.'};
+ if(supported.fixedStake&&!variableDisc&&entry.stake!==String(supported.stake))return {issue:'This game requires '+(realMoney?'$'+supported.stake:supported.stake+' play chips')+'.'};
  if(entry.config===undefined)return {issue:null}; // Ordinary new invitations use server defaults.
  const saved=entry.config;
  if(!record(supported.rules))return {issue:'Current rules are unavailable. Try again or remove this game.'};
@@ -110,7 +112,7 @@ export function reviewConfiguration(entry:InviteEntry,caps:Capabilities,realMone
   rules={...rules,variant:saved.variant};
  }
  if(entry.game==='hill-country'&&record(saved)&&saved.course===BRADLEY){
-  if(realMoney||!lengths.includes(saved.rounds)||!['front','back'].includes(String(saved.side)))return {issue:'Choose a Bradley Park play-chip round.'};
+  if(!disc||!lengths.includes(saved.rounds)||!['front','back'].includes(String(saved.side)))return {issue:'Choose a Bradley Park round.'};
   rules=discConfig(Number(saved.rounds),String(saved.side));
  }else if(entry.game==='hill-country'){
   if(!record(saved)||!isGolfRound(saved.course)||!lengths.includes(saved.rounds)||!['front','back'].includes(String(saved.side))||

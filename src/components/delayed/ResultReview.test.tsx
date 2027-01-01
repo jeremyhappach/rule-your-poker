@@ -63,6 +63,29 @@ const linksScreen=(through:number)=>mount(<ChildResults matchId="match" childId=
 const holeAcks=()=>mock.rpc.mock.calls.filter(([name])=>name==='delayed_review_ack').map(([,args])=>args.p_event);
 const linksLeaders=()=>[...screen.getByRole('table',{name:'Links leaderboard'}).querySelectorAll('tbody tr')]
  .map(row=>[...row.querySelectorAll('th span,td')].map(cell=>cell.textContent));
+it('reveals one Bradley Park hole at a time, preserving the back start and Frolf par',async()=>{
+ const {discConfig,LOWER_910}=await import('@/lib/frolf/identity.mjs');
+ const child=linksFixture(2);
+ child.config={...discConfig(3,'back'),woods:LOWER_910};
+ linksScreen(2);await flush();
+ expect(screen.getByText("Showing Other's Hole 10 results")).toBeTruthy();
+ const leaders=()=>screen.getByRole('table',{name:'Frolf leaderboard'});
+ expect(leaders().textContent).toContain('+3');
+ expect(leaders().textContent).toContain('Sealed');
+ fireEvent.click(screen.getByRole('button',{name:'Skip'}));await flush();
+ expect(holeAcks()).toEqual(['peer-1']);
+ expect(screen.getByText("Showing Other's Hole 11 results")).toBeTruthy();
+ expect(screen.getByText('You trail by 1 through hole 10')).toBeTruthy();
+ expect(screen.getByText('4 strokes · Par 3')).toBeTruthy();
+ expect(leaders().textContent).toContain('1 shown');
+ await advance(3100);await flush();
+ fireEvent.click(screen.getByText('Finish replay'));await flush();
+ expect(holeAcks()).toEqual(['peer-1','peer-2']);
+ expect(screen.getByText('You lead by 1 through hole 11')).toBeTruthy();
+ expect(screen.getByText('Play hole 12')).toBeTruthy();
+ expect(leaders().textContent).not.toContain('Sealed');
+});
+
 it('runs Links replays in hole order, skips only one and updates the standings after watching the next',async()=>{
  linksFixture(2);
  linksScreen(2);await flush();
