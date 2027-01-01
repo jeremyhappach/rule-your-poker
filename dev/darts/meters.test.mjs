@@ -6,6 +6,7 @@ import {start} from '../../src/lib/darts/rules.mjs'
 import {screenAxis,scaleFor} from '../../src/components/darts/view.mjs'
 import {arcadeThrows} from '../../server/arcade/throws.mjs'
 import {dartsMatch} from '../../server/arcade/dartsMatch.mjs'
+import {meter} from '../../src/components/arcadeThrows/meter.mjs'
 
 const rules={version,variant:'301',heightMs:832,aimMs:752,meterSpeed:125}
 const id=randomUUID(),actor=randomUUID(),peer=randomUUID()
@@ -42,6 +43,80 @@ test('only an authorized pause shifts a saved origin',()=>{
  assert.equal(projection(rules,s,1600,10000).meter.elapsed,100)
  assert.equal(projection(rules,s,2100,10000).meter.elapsed,600)
  assert.equal(projection(rules,s,2200,10100).meter.elapsed,600)
+})
+
+test('delivery does not extend the sweep, recovery is scheduled once and stale callbacks are cancelled',t=>{
+ let now=0,tick,wake,delay,closed=0,reads=0,painted
+ const original=Object.getOwnPropertyDescriptors(globalThis)
+ for(const [name,value] of Object.entries({
+  requestAnimationFrame:fn=>{tick=fn;return 1},cancelAnimationFrame:()=>{tick=null},
+  setTimeout:(fn,ms)=>{wake=fn;delay=ms;return 1},clearTimeout:()=>{wake=null},
+ })){
+  Object.defineProperty(globalThis,name,{value,configurable:true})
+  t.after(()=>{if(original[name])Object.defineProperty(globalThis,name,original[name]);else delete globalThis[name]})
+ }
+ t.mock.method(performance,'now',()=>now)
+ const gauge=meter({querySelector:()=>({})},{})
+ const clock={duration:1880,closeMs:2630,elapsed:0,closed(){closed++},expire(){reads++}}
+ const arm=extra=>gauge.start({},ms=>{painted=ms},{...clock,...extra})
+ arm()
+ now=1418;tick()
+ now=1425;tick()
+ assert.equal(gauge.lock(1420),1418)
+ assert.equal(wake,null)
+ arm()
+ now+=1880
+ assert.equal(gauge.lock(now),null)
+ assert.equal(closed,1)
+ assert.equal(delay,750)
+ assert.equal(tick,null)
+ assert.equal(reads,0)
+ wake()
+ assert.equal(reads,1)
+ arm({elapsed:2100})
+ assert.equal(delay,530)
+ assert.equal(tick,null)
+ gauge.stop()
+ assert.equal(wake,null)
+ painted=null
+ arm({elapsed:1600,pending:true,closeMs:4500})
+ assert.equal(painted,null)
+ assert.equal(delay,2900)
+ gauge.stop()
+ assert.equal(wake,null)
+})
+
+test('Cricket 822/1418 reserves the same request as the final single 20 in every mode',async()=>{
+ const cfg={...rules,variant:'Cricket',heightMs:1040,aimMs:940,meterSpeed:100}
+ const lock={x:0,y:-130,verticalMs:822},input={...lock,horizontalMs:1418}
+ const card={...start('Cricket'),visit:2,darts:5,thrown:2}
+ const pending={input,request:randomUUID()}
+ const state={id,variant:'Cricket',rules:cfg,users:[actor,peer],cards:[card,null],turn:0,
+   phase:'play',card,open:[{},{}],last:[],heightLock:lock,
+   meter:{at:0,duration:1880,closeMs:5000,sight:lock,pending}}
+ const view=projection(cfg,state,2000)
+ assert.equal(view.meter.pending,true)
+ assert.equal(JSON.stringify(view).includes(pending.request),false)
+ assert.throws(()=>deliver(cfg,card,null,lock,{...input,horizontalMs:1880}))
+ for(const mode of ['live','async','arcade']){
+  const solo=mode==='arcade',calls=[]
+  const rpc=async(name,params)=>{
+   calls.push(params.p_op)
+   assert.equal(params.p_request,pending.request)
+   assert.equal(params.p_revision,39)
+   assert.deepEqual(params.p_input,input)
+   const row={id,game:'darts',ruleset:version,user_id:actor,config:cfg,serverAt:2000,
+     state:{...state,mode},status:'active',revision:39,side:0}
+   if(params.p_op==='state')return row
+   const shot=solo?params.p_state.last.at(-1):params.p_play.shot
+   assert.deepEqual([shot.x,shot.y,shot.hit.label,shot.marks,shot.dart],[-3.34,-113.83,'20',1,3])
+   return {...row,revision:40,state:solo?params.p_state:{...row.state,meter:null,heightLock:null},delivery:shot}
+  }
+  const cmd={game:'darts',id,op:'throw',seq:39,requestId:pending.request,controls:3,input}
+  const result=solo?await arcadeThrows(rpc,actor,cmd):await dartsMatch(rpc,actor,{...cmd,mode,multiplayer:true})
+  assert.deepEqual(calls,['state','throw'])
+  assert.equal(result.delivery.hit.label,'20')
+ }
 })
 test('no player speed overrides, forged timeouts or replacement sight',async()=>{
  const rpc=async()=>assert.fail('unexpected write')

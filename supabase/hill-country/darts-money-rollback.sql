@@ -150,7 +150,8 @@ begin
        v:=pg_temp.dart_call(who,kind,d,'arm',rev,gen_random_uuid(),jsonb_build_object('input',(cmd->'input')-'verticalMs'-'horizontalMs'));
        rev:=rev+1;
        perform pg_temp.assert_darts(v#>>'{state,meter,duration}'='2080' and v->'deadline'=prior->'deadline','arm height');
-       elapsed:=case when cmd->>'timeout'='height' then 2080 else (cmd#>>'{input,verticalMs}')::int end;
+       elapsed:=case when cmd->>'timeout'='height' then (v#>>'{state,meter,closeMs}')::int
+         when (cmd->>'delayed')::boolean then 2200 else (cmd#>>'{input,verticalMs}')::int end;
        perform pg_temp.age_meter(kind,d,elapsed);
        if cmd->>'timeout'='height' then
         perform private.hill_recover(d);
@@ -184,8 +185,35 @@ begin
       rev:=rev+1;
       if timed then
        perform pg_temp.assert_darts(v#>>'{state,meter,duration}'='1880','arm aim');
-       elapsed:=case when cmd->>'timeout'='aim' then 1880 else (cmd#>>'{input,horizontalMs}')::int end;
+       elapsed:=case when cmd->>'timeout'='aim' then (v#>>'{state,meter,closeMs}')::int
+         when (cmd->>'delayed')::boolean then 2000 else (cmd#>>'{input,horizontalMs}')::int end;
        perform pg_temp.age_meter(kind,d,elapsed);
+       if (cmd->>'delayed')::boolean then
+        begin
+         perform pg_temp.dart_call(who,kind,d,'state',rev,req,jsonb_set(cmd,'{input,horizontalMs}','1880'));
+         raise exception 'expired frame admitted during delivery';
+        exception when others then if sqlerrm<>'darts:invalid_throw' then raise;end if;end;
+        other:=pg_temp.dart_call(second_id,kind,d,'state',rev,req,cmd);
+        perform pg_temp.assert_darts((other->'state')#-'{meter,at}'=(v->'state')#-'{meter,at}'
+          and other#>'{state,meter,pending}' is null,'opponent cannot reserve');
+        prior:=pg_temp.dart_call(who,kind,d,'state',rev,req,cmd);
+        perform pg_temp.assert_darts(prior#>'{state,meter,pending,input}'=cmd->'input'
+          and prior#>'{state,heightLock}'=height_cmd->'input' and prior->'revision'=v->'revision'
+          and prior->'deadline'=v->'deadline','exact frame reserved without advancing');
+        perform pg_temp.age_meter(kind,d,1200);
+        perform private.hill_recover(d);
+        other:=pg_temp.dart_call(who,kind,d,'state',rev,req,cmd);
+        perform pg_temp.assert_darts((other->'state')#-'{meter,at}'=(prior->'state')#-'{meter,at}'
+          and other->'revision'=prior->'revision','retry and recovery cannot renew or retire pending throw');
+        begin
+         perform pg_temp.dart_call(who,kind,d,'state',rev,gen_random_uuid(),cmd);
+         raise exception 'competing tap reserved';
+        exception when others then if sqlerrm<>'darts:conflict' then raise;end if;end;
+        begin
+         perform pg_temp.dart_call(who,kind,d,'throw',rev,req,jsonb_set(cmd,'{input,horizontalMs}','1420'));
+         raise exception 'changed aim scored';
+        exception when others then if sqlerrm<>'darts:conflict' then raise;end if;end;
+       end if;
        if cmd->>'timeout'='aim' then
         v:=pg_temp.dart_call(who,kind,d,op,rev,req,cmd);
         other:=pg_temp.dart_call(who,kind,d,op,rev,req,cmd);
@@ -215,6 +243,11 @@ begin
        and not exists(select from public.session_player_snapshots where game_id=gid),'atomic rollback');
      end if;
      v:=pg_temp.dart_call(who,kind,d,op,rev,req,cmd);
+     if (cmd->>'delayed')::boolean then
+      perform pg_temp.assert_darts(v#>>'{state,last,-1,hit,label}'='20' and v#>>'{state,last,-1,marks}'='1'
+       and v#>>'{state,last,-1,dart}'='3' and v#>>'{state,last,-1,visit}'='2'
+       and v#>>'{state,review}'='true' and v#>'{state,meter}' is null,'delayed third dart scores once');
+     end if;
      if op='throw' then
       other:=pg_temp.dart_call(who,kind,d,'height',rev-1,lock_req,height_cmd);
       perform pg_temp.assert_darts(v#>'{state,heightLock}' is null and other->'state'=v->'state','lock consumed once');

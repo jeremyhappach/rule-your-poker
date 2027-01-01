@@ -32,7 +32,8 @@ export function projection(rules,state,now,deadline){
   const {meter}=state
   const shift=meter?.cutoff==null?0:deadline-meter.cutoff
   return {timing:{heightMs:rules.heightMs,aimMs:rules.aimMs},
-    meter:meter && {sight:meter.sight,duration:meter.duration,elapsed:Math.max(0,now-meter.at-shift)}}
+    meter:meter && {sight:meter.sight,duration:meter.duration,elapsed:Math.max(0,now-meter.at-shift),
+      closeMs:meter.closeMs??meter.duration,pending:!!meter.pending}}
 }
 
 // A worker or a racing read may have already posted the missed dart.

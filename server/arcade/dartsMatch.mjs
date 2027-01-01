@@ -20,7 +20,8 @@ export async function dartsMatch(rpc,actor,body){
     ?await call(op,{p_revision:seq,p_request:requestId,p_input:meters.arm(input)})
     :op==='height'
     ?await call(op,{p_revision:seq,p_request:requestId,p_input:lockHeight(input)})
-    :await call('state')
+    :await call('state',op==='throw' && body.controls===3
+      ?{p_revision:seq,p_request:requestId,p_input:input}:undefined)
   const state=row.state
   const timed=state.rules.version===meters.version
   check(state.id===id&&state.mode===mode&&(state.rules.version===version||timed)&&state.users[row.side]===actor)

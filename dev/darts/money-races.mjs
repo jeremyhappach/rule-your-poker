@@ -83,12 +83,26 @@ try{
    if(mode!=='arcade')assert.equal((await play(right,first===a?b:a,mode,d,{op:'state'})).heightLock,undefined)
    if(timed){
     const table={arcade:'arcade_runs',live:'hill_matches',async:'delayed_children'}[mode]
-    await sql("update private."+table+" set state=jsonb_set(state,'{meter,at}',to_jsonb((state#>>'{meter,at}')::bigint-1880)) where id=$1",[d])
+    await sql("update private."+table+" set state=jsonb_set(state,'{meter,at}',to_jsonb((state#>>'{meter,at}')::bigint-(state#>>'{meter,closeMs}')::int)) where id=$1",[d])
     await Promise.all([left.query("select private.hill_recover($1)",[d]),play(right,first,mode,d,{op:'state'})])
     const miss=await play(left,first,mode,d,{op:'state'})
     assert.equal(miss.seq,seq+2)
     assert.equal(miss.card.darts,1)
     assert.equal(miss.open[0].timedOut,true)
+    const sight={x:0,y:-130}
+    const armed=await play(left,first,mode,d,{op:'arm',seq:miss.seq,requestId:id(),input:sight})
+    const height={...sight,verticalMs:0}
+    const locked=await play(left,first,mode,d,{op:'height',seq:armed.seq,requestId:id(),input:height})
+    const taps=[0,1].map(horizontalMs=>({op:'throw',seq:locked.seq,requestId:id(),input:{...height,horizontalMs}}))
+    const race=await Promise.allSettled([left,right].map((c,i)=>play(c,first,mode,d,taps[i])))
+    const accepted=race.filter(r=>r.status==='fulfilled')
+    assert.equal(accepted.length,1)
+    const saved=await play(right,first,mode,d,{op:'state'})
+    assert.equal(saved.seq,locked.seq+1)
+    assert.equal(saved.card.darts,2)
+    assert.equal(saved.open[1].key,taps[race.indexOf(accepted[0])].requestId)
+    assert(!saved.open[1].timedOut)
+    console.log('PASS',mode,'competing aim taps consume one dart')
    }
    console.log('PASS',mode,'one of two competing heights committed')
   }

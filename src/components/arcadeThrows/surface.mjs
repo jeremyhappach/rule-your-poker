@@ -212,7 +212,7 @@ export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,s
     }
     else {
       painted=gauge.lock(t)
-      if(painted===null)return expire()
+      if(painted===null)return
       input[steps[step-1].field]=painted
       if(axes && step===1){
         // Only enter horizontal aim once this exact dart is saved.
@@ -228,7 +228,7 @@ export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,s
   function expire(){
     // Read through the same locked owner as reconnect and offline recovery.
     // The browser cannot submit a miss or decide whether a late tap scored.
-    if(loading||signal.aborted)return
+    if(signal.aborted)return
     resetMeter()
     void send({op:'state'})
   }
@@ -241,7 +241,12 @@ export function mountThrows(node,{game,request,runId,userId,platformAudio,exit,s
     el('legend').textContent=next.legend??''
     button(next.button)
     const clock=state.meter
-    gauge.start(next,ms=>{painted=ms;draw()},clock && {...clock,expire})
+    gauge.start(next,ms=>{painted=ms;draw()},clock && {...clock,expire,closed(){
+      loading=true
+      button('Checking throw…',true)
+      el('controls').inert=true
+      step=0
+    }})
     if(!axes)draw()
   }
   surface.mount({el,draw,label,canAim,choose:()=>{if(!match&&canAim())exit(state.variant,false)}})

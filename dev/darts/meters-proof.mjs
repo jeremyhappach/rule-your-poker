@@ -7,7 +7,7 @@ import {start,winner} from '../../src/lib/darts/rules.mjs'
 import assert from 'node:assert/strict'
 
 const dir='supabase/migrations/'
-const migration=readFileSync(dir+readdirSync(dir).find(f=>f.endsWith('_bullseye_meters.sql')),'utf8')
+const migration=readFileSync(dir+readdirSync(dir).find(f=>f.endsWith('_bullseye_tap_delivery.sql')),'utf8')
 const read=path=>readFileSync('supabase/hill-country/'+path,'utf8')
 const formats=['301','501','Cricket']
 function vectors(variant,solo=false){
@@ -17,13 +17,18 @@ function vectors(variant,solo=false){
  let side=0
  while(plan.length){
   const timeout=cmds.length===0?'height':cmds.length===2?'aim':null
-  const target=timeout||side||cmds.length===1?{x:0,y:185}:plan.shift()
+  // Replay the reported Cricket visit with a delayed third dart, using
+  // synthetic identities and the shared scorer for all three adapters.
+  const reproduce=variant==='Cricket' && !side && cards[0].visit===2
+  const delayed=reproduce && cards[0].thrown===2
+  const target=delayed?{x:0,y:-130}:timeout||side||cmds.length===1||reproduce?{x:0,y:185}:plan.shift()
   const {x,y}=target
-  const lock={x,y,verticalMs:Math.round(520-y*520/196)}
-  const input={...lock,horizontalMs:Math.round(470+x*470/196)}
+  const lock={x,y,verticalMs:delayed?822:Math.round(520-y*520/196)}
+  const input={...lock,horizontalMs:delayed?1418:Math.round(470+x*470/196)}
   const play=deliver(rules,cards[side],solo?undefined:cards[1-side],lock,input)
   cards[side]=play.card
-  cmds.push({side,input,play,timeout})
+  if(delayed)assert.deepEqual([play.shot.hit.label,play.shot.marks,play.shot.dart],['20',1,3])
+  cmds.push({side,input,play,timeout,delayed})
   if(!solo&&play.end&&plan.length){side=1-side;cmds.push({side,review:true})}
  }
  assert.equal(winner(variant,cards),0)
@@ -36,7 +41,7 @@ const solo=read('darts-meters-rollback.sql').replace('SOLO_CASES',JSON.stringify
 export const proof=[
  "begin;set local statement_timeout='35s';set local lock_timeout='1500ms';",
  process.argv.includes('--candidate')?migration:'',
- "update private.arcade_rulesets set enabled=false where id='darts/3';",
+ "update private.arcade_rulesets set enabled=false where id in ('darts/3','bowling/3');",
  setup,solo.slice(0,solo.indexOf('do $solo$')),
  "update private.arcade_rulesets set enabled=true where id='darts/3';",
  "update public.game_defaults set darts_meter_speed=100 where game_type='darts';",timed,

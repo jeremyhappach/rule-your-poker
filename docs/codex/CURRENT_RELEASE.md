@@ -1,3 +1,24 @@
+# Bullseye · Timely taps during delivery · January 1, 2027 · owner smoke pending
+
+An Async Cricket dart with height 822 ms and aim 1,418 ms was converted
+to a timeout between the scoring read and write. The shared scorer returns
+one mark on 20. No saved match or historical result was repaired.
+
+Timed Bullseye keeps the same one-pass-out-and-back controls. Each new
+meter accepts only frames before its visible end and allows 750 ms for
+delivery. The first valid scoring read reserves that exact request and
+input for three seconds under the game lock. Retries cannot renew it.
+The recovery worker and reconnects use the saved deadline. The visit
+deadline and existing pause rules still apply.
+
+The [migration](../../supabase/migrations/20270101193400_bullseye_tap_delivery.sql)
+passed the [rollback proof](../../dev/darts/meters-proof.mjs) before and after
+installation as `20270101194007`. Independent connections, touch, reload
+and replay checks passed in Async, Live and Arcade. On a phone, refresh
+the app and lock aim near center on the return sweep. Check the landing
+against the locked height, then let one sweep expire and verify exactly
+one miss and a fresh next dart. Checkpoint `bullseye-tap-delivery-20270101`.
+
 # Async match summaries · January 1, 2027 · owner smoke pending
 
 The reported invitation stored Bradley Park Frolf third and Olmos Basin

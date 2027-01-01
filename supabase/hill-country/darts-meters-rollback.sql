@@ -46,25 +46,39 @@ begin
     and r->'config'=original,'durable arm');
    rev:=rev+1;
    if cmd->>'timeout'='height' then
-    perform pg_temp.age_meter('arcade',d,2080);
+    perform pg_temp.age_meter('arcade',d,(r#>>'{state,meter,closeMs}')::int);
     perform private.hill_recover(d);
     r:=public.arcade_throw_step(a,'darts','state',d,null,null,null,null);
     perform pg_temp.assert_darts(r#>>'{state,open,0,timedOut}'='true','solo expired height');
    else
-    perform pg_temp.age_meter('arcade',d,(ht->>'verticalMs')::int);
+    perform pg_temp.age_meter('arcade',d,case when (cmd->>'delayed')::boolean then 2200 else (ht->>'verticalMs')::int end);
     r:=public.arcade_throw_step(a,'darts','height',d,gen_random_uuid(),rev,ht,null);
     rev:=rev+1;
     if cmd->>'timeout'='aim' then
-     perform pg_temp.age_meter('arcade',d,1880);
+     -- A service loss after reservation cannot park a run indefinitely.
+     perform pg_temp.age_meter('arcade',d,2000);
+     r:=public.arcade_throw_step(a,'darts','state',d,gen_random_uuid(),rev,cmd->'input',null);
+     perform pg_temp.assert_darts(r#>'{state,meter,pending,input}'=cmd->'input','solo pending before disconnect');
+     perform pg_temp.age_meter('arcade',d,3000);
+     perform private.hill_recover(d);
      r:=public.arcade_throw_step(a,'darts','state',d,null,null,null,null);
      perform pg_temp.assert_darts(r#>>'{state,last,-1,timedOut}'='true','solo expired aim');
     else
-     perform pg_temp.age_meter('arcade',d,(cmd#>>'{input,horizontalMs}')::int);
+     req:=gen_random_uuid();
+     perform pg_temp.age_meter('arcade',d,case when (cmd->>'delayed')::boolean then 2000 else (cmd#>>'{input,horizontalMs}')::int end);
+     r:=public.arcade_throw_step(a,'darts','state',d,req,rev,cmd->'input',null);
+     if (cmd->>'delayed')::boolean then
+      perform pg_temp.age_meter('arcade',d,1200);
+      perform private.hill_recover(d);
+      before_r:=public.arcade_throw_step(a,'darts','state',d,req,rev,cmd->'input',null);
+      perform pg_temp.assert_darts(r#>'{state,meter,pending}'=before_r#>'{state,meter,pending}'
+        and r#>'{state,meter,closeMs}'=before_r#>'{state,meter,closeMs}','solo reservation stable');
+     end if;
      visit:=(r#>'{state,open}')||jsonb_build_array(cmd#>'{play,shot}');
      next_state:=((r->'state')-'meter'-'heightLock')||jsonb_build_object('card',cmd#>'{play,card}',
        'complete',cmd#>'{play,shot,finish}','open',visit);
      if (cmd#>>'{play,end}')::boolean then next_state:=next_state||jsonb_build_object('last',visit,'open','[]'::jsonb);end if;
-     r:=public.arcade_throw_step(a,'darts','throw',d,gen_random_uuid(),rev,cmd->'input',next_state);
+     r:=public.arcade_throw_step(a,'darts','throw',d,req,rev,cmd->'input',next_state);
     end if;
    end if;
    perform pg_temp.assert_darts(r#>'{state,card}'=cmd#>'{play,card}' and not (r->'state' ?| array['meter','heightLock'])

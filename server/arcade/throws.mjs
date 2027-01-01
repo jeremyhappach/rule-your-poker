@@ -36,7 +36,7 @@ export async function arcadeThrows(rpc,actor,body) {
   ].includes(k)))
   const call = (operation,action=null,snapshot=null)=>rpc('arcade_throw_step',{
     p_game:game,p_actor:actor,p_op:operation,p_run:id??null,
-    p_request:operation==='state' ? null : requestId??null,
+    p_request:operation==='state' && !action ? null : requestId??null,
     p_revision:seq??null,p_input:action,p_state:snapshot,
   })
   if (op==='leaderboard') {
@@ -77,7 +77,7 @@ export async function arcadeThrows(rpc,actor,body) {
   }
   if (op==='abandon') return project(await call(op))
   check(op==='throw' && input && typeof input==='object' && !Array.isArray(input))
-  const view = project(await call('state'))
+  const view = project(await call('state',timed?input:null))
   // Only an exact prior receipt can succeed here. No new throw may use a stale card.
   if(view.delivery?.timedOut && view.seq===seq+1)return view
   if (view.seq!==seq || view.status!=='active') return project(await call(op,input))
